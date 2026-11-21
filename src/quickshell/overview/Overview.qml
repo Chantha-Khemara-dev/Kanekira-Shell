@@ -9,6 +9,12 @@ import "../"
 Scope {
     id: root
 
+    property int workspaceCount: {
+        let bs = (typeof Config !== "undefined") ? Config.getSetting("bar", {}) : {};
+        let n = (bs && bs.workspaceCount !== undefined) ? Number(bs.workspaceCount) : 9;
+        return Math.max(2, Math.min(9, isNaN(n) ? 9 : n));
+    }
+
     property bool isOpen: false
     property int activeWorkspaceId: 1
     property var workspaceList: []
@@ -137,10 +143,12 @@ Scope {
                     });
                 }
 
-                let keys = Object.keys(wsMap).map(k => Number(k)).sort((a, b) => a - b);
+                // Show every configured workspace (1..count), even when empty,
+                // so the overview always exposes all 9 workspaces.
                 let out = [];
-                for (let k = 0; k < keys.length; k++) {
-                    out.push(wsMap[keys[k]]);
+                for (let id = 1; id <= root.workspaceCount; id++) {
+                    if (wsMap[id]) out.push(wsMap[id]);
+                    else out.push({ id: id, name: String(id), windows: [] });
                 }
                 root.workspaceList = out;
             } catch (e) {
