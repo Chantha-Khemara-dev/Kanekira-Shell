@@ -697,19 +697,34 @@ Item {
         }
         onExited: code => {
             let finalPath = destPath || ((dlOut.text || "").trim().split("\n").pop().trim());
+            let isVid = finalPath.toLowerCase().endsWith(".mp4");
             if (code === 0 && finalPath !== "") {
                 let d = Object.assign({}, root.downloadedIds);
                 d[wpId] = finalPath;
                 root.downloadedIds = d;
                 let fname = finalPath.split("/").pop();
+                let title = applyAfter
+                    ? (isVid ? "Live wallpaper applied" : "Wallpaper applied")
+                    : (isVid ? "Live wallpaper downloaded" : "Wallpaper downloaded");
+                let msg = fname + (isVid ? " · 4K/HD MP4" : " · HD image");
                 if (applyAfter) {
                     root.statusMsg = "Applied " + fname + "!";
                     if (typeof Wallpaper !== "undefined") Wallpaper.setWallpaper("all", finalPath, "fade");
                 } else {
                     root.statusMsg = "Saved to " + finalPath;
                 }
+                Quickshell.execDetached([
+                    "serpantinum-core", "notify",
+                    "--app", "Wallpapers", "--urgency", "normal", "--",
+                    title, msg
+                ]);
             } else {
                 root.statusMsg = "Download failed.";
+                Quickshell.execDetached([
+                    "serpantinum-core", "notify",
+                    "--app", "Wallpapers", "--urgency", "critical", "--",
+                    "Download failed", "Could not save " + wpId
+                ]);
             }
         }
     }
