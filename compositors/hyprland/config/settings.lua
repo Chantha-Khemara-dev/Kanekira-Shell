@@ -57,7 +57,7 @@ hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 5, bezier =
 
 -- ── Window Rules ──
 hl.window_rule({
-  name = "spotify-blur",
+  name = "spotify-solid",
   match = { class = "spotify" },
-  opacity = "0.72 0.72",
+  opacity = "1 1",
 })
