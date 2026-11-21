@@ -273,13 +273,7 @@ Item {
     implicitWidth: isVertical ? (parent ? parent.width : 0) : targetLength
     implicitHeight: isVertical ? targetLength : (parent ? parent.height : 0)
 
-    property real wheelAccumulator: 0
     property int lastWheelAction: 0
-    Timer {
-        id: wsWheelTimer
-        interval: 500
-        onTriggered: root.wheelAccumulator = 0
-    }
 
     MouseArea {
         id: wsScrollArea
@@ -291,19 +285,12 @@ Item {
             let delta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
             if (delta === 0) return;
 
-            wsWheelTimer.restart();
-            root.wheelAccumulator += delta;
-
-            // Sensitive threshold so slow/trackpad scrolls still register,
-            // consume the whole step and rate-limit to avoid stutter/jumps.
-            const threshold = 60;
-            if (Math.abs(root.wheelAccumulator) < threshold) return;
-            let dir = root.wheelAccumulator > 0 ? 1 : -1;
-            root.wheelAccumulator = 0;
-
+            // One workspace per wheel notch, just like scrolling a list in the
+            // UI above — no accumulation, no wrap-around, no multi-step jumps.
             let now = Date.now();
-            if (now - root.lastWheelAction < 130) return;
+            if (now - root.lastWheelAction < 250) return;
             root.lastWheelAction = now;
+            let dir = delta > 0 ? 1 : -1;
 
             if (root.workspaceCount <= 1) return;
 
