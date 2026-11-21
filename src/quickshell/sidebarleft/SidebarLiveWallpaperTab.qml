@@ -815,6 +815,49 @@ Item {
             }
         }
 
+        // Popular tags — one clean row, scrollable left/right (Live WP only)
+        ListView {
+            visible: root.liveMode
+            Layout.fillWidth: true
+            Layout.preferredHeight: root.s(28)
+            orientation: ListView.Horizontal
+            flickableDirection: Flickable.HorizontalFlick
+            boundsBehavior: Flickable.StopAtBounds
+            clip: true
+            spacing: root.s(6)
+            model: [
+                "anime", "demonslayer", "car", "goku", "naruto", "bmw", "onepiece", "nature",
+                "pokemon", "minecraft", "samurai", "rain", "spiderman", "white", "batman", "space",
+                "red", "dark", "bleach", "cyberpunk", "valorant", "cat", "blue", "purple"
+            ]
+            delegate: Rectangle {
+                required property string modelData
+                readonly property bool active: root.query.toLowerCase() === modelData
+                width: tagTxt.implicitWidth + root.s(18)
+                height: root.s(26)
+                radius: root.s(8)
+                color: active ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
+                Text {
+                    id: tagTxt
+                    anchors.centerIn: parent
+                    text: modelData
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: root.s(10)
+                    color: active ? ThemeBackend.crust : ThemeBackend.subtext1
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        searchDebounce.stop();
+                        whIn.text = modelData;
+                        root.query = modelData;
+                        root.search(1, false);
+                    }
+                }
+            }
+        }
+
         // Website / Category selector pills
         GridLayout {
             visible: !root.liveMode
