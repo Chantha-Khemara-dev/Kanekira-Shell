@@ -58,6 +58,12 @@ Item {
         return 0;
     }
 
+    // Translate a visual slot position into the real workspace index.
+    function wsAt(pos) {
+        let arr = pacmanFaceRoot.shownIndices;
+        return (pos >= 0 && pos < arr.length) ? arr[pos] : pos;
+    }
+
     implicitWidth: pelletsLayout.implicitWidth
     implicitHeight: pelletsLayout.implicitHeight
 
@@ -129,15 +135,15 @@ Item {
             delegate: Item {
                 id: pelletSlot
                 required property int index
-                property int wsIndex: (modelData !== undefined ? modelData : index)
+                property int wsIndex: 0
 
                 width: pacmanFaceRoot.slotSize
                 height: pacmanFaceRoot.slotSize
 
-                property bool isOccupied: widget ? widget.isOccupied(wsIndex) : false
-                property bool isActive: widget ? (wsIndex === widget.activeIndex) : false
+                property bool isOccupied: widget ? widget.isOccupied(pacmanFaceRoot.wsAt(index)) : false
+                property bool isActive: widget ? (pacmanFaceRoot.wsAt(index) === widget.activeIndex) : false
                 property bool isHovered: pelletMouse.containsMouse
-                property bool isPowerPellet: wsIndex % 2 === 1
+                property bool isPowerPellet: pacmanFaceRoot.wsAt(index) % 2 === 1
                 property bool initAnimTrigger: false
 
                 Rectangle {
@@ -238,9 +244,9 @@ Item {
                             ctx.fill();
 
                             let pupilR = eyeR * 0.55;
-                            let pShift = (pacmanFaceRoot.activeIdx > pelletSlot.wsIndex)
+                            let pShift = (pacmanFaceRoot.activeIdx > pacmanFaceRoot.wsAt(pelletSlot.index))
                                 ? (eyeR * 0.35)
-                                : ((pacmanFaceRoot.activeIdx < pelletSlot.wsIndex) ? (-eyeR * 0.35) : 0);
+                                : ((pacmanFaceRoot.activeIdx < pacmanFaceRoot.wsAt(pelletSlot.index)) ? (-eyeR * 0.35) : 0);
 
                             ctx.beginPath();
                             let pShiftX = pacmanFaceRoot.isVertical ? 0 : pShift;
@@ -263,7 +269,7 @@ Item {
 
                 Component.onCompleted: {
                     if (widget && widget.barWindow && !widget.barWindow.startupCascadeFinished) {
-                        animTimer.interval = pelletSlot.wsIndex * 50 + 100;
+                        animTimer.interval = pacmanFaceRoot.wsAt(pelletSlot.index) * 50 + 100;
                         if (widget.moduleActive) animTimer.start();
                     } else {
                         initAnimTrigger = true;
@@ -285,7 +291,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (widget) widget.focusWorkspace(pelletSlot.wsIndex);
+                        if (widget) widget.focusWorkspace(pacmanFaceRoot.wsAt(pelletSlot.index));
                     }
                 }
             }
