@@ -125,7 +125,7 @@ PanelWindow {
         { id: "translator",icon: "󰗊", label: "Translate",  file: "SidebarTranslatorTab.qml" },
         { id: "anime",     icon: "󰃀", label: "Anime",      file: "SidebarAnimeTab.qml" },
         { id: "wallhaven", icon: "󰸉", label: "Wallhaven",  file: "SidebarWallhavenTab.qml" },
-        { id: "livewp",    icon: "󰟶", label: "Live WP",     file: "SidebarWallhavenTab.qml", initialProvider: "motionbgs", liveMode: true },
+        { id: "livewp",    icon: "󰟶", label: "Live WP",     file: "SidebarLiveWallpaperTab.qml" },
         { id: "news",      icon: "󰎕", label: "News",       file: "SidebarNewsTab.qml" },
         { id: "media",     icon: "󰎆", label: "Music",      file: "SidebarMediaTab.qml" },
         { id: "tools",     icon: "󰖷", label: "Tools",      file: "SidebarToolsTab.qml" },
@@ -332,15 +332,7 @@ PanelWindow {
                 active: root.visible
                 source: root.activeTabObj ? root.activeTabObj.file : "SidebarWidgetsTab.qml"
                 onLoaded: {
-                    if (!item) return;
-                    if (item.sidebarRoot !== undefined) item.sidebarRoot = root;
-                    let o = root.activeTabObj || {};
-                    if (o.initialProvider !== undefined && item.initialProvider !== undefined) item.initialProvider = o.initialProvider;
-                    if (o.liveMode !== undefined && item.liveMode !== undefined) item.liveMode = o.liveMode;
-                    if (o.initialProvider !== undefined || o.liveMode !== undefined) {
-                        item.provider = o.initialProvider || "motionbgs";
-                        if (typeof item.search === "function") item.search(1, false);
-                    }
+                    if (item && item.sidebarRoot !== undefined) item.sidebarRoot = root;
                 }
             }
         }

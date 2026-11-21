@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtMultimedia
 import Quickshell
 import Quickshell.Io
 import "../"
@@ -287,6 +288,8 @@ Item {
             // /i/c/364x205/media/... -> /media/... (original 4K jpg)
             let full = imgUrl.replace(/\/i\/c\/\d+x\d+\//, "/").replace(/\.webp$/i, ".jpg");
             let thumb = imgUrl.replace(/\/i\/c\/\d+x\d+\//, "/i/c/960x540/").replace(/\.webp$/i, ".jpg");
+            // motionbgs preview video: /media/<id>/<slug>.960x540.mp4
+            let video = full.replace(/\.(?:3840x2160|1920x1080)?\.?jpg$/i, ".960x540.mp4");
             let title = decodeHtmlAttr(m[1] || "");
             if (title === "") {
                 let tm = /class=ttl>([^<]+)</.exec(block);
@@ -301,6 +304,7 @@ Item {
                 smallThumb: thumb,
                 path: full,
                 fallbackPath: thumb,
+                video: video,
                 url: pageUrl || "https://motionbgs.com",
                 res: full.indexOf("3840x2160") !== -1 ? "3840x2160" : "1920x1080",
                 sizeKb: 0
@@ -383,6 +387,7 @@ Item {
                 smallThumb: String(it.smallThumb || ""),
                 path: String(it.path || ""),
                 fallbackPath: String(it.fallbackPath || ""),
+                video: String(it.video || ""),
                 url: String(it.url || ""),
                 res: String(it.res || ""),
                 sizeKb: Number(it.sizeKb || 0)
@@ -945,6 +950,7 @@ Item {
                 required property string smallThumb
                 required property string path
                 required property string fallbackPath
+                required property string video
                 required property string url
                 required property string res
                 required property int sizeKb
@@ -957,6 +963,7 @@ Item {
                     smallThumb: cellItem.smallThumb,
                     path: cellItem.path,
                     fallbackPath: cellItem.fallbackPath,
+                    video: cellItem.video,
                     url: cellItem.url,
                     res: cellItem.res,
                     sizeKb: cellItem.sizeKb
@@ -976,6 +983,7 @@ Item {
                     border.color: cellHover.containsMouse ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
 
                     Image {
+                        z: 0
                         anchors.fill: parent
                         source: cellItem.smallThumb || cellItem.thumb
                         fillMode: Image.PreserveAspectCrop
@@ -984,17 +992,44 @@ Item {
                         smooth: true
                     }
 
+                    // Hover autoplay for live wallpapers (muted, looping)
+                    MediaPlayer {
+                        id: hoverPlayer
+                        audioOutput: AudioOutput { muted: true }
+                        videoOutput: hoverVideo
+                        loops: MediaPlayer.Infinite
+                    }
+
+                    VideoOutput {
+                        id: hoverVideo
+                        anchors.fill: parent
+                        z: 1
+                        fillMode: VideoOutput.PreserveAspectCrop
+                        visible: cellItem.video !== "" && cellHover.containsMouse
+                                 && hoverPlayer.playbackState === MediaPlayer.PlayingState
+                    }
+
                     // Click image to open Preview Lightbox
                     MouseArea {
                         id: cellHover
+                        z: 3
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.previewItem = cellItem.itemObj
+                        onContainsMouseChanged: {
+                            if (containsMouse && cellItem.video !== "") {
+                                hoverPlayer.source = cellItem.video;
+                                hoverPlayer.play();
+                            } else {
+                                hoverPlayer.stop();
+                            }
+                        }
                     }
 
                     // Resolution badge (top-left)
                     Rectangle {
+                        z: 4
                         visible: cellItem.res !== ""
                         anchors.left: parent.left
                         anchors.top: parent.top
@@ -1008,6 +1043,7 @@ Item {
 
                     // Bottom quick action bar (Download / Set Wallpaper / Open Browser)
                     Rectangle {
+                        z: 4
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
@@ -1111,23 +1147,73 @@ Item {
                     Layout.fillWidth: true
                 }
                 Rectangle {
+                    visible: previewFrame.hasVideo
+                    width: root.s(26); height: root.s(26); radius: root.s(13)
+                    color: ThemeBackend.surface1
+                    Text {
+                        anchors.centerIn: parent
+                        text: previewPlayer.playbackState === MediaPlayer.PlayingState ? "󰊃" : "󰊚"
+                        font.pixelSize: root.s(12)
+                        color: ThemeBackend.text
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (previewPlayer.playbackState === MediaPlayer.PlayingState) previewPlayer.pause();
+                            else previewPlayer.play();
+                        }
+                    }
+                }
+
+                Rectangle {
                     width: root.s(26); height: root.s(26); radius: root.s(13)
                     color: ThemeBackend.surface1
                     Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: root.s(12); color: ThemeBackend.text }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.previewItem = null }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            previewPlayer.stop();
+                            root.previewItem = null;
+                        }
+                    }
                 }
             }
 
             Rectangle {
+                id: previewFrame
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: root.s(10)
-                color: ThemeBackend.surface0
+                color: "#000000"
                 clip: true
+
+                readonly property bool hasVideo: !!(root.previewItem && root.previewItem.video !== "")
+
+                // Full preview plays the motion wallpaper as a looping video.
+                MediaPlayer {
+                    id: previewPlayer
+                    audioOutput: AudioOutput { muted: true }
+                    videoOutput: previewVideo
+                    loops: MediaPlayer.Infinite
+                    source: previewFrame.hasVideo ? root.previewItem.video : ""
+                    onSourceChanged: if (source !== "") play()
+                }
+
+                VideoOutput {
+                    id: previewVideo
+                    anchors.fill: parent
+                    z: 1
+                    fillMode: VideoOutput.PreserveAspectFit
+                    visible: previewPlayer.playbackState === MediaPlayer.PlayingState
+                }
 
                 Image {
                     id: previewImg
+                    z: 0
                     anchors.fill: parent
+                    visible: !previewFrame.hasVideo || previewPlayer.playbackState !== MediaPlayer.PlayingState
                     source: root.previewItem ? (root.previewItem.thumb || root.previewItem.path) : ""
                     fillMode: Image.PreserveAspectFit
                     asynchronous: true
