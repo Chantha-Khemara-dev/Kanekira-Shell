@@ -308,19 +308,20 @@ Item {
                 for (let i = 0; i <= maxIdx; i++) {
                     if (root.isOccupied(i)) lastOcc = i;
                 }
+                // Qt reports wheel-up as positive delta: go to previous.
                 if (dir > 0) {
+                    nextIndex = (cur < 0 ? 0 : cur - 1);
+                    if (nextIndex < 0) nextIndex = 0;
+                } else {
                     nextIndex = (cur < 0 ? 0 : cur + 1);
                     if (nextIndex > lastOcc + 1 || nextIndex > maxIdx) nextIndex = cur;
-                } else {
-                    nextIndex = cur < 0 ? 0 : cur - 1;
-                    if (nextIndex < 0) nextIndex = 0;
                 }
             } else {
-                // Natural direction: scroll down/right -> next workspace,
-                // scroll up/left -> previous. No wrap-around.
+                // Wheel-up -> previous workspace, wheel-down -> next.
+                // No wrap-around.
                 if (cur < 0) nextIndex = dir > 0 ? 0 : maxIdx;
-                else if (dir > 0) nextIndex = Math.min(maxIdx, cur + 1);
-                else nextIndex = Math.max(0, cur - 1);
+                else if (dir > 0) nextIndex = Math.max(0, cur - 1);
+                else nextIndex = Math.min(maxIdx, cur + 1);
             }
             if (nextIndex >= 0 && nextIndex !== root.activeIndex) {
                 root.focusWorkspace(nextIndex);
