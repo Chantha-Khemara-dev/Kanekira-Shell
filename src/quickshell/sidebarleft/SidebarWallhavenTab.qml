@@ -545,38 +545,46 @@ Item {
         search(currentPage + 1, true);
     }
 
-    // Download full 4K/1080p image with Referer header, MIME validation, and minimum size check
+    // Download the real live wallpaper (MP4) when available, otherwise the HD
+    // still image. MIME-validated, with the JPG kept as a fallback.
     function downloadWallpaper(wp, applyAfter) {
-        if (!wp || !wp.path) return;
+        if (!wp) return;
         let dir = wpDir();
-        let ext = wp.path.split(".").pop().split("?")[0].toLowerCase() || "jpg";
-        if (ext !== "jpg" && ext !== "jpeg" && ext !== "png" && ext !== "webp") ext = "jpg";
         let prefix = (wp.source || root.provider) + "-";
-        let dest = dir + "/" + prefix + wp.id + "." + ext;
-        statusMsg = (applyAfter ? "Applying HD " : "Downloading HD ") + prefix + wp.id + "...";
-        dlProc.running = false;
-        dlProc.destPath = dest;
-        dlProc.wpId = wp.id;
-        dlProc.applyAfter = !!applyAfter;
+        let base = prefix + wp.id;
+        let isLive = !!(wp.video && wp.video !== "");
+        let primary = isLive ? wp.video : wp.path;
         let fb = wp.fallbackPath || wp.thumb || wp.path;
         let ref = wp.url || wp.path;
+        if (!primary) return;
+
+        statusMsg = (applyAfter ? "Applying " : "Downloading ") + (isLive ? "live " : "HD ") + base + "...";
+        dlProc.running = false;
+        dlProc.destPath = "";
+        dlProc.wpId = wp.id;
+        dlProc.applyAfter = !!applyAfter;
         dlProc.command = [
             "sh", "-c",
             "mkdir -p \"$1\"; " +
-            "if [ -s \"$2\" ] && [ $(stat -c%s \"$2\" 2>/dev/null || echo 0) -gt 45000 ]; then exit 0; fi; " +
-            "tmp=\"$2.tmp\"; rm -f \"$tmp\"; " +
+            "destv=\"$1/$2.mp4\"; desti=\"$1/$2.jpg\"; " +
+            "if [ -s \"$destv\" ] && [ $(stat -c%s \"$destv\" 2>/dev/null || echo 0) -gt 45000 ]; then echo \"$destv\"; exit 0; fi; " +
+            "if [ -s \"$desti\" ] && [ $(stat -c%s \"$desti\" 2>/dev/null || echo 0) -gt 45000 ]; then echo \"$desti\"; exit 0; fi; " +
+            "tmp=\"$1/$2.tmp\"; rm -f \"$tmp\"; " +
             "ua='Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0'; " +
-            "curl -fsSL -A \"$ua\" -e \"$5\" --max-time 30 -o \"$tmp\" \"$3\" 2>/dev/null; " +
-            "if [ ! -s \"$tmp\" ] || [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -lt 45000 ] || ! file -b --mime-type \"$tmp\" | grep -q '^image/'; then " +
+            "fetch() { curl -fsSL -A \"$ua\" -e \"$5\" --max-time 45 -o \"$tmp\" \"$1\" 2>/dev/null; }; " +
+            "if [ \"$6\" = \"1\" ]; then " +
+            "  fetch \"$3\"; " +
+            "  if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ] && file -b --mime-type \"$tmp\" | grep -q '^video/'; then " +
+            "    mv -f \"$tmp\" \"$destv\"; echo \"$destv\"; exit 0; " +
+            "  fi; " +
             "  rm -f \"$tmp\"; " +
-            "  curl -fsSL -A \"$ua\" --max-time 30 -o \"$tmp\" \"$4\" 2>/dev/null; " +
             "fi; " +
-            "if [ -s \"$tmp\" ] && file -b --mime-type \"$tmp\" | grep -q '^image/'; then " +
-            "  mv -f \"$tmp\" \"$2\"; exit 0; " +
-            "else " +
-            "  rm -f \"$tmp\"; exit 1; " +
-            "fi",
-            "sh", dir, dest, wp.path, fb, ref
+            "fetch \"$4\"; " +
+            "if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ] && file -b --mime-type \"$tmp\" | grep -q '^image/'; then " +
+            "  mv -f \"$tmp\" \"$desti\"; echo \"$desti\"; exit 0; " +
+            "fi; " +
+            "rm -f \"$tmp\"; exit 1",
+            "sh", dir, base, primary, fb, ref, (isLive ? "1" : "0")
         ];
         dlProc.running = true;
     }
@@ -665,17 +673,25 @@ Item {
         property string destPath: ""
         property string wpId: ""
         property bool applyAfter: false
+        stdout: StdioCollector {
+            id: dlOut
+            onStreamFinished: {
+                let p = (text || "").trim().split("\n").pop().trim();
+                if (p !== "") dlProc.destPath = p;
+            }
+        }
         onExited: code => {
-            if (code === 0 && destPath !== "") {
+            let finalPath = destPath || ((dlOut.text || "").trim().split("\n").pop().trim());
+            if (code === 0 && finalPath !== "") {
                 let d = Object.assign({}, root.downloadedIds);
-                d[wpId] = destPath;
+                d[wpId] = finalPath;
                 root.downloadedIds = d;
-                let fname = destPath.split("/").pop();
+                let fname = finalPath.split("/").pop();
                 if (applyAfter) {
                     root.statusMsg = "Applied " + fname + "!";
-                    if (typeof Wallpaper !== "undefined") Wallpaper.setWallpaper("all", destPath, "fade");
+                    if (typeof Wallpaper !== "undefined") Wallpaper.setWallpaper("all", finalPath, "fade");
                 } else {
-                    root.statusMsg = "Saved to " + destPath;
+                    root.statusMsg = "Saved to " + finalPath;
                 }
             } else {
                 root.statusMsg = "Download failed.";
