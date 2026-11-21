@@ -263,7 +263,20 @@ PanelWindow {
     property string barPosition: (rawBarSettings && rawBarSettings.position !== undefined) ? rawBarSettings.position : "top"
     property bool barAutohide: (rawBarSettings && rawBarSettings.autohide !== undefined) ? Boolean(rawBarSettings.autohide) : false
 
+    // Minimize = hide the panel but keep Settings loaded so the next
+    // "settings" command restores it instead of re-opening/closing anew.
+    function minimizeSettings() {
+        if (masterWindow.targetActive !== "guide") return;
+        masterWindow.settingsMinimized = true;
+        masterWindow.isVisible = false;
+    }
+
     function handleEmbeddedSettings(action, tab) {
+        if (masterWindow.settingsMinimized && action !== "close") {
+            masterWindow.settingsMinimized = false;
+            masterWindow.isVisible = true;
+            return;
+        }
         let isOpen = masterWindow.targetActive === "guide";
         if (action === "close") {
             if (isOpen) switchWidget("hidden", "");
@@ -461,6 +474,7 @@ PanelWindow {
 
     property bool isVisible: false
     property bool isClosing: false
+    property bool settingsMinimized: false
     property string activeArg: ""
     property bool disableMorph: true
     property int switchGeneration: 0
@@ -803,6 +817,7 @@ PanelWindow {
     }
 
     function switchWidget(newWidget, arg) {
+        if (newWidget !== "guide") masterWindow.settingsMinimized = false;
         if (masterWindow.settingsTestOverlayActive && newWidget === "hidden") {
             SettingsTestController.close();
             return;

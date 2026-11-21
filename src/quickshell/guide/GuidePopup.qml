@@ -712,9 +712,14 @@ Item {
         }
     }
 
-    // Yellow dot: hide the whole master window (minimize).
+    // Yellow dot: minimize (hide panel, keep Settings loaded so it can be
+    // restored with the normal Settings command/keybind).
     function minimize() {
-        dismissHost();
+        if (typeof masterWindow !== "undefined" && typeof masterWindow.minimizeSettings === "function") {
+            masterWindow.minimizeSettings();
+        } else {
+            dismissHost();
+        }
     }
 
     // Green dot: toggle between the saved size and the largest size that fits
