@@ -7,7 +7,7 @@ import "modules"
 BarModulesSettings {
     id: barModulesRoot
     subTabIndex: 1
-    deferredStages: 10
+    deferredStages: 11
 
     function inView(item) {
         if (!item || !visible) return false;
@@ -109,6 +109,12 @@ BarModulesSettings {
                 Layout.fillWidth: true
                 active: barModulesRoot.deferredStage >= 10
                 sourceComponent: BarMediaCard { tab: barModulesRoot }
+            }
+
+            Loader {
+                Layout.fillWidth: true
+                active: barModulesRoot.deferredStage >= 11
+                sourceComponent: BarBrightnessCard { tab: barModulesRoot }
             }
         }
     }

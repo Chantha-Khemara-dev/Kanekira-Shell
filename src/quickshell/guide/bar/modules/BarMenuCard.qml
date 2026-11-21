@@ -39,7 +39,7 @@ BarModuleCard {
             items: BarModuleRegistry.menuItemIds.map(id => ({
                 id: id,
                 icon: BarModuleRegistry.menuItemIcon(id),
-                label: I18n.t("guide.bar.menu.items." + (id === "nightlight" ? "night_light" : id))
+                label: id === "sidebar" ? "Sidebar" : I18n.t("guide.bar.menu.items." + (id === "nightlight" ? "night_light" : id))
             }))
             lists: [
                 { key: "shown", title: I18n.t("guide.bar.config.shown", "Shown"), ids: card.tab.menuItems, minCount: 1 },

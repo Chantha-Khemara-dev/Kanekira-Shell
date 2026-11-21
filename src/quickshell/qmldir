@@ -8,6 +8,11 @@ FloatingEdgeTrigger 1.0 quickactions/FloatingEdgeTrigger.qml
 Clipboard 1.0 clipboard/Clipboard.qml
 Dashboard 1.0 calendar/Dashboard.qml
 Launcher 1.0 launcher/Launcher.qml
+Overview 1.0 overview/Overview.qml
+AltSwitcher 1.0 switcher/AltSwitcher.qml
+SessionOverlay 1.0 session/SessionOverlay.qml
+CloseConfirmDialog 1.0 session/CloseConfirmDialog.qml
+OnScreenKeyboard 1.0 osk/OnScreenKeyboard.qml
 ScreenshotOverlay 1.0 screenshot/ScreenshotOverlay.qml
 WallpaperEngine 1.0 wallpaper/WallpaperEngine.qml
 Idle 1.0 idle/Idle.qml
@@ -80,7 +85,12 @@ HoverMenuController 1.0 singletons/widgetcontrols/HoverMenuController.qml
 
 singleton ClipboardController 1.0 singletons/widgetcontrols/ClipboardController.qml
 singleton DashboardController 1.0 singletons/widgetcontrols/DashboardController.qml
+singleton SidebarLeftController 1.0 singletons/widgetcontrols/SidebarLeftController.qml
+SidebarLeft 1.0 sidebarleft/SidebarLeft.qml
+singleton ShellLayoutEditorController 1.0 singletons/widgetcontrols/ShellLayoutEditorController.qml
+ShellLayoutEditor 1.0 sidebarleft/ShellLayoutEditor.qml
 singleton FloatingController 1.0 singletons/widgetcontrols/FloatingController.qml
+singleton SettingsTestController 1.0 singletons/widgetcontrols/SettingsTestController.qml
 singleton LauncherController 1.0 singletons/widgetcontrols/LauncherController.qml
 singleton OsdController 1.0 singletons/widgetcontrols/OsdController.qml
 singleton SideMusicController 1.0 singletons/widgetcontrols/SideMusicController.qml

@@ -428,11 +428,17 @@ Item {
         anchors.centerIn: parent
         rotation: widgetProxy.wRotation
 
+        RandomImageResolver {
+            id: imgResolver
+            source: widgetProxy.wImagePath
+            intervalMs: (Number(model.randomInterval) > 0 ? Number(model.randomInterval) : (model.wProps && Number(model.wProps.randomInterval) > 0 ? Number(model.wProps.randomInterval) : 300)) * 1000
+        }
+
         Loader {
             id: preview
-            property string wImagePath: widgetProxy.wImagePath
-            property string imagePath: widgetProxy.wImagePath
-            property string path: widgetProxy.wImagePath
+            property string wImagePath: imgResolver.resolved
+            property string imagePath: imgResolver.resolved
+            property string path: imgResolver.resolved
             anchors.fill: parent
             opacity: widgetProxy.isSelected ? Math.max(0.35, widgetProxy.wOpacity) : widgetProxy.wOpacity
             source: WidgetRegistry.faceFile(widgetProxy.wType, widgetProxy.wVariant)
@@ -441,16 +447,16 @@ Item {
                     try {
                         item.visible = Qt.binding(() => redactorMode.redactorWindow.visible);
                         if (item.imagePath !== undefined) {
-                            item.imagePath = Qt.binding(() => widgetProxy.wImagePath);
+                            item.imagePath = Qt.binding(() => imgResolver.resolved);
                         }
                         if (item.wImagePath !== undefined) {
-                            item.wImagePath = Qt.binding(() => widgetProxy.wImagePath);
+                            item.wImagePath = Qt.binding(() => imgResolver.resolved);
                         }
                         if (item.path !== undefined) {
-                            item.path = Qt.binding(() => widgetProxy.wImagePath);
+                            item.path = Qt.binding(() => imgResolver.resolved);
                         }
                         if (item.source !== undefined && typeof item.source === "string") {
-                            item.source = Qt.binding(() => widgetProxy.wImagePath);
+                            item.source = Qt.binding(() => imgResolver.resolved);
                         }
                     } catch (e) {}
 

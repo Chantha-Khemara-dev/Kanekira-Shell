@@ -69,10 +69,27 @@ Item {
             }
         }
 
+        // An app can send an icon name the current theme lacks; image://icon/<name> then draws nothing while still
+        // reporting a successful load. Keep only icons the theme can actually paint, then try the desktop entry.
+        let iconHint = String(n.appIcon || "");
+        let icon = "";
+        if (iconHint) {
+            if (iconHint.startsWith("/") || iconHint.startsWith("file://") || iconHint.startsWith("image://")
+                || iconHint.startsWith("http://") || iconHint.startsWith("https://"))
+                icon = iconHint;
+            else
+                icon = Quickshell.iconPath(iconHint) || "";
+        }
+        if (!icon && entry && entry.icon) {
+            let entryIcon = String(entry.icon);
+            icon = (entryIcon.startsWith("/") || entryIcon.startsWith("file://"))
+                ? entryIcon : (Quickshell.iconPath(entryIcon) || "");
+        }
+
         let resolved = {
             groupKey: entry ? entry.id : (appName || "system"),
             displayName: entry ? entry.name : (rawAppName || "System"),
-            icon: n.appIcon || (entry ? entry.icon : ""),
+            icon: icon,
             desktopEntry: entry
         };
         _resolveCache[key] = resolved;
@@ -398,7 +415,7 @@ Item {
                     "groupKey":      resolved.groupKey,
                     "appName":       resolved.displayName,
                     "displayName":   resolved.displayName,
-                    "icon":          resolved.icon || notifData.iconPath,
+                    "icon":          resolved.icon,
                     "image":         imageVal,
                     "imagePath":     imageVal,
                     "summary":       summaryText,

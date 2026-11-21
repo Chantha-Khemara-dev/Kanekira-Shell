@@ -43,8 +43,7 @@ Item {
         }
         let pinned = dockWindow.dockAppsModel.count;
         let running = dockWindow.showRunningApps ? dockWindow.runningAppsModel.count : 0;
-        let hasSep = (pinned > 0 && running > 0);
-        return pinned + (hasSep ? 1 : 0) + running;
+        return pinned + running;
     }
     property int effectiveItemCount: {
         if (dockWindow.enableScrolling && totalItemCount > 0) {
@@ -118,19 +117,13 @@ Item {
         }
         let pinned = dockWindow.dockAppsModel.count;
         let running = (dockWindow.showRunningApps && !dockWindow.editMode) ? dockWindow.runningAppsModel.count : 0;
-        let hasSep = (pinned > 0 && running > 0);
-        let totalCount = pinned + running + (hasSep ? 1 : 0);
+        let totalCount = pinned + running;
         if (dockWindow.enableScrolling && totalCount > 0) {
             let vis = Math.min(totalCount, Math.max(1, dockWindow.dockVisibleElements));
             return vis * itemSize + Math.max(0, vis - 1) * itemSpacing;
         }
-        let sepThickness = dockWindow.s(1);
-        let appCount = pinned + running;
-        if (appCount === 0) return 0;
-        let appsLen = appCount * itemSize;
-        let sepLen = hasSep ? sepThickness : 0;
-        let spacingsLen = Math.max(0, totalCount - 1) * itemSpacing;
-        return appsLen + sepLen + spacingsLen;
+        if (totalCount === 0) return 0;
+        return totalCount * itemSize + Math.max(0, totalCount - 1) * itemSpacing;
     }
     property real dockThickness: itemSize
 
@@ -350,24 +343,6 @@ Item {
                     }
                 }
 
-                Item {
-                    id: dockSeparator
-                    visible: dockWindow.showRunningApps && dockWindow.runningAppsModel.count > 0 && dockWindow.dockAppsModel.count > 0 && !dockWindow.editMode
-                    Layout.preferredWidth: visible ? (dockWindow.isVertical ? dockWindow.s(dockWindow.dockElementSize) : dockWindow.s(1)) : 0
-                    Layout.preferredHeight: visible ? (dockWindow.isVertical ? dockWindow.s(1) : dockWindow.s(dockWindow.dockElementSize)) : 0
-                    Layout.maximumWidth: visible ? -1 : 0
-                    Layout.maximumHeight: visible ? -1 : 0
-                    Layout.alignment: Qt.AlignCenter
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: dockWindow.isVertical ? Math.round(dockWindow.s(dockWindow.dockElementSize) * 0.5) : 1
-                        height: dockWindow.isVertical ? 1 : Math.round(dockWindow.s(dockWindow.dockElementSize) * 0.5)
-                        radius: 1
-                        color: Qt.alpha(ThemeBackend.surface2, 0.7)
-                    }
-                }
-
                 Repeater {
                     id: runningAppsRepeater
                     model: (dockWindow.showRunningApps && !dockWindow.editMode) ? dockWindow.runningAppsModel : null
@@ -377,6 +352,26 @@ Item {
                         dockContainer: containerRoot
                     }
                 }
+            }
+
+            // Divider between pinned and running apps drawn as an overlay so it
+            // never adds an extra grid column/row and breaks icon spacing.
+            Rectangle {
+                z: 2
+                visible: dockWindow.showRunningApps && dockWindow.runningAppsModel.count > 0 &&
+                         dockWindow.dockAppsModel.count > 0 && !dockWindow.editMode
+                readonly property real center: (dockWindow.dockAppsModel.count - 0.5) * containerRoot.itemStep +
+                                               containerRoot.itemSize / 2
+                width: dockWindow.isVertical ? Math.round(containerRoot.itemSize * 0.5) : 1
+                height: dockWindow.isVertical ? 1 : Math.round(containerRoot.itemSize * 0.5)
+                radius: 1
+                color: Qt.alpha(ThemeBackend.surface2, 0.7)
+                x: dockWindow.isVertical
+                   ? Math.round((dockViewport.width - width) / 2)
+                   : Math.round(dockLayout.x + center - width / 2)
+                y: dockWindow.isVertical
+                   ? Math.round(dockLayout.y + center - height / 2)
+                   : Math.round((dockViewport.height - height) / 2)
             }
         }
     }

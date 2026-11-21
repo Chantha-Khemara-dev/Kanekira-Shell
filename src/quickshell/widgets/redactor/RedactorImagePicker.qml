@@ -16,6 +16,7 @@ Loader {
     active: false
     sourceComponent: ImagePicker {
         rootObj: redactorMode
+        allowFolderSelect: true
         property int targetWidgetIndex: -1
         property string targetWidgetId: ""
 

@@ -11,6 +11,7 @@ import Quickshell.Services.UPower
 import Quickshell.Services.Pipewire
 import "../"
 import "../reusables"
+import "../reusables/display"
 
 Item {
     id: root
@@ -29,20 +30,28 @@ Item {
         return "top";
     }
 
-    readonly property bool isLeftAnchored: barPosition === "right"
-    readonly property real slideDistance: sidebarPanel.width > 0 ? sidebarPanel.width : root.s(420)
+    // The panel can be dragged to either edge independently of the bar, so
+    // use its own position for corner rounding and slide direction.
+    readonly property string panelSide: {
+        let rs = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings : {};
+        let sp = rs.syspanel || {};
+        if (sp.position === "left" || sp.position === "right") return sp.position;
+        return barPosition === "right" ? "left" : "right";
+    }
+    readonly property bool isLeftAnchored: panelSide === "left"
+    readonly property real slideDistance: sidebarPanel.width > 0 ? sidebarPanel.width : root.s(500)
     readonly property real rowSlideDistance: root.s(36)
 
     readonly property bool isDesktop: UPower.displayDevice.ready ? !UPower.displayDevice.isLaptopBattery : SystemInfo.isDesktop
 
-    readonly property real boxRadius: Math.min(ThemeBackend.borderRadius, root.s(20))
-    readonly property real cardRadius: Math.min(ThemeBackend.borderRadius, root.s(14))
+    readonly property real boxRadius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(14)) : root.s(14), root.s(20))
+    readonly property real cardRadius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(12)) : root.s(12), root.s(16))
 
     readonly property color briColor: Qt.lighter(ThemeBackend.mauve, 1.1)
-    readonly property color volColor: Qt.lighter(ThemeBackend.sapphire, 1.5)
-    readonly property color profileColor: Qt.lighter(ThemeBackend.blue, 1.55)
-    readonly property int batCapacity: UPower.displayDevice.ready ? Math.round(UPower.displayDevice.percentage * 100) : 0
+    readonly property color volColor: ThemeBackend.blue
+    readonly property color profileColor: Qt.lighter(ThemeBackend.blue, 1.45)
 
+    readonly property int batCapacity: UPower.displayDevice.ready ? Math.round(UPower.displayDevice.percentage * 100) : 0
     readonly property bool isCharging: UPower.displayDevice.ready && (UPower.displayDevice.state === UPowerDeviceState.Charging || UPower.displayDevice.state === UPowerDeviceState.FullyCharged)
 
     readonly property string batStatus: {
@@ -51,27 +60,11 @@ Item {
             case UPowerDeviceState.FullyCharged: return "Fully Charged";
             case UPowerDeviceState.Charging: return "Charging";
             case UPowerDeviceState.Discharging: return "Discharging";
-            default: return "Unknown";
+            case UPowerDeviceState.PendingCharge: return "Plugged in (Hold)";
+            case UPowerDeviceState.PendingDischarge: return "Discharging";
+            case UPowerDeviceState.Empty: return "Empty";
+            default: return UPower.displayDevice.percentage >= 0.99 ? "Fully Charged" : "Plugged in";
         }
-    }
-
-    readonly property int batHours: {
-        if (!UPower.displayDevice.ready) return 0;
-        let secs = isCharging ? UPower.displayDevice.timeToFull : UPower.displayDevice.timeToEmpty;
-        return Math.floor(secs / 3600);
-    }
-
-    readonly property int batMins: {
-        if (!UPower.displayDevice.ready) return 0;
-        let secs = isCharging ? UPower.displayDevice.timeToFull : UPower.displayDevice.timeToEmpty;
-        return Math.round((secs % 3600) / 60);
-    }
-
-    readonly property string batTimeLabel: {
-        if (!UPower.displayDevice.ready || (batHours === 0 && batMins === 0) || batCapacity === 100) return "";
-        if (UPower.displayDevice.state === UPowerDeviceState.Charging) return I18n.t("syspanel.battery.until_full");
-        if (UPower.displayDevice.state === UPowerDeviceState.Discharging) return I18n.t("syspanel.battery.remaining");
-        return "";
     }
 
     readonly property string powerProfile: {
@@ -84,6 +77,9 @@ Item {
 
     readonly property real sysVolume: Audio.defaultSink && Audio.defaultSink.audio ? Math.round(Audio.defaultSink.audio.volume * 100) : 0
     readonly property bool sysMuted: Audio.defaultSink && Audio.defaultSink.audio ? Audio.defaultSink.audio.muted : false
+
+    readonly property real sysMicVolume: Audio.defaultSource && Audio.defaultSource.audio ? Math.round(Audio.defaultSource.audio.volume * 100) : 0
+    readonly property bool sysMicMuted: Audio.defaultSource && Audio.defaultSource.audio ? Audio.defaultSource.audio.muted : false
 
     property real sysBrightness: 0
 
@@ -107,6 +103,7 @@ Item {
     }
 
     property bool isDraggingVol: false
+    property bool isDraggingMic: false
     property bool isDraggingBri: false
     readonly property bool usesDdcBrightness: OsdController.brightnessBackend === "ddc"
 
@@ -114,6 +111,33 @@ Item {
     property bool wifiStateBeforeAirplane: true
 
     property bool canHibernate: false
+    property bool showMediaCard: false
+    property bool editMode: false
+
+    function openDialog(name) {
+        dialogsOverlay.activeDialog = name;
+    }
+
+    function openBottomTab(tabIdx) {
+        bottomWidgets.activeTab = tabIdx;
+        bottomWidgets.expanded = true;
+    }
+
+    function switchAppWidget(name, arg) {
+        if (typeof masterWindow !== "undefined") {
+            if (name === "settings" || name === "guide") {
+                if (typeof masterWindow.handleEmbeddedSettings === "function") {
+                    masterWindow.handleEmbeddedSettings("open", arg || "");
+                    return;
+                }
+            }
+            if (typeof masterWindow.switchWidget === "function") {
+                masterWindow.switchWidget(name, arg || "");
+                return;
+            }
+        }
+        Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/qs_manager.sh", "toggle", name, arg || ""]);
+    }
 
     readonly property color batColorFlat: {
         if (!UPower.displayDevice.ready) return ThemeBackend.blue;
@@ -125,19 +149,11 @@ Item {
     property real animCapacity: 0
     Behavior on animCapacity {
         enabled: root.visible
-        NumberAnimation { duration: 1200; easing.type: Easing.OutQuint }
+        NumberAnimation { duration: 1000; easing.type: Easing.OutQuint }
     }
 
     onBatCapacityChanged: {
-        if (root.visible) {
-            animCapacity = batCapacity;
-        }
-    }
-
-    onSysVolumeChanged: {
-        if (root.visible && slidersBox.volumeSlider && !root.isDraggingVol && slidersBox.volumeSlider.value !== sysVolume) {
-            slidersBox.volumeSlider.value = sysVolume;
-        }
+        if (root.visible) animCapacity = batCapacity;
     }
 
     Connections {
@@ -147,20 +163,13 @@ Item {
         }
     }
 
-    onSysBrightnessChanged: {
-        if (root.visible && slidersBox.brightnessSlider && !root.isDraggingBri && slidersBox.brightnessSlider.value !== sysBrightness) {
-            slidersBox.brightnessSlider.value = sysBrightness;
-        }
-    }
-
     Process {
         id: hibernateCheck
         running: false
         command: ["serpantinum-core", "system", "can-hibernate"]
         stdout: StdioCollector {
             onStreamFinished: {
-                let out = this.text.trim();
-                root.canHibernate = (out === "yes");
+                root.canHibernate = (this.text.trim() === "yes");
             }
         }
     }
@@ -190,24 +199,18 @@ Item {
         if (visible) {
             forceActiveFocus();
             resetAndPlayIntro();
-
             animCapacity = batCapacity;
-
-            if (slidersBox.volumeSlider && !root.isDraggingVol) {
-                slidersBox.volumeSlider.value = root.sysVolume;
-            }
+            SystemInfo.fetch();
+            bottomWidgets.currentDate = new Date();
 
             if (!root.isDraggingBri) root.sysBrightness = OsdController.sysBrightness;
-            if (slidersBox.brightnessSlider && !root.isDraggingBri) {
-                slidersBox.brightnessSlider.value = root.sysBrightness;
-            }
 
-            if (quickActionsBox.nightLight) quickActionsBox.nightLight.updateState();
-            if (quickActionsBox.coffee) quickActionsBox.coffee.updateState();
-
+            quickActionsBox.refreshAllStates();
             briPollerTimer.interval = 150;
             briPollerTimer.restart();
         } else {
+            root.editMode = false;
+            dialogsOverlay.close();
             briPollerTimer.stop();
             briPoller.running = false;
             startupSequence.stop();
@@ -219,8 +222,7 @@ Item {
         hibernateCheck.running = true;
         if (visible) {
             NotificationManager.sysPanelOpen = true;
-            if (quickActionsBox.nightLight) quickActionsBox.nightLight.updateState();
-            if (quickActionsBox.coffee) quickActionsBox.coffee.updateState();
+            quickActionsBox.refreshAllStates();
             root.sysBrightness = OsdController.sysBrightness;
             resetAndPlayIntro();
             forceActiveFocus();
@@ -253,8 +255,7 @@ Item {
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
-                let out = this.text.trim();
-                let val = parseInt(out);
+                let val = parseInt(this.text.trim());
                 if (!isNaN(val) && val >= 0 && !root.isDraggingBri) {
                     root.sysBrightness = val;
                 }
@@ -265,33 +266,32 @@ Item {
 
     ParallelAnimation {
         id: startupSequence
-        NumberAnimation { target: root; property: "introContent"; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "introTop"; from: 0; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "introContent"; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
+        NumberAnimation { target: root; property: "introTop"; from: 0; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
 
         SequentialAnimation {
-            PauseAnimation { duration: 30 }
-            NumberAnimation { target: root; property: "introSliders"; from: 0; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 25 }
+            NumberAnimation { target: root; property: "introSliders"; from: 0; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 55 }
-            NumberAnimation { target: root; property: "introQuickActions"; from: 0; to: 1.0; duration: 250; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 50 }
+            NumberAnimation { target: root; property: "introQuickActions"; from: 0; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 80 }
-            NumberAnimation { target: root; property: "introNotifs"; from: 0; to: 1.0; duration: 330; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 75 }
+            NumberAnimation { target: root; property: "introNotifs"; from: 0; to: 1.0; duration: 290; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 105 }
-            NumberAnimation { target: root; property: "introActions"; from: 0; to: 1.0; duration: 330; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 95 }
+            NumberAnimation { target: root; property: "introActions"; from: 0; to: 1.0; duration: 290; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 130 }
-            NumberAnimation { target: root; property: "introCore"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 110 }
+            NumberAnimation { target: root; property: "introCore"; from: 0; to: 1.0; duration: 300; easing.type: Easing.OutCubic }
         }
     }
 
     property alias closeAnim: closeSequence
-
     property var exitCallback: null
 
     function startExit(onFinished) {
@@ -303,13 +303,13 @@ Item {
     SequentialAnimation {
         id: closeSequence
         ParallelAnimation {
-            NumberAnimation { target: root; property: "introContent"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introTop"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introSliders"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introQuickActions"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introNotifs"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introActions"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introCore"; to: 0.0; duration: 250; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introContent"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introTop"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introSliders"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introQuickActions"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introNotifs"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introActions"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introCore"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
         }
         ScriptAction {
             script: {
@@ -325,6 +325,16 @@ Item {
     }
 
     Keys.onEscapePressed: (event) => {
+        if (dialogsOverlay.activeDialog !== "") {
+            dialogsOverlay.close();
+            event.accepted = true;
+            return;
+        }
+        if (root.editMode) {
+            root.editMode = false;
+            event.accepted = true;
+            return;
+        }
         if (typeof masterWindow !== "undefined" && masterWindow.switchWidget) {
             masterWindow.switchWidget("hidden", "");
         } else {
@@ -333,83 +343,16 @@ Item {
         event.accepted = true;
     }
 
-    component BatteryContent : Item {
-        id: bRoot
-        property color contentTextColor: ThemeBackend.text
-        property color iconColor: root.batColorFlat
-        property bool glass: false
-
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: root.s(20)
-            anchors.rightMargin: root.s(20)
-            spacing: root.s(16)
-
-            Text {
-                font.family: ThemeBackend.iconFont
-                font.pixelSize: root.s(32)
-                color: bRoot.iconColor
-                text: root.isCharging ? "󰂄" : (root.batCapacity > 20 ? "󰁹" : "󰂃")
-                Behavior on color {
-                    enabled: root.visible
-                    ColorAnimation { duration: 400 }
-                }
-                Layout.alignment: Qt.AlignVCenter
-            }
-
-            ColumnLayout {
-                spacing: root.s(2)
-                Layout.fillWidth: true
-                Layout.alignment: Qt.AlignVCenter
-
-                Text {
-                    font.family: ThemeBackend.fontFamily
-                    font.weight: Font.Black
-                    font.pixelSize: root.s(20)
-                    color: bRoot.contentTextColor
-                    text: Math.round(root.animCapacity) + "%"
-                    Behavior on color {
-                        enabled: root.visible
-                        ColorAnimation { duration: 400 }
-                    }
-                }
-
-                Text {
-                    property string timeString: {
-                        if (root.batStatus === "Fully Charged") return I18n.t("syspanel.battery.fully_charged");
-                        if (root.batStatus === "Charging") {
-                            if (root.batHours === 0 && root.batMins === 0) return I18n.t("syspanel.battery.charging");
-                            return I18n.t("syspanel.battery.charging_time", { hours: root.batHours, mins: root.batMins });
-                        }
-                        if (root.batHours === 0 && root.batMins === 0) return I18n.t("syspanel.battery.discharging");
-                        return I18n.t("syspanel.battery.left_time", { hours: root.batHours, mins: root.batMins });
-                    }
-
-                    font.family: ThemeBackend.fontFamily
-                    font.weight: Font.Bold
-                    font.pixelSize: root.s(10)
-                    color: bRoot.glass ? Qt.alpha(bRoot.contentTextColor, 0.75) : (bRoot.contentTextColor === ThemeBackend.crust ? Qt.alpha(ThemeBackend.crust, 0.85) : (root.isCharging ? ThemeBackend.green : ThemeBackend.subtext0))
-                    text: timeString
-                    Behavior on color {
-                        enabled: root.visible
-                        ColorAnimation { duration: 250 }
-                    }
-                }
-            }
-
-            Item { Layout.fillWidth: true }
-        }
-    }
-
     Rectangle {
         id: sidebarPanel
         anchors.fill: parent
-        color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
-        radius: Math.min(ThemeBackend.borderRadius, root.s(28))
-        topLeftRadius: root.isLeftAnchored ? 0 : radius
-        bottomLeftRadius: root.isLeftAnchored ? 0 : radius
-        topRightRadius: root.isLeftAnchored ? radius : 0
-        bottomRightRadius: root.isLeftAnchored ? radius : 0
+        color: Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
+        radius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(18)) : root.s(18), root.s(28))
+        // The panel floats with an edge gap, so round every corner.
+        topLeftRadius: radius
+        bottomLeftRadius: radius
+        topRightRadius: radius
+        bottomRightRadius: radius
         clip: true
         opacity: root.introContent
 
@@ -428,283 +371,60 @@ Item {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: root.s(8)
-                spacing: root.s(5)
+                anchors.margins: root.s(10)
+                spacing: root.s(8)
 
-                Rectangle {
-                    id: userBox
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root.s(54)
-                    Layout.maximumHeight: root.s(54)
-                    radius: root.boxRadius
-                    color: userGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.04))
-                    opacity: root.introTop
-                    transform: Translate { x: (root.isLeftAnchored ? -root.rowSlideDistance : root.rowSlideDistance) * (1.0 - root.introTop) }
-
-                    GlassFill {
-                        id: userGlass
-                        anchors.fill: parent
-                        radius: parent.radius
-                        tintColor: ThemeBackend.surface0
-                        tintAmount: 0.3
-                    }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: root.s(10)
-                        spacing: root.s(10)
-
-                        ImageBox {
-                            Layout.alignment: Qt.AlignTop
-                            Layout.preferredWidth: root.s(34)
-                            Layout.preferredHeight: root.s(34)
-                            size: root.s(34)
-                            cornerRadius: root.s(8)
-                            imageRadius: root.s(8)
-                            source: SystemInfo.avatarPath !== "" ? "file://" + SystemInfo.avatarPath : ""
-                            backgroundColor: SystemInfo.avatarPath === "" ? ThemeBackend.surface1 : "transparent"
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: ""
-                                font.family: ThemeBackend.iconFont
-                                font.pixelSize: root.s(18)
-                                color: ThemeBackend.text
-                                visible: SystemInfo.avatarPath === ""
-                            }
-                        }
-
-                        ColumnLayout {
-                            Layout.alignment: Qt.AlignTop
-                            spacing: 0
-
-                            Text {
-                                text: SystemInfo.username !== "" ? SystemInfo.username : I18n.t("syspanel.user.default_name")
-                                font.family: ThemeBackend.fontFamily
-                                font.weight: Font.Black
-                                font.pixelSize: root.s(15)
-                                color: ThemeBackend.text
-                            }
-
-                            Text {
-                                text: SystemInfo.osName !== "" ? SystemInfo.osName : I18n.t("syspanel.user.default_os")
-                                font.family: ThemeBackend.fontFamily
-                                font.weight: Font.Medium
-                                font.pixelSize: root.s(10)
-                                color: ThemeBackend.subtext0
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        ClickButton {
-                            id: logoutBtn
-                            Layout.alignment: Qt.AlignTop | Qt.AlignRight
-                            Layout.preferredWidth: root.s(92)
-                            Layout.preferredHeight: root.s(34)
-                            horizontalPadding: root.s(10)
-                            cornerRadius: root.s(12)
-                            buttonText: I18n.t("syspanel.user.logout")
-                            textFontSize: root.s(11)
-                            buttonIcon: "󰍃"
-                            iconFontSize: root.s(14)
-                            accentColor: ThemeBackend.surface2
-                            textColor: ThemeBackend.text
-
-                            Timer {
-                                id: logoutOpenTimer
-                                interval: 150
-                                onTriggered: {
-                                    closeSequence.start();
-                                    Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/system/exit.sh"]);
-                                }
-                            }
-
-                            onTriggered: {
-                                logoutOpenTimer.start();
-                            }
-                        }
-                    }
+                // 1. Profile Banner Header (Avatar, Username, Uptime, Edit/Settings/Power/Media)
+                SystemPanelProfileHeader {
+                    id: profileHeader
+                    panel: root
                 }
 
+                // 2. 3-Column Horizontal Sliders (Brightness, Volume, Mic)
                 SystemPanelSliders {
                     id: slidersBox
                     panel: root
                 }
 
+                // 3. 2x8 Quick Toggles Pill Grid
                 SystemPanelQuickActions {
                     id: quickActionsBox
                     panel: root
                 }
 
+                // 4. Collapsible Media Player Card (auto-shows when playing or toggled)
+                SystemPanelMedia {
+                    id: mediaBox
+                    panel: root
+                }
+
+                // 5. Notification Center with bottom footer (Bell, Count, Trash)
                 NotificationBox {
                     id: notifsBox
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    Layout.minimumHeight: root.s(68)
+                    Layout.minimumHeight: root.s(100)
                     cornerRadius: root.boxRadius
                     cardRadius: root.cardRadius
-                    baseColor: ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.04))
+                    baseColor: ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
                     rootContext: root
+                    footerLayout: true
+                    contentMargins: root.s(10)
                     opacity: root.introNotifs
                     transform: Translate { x: (root.isLeftAnchored ? -root.rowSlideDistance : root.rowSlideDistance) * (1.0 - root.introNotifs) }
                 }
 
-                SystemPanelPowerActions {
+                // 6. Collapsible Bottom Widget Dock (Date • Battery • Tasks / Calendar, To Do, Power, SysMon)
+                SystemPanelBottomWidgets {
+                    id: bottomWidgets
                     panel: root
                 }
+            }
 
-                Rectangle {
-                    id: batteryBox
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root.isDesktop ? root.s(52) : root.s(72)
-                    Layout.maximumHeight: Layout.preferredHeight
-                    radius: root.isDesktop ? root.s(15) : root.boxRadius
-                    color: (root.isDesktop || batteryGlass.active) ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.04))
-                    clip: true
-                    opacity: root.introCore
-                    transform: Translate { x: (root.isLeftAnchored ? -root.rowSlideDistance : root.rowSlideDistance) * (1.0 - root.introCore) }
-
-                    property real fillLevel: root.animCapacity / 100
-                    property real maxWaveAmp: root.isCharging ? root.s(10) : root.s(6.5)
-                    property real waveAmp: (fillLevel < 0.99 && fillLevel > 0.01) ? maxWaveAmp * Math.sin(fillLevel * Math.PI) : 0
-
-                    GlassFill {
-                        id: batteryGlass
-                        anchors.fill: parent
-                        allowed: !root.isDesktop
-                        radius: parent.radius
-                        tintColor: ThemeBackend.surface0
-                        tintAmount: 0.3
-                    }
-
-                    FluidWave {
-                        id: waveCanvas
-                        anchors.fill: parent
-                        visible: !batteryGlass.active && root.visible && !root.isDesktop && batteryBox.fillLevel > 0.001
-
-                        property real wavePhase: 0.0
-                        NumberAnimation on wavePhase {
-                            running: root.visible && !root.isDesktop && batteryBox.fillLevel > 0.0 && batteryBox.fillLevel < 1.0
-                            loops: Animation.Infinite
-                            from: 0; to: Math.PI * 2; duration: root.isCharging ? 1200 : 2200
-                        }
-
-                        radius: batteryBox.radius
-                        fillLevel: batteryBox.fillLevel
-                        waveAmp: (batteryBox.fillLevel < 0.99 && batteryBox.waveAmp > 0) ? Math.min(batteryBox.waveAmp, Math.min(width * batteryBox.fillLevel, width * (1.0 - batteryBox.fillLevel))) : 0
-                        phase: wavePhase
-                        vertical: 0.0
-                        color1: root.batColorFlat
-                        color2: root.batColorFlat
-                    }
-
-                    LiquidFill {
-                        anchors.fill: parent
-                        visible: batteryGlass.active && root.visible && !root.isDesktop && batteryBox.fillLevel > 0.001
-                        radius: batteryBox.radius
-                        fillLevel: batteryBox.fillLevel
-                        waveAmp: waveCanvas.waveAmp
-                        phase: waveCanvas.wavePhase
-                        color1: Qt.alpha(Qt.lighter(root.batColorFlat, 1.1), 0.6)
-                        color2: Qt.alpha(root.batColorFlat, 0.6)
-                        bodyAlpha: 0.18
-                    }
-
-                    BatteryContent {
-                        anchors.fill: parent
-                        contentTextColor: ThemeBackend.text
-                        iconColor: root.batColorFlat
-                        glass: batteryGlass.active
-                        visible: !root.isDesktop
-                    }
-
-                    Item {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        visible: !root.isDesktop
-
-                        property real phaseOffset: Math.sin(waveCanvas.wavePhase) - Math.cos(waveCanvas.wavePhase)
-                        property real centerOffset: batteryBox.fillLevel > 0.01 && batteryBox.fillLevel < 0.99 ? 0.375 * batteryBox.waveAmp * phaseOffset : 0
-
-                        width: Math.max(0, Math.min(parent.width, (parent.width * batteryBox.fillLevel) + centerOffset))
-                        clip: true
-
-                        BatteryContent {
-                            width: batteryBox.width
-                            height: batteryBox.height
-                            contentTextColor: batteryGlass.active ? ThemeBackend.text : ThemeBackend.crust
-                            iconColor: batteryGlass.active ? ThemeBackend.text : ThemeBackend.crust
-                            glass: batteryGlass.active
-                        }
-                    }
-
-                    Item {
-                        id: profileSwitchWrapper
-                        anchors.fill: root.isDesktop ? parent : undefined
-                        anchors.right: root.isDesktop ? undefined : parent.right
-                        anchors.verticalCenter: root.isDesktop ? undefined : parent.verticalCenter
-                        anchors.rightMargin: root.isDesktop ? 0 : root.s(12)
-                        implicitWidth: root.isDesktop ? parent.width : profileSwitch.implicitWidth
-                        implicitHeight: profileSwitch.implicitHeight
-
-                        Rectangle {
-                            id: profileSwitchShadow
-                            visible: !root.isDesktop && !profileSwitch.glassActive
-                            anchors.fill: parent
-                            anchors.topMargin: root.s(1.5)
-                            anchors.bottomMargin: -root.s(1.5)
-                            radius: profileSwitch.cornerRadius
-                            color: Qt.rgba(0, 0, 0, 0.25)
-                        }
-
-                        Switch {
-                            id: profileSwitch
-                            anchors.fill: parent
-                            implicitWidth: root.isDesktop ? parent.width : (PowerProfiles.hasPerformanceProfile ? root.s(240) : root.s(162))
-                            implicitHeight: root.isDesktop ? root.s(48) : root.s(52)
-                            cornerRadius: root.s(15)
-                            fontPixelSize: root.isDesktop ? root.s(14) : root.s(22)
-                            options: {
-                                if (root.isDesktop) {
-                                    return PowerProfiles.hasPerformanceProfile
-                                        ? ["󰌪 " + I18n.t("syspanel.profiles.power_saver"), "󰗑 " + I18n.t("syspanel.profiles.balanced"), "󰓅 " + I18n.t("syspanel.profiles.performance")]
-                                        : ["󰌪 " + I18n.t("syspanel.profiles.power_saver"), "󰗑 " + I18n.t("syspanel.profiles.balanced")];
-                                } else {
-                                    return PowerProfiles.hasPerformanceProfile
-                                        ? ["󰌪", "󰗑", "󰓅"]
-                                        : ["󰌪", "󰗑"];
-                                }
-                            }
-                            accentColor: root.profileColor
-                            baseColor: ThemeBackend.surface1
-                            textColor: ThemeBackend.text
-                            activeTextColor: ThemeBackend.crust
-                            currentIndex: {
-                                if (PowerProfiles.hasPerformanceProfile) {
-                                    if (root.powerProfile === "power-saver") return 0;
-                                    if (root.powerProfile === "balanced") return 1;
-                                    return 2;
-                                } else {
-                                    if (root.powerProfile === "power-saver") return 0;
-                                    return 1;
-                                }
-                            }
-
-                            onValueChanged: (idx, val) => {
-                                if (PowerProfiles.hasPerformanceProfile) {
-                                    if (idx === 0) PowerProfiles.profile = PowerProfile.PowerSaver;
-                                    else if (idx === 1) PowerProfiles.profile = PowerProfile.Balanced;
-                                    else PowerProfiles.profile = PowerProfile.Performance;
-                                } else {
-                                    if (idx === 0) PowerProfiles.profile = PowerProfile.PowerSaver;
-                                    else PowerProfiles.profile = PowerProfile.Balanced;
-                                }
-                            }
-                        }
-                    }
-                }
+            // Inline Overlay Dialogs (Wi-Fi, Bluetooth, Audio Mixer, Night Light, Power)
+            SystemPanelDialogs {
+                id: dialogsOverlay
+                panel: root
             }
         }
     }

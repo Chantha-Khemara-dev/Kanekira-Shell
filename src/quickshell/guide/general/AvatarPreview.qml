@@ -8,13 +8,16 @@ Rectangle {
     required property var tab
     readonly property var rootObj: tab.rootObj
 
-    Layout.preferredWidth: rootObj.s(72)
-    Layout.preferredHeight: rootObj.s(72)
-    radius: ThemeBackend.borderRadius
+    Layout.preferredWidth: rootObj.s(76)
+    Layout.preferredHeight: rootObj.s(76)
+    radius: width / 2
     color: ThemeBackend.surface0
+    border.width: 2
+    border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.45)
 
     Loader {
         anchors.fill: parent
+        anchors.margins: 2
         active: avatarPreviewRect.tab.currentAvatarSourcePath === ""
         sourceComponent: Canvas {
             id: personaCanvas
@@ -54,12 +57,13 @@ Rectangle {
 
     Loader {
         anchors.fill: parent
+        anchors.margins: 2
         active: avatarPreviewRect.tab.currentAvatarSourcePath !== ""
         sourceComponent: Item {
             Rectangle {
                 id: maskRect
                 anchors.fill: parent
-                radius: ThemeBackend.borderRadius
+                radius: width / 2
                 color: "black"
                 visible: false
                 layer.enabled: true

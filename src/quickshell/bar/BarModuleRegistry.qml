@@ -12,6 +12,7 @@ QtObject {
         if (s === "timedate" || s === "time" || s === "clock") return "timedate";
         if (s === "info" || s === "indicator" || s === "indicators" || s === "record") return "info";
         if (s === "volume" || s === "vol") return "vol";
+        if (s === "brightness" || s === "bright" || s === "bri") return "bri";
         if (s === "battery" || s === "bat") return "bat";
         if (s === "visualizer" || s === "viswidget" || s === "vis") return "vis";
         if (s === "top" || s === "left") return "left";
@@ -229,6 +230,28 @@ QtObject {
                 }
             }
         },
+        "bri": {
+            name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.brightness", "Brightness") : "Brightness",
+            icon: "󰃟",
+            defaultVariant: "button",
+            face: "faces/bri/BriFace.qml",
+            variants: {
+                "button": {
+                    id: "button",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.name.button", "Button") : "Button",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.button", "Interactive button pill with background") : "Interactive button pill with background",
+                    icon: "󰃟",
+                    face: "faces/bri/BriFace.qml"
+                },
+                "text": {
+                    id: "text",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.name.text", "Text") : "Text",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.text", "Clean text and icon without background") : "Clean text and icon without background",
+                    icon: "󰃟",
+                    face: "faces/bri/BriFace.qml"
+                }
+            }
+        },
         "bat": {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.battery", "Battery") : "Battery",
             icon: "󰁹",
@@ -293,6 +316,10 @@ QtObject {
         }
         if (norm === "vol") {
             if (bs.volStyle) return bs.volStyle;
+            return "button";
+        }
+        if (norm === "bri") {
+            if (bs.briStyle) return bs.briStyle;
             return "button";
         }
         if (norm === "kb") {
@@ -371,9 +398,10 @@ QtObject {
         types = updated;
     }
 
-    readonly property var menuItemIds: ["settings", "launcher", "nightlight", "caffeine", "shuffle"]
+    readonly property var menuItemIds: ["sidebar", "settings", "launcher", "nightlight", "caffeine", "shuffle"]
 
     function menuItemIcon(id) {
+        if (id === "sidebar") return "󰕮";
         if (id === "settings") return "󰒓";
         if (id === "launcher") return "󰍉";
         if (id === "nightlight") return "󰖔";

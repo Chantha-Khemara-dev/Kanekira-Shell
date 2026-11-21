@@ -39,6 +39,7 @@ GuideTab {
     property bool showNumLock: osdSettings && osdSettings.showNumLock !== undefined ? osdSettings.showNumLock : true
     property bool showAirplane: osdSettings && osdSettings.showAirplane !== undefined ? osdSettings.showAirplane : true
     property bool attachToBar: osdSettings && osdSettings.attachToBar !== undefined ? osdSettings.attachToBar : true
+    property real osdDuration: osdSettings && Number(osdSettings.duration) > 0 ? Number(osdSettings.duration) : 1.8
 
     readonly property bool isCustomPos: {
         let h = horizontalPosition;
@@ -702,6 +703,51 @@ GuideTab {
                                 osdTabRoot.showAirplane = c;
                                 osdTabRoot.updateOsdSetting("showAirplane", c);
                             }
+                        }
+                    }
+                }
+            }
+
+            SettingsBlob {
+                SettingsRow {
+                    rootObj: osdTabRoot.rootObj
+                    settingId: "osd_duration"
+                    icon: "󰔟"
+                    title: "Display Duration (seconds)"
+                    description: "How long the OSD popup stays visible before hiding"
+                    searchKeywords: "osd duration timeout seconds time stay hide"
+
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        spacing: rootObj.s(6)
+
+                        NumberSelector {
+                            implicitWidth: rootObj.s(126)
+                            implicitHeight: rootObj.s(32)
+                            from: 0.5
+                            to: 10.0
+                            stepSize: 0.5
+                            decimals: 1
+                            value: osdTabRoot.osdDuration
+                            fontFamily: ThemeBackend.fontFamily
+                            accentColor: ThemeBackend.mauve
+                            baseColor: ThemeBackend.surface0
+                            buttonColor: ThemeBackend.surface1
+                            textColor: ThemeBackend.text
+                            buttonTextColor: ThemeBackend.subtext1
+                            cornerRadius: ThemeBackend.borderRadius
+                            onTriggered: {
+                                let v = Math.round(value * 10) / 10;
+                                osdTabRoot.osdDuration = v;
+                                osdTabRoot.updateOsdSetting("duration", v);
+                            }
+                        }
+
+                        Text {
+                            text: "s"
+                            color: ThemeBackend.subtext0
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: rootObj.s(12)
                         }
                     }
                 }

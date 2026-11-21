@@ -45,6 +45,14 @@ Item {
     property bool kbInitialized: false
     property bool isInitialized: false
 
+    function getDurationMs() {
+        let osd = (typeof Config !== "undefined")
+            ? ((Config.rawSettings && Config.rawSettings.osd) ? Config.rawSettings.osd : (typeof Config.getSetting === "function" ? Config.getSetting("osd", null) : null))
+            : null;
+        let sec = (osd && Number(osd.duration) > 0) ? Number(osd.duration) : 1.8;
+        return Math.max(200, Math.min(15000, Math.round(sec * 1000)));
+    }
+
     Timer {
         id: hideTimer
         interval: 1800
@@ -187,7 +195,9 @@ Item {
         if (scr !== undefined && scr !== null) {
             controller.screen = scr;
         }
+        controller.isHovered = false;
         controller.isVisible = true;
+        hideTimer.interval = controller.getDurationMs();
         hideTimer.restart();
     }
 
@@ -209,11 +219,13 @@ Item {
 
     function hide() {
         hideTimer.stop();
+        controller.isHovered = false;
         controller.isVisible = false;
     }
 
     function requestHide() {
         if (!controller.isHovered) {
+            hideTimer.interval = controller.getDurationMs();
             hideTimer.restart();
         }
     }
@@ -224,6 +236,7 @@ Item {
 
     function restartTimer() {
         if (controller.isVisible) {
+            hideTimer.interval = controller.getDurationMs();
             hideTimer.restart();
         }
     }

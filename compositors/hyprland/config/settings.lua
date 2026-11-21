@@ -24,8 +24,10 @@ hl.config({
   },
 
   input = {
-    kb_layout = "us",
-    kb_options = "grp:alt_shift_toggle",
+    kb_layout = "us,kh",
+    follow_mouse = 1,
+    repeat_delay = 250,
+    repeat_rate = 50,
     accel_profile = "flat",
     touchpad = {
       natural_scroll = true,
@@ -52,3 +54,10 @@ hl.animation({ leaf = "fade", enabled = true, speed = 5, bezier = "myBezier" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 5, bezier = "myBezier", style = "slide" })
 hl.animation({ leaf = "specialWorkspaceIn", enabled = true, speed = 5, bezier = "myBezier", style = "fade" })
 hl.animation({ leaf = "specialWorkspaceOut", enabled = true, speed = 5, bezier = "myBezier", style = "fade" })
+
+-- ── Window Rules ──
+hl.window_rule({
+  name = "spotify-blur",
+  match = { class = "spotify" },
+  opacity = "0.72 0.72",
+})

@@ -12,3 +12,6 @@ __pycache__/
 bin/serpantinum-audio
 
 .backup/
+
+# Rust build output
+src/rust-helper/target/

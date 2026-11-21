@@ -1,5 +1,6 @@
 hl.on("hyprland.start", function()
-  hl.exec_cmd("wl-paste --type text --watch cliphist store")
+  hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE QT_QPA_PLATFORM XDG_MENU_PREFIX ELECTRON_OZONE_PLATFORM_HINT")
+  hl.exec_cmd("wl-paste --no-newline --type text --watch cliphist store")
   hl.exec_cmd("wl-paste --type image --watch cliphist store")
-  hl.exec_cmd("serpantinumd start")
+  hl.exec_cmd("sh -c 'sleep 1; export QT_QPA_PLATFORMTHEME=kde QT_STYLE_OVERRIDE=Darkly XCURSOR_THEME=capitaine-cursors-light XCURSOR_SIZE=16; pgrep -f \"serpantinum/src/quickshell/Shell.qml\" >/dev/null || exec /home/kanekira/.local/bin/serpantinumd >/tmp/serpantinum.log 2>&1'")
 end)

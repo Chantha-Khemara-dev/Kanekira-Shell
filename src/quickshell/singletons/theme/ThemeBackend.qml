@@ -21,9 +21,11 @@ Item {
     property real elementOpacity: 1.0
     property bool blurBackground: false
     property string blurStyle: "blur"
+    property bool gameModeOverride: false
+    onGameModeOverrideChanged: root.syncElementOpacity()
     readonly property real liquidGlassOpacity: 0.1
-    readonly property bool glassActive: blurBackground && elementOpacity < 0.999
-    readonly property bool liquidGlass: blurBackground && blurStyle === "liquid"
+    readonly property bool glassActive: !gameModeOverride && blurBackground && elementOpacity < 0.999
+    readonly property bool liquidGlass: !gameModeOverride && blurBackground && blurStyle === "liquid"
 
     property color base: "#1e1e2e"
     property color mantle: "#181825"
@@ -246,6 +248,11 @@ Item {
     }
 
     function syncElementOpacity() {
+        if (root.gameModeOverride) {
+            root.blurBackground = false;
+            root.elementOpacity = 1.0;
+            return;
+        }
         const themeConfig = Config.getSetting("theme", {});
         const pct = themeConfig.elementOpacity !== undefined ? Number(themeConfig.elementOpacity) : 100;
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;

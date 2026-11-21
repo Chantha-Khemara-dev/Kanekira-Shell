@@ -82,6 +82,73 @@ Item {
         return false;
     }
 
+    function getSavedCustomSchedule(monName) {
+        if (typeof Config === "undefined") return false;
+        let ds = Config.getSetting("display", defaultDisplaySettings);
+        if (!ds) return false;
+        if (monName && ds.monitors && ds.monitors[monName] && ds.monitors[monName].customSchedule !== undefined) {
+            return !!ds.monitors[monName].customSchedule;
+        }
+        if (ds.customSchedule !== undefined) {
+            return !!ds.customSchedule;
+        }
+        if (ds.monitors) {
+            let keys = Object.keys(ds.monitors);
+            for (let i = 0; i < keys.length; i++) {
+                let m = ds.monitors[keys[i]];
+                if (m && m.customSchedule !== undefined) {
+                    return !!m.customSchedule;
+                }
+            }
+        }
+        return false;
+    }
+
+    function getSavedCustomTimes(monName) {
+        let dayHour = 6;
+        let nightHour = 19;
+        if (typeof Config !== "undefined") {
+            let ds = Config.getSetting("display", defaultDisplaySettings);
+            let source = null;
+            if (ds) {
+                if (monName && ds.monitors && ds.monitors[monName]
+                    && (ds.monitors[monName].customEndHour !== undefined || ds.monitors[monName].customStartHour !== undefined)) {
+                    source = ds.monitors[monName];
+                } else if (ds.customEndHour !== undefined || ds.customStartHour !== undefined) {
+                    source = ds;
+                } else if (ds.monitors) {
+                    let keys = Object.keys(ds.monitors);
+                    for (let i = 0; i < keys.length; i++) {
+                        let m = ds.monitors[keys[i]];
+                        if (m && (m.customEndHour !== undefined || m.customStartHour !== undefined)) { source = m; break; }
+                    }
+                }
+            }
+            if (source) {
+                if (source.customEndHour !== undefined) {
+                    let h = Number(source.customEndHour);
+                    if (!isNaN(h)) dayHour = Math.max(0, Math.min(23, Math.round(h)));
+                }
+                if (source.customStartHour !== undefined) {
+                    let h = Number(source.customStartHour);
+                    if (!isNaN(h)) nightHour = Math.max(0, Math.min(23, Math.round(h)));
+                }
+            }
+        }
+        let pad = function(n) { return (n < 10 ? "0" : "") + n; };
+        return {
+            day: pad(dayHour) + ":00",
+            night: pad(nightHour) + ":00"
+        };
+    }
+
+    function getSavedCustomHours(monName) {
+        let t = getSavedCustomTimes(monName);
+        let s = parseInt((t.night || "19:00").split(":")[0], 10);
+        let e = parseInt((t.day || "06:00").split(":")[0], 10);
+        return { start: isNaN(s) ? 19 : s, end: isNaN(e) ? 6 : e };
+    }
+
     function kelvinFromTemp(temp) {
         let t = (temp !== undefined && temp !== null) ? Number(temp) : 50;
         if (t >= 1000) {
@@ -124,9 +191,15 @@ Item {
         let cmd = ["bash", scriptPath];
         if (target.enabled) {
             let kelvin = kelvinFromTemp(target.temp);
-            let modeStr = target.autoMode ? "auto" : "manual";
             let coords = getCoordinates();
-            cmd.push("set", kelvin.toString(), target.monName, modeStr, coords.lat.toString(), coords.lon.toString());
+            if (target.autoMode && target.customSchedule) {
+                cmd.push("set", kelvin.toString(), target.monName, "custom",
+                    coords.lat.toString(), coords.lon.toString(),
+                    target.customDay || "06:00", target.customNight || "19:00");
+            } else {
+                let modeStr = target.autoMode ? "auto" : "manual";
+                cmd.push("set", kelvin.toString(), target.monName, modeStr, coords.lat.toString(), coords.lon.toString());
+            }
         } else {
             cmd.push("reset", target.monName);
         }
@@ -194,17 +267,25 @@ Item {
         let key = monName || "global";
         let normEn = !!enabled;
         let normAu = !!autoMode;
-        let normTemp = normAu ? 100 : ((temp !== undefined && temp !== null) ? Number(temp) : getSavedTemperature(monName));
+        let normTemp = ((temp !== undefined && temp !== null) ? Number(temp) : getSavedTemperature(monName));
+        let normCustom = normAu ? getSavedCustomSchedule(monName) : false;
+        let customTimes = normCustom ? getSavedCustomTimes(monName) : null;
+        let customDay = customTimes ? customTimes.day : "";
+        let customNight = customTimes ? customTimes.night : "";
 
         let prev = appliedStates[key];
-        if (prev && prev.enabled === normEn && prev.temp === normTemp && prev.autoMode === normAu) {
+        if (prev && prev.enabled === normEn && prev.temp === normTemp && prev.autoMode === normAu
+            && prev.customSchedule === normCustom && prev.customDay === customDay && prev.customNight === customNight) {
             return;
         }
 
         appliedStates[key] = {
             "enabled": normEn,
             "temp": normTemp,
-            "autoMode": normAu
+            "autoMode": normAu,
+            "customSchedule": normCustom,
+            "customDay": customDay,
+            "customNight": customNight
         };
 
         pendingTargets[key] = {
@@ -212,6 +293,9 @@ Item {
             "enabled": normEn,
             "temp": normTemp,
             "autoMode": normAu,
+            "customSchedule": normCustom,
+            "customDay": customDay,
+            "customNight": customNight,
             "retries": 3
         };
         scheduleNext();
@@ -235,13 +319,18 @@ Item {
         if (!monName) {
             let temp = getSavedTemperature("");
             let autoMode = getSavedAuto("");
+            // Enabling from the quick toggle means "warm right now", so it wins over the schedule.
+            // Disabling keeps the schedule setting untouched.
+            let forceManual = !!enabled;
             if (typeof Config !== "undefined") {
                 let current = Config.getSetting("display", defaultDisplaySettings);
                 current.enabled = enabled;
+                if (forceManual) current.auto = false;
                 if (current.monitors) {
                     let keys = Object.keys(current.monitors);
                     for (let i = 0; i < keys.length; i++) {
                         current.monitors[keys[i]].enabled = enabled;
+                        if (forceManual) current.monitors[keys[i]].auto = false;
                         let mTemp = current.monitors[keys[i]].temperature !== undefined ? current.monitors[keys[i]].temperature : temp;
                         let mAuto = current.monitors[keys[i]].auto !== undefined ? current.monitors[keys[i]].auto : autoMode;
                         apply(keys[i], enabled, mTemp, mAuto);
@@ -249,7 +338,7 @@ Item {
                 }
                 Config.setSetting("display", current);
             }
-            apply("", enabled, temp, autoMode);
+            apply("", enabled, temp, forceManual ? false : autoMode);
             root.settingsChanged();
             return;
         }
@@ -283,6 +372,84 @@ Item {
             return;
         }
         updateMonitorSetting(monName, "auto", autoMode);
+    }
+
+    function setCustomSchedule(monName, enabled) {
+        if (typeof enabled === "undefined" && typeof monName === "boolean") {
+            enabled = monName;
+            monName = "";
+        }
+        if (!monName) {
+            let temp = getSavedTemperature("");
+            let autoMode = getSavedAuto("");
+            let anyEnabled = isAnyEnabled();
+            if (typeof Config !== "undefined") {
+                let current = Config.getSetting("display", defaultDisplaySettings);
+                current.customSchedule = !!enabled;
+                if (current.monitors) {
+                    let keys = Object.keys(current.monitors);
+                    for (let i = 0; i < keys.length; i++) {
+                        current.monitors[keys[i]].customSchedule = !!enabled;
+                        let mEn = current.monitors[keys[i]].enabled !== undefined ? current.monitors[keys[i]].enabled : anyEnabled;
+                        let mTemp = current.monitors[keys[i]].temperature !== undefined ? current.monitors[keys[i]].temperature : temp;
+                        let mAuto = current.monitors[keys[i]].auto !== undefined ? current.monitors[keys[i]].auto : autoMode;
+                        apply(keys[i], mEn, mTemp, mAuto);
+                    }
+                }
+                Config.setSetting("display", current);
+            }
+            apply("", anyEnabled, temp, autoMode);
+            root.settingsChanged();
+            return;
+        }
+        updateMonitorSetting(monName, "customSchedule", !!enabled);
+    }
+
+    function setCustomTimes(monName, startHour, endHour) {
+        let s = Math.round(Number(startHour));
+        let e = Math.round(Number(endHour));
+        if (isNaN(s) || isNaN(e)) return;
+        s = Math.max(0, Math.min(23, s));
+        e = Math.max(0, Math.min(23, e));
+        if (typeof Config === "undefined") return;
+        let current = Config.getSetting("display", defaultDisplaySettings);
+        if (!current.monitors) current.monitors = {};
+
+        if (!monName) {
+            let changed = current.customStartHour !== s || current.customEndHour !== e;
+            current.customStartHour = s;
+            current.customEndHour = e;
+            let anyEnabled = isAnyEnabled();
+            let autoMode = getSavedAuto("");
+            let temp = getSavedTemperature("");
+            let keys = Object.keys(current.monitors);
+            for (let i = 0; i < keys.length; i++) {
+                current.monitors[keys[i]].customStartHour = s;
+                current.monitors[keys[i]].customEndHour = e;
+                let mEn = current.monitors[keys[i]].enabled !== undefined ? current.monitors[keys[i]].enabled : anyEnabled;
+                let mTemp = current.monitors[keys[i]].temperature !== undefined ? current.monitors[keys[i]].temperature : temp;
+                let mAuto = current.monitors[keys[i]].auto !== undefined ? current.monitors[keys[i]].auto : autoMode;
+                apply(keys[i], mEn, mTemp, mAuto);
+            }
+            Config.setSetting("display", current);
+            apply("", anyEnabled, temp, autoMode);
+            if (changed) root.settingsChanged();
+            return;
+        }
+
+        if (!current.monitors[monName]) current.monitors[monName] = {};
+        if (current.monitors[monName]["customStartHour"] === s && current.monitors[monName]["customEndHour"] === e) return;
+
+        current.monitors[monName]["customStartHour"] = s;
+        current.monitors[monName]["customEndHour"] = e;
+        Config.setSetting("display", current);
+
+        let mSet = current.monitors[monName];
+        let isEn = mSet.enabled !== undefined ? mSet.enabled : false;
+        let isAu = mSet.auto !== undefined ? mSet.auto : false;
+        let temp = mSet.temperature !== undefined ? mSet.temperature : getSavedTemperature(monName);
+        apply(monName, isEn, temp, isAu);
+        root.settingsChanged();
     }
 
     function setTemperature(monName, temp) {
@@ -325,7 +492,10 @@ Item {
         appliedStates[key] = {
             "enabled": false,
             "temp": temp,
-            "autoMode": false
+            "autoMode": false,
+            "customSchedule": false,
+            "customDay": "",
+            "customNight": ""
         };
         pendingTargets[key] = {
             "monName": monName || "",
@@ -360,6 +530,15 @@ Item {
         if (current.monitors[monName][key] === value) return;
 
         current.monitors[monName][key] = value;
+        if (key === "enabled" && current.monitors) {
+            // keep the global flag in sync: any monitor on => global on
+            let any = false;
+            let keys = Object.keys(current.monitors);
+            for (let i = 0; i < keys.length; i++) {
+                if (current.monitors[keys[i]].enabled) { any = true; break; }
+            }
+            current.enabled = any;
+        }
         Config.setSetting("display", current);
 
         let mSet = current.monitors[monName];
@@ -405,6 +584,19 @@ Item {
         let ds = Config.getSetting("display", null);
         if (!ds) return;
         if ((!ds.monitors || Object.keys(ds.monitors).length === 0) && ds.enabled === undefined) return;
+        // Repair a stale global flag so the UI matches the per-monitor truth
+        if (ds.monitors && Object.keys(ds.monitors).length > 0) {
+            let any = false;
+            let keys = Object.keys(ds.monitors);
+            for (let i = 0; i < keys.length; i++) {
+                if (ds.monitors[keys[i]] && ds.monitors[keys[i]].enabled) { any = true; break; }
+            }
+            if (ds.enabled !== any) {
+                let current = Config.getSetting("display", defaultDisplaySettings);
+                current.enabled = any;
+                Config.setSetting("display", current);
+            }
+        }
         root.initialSettingsApplied = true;
         root.applyAll();
     }
@@ -418,6 +610,7 @@ Item {
             let mName = keys[i];
             let mSet = ds.monitors[mName];
             if (mSet && mSet.enabled && mSet.auto) {
+                if (getSavedCustomSchedule(mName)) continue; // custom schedule does not depend on location
                 let temp = mSet.temperature !== undefined ? mSet.temperature : getSavedTemperature(mName);
                 let prev = appliedStates[mName];
                 if (prev) delete appliedStates[mName];

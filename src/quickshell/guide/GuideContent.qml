@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Quickshell
 import "../"
 import "../reusables"
 import "../reusables/buttons"
@@ -18,8 +19,120 @@ Item {
     transform: Translate { y: popup.s(20) * (1.0 - popup.introContent) }
 
     Item {
-        id: body
+        id: topBar
         anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: popup.s(46)
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: popup.s(18)
+            anchors.rightMargin: popup.s(18)
+            spacing: popup.s(8)
+
+            IconButton {
+                size: popup.s(28)
+                cornerRadius: popup.s(14)
+                buttonIcon: "󰅁"
+                iconFontSize: popup.s(15)
+                accentColor: Qt.rgba(1, 1, 1, 0.08)
+                textColor: ThemeBackend.text
+                enabled: popup.currentTab > 0
+                opacity: enabled ? 1.0 : 0.35
+                onClicked: if (popup.currentTab > 0) popup.currentTab--
+            }
+
+            IconButton {
+                size: popup.s(28)
+                cornerRadius: popup.s(14)
+                buttonIcon: "󰅂"
+                iconFontSize: popup.s(15)
+                accentColor: Qt.rgba(1, 1, 1, 0.08)
+                textColor: ThemeBackend.text
+                enabled: popup.currentTab < popup.tabsModel.length - 1
+                opacity: enabled ? 1.0 : 0.35
+                onClicked: if (popup.currentTab < popup.tabsModel.length - 1) popup.currentTab++
+            }
+
+            RowLayout {
+                Layout.leftMargin: popup.s(6)
+                spacing: popup.s(6)
+
+                Text {
+                    text: {
+                        let k = popup.currentTabModel ? popup.currentTabModel.key : "";
+                        if (k === "bar" || k === "dock" || k === "launcher" || k === "osd" || k === "notifications" || k === "screenshot") return "Desktop";
+                        if (k === "hyprland" || k === "wellbeing" || k === "idle" || k === "about") return "System";
+                        return "Shell";
+                    }
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: popup.s(12)
+                    color: ThemeBackend.subtext0
+                }
+
+                Text {
+                    text: "/"
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: popup.s(12)
+                    color: Qt.alpha(ThemeBackend.subtext0, 0.45)
+                }
+
+                Text {
+                    text: popup.currentTabModel ? popup.tabTitle(popup.currentTabModel) : ""
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: popup.s(14)
+                    font.bold: true
+                    color: ThemeBackend.text
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+            }
+
+            ClickButton {
+                implicitHeight: popup.s(28)
+                horizontalPadding: popup.s(11)
+                cornerRadius: popup.s(14)
+                buttonIcon: "󰕰"
+                iconFontSize: popup.s(12)
+                buttonText: "Edit Widgets"
+                textFontSize: popup.s(11)
+                accentColor: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)
+                textColor: ThemeBackend.text
+                onClicked: {
+                    if (popup && typeof popup.close === "function") popup.close();
+                    Quickshell.execDetached(["serpantinum", "redactor"]);
+                }
+            }
+
+            IconButton {
+                visible: !popup.compact
+                size: popup.s(30)
+                cornerRadius: popup.s(8)
+                buttonIcon: "󰍜"
+                iconFontSize: popup.s(15)
+                accentColor: popup.inspectorOpen ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2) : Qt.rgba(1, 1, 1, 0.07)
+                textColor: popup.inspectorOpen ? ThemeBackend.mauve : ThemeBackend.subtext0
+                onClicked: popup.inspectorOpen = !popup.inspectorOpen
+            }
+        }
+
+        Rectangle {
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 1
+            color: Qt.rgba(1, 1, 1, 0.06)
+        }
+    }
+
+    Item {
+        id: body
+        anchors.top: topBar.bottom
+        anchors.topMargin: popup.s(6)
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right

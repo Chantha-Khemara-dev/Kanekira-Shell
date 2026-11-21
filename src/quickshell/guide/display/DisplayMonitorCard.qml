@@ -21,8 +21,13 @@ Rectangle {
     property bool monitorPowered: monSettings && monSettings.powerEnabled !== undefined ? monSettings.powerEnabled : (modelData && modelData.active !== undefined ? modelData.active : true)
     property bool filterEnabled: monSettings && monSettings.enabled !== undefined ? monSettings.enabled : false
     property bool filterAuto: monSettings && monSettings.auto !== undefined ? monSettings.auto : false
+    property bool filterCustom: monSettings && monSettings.customSchedule !== undefined ? monSettings.customSchedule : false
+    property int customStartHour: monSettings && monSettings.customStartHour !== undefined ? Number(monSettings.customStartHour) : 19
+    property int customEndHour: monSettings && monSettings.customEndHour !== undefined ? Number(monSettings.customEndHour) : 6
     property real currentTemp: monSettings && monSettings.temperature !== undefined ? monSettings.temperature : 50
     property real currentScale: modelData.scale !== undefined ? modelData.scale : 1.0
+
+    function pad2(n) { let v = Math.max(0, Math.min(23, Math.round(Number(n) || 0))); return (v < 10 ? "0" : "") + v; }
 
     readonly property color cardTint: monitorPowered ? Qt.alpha(ThemeBackend.surface0, 0.4) : Qt.darker(Qt.alpha(ThemeBackend.surface0, 0.4), 1.1)
     color: monDelegateGlass.active ? "transparent" : cardTint
@@ -69,6 +74,9 @@ Rectangle {
         }
         filterEnabled = monSettings.enabled !== undefined ? monSettings.enabled : false;
         filterAuto = monSettings.auto !== undefined ? monSettings.auto : false;
+        filterCustom = monSettings.customSchedule !== undefined ? monSettings.customSchedule : false;
+        customStartHour = monSettings.customStartHour !== undefined ? Number(monSettings.customStartHour) : 19;
+        customEndHour = monSettings.customEndHour !== undefined ? Number(monSettings.customEndHour) : 6;
         if (monDelegate.tab.pendingMonName !== monName && !temperatureSlider.pressed) {
             currentTemp = monSettings.temperature !== undefined ? monSettings.temperature : 50;
         }
@@ -179,7 +187,9 @@ Rectangle {
                     baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
                     icon: "󰥔"
                     title: I18n.t("guide.display.schedule.title")
-                    description: I18n.t("guide.display.schedule.desc") + " " + monDelegate.tab.scheduleDescription
+                    description: monDelegate.filterCustom
+                        ? I18n.t("guide.display.schedule.custom", "Using your custom times") + " (" + monDelegate.pad2(monDelegate.customStartHour) + ":00 - " + monDelegate.pad2(monDelegate.customEndHour) + ":00)"
+                        : I18n.t("guide.display.schedule.desc") + " " + monDelegate.tab.scheduleDescription
 
                     Toggle {
                         id: autoToggle
@@ -203,10 +213,84 @@ Rectangle {
                     }
                 },
 
+                SettingsRow {
+                    visible: monDelegate.filterAuto
+                    rootObj: monDelegate.rootObj
+                    baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                    icon: "󰅐"
+                    title: I18n.t("guide.display.customschedule.title", "Custom schedule")
+                    description: I18n.t("guide.display.customschedule.desc", "Set your own start and end times instead of sunrise and sunset")
+
+                    Toggle {
+                        id: customToggle
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        checked: monDelegate.filterCustom
+                        accentColor: ThemeBackend.mauve
+                        baseColor: ThemeBackend.surface1
+                        handleColor: ThemeBackend.crust
+                        handleOffColor: ThemeBackend.text
+                        onToggled: function(c) {
+                            monDelegate.filterCustom = c;
+                            Gamma.setCustomSchedule(monDelegate.monName, c);
+                            monDelegate.tab.refreshDisplaySettings();
+                        }
+
+                        Binding {
+                            target: customToggle
+                            property: "checked"
+                            value: monDelegate.filterCustom
+                        }
+                    }
+                },
+
+                Item {
+                    id: customTimesWrapper
+                    Layout.fillWidth: true
+                    property bool isOpen: monDelegate.filterAuto && monDelegate.filterCustom
+                    clip: true
+                    visible: implicitHeight > 0
+                    opacity: isOpen ? 1.0 : 0.0
+                    property real openProgress: isOpen ? 1 : 0
+                    implicitHeight: customTimesInnerBox.implicitHeight * openProgress
+
+                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                    Behavior on openProgress { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+
+                    SettingsRow {
+                        id: customTimesInnerBox
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        rootObj: monDelegate.rootObj
+                        baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                        icon: "󰔛"
+                        title: I18n.t("guide.display.customtimes.title", "Night light hours")
+                        description: I18n.t("guide.display.customtimes.desc", "Drag the handles to choose when warm light turns on and off")
+
+                        TimeRangeSlider {
+                            id: customRangeSlider
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            Layout.rightMargin: rootObj.s(8)
+                            start: monDelegate.customStartHour
+                            end: monDelegate.customEndHour
+                            accentColor: ThemeBackend.mauve
+                            trackColor: ThemeBackend.surface2
+                            textColor: ThemeBackend.text
+                            subTextColor: ThemeBackend.subtext0
+                            onCommitted: function(st, en) {
+                                monDelegate.customStartHour = st;
+                                monDelegate.customEndHour = en;
+                                Gamma.setCustomTimes(monDelegate.monName, st, en);
+                                monDelegate.tab.refreshDisplaySettings();
+                            }
+                        }
+                    }
+                },
+
                 Item {
                     id: tempSectionWrapper
                     Layout.fillWidth: true
-                    property bool isOpen: !monDelegate.filterAuto
+                    property bool isOpen: true // warmth is always live, in both manual and scheduled modes
                     clip: true
                     visible: implicitHeight > 0
                     opacity: isOpen ? 1.0 : 0.0

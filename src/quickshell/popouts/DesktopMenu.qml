@@ -200,33 +200,14 @@ PanelWindow {
             Sounds.playSfx("system/quick_click.wav");
         }
         let target = !isNightLightActive;
+        if (typeof Gamma !== "undefined" && typeof Gamma.isAnyEnabled === "function") {
+            target = !Gamma.isAnyEnabled();
+        }
         isNightLightActive = target;
 
-        let monNames = [];
-        let ds = (typeof Config !== "undefined" && typeof Config.getSetting === "function") ? Config.getSetting("display", {"monitors": {}}) : {"monitors": {}};
-        let mons = (ds && ds.monitors) ? ds.monitors : {};
-        for (let m in mons) {
-            if (monNames.indexOf(m) === -1) {
-                monNames.push(m);
-            }
-        }
-        if (typeof Quickshell !== "undefined" && Quickshell.screens) {
-            for (let i = 0; i < Quickshell.screens.length; i++) {
-                let scr = Quickshell.screens[i];
-                if (scr && scr.name && monNames.indexOf(scr.name) === -1) {
-                    monNames.push(scr.name);
-                }
-            }
-        }
-
+        // Global toggle: warm right now with the configured warmth, regardless of the schedule window
         if (typeof Gamma !== "undefined" && typeof Gamma.setEnabled === "function") {
-            if (monNames.length > 0) {
-                for (let i = 0; i < monNames.length; i++) {
-                    Gamma.setEnabled(monNames[i], target);
-                }
-            } else {
-                Gamma.setEnabled("", target);
-            }
+            Gamma.setEnabled("", target);
         }
         updateNightLightState();
     }
@@ -602,6 +583,26 @@ PanelWindow {
                             textColor: ThemeBackend.text
                             onClicked: {
                                 desktopMenuWindow.openRedactor("");
+                            }
+                        }
+
+                        ClickButton {
+                            visible: !desktopMenuWindow.isWidgetMode
+                            width: parent.width
+                            height: desktopMenuWindow.s(29)
+                            cornerRadius: desktopMenuWindow.s(8)
+                            contentAlignment: Qt.AlignLeft
+                            horizontalPadding: desktopMenuWindow.s(10)
+                            buttonIcon: "󰕮"
+                            iconFontSize: desktopMenuWindow.s(15)
+                            textFontSize: desktopMenuWindow.s(12)
+                            buttonText: "Edit shell layout"
+                            accentColor: desktopMenuWindow.buttonColor
+                            bgOpacity: ThemeBackend.elementOpacity
+                            textColor: ThemeBackend.text
+                            onClicked: {
+                                DesktopMenuController.hide();
+                                ShellLayoutEditorController.toggle();
                             }
                         }
 

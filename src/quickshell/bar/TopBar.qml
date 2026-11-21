@@ -151,8 +151,18 @@ Item {
         }
     }
 
+    // When panels (system/notifications) already stop below the bar (general.panelBelowBar),
+    // the bar keeps its normal layout instead of dodging the panel.
+    readonly property bool panelCoversBar: {
+        if (typeof Config === "undefined" || !Config.rawSettings || !Config.rawSettings.general) return false;
+        let v = Config.rawSettings.general.panelBelowBar;
+        if (v === undefined) return false;   // default: panels stop below the bar
+        return !Boolean(v);                  // covers the bar only when "Panels stop below the bar" is OFF
+    }
+
     property string layoutState: {
         if (isFill) return "default";
+        if (!panelCoversBar) return "default";
         if (barWindow && barWindow.isNotifOpen) return "settings";
         if (barWindow && barWindow.isSysOpen) return "sys";
         return "default";

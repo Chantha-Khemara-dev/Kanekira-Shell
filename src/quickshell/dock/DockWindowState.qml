@@ -177,19 +177,40 @@ PanelWindow {
         function onLastIpcObjectChanged() { dockWindow._syncHyprSpecial(); }
     }
 
+    property int hyprWindowRevision: 0
+
+    Component.onCompleted: {
+        if (typeof Hyprland !== "undefined" && typeof Hyprland.refreshWorkspaces === "function") {
+            Hyprland.refreshWorkspaces();
+        }
+    }
+
     Connections {
         target: (typeof Hyprland !== "undefined") ? Hyprland : null
         function onRawEvent(event) {
+            const evName = event.name || "";
+            if (evName === "openwindow" || evName === "closewindow" || evName === "movewindow" || evName === "movewindowv2" || evName === "workspace" || evName === "workspacev2" || evName === "focusedmon" || evName === "activewindow") {
+                if (typeof Hyprland.refreshWorkspaces === "function") {
+                    Hyprland.refreshWorkspaces();
+                }
+                dockWindow.hyprWindowRevision++;
+                return;
+            }
             // activespecial>>WORKSPACENAME,MONITORNAME (empty name when it closes)
-            if (event.name !== "activespecial") return;
+            if (evName !== "activespecial") return;
             const data = event.data || "";
             const sep = data.lastIndexOf(",");
             if (sep < 0 || data.substring(sep + 1) !== dockWindow.myOutput) return;
             dockWindow.hyprSpecialName = data.substring(0, sep);
+            if (typeof Hyprland.refreshWorkspaces === "function") {
+                Hyprland.refreshWorkspaces();
+            }
+            dockWindow.hyprWindowRevision++;
         }
     }
 
     readonly property bool isWorkspaceBusy: {
+        let rev = dockWindow.hyprWindowRevision;
         if (Compositor.name === "niri") {
             return !!niriOccupiedMap[activeIndex];
         }
@@ -200,8 +221,9 @@ PanelWindow {
             return !!(mangoOccupiedMap && MangoState.isOccupied(myOutput, activeIndex));
         }
         if (typeof Hyprland !== "undefined") {
-            if (hyprSpecialWorkspace && hyprSpecialWorkspace.toplevels && hyprSpecialWorkspace.toplevels.values.length > 0) {
-                return true;
+            if (hyprSpecialWorkspace) {
+                if (hyprSpecialWorkspace.toplevels && hyprSpecialWorkspace.toplevels.values && hyprSpecialWorkspace.toplevels.values.length > 0) return true;
+                if (hyprSpecialWorkspace.lastIpcObject && hyprSpecialWorkspace.lastIpcObject.windows > 0) return true;
             }
             let ws = null;
             if (dockWindow.screen && Hyprland.monitors && Hyprland.monitors.values) {
@@ -217,12 +239,18 @@ PanelWindow {
                 ws = Hyprland.workspaces.values.find(w => w.id === activeIndex + 1) ?? null;
             }
             if (ws) {
-                if (ws.toplevels && ws.toplevels.values) {
-                    return ws.toplevels.values.length > 0;
+                if (ws.toplevels && ws.toplevels.values && ws.toplevels.values.length > 0) {
+                    return true;
+                }
+                if (ws.lastIpcObject && ws.lastIpcObject.windows !== undefined) {
+                    return ws.lastIpcObject.windows > 0;
                 }
                 if (ws.windows !== undefined) {
                     return ws.windows > 0;
                 }
+            }
+            if (Hyprland.activeToplevel && (!Hyprland.focusedMonitor || Hyprland.focusedMonitor.name === dockWindow.myOutput)) {
+                return true;
             }
         }
         return false;

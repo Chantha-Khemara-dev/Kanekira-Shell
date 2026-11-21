@@ -443,14 +443,14 @@ GuideTab {
 
             NumberSelector {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: rootObj.s(115)
+                implicitWidth: rootObj.s(135)
                 implicitHeight: rootObj.s(32)
-                from: 10
-                to: 7200
-                stepSize: 10
-                decimals: 0
-                suffix: "s"
-                value: actionCard.actTimeout
+                from: 10 / 60
+                to: 7200 / 60
+                stepSize: 0.5
+                decimals: 1
+                suffix: " min"
+                value: actionCard.actTimeout / 60
                 baseColor: ThemeBackend.surface0
                 accentColor: ThemeBackend.mauve
                 buttonColor: ThemeBackend.surface1
@@ -460,9 +460,9 @@ GuideTab {
                 cornerRadius: ThemeBackend.borderRadius
                 fontFamily: ThemeBackend.fontFamily
                 fontPixelSize: rootObj.s(11)
-                onValueChanged: function(val) {
-                    let num = (typeof val === "number" && !isNaN(val)) ? val : value;
-                    let rounded = Math.round(num);
+                onTriggered: {
+                    let num = value;
+                    let rounded = Math.round(num * 60);
                     if (!isNaN(rounded) && rounded >= 10 && rounded <= 7200 && actionCard.actTimeout !== rounded) {
                         let targetId = actionCard.actId;
                         let isCustom = actionCard.isCustomAct;
@@ -622,14 +622,14 @@ GuideTab {
 
                             NumberSelector {
                                 Layout.alignment: Qt.AlignVCenter
-                                implicitWidth: rootObj.s(90)
+                                implicitWidth: rootObj.s(125)
                                 implicitHeight: rootObj.s(30)
                                 from: 0
-                                to: Math.max(0, actionCard.actTimeout - 5)
-                                stepSize: 5
-                                decimals: 0
-                                suffix: "s"
-                                value: actionCard.actWarningTimeout
+                                to: Math.max(0, (actionCard.actTimeout - 5) / 60)
+                                stepSize: 0.5
+                                decimals: 1
+                                suffix: " min"
+                                value: actionCard.actWarningTimeout / 60
                                 baseColor: ThemeBackend.surface0
                                 accentColor: ThemeBackend.mauve
                                 buttonColor: ThemeBackend.surface1
@@ -639,9 +639,9 @@ GuideTab {
                                 cornerRadius: ThemeBackend.borderRadius
                                 fontFamily: ThemeBackend.fontFamily
                                 fontPixelSize: rootObj.s(11)
-                                onValueChanged: function(val) {
-                                    let num = (typeof val === "number" && !isNaN(val)) ? val : value;
-                                    let rounded = Math.max(0, Math.round(num));
+                                onTriggered: {
+                                    let num = value;
+                                    let rounded = Math.max(0, Math.round(num * 60));
                                     if (!isNaN(rounded) && actionCard.actWarningTimeout !== rounded) {
                                         let targetId = actionCard.actId;
                                         let isCustom = actionCard.isCustomAct;

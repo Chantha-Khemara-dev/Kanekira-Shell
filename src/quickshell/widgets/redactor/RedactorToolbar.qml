@@ -11,7 +11,7 @@ WidgetPicker {
     required property var redactorWindow
 
     anchors.bottom: parent.bottom
-    anchors.bottomMargin: s(24)
+    anchors.bottomMargin: s(20)
     anchors.horizontalCenter: parent.horizontalCenter
     z: 200000
     maxWidth: redactor.width - s(48)
@@ -21,12 +21,80 @@ WidgetPicker {
     enabled: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
 
+    // ── Left Undo / Redo (placed in leadingComponent before category tabs) ──
+    leadingComponent: Component {
+        RowLayout {
+            spacing: s(2)
+
+            IconButton {
+                size: toolbar.controlHeight
+                cornerRadius: s(10)
+                buttonIcon: "󰕌"
+                iconFontSize: s(16)
+                accentColor: Qt.rgba(1, 1, 1, 0.08)
+                bgOpacity: (redactor && redactor.canUndo && isHoveredOrHighlighted) ? 1.0 : 0.0
+                textColor: (redactor && redactor.canUndo) ? ThemeBackend.text : ThemeBackend.subtext0
+                opacity: (redactor && redactor.canUndo) ? 1.0 : 0.35
+                enabled: redactor ? redactor.canUndo : false
+                Layout.alignment: Qt.AlignVCenter
+                onClicked: {
+                    if (redactor) redactor.undo();
+                }
+            }
+
+            IconButton {
+                size: toolbar.controlHeight
+                cornerRadius: s(10)
+                buttonIcon: "󰑎"
+                iconFontSize: s(16)
+                accentColor: Qt.rgba(1, 1, 1, 0.08)
+                bgOpacity: (redactor && redactor.canRedo && isHoveredOrHighlighted) ? 1.0 : 0.0
+                textColor: (redactor && redactor.canRedo) ? ThemeBackend.text : ThemeBackend.subtext0
+                opacity: (redactor && redactor.canRedo) ? 1.0 : 0.35
+                enabled: redactor ? redactor.canRedo : false
+                Layout.alignment: Qt.AlignVCenter
+                onClicked: {
+                    if (redactor) redactor.redo();
+                }
+            }
+        }
+    }
+
+    // ── Right Controls: Capsule Search, Grid, Clear, Done ──
+    Input {
+        id: searchField
+        Layout.alignment: Qt.AlignVCenter
+        implicitWidth: s(210)
+        implicitHeight: toolbar.controlHeight
+        cornerRadius: s(17)
+        placeholderText: I18n.t("widgets.redactor.search", "Search widgets")
+        leadingIcon: "󰍉"
+        showClearButton: true
+        fontPixelSize: s(12)
+        baseColor: Qt.rgba(1, 1, 1, 0.06)
+        borderColor: Qt.rgba(1, 1, 1, 0.08)
+        textColor: ThemeBackend.text
+        subTextColor: ThemeBackend.subtext0
+        accentColor: ThemeBackend.blue
+        text: toolbar.searchQuery
+        onTextEdited: (newText) => {
+            toolbar.searchQuery = newText;
+            if (newText.length > 0 && toolbar.currentIndex < 0) {
+                toolbar.currentIndex = 0;
+            }
+        }
+        onCleared: {
+            toolbar.searchQuery = "";
+        }
+    }
+
     IconButton {
         size: toolbar.controlHeight
-        cornerRadius: ThemeBackend.borderRadius
+        cornerRadius: s(10)
         buttonIcon: "󰕰"
         iconFontSize: s(16)
-        accentColor: redactor.gridEnabled ? ThemeBackend.mauve : ThemeBackend.surface0
+        accentColor: redactor.gridEnabled ? ThemeBackend.blue : Qt.rgba(1, 1, 1, 0.08)
+        bgOpacity: (redactor.gridEnabled || isHoveredOrHighlighted) ? 1.0 : 0.0
         textColor: redactor.gridEnabled ? ThemeBackend.crust : ThemeBackend.text
         Layout.alignment: Qt.AlignVCenter
 
@@ -41,10 +109,11 @@ WidgetPicker {
 
     IconButton {
         size: toolbar.controlHeight
-        cornerRadius: ThemeBackend.borderRadius
+        cornerRadius: s(10)
         buttonIcon: "󰑐"
         iconFontSize: s(16)
-        accentColor: ThemeBackend.surface0
+        accentColor: Qt.rgba(1, 1, 1, 0.08)
+        bgOpacity: isHoveredOrHighlighted ? 1.0 : 0.0
         textColor: ThemeBackend.text
         Layout.alignment: Qt.AlignVCenter
         visible: redactor.activeWidgetsModel ? (redactor.activeWidgetsModel.count > 0) : false
@@ -55,11 +124,12 @@ WidgetPicker {
         Layout.alignment: Qt.AlignVCenter
         maxWidth: s(100)
         implicitHeight: toolbar.controlHeight
-        horizontalPadding: s(14)
-        cornerRadius: ThemeBackend.borderRadius
-        buttonText: I18n.t("widgets.redactor.done")
+        horizontalPadding: s(16)
+        cornerRadius: s(10)
+        buttonIcon: ""
+        buttonText: I18n.t("widgets.redactor.done", "Done")
         textFontSize: s(12)
-        accentColor: ThemeBackend.mauve
+        accentColor: ThemeBackend.blue
         textColor: ThemeBackend.crust
         onClicked: {
             redactor.selectedId = "";

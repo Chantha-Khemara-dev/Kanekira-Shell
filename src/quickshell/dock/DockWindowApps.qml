@@ -425,10 +425,19 @@ DockWindowState {
     }
 
     function launchApp(desktopId) {
+        let idLow = String(desktopId || "").toLowerCase();
+        if (idLow === "rstudio" || idLow === "rstudio.desktop") {
+            Quickshell.execDetached(["/usr/lib/rstudio/rstudio", "--no-sandbox", "--ozone-platform-hint=auto"]);
+            return;
+        }
         if (typeof DesktopEntries !== "undefined") {
             let entry = DesktopEntries.byId(desktopId) || DesktopEntries.byId(String(desktopId).replace(/\.desktop$/, ""));
             if (entry) {
-                entry.execute();
+                if (entry.runInTerminal && entry.command && entry.command.length > 0) {
+                    Quickshell.execDetached(["kitty", "-e"].concat(entry.command));
+                } else {
+                    entry.execute();
+                }
             }
         }
     }

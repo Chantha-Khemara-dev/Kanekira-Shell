@@ -1,4 +1,8 @@
 SystemPanel 1.0 SystemPanel.qml
+SystemPanelProfileHeader 1.0 SystemPanelProfileHeader.qml
 SystemPanelSliders 1.0 SystemPanelSliders.qml
 SystemPanelQuickActions 1.0 SystemPanelQuickActions.qml
+SystemPanelMedia 1.0 SystemPanelMedia.qml
 SystemPanelPowerActions 1.0 SystemPanelPowerActions.qml
+SystemPanelBottomWidgets 1.0 SystemPanelBottomWidgets.qml
+SystemPanelDialogs 1.0 SystemPanelDialogs.qml

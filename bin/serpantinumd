@@ -11,6 +11,17 @@ source "$SERPANTINUM_DIR/scripts/caching.sh"
 source "$SERPANTINUM_DIR/scripts/config.sh"
 source "$SERPANTINUM_DIR/scripts/i18n.sh"
 
+# Temporary ABI bridge: the installed ffmpeg is still linked against libjxl 0.12
+# and libsndio 7 while the system now ships 0.13 / 9. Without this, the
+# QtMultimedia ffmpeg backend fails to load and live (video) wallpapers cannot
+# play, and ffmpeg snapshots fail. The guard makes this self-disabling once the
+# ffmpeg package is rebuilt against the current libraries.
+if [ -z "${SERPANTINUM_SKIP_JXL_COMPAT:-}" ] && [ -d "$HOME/.local/lib/jxl-compat" ] \
+    && { ldd /usr/lib/libavformat.so.63 2>/dev/null | grep -q 'libjxl\.so\.0\.12 => not found' \
+         || ldd /usr/bin/ffmpeg 2>/dev/null | grep -q 'libsndio\.so\.7 => not found'; }; then
+    export LD_LIBRARY_PATH="$HOME/.local/lib/jxl-compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
 if [ -z "$MAIN_QML" ]; then
     export MAIN_QML="$(find "$SERPANTINUM_DIR/quickshell" -type f \( -name "Shell.qml" -o -name "Bar.qml" \) 2>/dev/null | head -n 1)"
 fi
@@ -271,8 +282,19 @@ if [ "$COMMAND" == "start" ]; then
         command -v serpantinum-audio >/dev/null 2>&1 && serpantinum-audio start
     ) 9>&- >/dev/null 2>&1 &
 
+    pkill -TERM -x serpantinum-core 2>/dev/null || true
+    pkill -TERM -x serpantinum-cor 2>/dev/null || true
     setsid bash "$SERPANTINUM_DIR/quickshell/guide/wellbeing/launch_daemon.sh" 9>&- &
     LAUNCH_PID=$!
+
+    # Reduce glibc multi-thread arena fragmentation and return freed pages >= 64KB immediately to OS
+    export MALLOC_ARENA_MAX="${MALLOC_ARENA_MAX:-2}"
+    export MALLOC_TRIM_THRESHOLD_="${MALLOC_TRIM_THRESHOLD_:-65536}"
+    export MALLOC_MMAP_THRESHOLD_="${MALLOC_MMAP_THRESHOLD_:-65536}"
+    export QT_IMAGEIO_MAXALLOC="${QT_IMAGEIO_MAXALLOC:-128}"
+    if [ "${VDPAU_DRIVER:-}" = "va_gl" ] && [ ! -f /usr/lib/vdpau/libvdpau_va_gl.so ]; then
+        unset VDPAU_DRIVER
+    fi
 
     # On NVIDIA, keep wallpaper video decoding off the NVIDIA GPU: NVDEC keeps it at
     # full clocks (~+8 W measured on a 1080p loop). Users can still override the variable.

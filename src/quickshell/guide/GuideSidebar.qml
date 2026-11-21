@@ -14,8 +14,8 @@ Rectangle {
     readonly property int curTab: popup ? popup.currentTab : -1
     readonly property int expTab: popup ? popup.expandedTab : -1
     readonly property int curSub: popup ? popup.currentSubTab : -1
-    readonly property real headerH: popup.s(40)
-    readonly property real subH: popup.s(36)
+    readonly property real headerH: popup.s(36)
+    readonly property real subH: popup.s(31)
     readonly property real gap: popup.s(2)
     readonly property real subIndent: popup.compact ? 0 : popup.s(20)
     readonly property real iconBox: popup.s(24)
@@ -30,8 +30,8 @@ Rectangle {
     x: I18n.rtl ? (parent.width - width) : 0
     anchors.top: parent.top
     anchors.bottom: parent.bottom
-    width: popup.compact ? popup.s(64) : popup.s(232)
-    color: sidebarGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+    width: popup.compact ? popup.s(64) : popup.s(226)
+    color: sidebarGlass.active ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.72)
 
     topLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
     bottomLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
@@ -43,6 +43,15 @@ Rectangle {
     opacity: popup.introSidebar
     transform: Translate { x: (I18n.rtl ? popup.s(30) : popup.s(-30)) * (1.0 - popup.introSidebar) }
 
+    Rectangle {
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: !I18n.rtl ? parent.right : undefined
+        anchors.left: I18n.rtl ? parent.left : undefined
+        width: 1
+        color: Qt.rgba(1, 1, 1, 0.08)
+    }
+
     GlassFill {
         id: sidebarGlass
         anchors.fill: parent
@@ -50,8 +59,8 @@ Rectangle {
         topRightRadius: sidebar.topRightRadius
         bottomLeftRadius: sidebar.bottomLeftRadius
         bottomRightRadius: sidebar.bottomRightRadius
-        tintColor: ThemeBackend.surface0
-        tintAmount: 0.2
+        tintColor: ThemeBackend.mantle
+        tintAmount: 0.25
     }
 
     ColumnLayout {
@@ -59,42 +68,105 @@ Rectangle {
         anchors.margins: popup.s(12)
         spacing: popup.s(8)
 
+        // macOS-style window dots + Settings title
+        RowLayout {
+            visible: !popup.compact
+            Layout.fillWidth: true
+            Layout.leftMargin: popup.s(6)
+            Layout.topMargin: popup.s(2)
+            spacing: popup.s(7)
+
+            Rectangle {
+                width: popup.s(11); height: width; radius: width / 2
+                color: "#ff5f57"
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (popup && typeof popup.closePopup === "function") popup.closePopup()
+                }
+            }
+            Rectangle {
+                width: popup.s(11); height: width; radius: width / 2
+                color: "#febc2e"
+            }
+            Rectangle {
+                width: popup.s(11); height: width; radius: width / 2
+                color: "#28c840"
+            }
+            Item { Layout.fillWidth: true }
+        }
+
         RowLayout {
             layoutDirection: I18n.layoutDirection
             Layout.fillWidth: true
-            Layout.preferredHeight: popup.s(40)
+            Layout.preferredHeight: popup.s(28)
             spacing: popup.s(8)
 
             Text {
                 visible: !popup.compact
                 Layout.fillWidth: true
-                Layout.leftMargin: popup.s(10)
+                Layout.leftMargin: popup.s(6)
                 horizontalAlignment: I18n.textAlignment
                 text: I18n.t("guide.settings", "Settings")
                 font.family: ThemeBackend.fontFamily
-                font.pixelSize: popup.s(15)
+                font.pixelSize: popup.s(16)
                 font.bold: true
                 color: ThemeBackend.text
             }
+        }
 
-            Item { visible: popup.compact; Layout.fillWidth: true }
+        // iNiR-style Capsule Search Trigger in Sidebar
+        Rectangle {
+            visible: !popup.compact
+            Layout.fillWidth: true
+            Layout.preferredHeight: popup.s(34)
+            radius: popup.s(17)
+            color: searchPillHover.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.055)
+            border.width: 1
+            border.color: popup.searchActive ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
 
-            IconButton {
-                id: searchBtn
-                size: popup.s(34)
-                Layout.preferredWidth: popup.s(34)
-                Layout.preferredHeight: popup.s(34)
-                Layout.alignment: Qt.AlignVCenter
-                cornerRadius: ThemeBackend.borderRadius
-                buttonIcon: "󰍉"
-                iconFontSize: popup.s(16)
-                glassShadow: 0
-                accentColor: popup.searchActive ? Qt.alpha(ThemeBackend.mauve, 0.16) : Qt.alpha(ThemeBackend.surface0, 0.7)
-                textColor: popup.searchActive ? ThemeBackend.mauve : ThemeBackend.text
-                onClicked: popup.searchActive ? popup.closeSearch() : popup.openSearch()
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: popup.s(12)
+                anchors.rightMargin: popup.s(12)
+                spacing: popup.s(8)
+                Text {
+                    text: "󰍉"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: popup.s(14)
+                    color: ThemeBackend.subtext0
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: I18n.t("guide.search.placeholder", "Search")
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: popup.s(12)
+                    color: ThemeBackend.subtext0
+                }
             }
 
-            Item { visible: popup.compact; Layout.fillWidth: true }
+            MouseArea {
+                id: searchPillHover
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: popup.searchActive ? popup.closeSearch() : popup.openSearch()
+            }
+        }
+
+        IconButton {
+            visible: popup.compact
+            size: popup.s(32)
+            Layout.preferredWidth: popup.s(32)
+            Layout.preferredHeight: popup.s(32)
+            Layout.alignment: Qt.AlignHCenter
+            cornerRadius: ThemeBackend.borderRadius
+            buttonIcon: "󰍉"
+            iconFontSize: popup.s(15)
+            glassShadow: 0
+            accentColor: popup.searchActive ? Qt.alpha(ThemeBackend.mauve, 0.16) : Qt.alpha(ThemeBackend.surface0, 0.7)
+            textColor: popup.searchActive ? ThemeBackend.mauve : ThemeBackend.text
+            onClicked: popup.searchActive ? popup.closeSearch() : popup.openSearch()
         }
 
         Flickable {

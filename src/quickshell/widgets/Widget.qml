@@ -156,11 +156,17 @@ PanelWindow {
         root.effectiveHeight = h;
     }
 
+    RandomImageResolver {
+        id: imgResolver
+        source: root.wImagePath
+        intervalMs: (root.customProps && Number(root.customProps.randomInterval) > 0) ? Number(root.customProps.randomInterval) * 1000 : 300000
+    }
+
     Loader {
         id: faceLoader
-        property string wImagePath: root.wImagePath
-        property string imagePath: root.wImagePath
-        property string path: root.wImagePath
+        property string wImagePath: imgResolver.resolved
+        property string imagePath: imgResolver.resolved
+        property string path: imgResolver.resolved
         visible: root.visible
         source: WidgetRegistry.faceFile(root.wType, root.wVariant)
         width: root.effectiveWidth
@@ -175,16 +181,16 @@ PanelWindow {
                 try {
                     item.visible = Qt.binding(() => root.visible);
                     if (item.imagePath !== undefined) {
-                        item.imagePath = Qt.binding(() => root.wImagePath);
+                        item.imagePath = Qt.binding(() => imgResolver.resolved);
                     }
                     if (item.wImagePath !== undefined) {
-                        item.wImagePath = Qt.binding(() => root.wImagePath);
+                        item.wImagePath = Qt.binding(() => imgResolver.resolved);
                     }
                     if (item.path !== undefined) {
-                        item.path = Qt.binding(() => root.wImagePath);
+                        item.path = Qt.binding(() => imgResolver.resolved);
                     }
                     if (item.source !== undefined && typeof item.source === "string") {
-                        item.source = Qt.binding(() => root.wImagePath);
+                        item.source = Qt.binding(() => imgResolver.resolved);
                     }
                 } catch (e) {}
             }

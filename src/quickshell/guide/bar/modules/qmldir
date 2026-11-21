@@ -12,5 +12,6 @@ BarBatteryCard 1.0 BarBatteryCard.qml
 BarNetworkCard 1.0 BarNetworkCard.qml
 BarBluetoothCard 1.0 BarBluetoothCard.qml
 BarVolumeCard 1.0 BarVolumeCard.qml
+BarBrightnessCard 1.0 BarBrightnessCard.qml
 BarKeyboardCard 1.0 BarKeyboardCard.qml
 BarMediaCard 1.0 BarMediaCard.qml

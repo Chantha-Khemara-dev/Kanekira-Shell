@@ -96,24 +96,8 @@ Item {
 
     function toggleNightLight() {
         if (typeof Gamma === "undefined" || typeof Gamma.setEnabled !== "function") return;
-        let target = !root.nightLightActive;
-        let monNames = [];
-        let ds = Config.getSetting("display", {"monitors": {}});
-        let mons = (ds && ds.monitors) ? ds.monitors : {};
-        for (let m in mons) {
-            if (monNames.indexOf(m) === -1) monNames.push(m);
-        }
-        if (Quickshell.screens) {
-            for (let i = 0; i < Quickshell.screens.length; i++) {
-                let scr = Quickshell.screens[i];
-                if (scr && scr.name && monNames.indexOf(scr.name) === -1) monNames.push(scr.name);
-            }
-        }
-        if (monNames.length > 0) {
-            for (let i = 0; i < monNames.length; i++) Gamma.setEnabled(monNames[i], target);
-        } else {
-            Gamma.setEnabled("", target);
-        }
+        let target = (typeof Gamma.isAnyEnabled === "function") ? !Gamma.isAnyEnabled() : !root.nightLightActive;
+        Gamma.setEnabled("", target);
     }
 
     function shuffleWallpaper(btn) {
@@ -222,11 +206,12 @@ Item {
                 readonly property string itemId: modelData
                 glyph: BarModuleRegistry.menuItemIcon(itemId)
                 glyphYOffset: itemId === "nightlight" ? -1 : 0
-                active: itemId === "nightlight" ? root.nightLightActive : (itemId === "caffeine" ? root.caffeineActive : false)
-                activeColor: itemId === "caffeine" ? Qt.tint(ThemeBackend.peach, "#5c3016") : ThemeBackend.peach
+                active: itemId === "sidebar" ? SidebarLeftController.isVisible : (itemId === "nightlight" ? root.nightLightActive : (itemId === "caffeine" ? root.caffeineActive : false))
+                activeColor: itemId === "sidebar" ? ThemeBackend.mauve : (itemId === "caffeine" ? Qt.tint(ThemeBackend.peach, "#5c3016") : ThemeBackend.peach)
                 onClicked: {
                     if (root.isPreview) return;
-                    if (itemId === "settings") Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle settings"]);
+                    if (itemId === "sidebar") SidebarLeftController.toggle();
+                    else if (itemId === "settings") Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle settings"]);
                     else if (itemId === "launcher") Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle launcher"]);
                     else if (itemId === "nightlight") root.toggleNightLight();
                     else if (itemId === "caffeine") root.setCaffeine(!root.caffeineActive);

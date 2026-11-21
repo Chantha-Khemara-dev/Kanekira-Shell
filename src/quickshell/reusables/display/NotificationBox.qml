@@ -17,6 +17,15 @@ Item {
         return typeof Scaler !== "undefined" ? Scaler.s(val) : val;
     }
 
+    // An unknown icon name sent by an app makes image://icon/ draw a blank (but "Ready") image, which hides the
+    // glyph fallback below. Only hand the icon provider names the theme actually has.
+    function notificationIconSource(ic) {
+        if (!ic) return "";
+        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
+        if (ic.startsWith("/")) return "file://" + ic;
+        return Quickshell.iconPath(ic) || "";
+    }
+
     property var rootContext: null
     property real cornerRadius: Math.min(ThemeBackend.borderRadius, root.s(20))
     property real cardRadius: Math.min(ThemeBackend.borderRadius, root.s(14))
@@ -33,6 +42,19 @@ Item {
 
     property bool dndEnabled: Boolean(Config.rawSettings && Config.rawSettings.notifications && Config.rawSettings.notifications.dnd)
     readonly property bool showEmptyGraphic: (Config.rawSettings && Config.rawSettings.notifications && Config.rawSettings.notifications.showEmptyGraphic !== undefined) ? Boolean(Config.rawSettings.notifications.showEmptyGraphic) : true
+    property bool footerLayout: false
+
+    readonly property int totalNotifCount: (typeof NotificationManager !== "undefined" && NotificationManager.globalNotificationHistory)
+        ? NotificationManager.globalNotificationHistory.count
+        : 0
+
+    function toggleDnd() {
+        root.dndEnabled = !root.dndEnabled;
+        let n = Config.getSetting("notifications", { "dnd": false });
+        if (typeof n !== "object" || n === null) n = {};
+        n.dnd = root.dndEnabled;
+        Config.setSetting("notifications", n);
+    }
 
     property bool isClearingNotifs: false
 
@@ -168,6 +190,7 @@ Item {
         spacing: root.s(8)
 
         RowLayout {
+            visible: !root.footerLayout
             layoutDirection: I18n.layoutDirection
             Layout.fillWidth: true
             spacing: root.s(8)
@@ -219,13 +242,7 @@ Item {
                 accentColor: root.dndEnabled ? ThemeBackend.blue : ThemeBackend.surface1
                 textColor: root.dndEnabled ? ThemeBackend.crust : ThemeBackend.text
 
-                onTriggered: {
-                    root.dndEnabled = !root.dndEnabled;
-                    let n = Config.getSetting("notifications", { "dnd": false });
-                    if (typeof n !== "object" || n === null) n = {};
-                    n.dnd = root.dndEnabled;
-                    Config.setSetting("notifications", n);
-                }
+                onTriggered: root.toggleDnd()
             }
         }
 
@@ -759,9 +776,7 @@ Item {
                                                                 ic = first.appIcon || first.icon || first.iconPath || "";
                                                             }
                                                         }
-                                                        if (!ic) return "";
-                                                        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                                        return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                                                        return root.notificationIconSource(ic);
                                                     }
                                                     sourceSize: Qt.size(48, 48)
                                                     fillMode: Image.PreserveAspectFit
@@ -774,9 +789,10 @@ Item {
                                                     anchors.verticalCenterOffset: -1
                                                     visible: groupWrapper.customType === "default" && !groupHeaderIcon.visible
                                                     text: "󰋽"
-                                                    font.family: ThemeBackend.fontFamily
+                                                    // Nerd glyph: use the icon font, or the fallback reads as an empty box.
+                                                    font.family: ThemeBackend.iconFont
                                                     font.pixelSize: root.s(22)
-                                                    color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.subtext0
+                                                    color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.subtext1
                                                 }
                                             }
                                         }
@@ -1026,6 +1042,54 @@ Item {
                         }
                     }
                 }
+            }
+        }
+
+        // Compact bottom footer matching inir's notification box footer
+        RowLayout {
+            visible: root.footerLayout
+            Layout.fillWidth: true
+            Layout.topMargin: root.s(2)
+            spacing: root.s(8)
+
+            IconButton {
+                Layout.preferredWidth: root.s(30)
+                Layout.preferredHeight: root.s(30)
+                size: root.s(30)
+                cornerRadius: root.s(15)
+                buttonIcon: root.dndEnabled ? "󰂛" : "󰂚"
+                iconFontSize: root.s(15)
+                accentColor: root.dndEnabled ? ThemeBackend.blue : "transparent"
+                textColor: root.dndEnabled ? ThemeBackend.crust : ThemeBackend.subtext0
+                onClicked: root.toggleDnd()
+            }
+
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: root.totalNotifCount === 1
+                    ? "1 notification"
+                    : (root.totalNotifCount + " notifications")
+                font.family: ThemeBackend.fontFamily
+                font.weight: Font.Medium
+                font.pixelSize: root.s(12)
+                color: ThemeBackend.subtext0
+            }
+
+            IconButton {
+                Layout.preferredWidth: root.s(30)
+                Layout.preferredHeight: root.s(30)
+                size: root.s(30)
+                cornerRadius: root.s(15)
+                buttonIcon: "󰃢"
+                iconFontSize: root.s(15)
+                accentColor: "transparent"
+                textColor: (NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0)
+                    ? ThemeBackend.text
+                    : ThemeBackend.overlay0
+                enabled: !root.isClearingNotifs && NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0
+                opacity: enabled ? 1.0 : 0.4
+                onClicked: root.animateClear()
             }
         }
     }

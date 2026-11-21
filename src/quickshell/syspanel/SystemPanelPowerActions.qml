@@ -71,7 +71,7 @@ RowLayout {
             property real flashOpacity: 0.0
 
             Connections {
-                target: root
+                target: panel
                 function onVisibleChanged() {
                     if (actionCapsule.chargingSoundHandle !== -1 && typeof Sounds !== "undefined") {
                         Sounds.stopSfx(actionCapsule.chargingSoundHandle);

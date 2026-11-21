@@ -16,6 +16,29 @@ Item {
 
     readonly property bool isGuidePopup: true
     readonly property bool compact: width < s(780)
+    property bool inspectorOpen: true
+    readonly property bool showInspector: !compact && inspectorOpen && width >= s(960)
+    property real customWidth: 0
+    property real customHeight: 0
+    property real targetMasterWidth: s(1380)
+    property real targetMasterHeight: s(820)
+
+    Binding {
+        target: root
+        property: "targetMasterWidth"
+        value: {
+            let desired = root.customWidth >= root.s(680) ? root.customWidth : root.s(1380);
+            return root.Window.window ? Math.min(desired, root.Window.window.width - root.s(36)) : desired;
+        }
+    }
+    Binding {
+        target: root
+        property: "targetMasterHeight"
+        value: {
+            let desired = root.customHeight >= root.s(460) ? root.customHeight : root.s(820);
+            return root.Window.window ? Math.min(desired, root.Window.window.height - root.s(72)) : desired;
+        }
+    }
 
     signal requestLoad(int order)
     signal releaseTab(int order)
@@ -154,7 +177,10 @@ Item {
     }
 
     function tabTitle(model) {
-        return I18n.t("guide.tabs." + (model.key || model.id).toLowerCase());
+        let key = "guide.tabs." + (model.key || model.id).toLowerCase();
+        let fallback = model.name || model.key || model.id || "";
+        let tr = I18n.t(key, fallback);
+        return (tr && tr !== key) ? tr : fallback;
     }
 
     function resolveTabTitle(tabKey) {
@@ -645,6 +671,8 @@ Item {
         { id: "On-Screen Display", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml" },
         { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml" },
         { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" },
+        { id: "Hyprland", key: "hyprland", name: "Hyprland", icon: "󱂬", separatorBefore: true, file: "HyprlandTab.qml" },
+        { id: "Sidebar", key: "sidebar", name: "Sidebar", icon: "󰕮", file: "SidebarTab.qml" },
         { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", separatorBefore: true, file: "wellbeing/DigitalWellbeingTab.qml" },
         { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml" },
         { id: "About", key: "about", name: "About", icon: "󰋽", separatorBefore: true, file: "AboutTab.qml" }
@@ -1184,7 +1212,9 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: ThemeBackend.clampedBorderRadius
-            color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+            color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92)
+            border.width: 1
+            border.color: Qt.rgba(1, 1, 1, 0.10)
 
             WallpaperBlur {
                 z: -1
@@ -1200,12 +1230,121 @@ Item {
                 popup: root
             }
 
+            GuideInspectorPane {
+                id: inspectorPane
+                popup: root
+                visible: root.showInspector
+                width: root.showInspector ? root.s(260) : 0
+                x: I18n.rtl ? 0 : (parent.width - width)
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            }
+
             GuideContent {
                 id: contentArea
                 popup: root
-                x: I18n.rtl ? 0 : sidebar.width
-                width: Math.max(0, parent.width - sidebar.width)
+                x: I18n.rtl ? inspectorPane.width : sidebar.width
+                width: Math.max(0, parent.width - sidebar.width - inspectorPane.width)
                 height: parent.height
+            }
+
+            // Bottom-Right Window Resize Grip
+            Item {
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                width: root.s(18)
+                height: root.s(18)
+                z: 100
+
+                MouseArea {
+                    id: resizeGripMa
+                    anchors.fill: parent
+                    cursorShape: Qt.SizeFDiagCursor
+                    property real startX: 0
+                    property real startY: 0
+                    property real startW: 0
+                    property real startH: 0
+
+                    onPressed: (mouse) => {
+                        let pt = mapToItem(null, mouse.x, mouse.y);
+                        startX = pt.x;
+                        startY = pt.y;
+                        startW = root.width;
+                        startH = root.height;
+                    }
+                    onPositionChanged: (mouse) => {
+                        if (!pressed) return;
+                        let pt = mapToItem(null, mouse.x, mouse.y);
+                        let maxW = root.Window.window ? (root.Window.window.width - root.s(16)) : 1900;
+                        let maxH = root.Window.window ? (root.Window.window.height - root.s(56)) : 1020;
+                        root.customWidth = Math.max(root.s(680), Math.min(maxW, startW + (pt.x - startX)));
+                        root.customHeight = Math.max(root.s(460), Math.min(maxH, startH + (pt.y - startY)));
+                    }
+                }
+            }
+        }
+    }
+
+    Item {
+        id: testPopupOverlay
+        anchors.fill: parent
+        z: 10000
+        visible: SettingsTestController.kind !== ""
+
+        onVisibleChanged: {
+            if (typeof masterWindow !== "undefined") masterWindow.allowTestOverflow = visible;
+        }
+
+        readonly property var spec: {
+            if (typeof masterWindow === "undefined" || SettingsTestController.kind === "") return null;
+            return masterWindow.getLayout(SettingsTestController.kind);
+        }
+        readonly property real stageScale: {
+            let k = SettingsTestController.kind;
+            return (k === "network" || k === "music") ? masterWindow.popupScale : 1.0;
+        }
+        readonly property point rootScreenPos: {
+            if (typeof masterWindow === "undefined") return Qt.point(0, 0);
+            return Qt.point(masterWindow._animX, masterWindow._animY);
+        }
+        readonly property point popupPos: {
+            if (!testPopupOverlay.spec) return Qt.point(0, 0);
+            return Qt.point(
+                testPopupOverlay.spec.rx - testPopupOverlay.rootScreenPos.x,
+                testPopupOverlay.spec.ry - testPopupOverlay.rootScreenPos.y
+            );
+        }
+
+        function componentFor(kind) {
+            if (kind === "network") return Qt.resolvedUrl("../network/NetworkPopup.qml");
+            if (kind === "music") return Qt.resolvedUrl("../media/MusicPopup.qml");
+            if (kind === "system") return Qt.resolvedUrl("../syspanel/SystemPanel.qml");
+            return "";
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            z: -1
+            acceptedButtons: Qt.LeftButton
+            onClicked: SettingsTestController.close()
+        }
+
+        Item {
+            id: testPopupStage
+            x: testPopupOverlay.spec ? testPopupOverlay.popupPos.x + (testPopupOverlay.spec.w - width) / 2 : 0
+            y: testPopupOverlay.spec ? testPopupOverlay.popupPos.y + (testPopupOverlay.spec.h - height) / 2 : 0
+            width: testPopupOverlay.spec ? testPopupOverlay.spec.w / testPopupOverlay.stageScale : 0
+            height: testPopupOverlay.spec ? testPopupOverlay.spec.h / testPopupOverlay.stageScale : 0
+            scale: testPopupOverlay.stageScale
+            transformOrigin: Item.Center
+
+            Loader {
+                anchors.fill: parent
+                source: testPopupOverlay.componentFor(SettingsTestController.kind)
+                onLoaded: {
+                    if (item) item.visible = true;
+                }
             }
         }
     }

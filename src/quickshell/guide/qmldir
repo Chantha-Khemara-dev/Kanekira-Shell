@@ -3,3 +3,6 @@ GuideSidebar 1.0 GuideSidebar.qml
 GuideSearchResults 1.0 GuideSearchResults.qml
 GuideContent 1.0 GuideContent.qml
 GuideTab 1.0 GuideTab.qml
+GuideInspectorPane 1.0 GuideInspectorPane.qml
+HyprlandTab 1.0 HyprlandTab.qml
+SidebarTab 1.0 SidebarTab.qml

@@ -115,10 +115,26 @@ Variants {
 
             property int configRevision: 0
 
+            readonly property int panelGapPx: {
+                let _d = configRevision;
+                let v;
+                if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.general) {
+                    v = Config.rawSettings.general.panelGapPx;
+                }
+                if (v === undefined && typeof Config !== "undefined" && typeof Config.getSetting === "function") {
+                    let g = Config.getSetting("general", null);
+                    if (g) v = g.panelGapPx;
+                }
+                if (v === undefined) v = 10;
+                let n = Number(v);
+                if (isNaN(n) || n < 0 || n > 36) n = 10;
+                return Math.round(n);
+            }
+
             property string barPosition: (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.position !== undefined) ? Config.rawSettings.bar.position : "top"
             property bool barAutohide: (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.autohide !== undefined) ? Config.rawSettings.bar.autohide : false
 
-            property real barInset: barAutohide ? 0 : s(48)
+            property real barInset: barAutohide ? 0 : s(Math.max(16, panelGapPx + 8))
             property real topBound: barPosition === "top" ? barInset : 0
             property real bottomBound: floatingWidget.screenHeight - (barPosition === "bottom" ? barInset : 0)
             property real leftBound: barPosition === "left" ? barInset : 0
@@ -1581,7 +1597,7 @@ Variants {
                                 readonly property bool isEager: modelData.indexOf("Timer") !== -1
 
                                 visible: index === floatingWidget.activeIndex && floatingWidget.expandProgress > 0.01
-                                active: isEager || floatingWidget.modulesWarm || (isCurrentTarget && floatingWidget.isExpanded)
+                                active: isEager || (isCurrentTarget && (floatingWidget.isExpanded || floatingWidget.isSidebarVisible))
                                 source: modelData
                                 asynchronous: !isEager
 

@@ -31,7 +31,7 @@ Item {
     property string selectedId: host.targetSelectedWidgetId
     property bool gridEnabled: false
     property string nudgeTargetId: ""
-    readonly property bool canNudge: selectedId !== "" && !toolbar.panelOpen && !(imagePickerLoader.item && imagePickerLoader.item.visible)
+    readonly property bool canNudge: selectedId !== "" && !(imagePickerLoader.item && imagePickerLoader.item.visible)
     property bool toolbarObscured: false
     property bool isReady: false
     property bool isInitializing: true
@@ -398,6 +398,9 @@ Item {
         let tid = (target && (target.wId || target.id)) ? (target.wId || target.id) : redactorMode.selectedId;
         setWidgetProperty(propName, val, tid);
     }
+
+    readonly property bool canUndo: historyStore ? historyStore.canUndo : false
+    readonly property bool canRedo: historyStore ? historyStore.canRedo : false
 
     function resetHistory() {
         historyStore.resetHistory();

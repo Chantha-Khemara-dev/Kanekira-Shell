@@ -50,17 +50,67 @@ ShellRoot {
     WidgetRedactor {}
     LockRedactor {}
 
-    Launcher {}
-    Clipboard {}    
-    Dashboard {}
+    component DeferredOverlay: Item {
+        id: holder
+        property bool requested: false
+        property string sourceUrl: ""
 
-    Polkit {}
+        onRequestedChanged: {
+            if (requested) {
+                unloadTimer.stop();
+                ldr.source = holder.sourceUrl;
+            } else if (ldr.source != "") {
+                unloadTimer.restart();
+            }
+        }
+
+        Timer {
+            id: unloadTimer
+            interval: 5000
+            repeat: false
+            onTriggered: {
+                if (!holder.requested) {
+                    ldr.source = "";
+                    Qt.callLater(gc);
+                }
+            }
+        }
+
+        Loader {
+            id: ldr
+        }
+    }
+
+    DeferredOverlay {
+        requested: LauncherController.isVisible
+        sourceUrl: "launcher/Launcher.qml"
+    }
+    DeferredOverlay {
+        requested: ClipboardController.isVisible
+        sourceUrl: "clipboard/Clipboard.qml"
+    }
+    DeferredOverlay {
+        requested: DashboardController.isVisible
+        sourceUrl: "calendar/Dashboard.qml"
+    }
+    Overview {}
+    AltSwitcher {}
+    SessionOverlay {}
+    CloseConfirmDialog {}
+    OnScreenKeyboard {}
+    SidebarLeft {}
+    ShellLayoutEditor {}
+
+    DeferredOverlay {
+        requested: PolkitService.isActive
+        sourceUrl: "polkit/Polkit.qml"
+    }
     WellbeingLimitOverlay {}
     PopoutManager {}
 
     Loader {
         active: dockEnabled
-        sourceComponent: Dock {}
+        source: "dock/Dock.qml"
     }
 
     Idle {}
@@ -74,11 +124,25 @@ ShellRoot {
     }
     Loader {
         active: !performanceMode
-        sourceComponent: WallpaperEngine {}
+        source: "wallpaper/WallpaperEngine.qml"
     }
     Loader {
         active: !performanceMode && quickactionsEnabled
-        sourceComponent: Floating {}
+        source: "quickactions/Floating.qml"
+    }
+
+    Timer {
+        interval: 2500
+        running: true
+        repeat: false
+        onTriggered: gc()
+    }
+
+    Timer {
+        interval: 45000
+        running: true
+        repeat: true
+        onTriggered: gc()
     }
 
     Component.onCompleted: {

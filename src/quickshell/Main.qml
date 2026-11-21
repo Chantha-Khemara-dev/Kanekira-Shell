@@ -140,6 +140,29 @@ PanelWindow {
                 return;
             }
 
+            if (cmd === "layout" || targetWidget === "layout" || cmd === "shelllayout" || targetWidget === "shelllayout") {
+                if (cmd === "close") ShellLayoutEditorController.hide();
+                else if (cmd === "open") ShellLayoutEditorController.show();
+                else ShellLayoutEditorController.toggle();
+                return;
+            }
+
+            if (cmd === "sidebar" || targetWidget === "sidebar" || cmd === "sidebarleft" || targetWidget === "sidebarleft") {
+                if (cmd === "close") {
+                    SidebarLeftController.hide();
+                } else {
+                    LauncherController.hide();
+                    ClipboardController.hide();
+                    DashboardController.hide();
+                    if (cmd === "open") {
+                        SidebarLeftController.show();
+                    } else {
+                        SidebarLeftController.toggle();
+                    }
+                }
+                return;
+            }
+
             if (cmd === "calendar" || targetWidget === "calendar") {
                 if (cmd === "close") {
                     DashboardController.hide();
@@ -391,12 +414,27 @@ PanelWindow {
     Component.onCompleted: {
         applyConfigSettings();
         reportWidgetState();
-        Qt.callLater(function() {
-            if (masterWindow.currentActive === "hidden") {
-                let t = masterWindow.getLayout("guide");
-                if (t) masterWindow.ensureWidgetItem("guide", t);
+    }
+
+    function evictWidgetCache() {
+        if (masterWindow.currentActive !== "hidden" || masterWindow.isVisible) return;
+        widgetStack.clear();
+        for (let k in widgetCache) {
+            let it = widgetCache[k];
+            if (it) {
+                it.visible = false;
+                it.destroy();
             }
-        });
+        }
+        widgetCache = ({});
+        Qt.callLater(gc);
+    }
+
+    Timer {
+        id: cacheEvictTimer
+        interval: 6000
+        repeat: false
+        onTriggered: masterWindow.evictWidgetCache()
     }
 
     Component.onDestruction: {
@@ -410,6 +448,8 @@ PanelWindow {
 
     onCurrentActiveChanged: {
         reportWidgetState();
+        if (currentActive === "hidden") cacheEvictTimer.restart();
+        else cacheEvictTimer.stop();
     }
 
     onScreenChanged: {
@@ -437,8 +477,51 @@ PanelWindow {
 
     property real _stageW: 1
     property real _stageH: 1
+    property real _stageK: 1.0
+    property bool settingsTestOverlayActive: false
+    property bool allowTestOverflow: false
 
     property real globalUiScale: 1.0
+    property real popupScale: 1.0
+    property bool panelBelowBar: true
+
+    // Breathing room between the bar and full-height panels (system,
+    // notifications). Keep this in sync with SidebarLeft's panelTopMargin so
+    // both side panels line up below the bar.
+    // Readable gap from settings.json (`general.panelGapPx`), defaulting to 10px.
+    readonly property int panelBarGapPx: {
+        let sc = masterWindow.globalUiScale || 1.0;
+        let v;
+        if (typeof Config !== "undefined") {
+            if (Config.rawSettings && Config.rawSettings.general) {
+                v = Config.rawSettings.general.panelGapPx;
+            }
+            if (v === undefined) {
+                let g = Config.getSetting("general", null);
+                if (g) v = g.panelGapPx;
+            }
+        }
+        if (v === undefined) v = 10;
+        let n = Number(v);
+        if (isNaN(n) || n < 0 || n > 36) n = 10;
+        return Math.round(n * sc);
+    }
+
+    readonly property int barThicknessPx: {
+        let h = (rawBarSettings && rawBarSettings.height !== undefined) ? Number(rawBarSettings.height) : 40;
+        if (isNaN(h)) h = 40;
+        h = Math.max(28, Math.min(48, h));
+        let st = rawBarSettings ? rawBarSettings.style : undefined;
+        let isFill = false;
+        if (typeof st === "string") {
+            isFill = st === "fill";
+        } else if (st && typeof st === "object") {
+            isFill = Boolean(st.fill || st.mode === "fill");
+        }
+        let edgeInset = isFill ? 12 : 4;
+        let sc = masterWindow.globalUiScale || 1.0;
+        return Math.round((h + edgeInset) * sc) + masterWindow.panelBarGapPx;
+    }
 
     Notifs.NotificationPopups {
         id: osdPopups
@@ -459,6 +542,19 @@ PanelWindow {
             masterWindow.globalUiScale = targetScale;
         }
 
+        let ps = (parsed.general && parsed.general.popupScale !== undefined) ? Number(parsed.general.popupScale) : 1.0;
+        if (!isNaN(ps)) {
+            ps = Math.max(0.6, Math.min(1.3, ps));
+            if (masterWindow.popupScale !== ps) {
+                masterWindow.popupScale = ps;
+            }
+        }
+
+        let pb = (parsed.general && parsed.general.panelBelowBar !== undefined) ? Boolean(parsed.general.panelBelowBar) : true;
+        if (masterWindow.panelBelowBar !== pb) {
+            masterWindow.panelBelowBar = pb;
+        }
+
         let b = parsed.bar || {};
         masterWindow.rawBarSettings = b;
         if (b.position !== undefined) masterWindow.barPosition = b.position;
@@ -472,14 +568,42 @@ PanelWindow {
         }
     }
 
+    function popupScaleFor(name) {
+        if (name === "network" || name === "volume" || name === "music") return masterWindow.popupScale;
+        return 1.0;
+    }
+
     function getLayout(name) {
         let bp = masterWindow.barPosition;
         let effHidden = masterWindow.isBarEffectivelyHidden;
         let scrW = masterWindow.screen ? masterWindow.screen.width : masterWindow.width;
         let scrH = masterWindow.screen ? masterWindow.screen.height : masterWindow.height;
 
-        let result = Registry.getLayout(name, 0, 0, scrW, scrH, masterWindow.globalUiScale, bp);
+        let result = Registry.getLayout(name, 0, 0, scrW, scrH, masterWindow.globalUiScale * popupScaleFor(name), bp);
         if (!result) return null;
+
+        if (name === "system" && typeof Config !== "undefined") {
+            let sp = Config.getSetting("syspanel", {}) || {};
+            if (Number(sp.width) >= 340) {
+                result.w = Math.round(Number(sp.width) * masterWindow.globalUiScale * popupScaleFor(name));
+            }
+            let gap = masterWindow.panelBarGapPx;
+            let side = sp.position;
+            if (side !== "left" && side !== "right") side = (bp === "right") ? "left" : "right";
+            result.rx = (side === "left") ? gap : Math.max(gap, scrW - result.w - gap);
+        }
+
+        // Full-height panels (system, notifications) float below the bar and
+        // keep the same edge gap as the sidebars instead of touching the
+        // screen edges, so all four corners stay visible.
+        if ((name === "system" || name === "notifications") && !effHidden && masterWindow.panelBelowBar) {
+            let bt = masterWindow.barThicknessPx;
+            let edgeGap = masterWindow.panelBarGapPx;
+            if (bp === "top") { result.ry = bt; result.h = scrH - bt - edgeGap; }
+            else if (bp === "bottom") { result.h = scrH - bt - edgeGap; }
+            else if (bp === "left") { result.rx = bt; result.w = scrW - bt - edgeGap; }
+            else if (bp === "right") { result.w = scrW - bt - edgeGap; }
+        }
 
         let scale = masterWindow.globalUiScale || 1.0;
         let isFixed = (name === "guide" || name === "wallpaper" || name === "notifications" || name === "system" || name === "hidden");
@@ -540,19 +664,27 @@ PanelWindow {
         }
 
         let x = (tw !== t.w) ? recenterX(t, tw) : t.rx;
-        return { x: x, y: t.ry, w: tw, h: th };
+        let y = t.ry;
+        x = Math.max(8, Math.min(masterWindow.width - tw - 8, x));
+        y = Math.max(8, Math.min(masterWindow.height - th - 8, y));
+        return { x: x, y: y, w: tw, h: th, isMax: false };
     }
 
     onTargetLayoutChanged: {
         if (!targetLayout || masterWindow.currentActive === "hidden" || !masterWindow.isVisible) return;
-        if (!masterWindow.userMoved || !masterWindow.isCurrentDraggable) {
+        if (targetLayout.isMax || !masterWindow.userMoved || !masterWindow.isCurrentDraggable) {
             masterWindow._animX = targetLayout.x;
             masterWindow._animY = targetLayout.y;
+        } else {
+            masterWindow._animX = Math.max(s(8), Math.min(masterWindow.width - targetLayout.w - s(8), masterWindow._animX));
+            masterWindow._animY = Math.max(s(8), Math.min(masterWindow.height - targetLayout.h - s(8), masterWindow._animY));
         }
         masterWindow._animW = targetLayout.w;
         masterWindow._animH = targetLayout.h;
-        masterWindow._stageW = targetLayout.w;
-        masterWindow._stageH = targetLayout.h;
+        let stageK = masterWindow.popupScaleFor(masterWindow.currentActive);
+        masterWindow._stageK = stageK;
+        masterWindow._stageW = Math.round(targetLayout.w / stageK);
+        masterWindow._stageH = Math.round(targetLayout.h / stageK);
     }
 
     onIsVisibleChanged: {
@@ -572,13 +704,13 @@ PanelWindow {
         y: masterWindow._animY
         width: masterWindow._animW
         height: masterWindow._animH
-        clip: true
+        clip: !masterWindow.allowTestOverflow
 
         DragHandler {
             id: windowDragHandler
             target: null
             acceptedButtons: Qt.LeftButton
-            enabled: masterWindow.isCurrentDraggable
+            enabled: masterWindow.isCurrentDraggable && !masterWindow.allowTestOverflow
 
             property real startX: 0
             property real startY: 0
@@ -610,7 +742,7 @@ PanelWindow {
             y: (animContainer.height - height) / 2
             transformOrigin: Item.Center
 
-            scale: masterWindow.isVisible ? 1.0 : 0.96
+            scale: masterWindow.isVisible ? masterWindow._stageK : 0.96 * masterWindow._stageK
             Behavior on scale {
                 NumberAnimation {
                     duration: masterWindow.isVisible ? 280 : 160
@@ -671,6 +803,10 @@ PanelWindow {
     }
 
     function switchWidget(newWidget, arg) {
+        if (masterWindow.settingsTestOverlayActive && newWidget === "hidden") {
+            SettingsTestController.close();
+            return;
+        }
         if (newWidget === "hidden" && masterWindow.isClosing) return;
 
         masterWindow.switchGeneration++;
@@ -779,8 +915,10 @@ PanelWindow {
         }
         masterWindow._animW = finalW;
         masterWindow._animH = finalH;
-        masterWindow._stageW = finalW;
-        masterWindow._stageH = finalH;
+        let stageK = masterWindow.popupScaleFor(newWidget);
+        masterWindow._stageK = stageK;
+        masterWindow._stageW = Math.round(finalW / stageK);
+        masterWindow._stageH = Math.round(finalH / stageK);
 
         if (isComingFromHidden) {
             masterWindow.disableMorph = true;

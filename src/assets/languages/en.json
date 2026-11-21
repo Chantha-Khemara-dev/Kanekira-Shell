@@ -272,6 +272,14 @@
           "button": "Export",
           "dialog": "Export preset"
         }
+      },
+      "popupscale": {
+        "title": "Popup size",
+        "desc": "Scale of floating popups (Wi-Fi, Volume, Music)"
+      },
+      "panelbelowbar": {
+        "title": "Panels stop below the bar",
+        "desc": "System and notification panels start below the bar instead of covering it"
       }
     },
     "display": {
@@ -285,7 +293,16 @@
       },
       "schedule": {
         "title": "Automated schedule",
-        "desc": "Adjust color temperature automatically based on sunset and sunrise in"
+        "desc": "Adjust color temperature automatically based on sunset and sunrise in",
+        "custom": "Using your custom times"
+      },
+      "customschedule": {
+        "title": "Custom schedule",
+        "desc": "Set your own start and end times instead of sunrise and sunset"
+      },
+      "customtimes": {
+        "title": "Night light hours",
+        "desc": "Drag the handles to choose when warm light turns on and off"
       },
       "temperature": {
         "title": "Color temperature",
@@ -392,7 +409,8 @@
         "weather": "Weather",
         "notifications": "Notifications",
         "usage": "System usage",
-        "clock": "Clock"
+        "clock": "Clock",
+        "brightness": "Brightness"
       },
       "position": {
         "title": "Bar position",
@@ -1810,7 +1828,18 @@
       "lumen": "Lumen",
       "lyrics": "Lyrics",
       "simpleLyrics": "Simple Lyrics",
-      "circle": "Circle"
+      "circle": "Circle",
+      "rect": "Rect",
+      "rounded": "Rounded",
+      "round": "Round",
+      "squircle": "Squircle",
+      "scallop": "Scallop",
+      "clover": "Clover",
+      "heart": "Heart",
+      "arch": "Arch",
+      "polaroid": "Polaroid",
+      "framed": "Framed",
+      "masked": "Masked"
     },
     "presets": {
       "minimal": {

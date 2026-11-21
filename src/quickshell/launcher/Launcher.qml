@@ -1136,8 +1136,15 @@ PanelWindow {
 
     function launchApp(appName, desktopId) {
         let entry = DesktopEntries.byId(desktopId);
-        if (entry) {
-            entry.execute();
+        let idLow = String(desktopId || "").toLowerCase();
+        if (idLow === "rstudio" || idLow === "rstudio.desktop" || String(appName || "").toLowerCase() === "rstudio") {
+            Quickshell.execDetached(["/usr/lib/rstudio/rstudio", "--no-sandbox", "--ozone-platform-hint=auto"]);
+        } else if (entry) {
+            if (entry.runInTerminal && entry.command && entry.command.length > 0) {
+                Quickshell.execDetached(["kitty", "-e"].concat(entry.command));
+            } else {
+                entry.execute();
+            }
         }
         if (Caching.qsDir) {
             Quickshell.execDetached(["serpantinum-core", "launcher", "log", appName]);

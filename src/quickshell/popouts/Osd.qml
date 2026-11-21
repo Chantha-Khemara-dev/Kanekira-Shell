@@ -41,13 +41,14 @@ PanelWindow {
     readonly property color capsColor: Qt.lighter(ThemeBackend.peach, 1.2)
     readonly property color numColor: Qt.lighter(ThemeBackend.sapphire, 1.4)
     readonly property color airColor: Qt.lighter(ThemeBackend.red, 1.2)
+    readonly property color kbColor: Qt.lighter(ThemeBackend.teal, 1.25)
 
     property string kind: OsdController.kind
     property int briVal: OsdController.briVal
     property string stateVal: OsdController.stateVal
 
-    readonly property bool isToggleKind: kind === "capslock" || kind === "numlock" || kind === "airplane"
-    readonly property bool isToggleActive: stateVal === "on" || stateVal === "true" || stateVal === "1"
+    readonly property bool isToggleKind: kind === "capslock" || kind === "numlock" || kind === "airplane" || kind === "kb"
+    readonly property bool isToggleActive: kind === "kb" || stateVal === "on" || stateVal === "true" || stateVal === "1"
 
     readonly property bool isToggleAllowed: {
         if (!isToggleKind) return true;
@@ -64,6 +65,7 @@ PanelWindow {
         if (kind === "capslock") return capsColor;
         if (kind === "numlock") return numColor;
         if (kind === "airplane") return airColor;
+        if (kind === "kb") return kbColor;
         return ThemeBackend.mauve;
     }
 
@@ -71,10 +73,11 @@ PanelWindow {
         if (kind === "capslock") return "Caps Lock";
         if (kind === "numlock") return "Num Lock";
         if (kind === "airplane") return "Airplane Mode";
+        if (kind === "kb") return "Keyboard Layout";
         return "";
     }
 
-    readonly property string toggleStatus: isToggleActive ? "ON" : "OFF"
+    readonly property string toggleStatus: kind === "kb" ? stateVal : (isToggleActive ? "ON" : "OFF")
 
     readonly property PwNode activeSink: Audio.defaultSink || (Audio.outputs && Audio.outputs.length > 0 ? Audio.outputs[0] : null)
     readonly property int volVal: activeSink && activeSink.audio ? Math.round(activeSink.audio.volume * 100) : 0
@@ -135,7 +138,10 @@ PanelWindow {
     readonly property bool showNumLock: osdSettings.showNumLock !== undefined ? osdSettings.showNumLock : true
     readonly property bool showAirplane: osdSettings.showAirplane !== undefined ? osdSettings.showAirplane : true
 
-    onAttachToBarChanged: OsdController.hide()
+    property bool _initDone: false
+    Component.onCompleted: _initDone = true
+
+    onAttachToBarChanged: { if (_initDone) OsdController.hide(); }
 
     property var barConfig: {
         let dummy = configRevision;
@@ -149,7 +155,7 @@ PanelWindow {
     property bool barAutohide: (barConfig && barConfig.autohide !== undefined) ? Boolean(barConfig.autohide) : false
 
     onBarAutohideChanged: {
-        OsdController.hide();
+        if (_initDone) OsdController.hide();
     }
 
     property string barStyle: {
@@ -164,7 +170,7 @@ PanelWindow {
     }
 
     onBarStyleChanged: {
-        OsdController.hide();
+        if (_initDone) OsdController.hide();
     }
 
     property string barPosition: {
@@ -405,6 +411,8 @@ PanelWindow {
                             return "󰎠";
                         } else if (osdWindow.kind === "airplane") {
                             return "󰀝";
+                        } else if (osdWindow.kind === "kb") {
+                            return "󰌌";
                         } else {
                             return osdWindow.briVal > 66 ? "󰃠" : (osdWindow.briVal > 33 ? "󰃟" : "󰃞");
                         }
@@ -573,6 +581,8 @@ PanelWindow {
                                 return "󰎠";
                             } else if (osdWindow.kind === "airplane") {
                                 return "󰀝";
+                            } else if (osdWindow.kind === "kb") {
+                                return "󰌌";
                             } else {
                                 return osdWindow.briVal > 66 ? "󰃠" : (osdWindow.briVal > 33 ? "󰃟" : "󰃞");
                             }

@@ -95,7 +95,7 @@ Item {
     readonly property string oldSource: engine ? layerSource(incomingSlot === 0 ? 1 : 0) : ""
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
-    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / (liquid ? 2 : 4))), Math.max(1, Math.round(screenHeight / (liquid ? 2 : 4))))
+    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / (liquid ? 3 : 6))), Math.max(1, Math.round(screenHeight / (liquid ? 3 : 6))))
 
     visible: active
     clip: false

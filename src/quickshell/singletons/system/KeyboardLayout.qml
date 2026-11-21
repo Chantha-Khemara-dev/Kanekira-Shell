@@ -77,7 +77,7 @@ Singleton {
         } else if (Compositor.name === "mango") {
             Quickshell.execDetached(["mmsg", "dispatch", "switch_keyboard_layout"]);
         } else {
-            Quickshell.execDetached(["hyprctl", "switchxkblayout", "main", "next"]);
+            Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", "next"]);
         }
     }
 
@@ -122,8 +122,11 @@ Singleton {
 
     function applyLayoutName(name) {
         let txt = (name && name !== "null") ? String(name) : "US";
-        root.layout = txt.substring(0, 2).toUpperCase();
+        let short = txt.substring(0, 2).toUpperCase();
+        let changed = root.ready && root.layout !== short;
+        root.layout = short;
         root.ready = true;
+        if (changed) OsdController.show("kb", short);
     }
 
     Connections {
@@ -132,9 +135,14 @@ Singleton {
         function onRawEvent(event) {
             if (!event || event.name !== "activelayout") return;
             let args = event.parse(2);
-            if (args.length === 2 && root.mainKeyboard !== "" && args[0] === root.mainKeyboard) {
-                root.applyLayoutName(args[1]);
-            } else if (!devicesPoller.running) {
+            if (args.length === 2) {
+                let dev = String(args[0]);
+                if (!dev.includes("button") && !dev.includes("bus") && !dev.includes("virtual") && !dev.includes("extra")) {
+                    root.applyLayoutName(args[1]);
+                    return;
+                }
+            }
+            if (!devicesPoller.running) {
                 devicesPoller.running = true;
             }
         }
@@ -150,7 +158,11 @@ Singleton {
                 try {
                     keyboards = JSON.parse(this.text).keyboards || [];
                 } catch (e) {}
-                let kb = keyboards.find(k => k.main === true) || keyboards[0] || null;
+                let realKbs = keyboards.filter(k => {
+                    let n = String(k.name || "");
+                    return !n.includes("button") && !n.includes("bus") && !n.includes("virtual") && !n.includes("extra");
+                });
+                let kb = realKbs.find(k => k.main === true) || realKbs[0] || keyboards.find(k => k.main === true) || keyboards[0] || null;
                 root.mainKeyboard = kb ? String(kb.name || "") : "";
                 root.applyLayoutName(kb ? kb.active_keymap : "");
             }

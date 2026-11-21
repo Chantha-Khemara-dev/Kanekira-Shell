@@ -122,6 +122,41 @@ SettingsRow {
     }
 
     bottomContent: [
+        Rectangle {
+            id: quickPosStrip
+            Layout.fillWidth: true
+            implicitHeight: quickPosRow.implicitHeight + rootObj.s(16)
+            radius: ThemeBackend.borderRadius
+            color: Qt.alpha(ThemeBackend.surface1, 0.35)
+
+            RowLayout {
+                id: quickPosRow
+                anchors.centerIn: parent
+                spacing: rootObj.s(6)
+
+                Repeater {
+                    model: [
+                        { label: "↖", h: row.tab.presetLeftH,   v: row.tab.presetTopV,    pos: "top left" },
+                        { label: "↑", h: row.tab.presetCenterH, v: row.tab.presetTopV,    pos: "top center" },
+                        { label: "↗", h: row.tab.presetRightH,  v: row.tab.presetTopV,    pos: "top right" },
+                        { label: "↙", h: row.tab.presetLeftH,   v: row.tab.presetBottomV, pos: "bottom left" },
+                        { label: "↓", h: row.tab.presetCenterH, v: row.tab.presetBottomV, pos: "bottom center" },
+                        { label: "↘", h: row.tab.presetRightH,  v: row.tab.presetBottomV, pos: "bottom right" }
+                    ]
+                    delegate: IconButton {
+                        size: rootObj.s(30)
+                        cornerRadius: ThemeBackend.borderRadius
+                        buttonIcon: modelData.label
+                        iconFont: ThemeBackend.fontFamily
+                        iconFontSize: rootObj.s(15)
+                        accentColor: row.tab.position === modelData.pos ? ThemeBackend.mauve : ThemeBackend.surface0
+                        textColor: row.tab.position === modelData.pos ? ThemeBackend.crust : ThemeBackend.text
+                        onClicked: row.tab.applyPosition(modelData.h, modelData.v, modelData.pos)
+                    }
+                }
+            }
+        },
+
         Item {
             id: selectorWrapper
             Layout.fillWidth: true

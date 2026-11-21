@@ -23,7 +23,9 @@ Notification {
                     let ic = model ? (model.icon || model.iconPath || "") : "";
                     if (!ic) return "";
                     if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                    return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
+                    if (ic.startsWith("/")) return "file://" + ic;
+                    // Unknown icon names render blank yet report Image.Ready, which hides the glyph fallback.
+                    return Quickshell.iconPath(ic) || "";
                 }
                 sourceSize: Qt.size(48, 48)
                 fillMode: Image.PreserveAspectFit
@@ -36,7 +38,8 @@ Notification {
 		anchors.verticalCenterOffset: -1
                 visible: !notifIcon.visible
                 text: "󰋽"
-                font.family: ThemeBackend.fontFamily
+                // This glyph lives in the icon font; the UI font has no codepoint for it and would draw an empty box.
+                font.family: ThemeBackend.iconFont
                 font.pixelSize: s(22)
                 color: faceRoot.bodyText
             }

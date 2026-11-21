@@ -26,14 +26,33 @@ GuideTab {
         "avatarPath": "",
         "muteSfx": false,
         "sfxVolume": 100,
-        "quickactions": true
+        "quickactions": false,
+        "popupScale": 1.0,
+        "panelBelowBar": true,
+        "panelGapPx": 10,
+        "appGapPx": 10
     }
 
     property var generalSettings: Config.getSetting("general", defaultGeneralSettings)
     property string currentLanguage: generalSettings.language !== undefined ? generalSettings.language : I18n.currentLang
     property bool muteSfx: generalSettings.muteSfx !== undefined ? generalSettings.muteSfx : false
     property real sfxVolume: generalSettings.sfxVolume !== undefined ? generalSettings.sfxVolume : 100
-    property bool quickactions: generalSettings.quickactions !== undefined ? generalSettings.quickactions : true
+    property bool quickactions: generalSettings.quickactions !== undefined ? generalSettings.quickactions : false
+    property real popupScale: {
+        let v = generalSettings.popupScale !== undefined ? Number(generalSettings.popupScale) : 1.0;
+        return (isNaN(v) || v <= 0) ? 1.0 : Math.max(0.6, Math.min(1.3, v));
+    }
+    property bool panelBelowBar: generalSettings.panelBelowBar !== undefined ? Boolean(generalSettings.panelBelowBar) : true
+    property int panelGapPx: {
+        let v = generalSettings.panelGapPx !== undefined ? Number(generalSettings.panelGapPx) : 10;
+        if (isNaN(v) || v < 0 || v > 36) return 10;
+        return Math.round(v);
+    }
+    property int appGapPx: {
+        let v = generalSettings.appGapPx !== undefined ? Number(generalSettings.appGapPx) : 10;
+        if (isNaN(v) || v < 0 || v > 36) return 10;
+        return Math.round(v);
+    }
     property bool isLocEditOpen: false
 
     property alias langDropdown: profileSection.langDropdown
@@ -70,7 +89,7 @@ GuideTab {
             generalTabRoot.currentLanguage = gs.language !== undefined ? gs.language : I18n.currentLang;
             generalTabRoot.muteSfx = gs.muteSfx !== undefined ? gs.muteSfx : false;
             generalTabRoot.sfxVolume = gs.sfxVolume !== undefined ? gs.sfxVolume : 100;
-            generalTabRoot.quickactions = gs.quickactions !== undefined ? gs.quickactions : true;
+            generalTabRoot.quickactions = gs.quickactions !== undefined ? gs.quickactions : false;
             generalTabRoot.generalSettings = gs;
         }
     }
@@ -95,6 +114,10 @@ GuideTab {
         current.muteSfx = generalTabRoot.muteSfx;
         current.sfxVolume = generalTabRoot.sfxVolume;
         current.quickactions = generalTabRoot.quickactions;
+        current.popupScale = generalTabRoot.popupScale;
+        current.panelBelowBar = generalTabRoot.panelBelowBar;
+        current.panelGapPx = generalTabRoot.panelGapPx;
+        current.appGapPx = generalTabRoot.appGapPx;
         Config.setSetting("general", current);
     }
 

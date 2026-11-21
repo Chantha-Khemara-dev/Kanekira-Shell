@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Io
 import QtMultimedia
 import "../"
@@ -43,6 +44,64 @@ ShellRoot {
                 property string pathB: ""
                 property bool isVideoB: false
                 property bool playbackPaused: false
+
+                // Game mode pauses the wallpaper video just like fullscreen does, so a live wallpaper
+                // doesn't steal frames from the game.
+                readonly property bool pausedByGameMode: typeof ThemeBackend !== "undefined" ? ThemeBackend.gameModeOverride : false
+
+                property int hyprWindowRev: 0
+
+                Connections {
+                    target: typeof Hyprland !== "undefined" ? Hyprland : null
+                    function onRawEvent(event) {
+                        if (!event) return;
+                        let n = event.name || "";
+                        if (n === "openwindow" || n === "closewindow" || n === "movewindow" || n === "movewindowv2" || n === "workspace" || n === "workspacev2" || n === "activewindowv2" || n === "focusedmon") {
+                            Hyprland.refreshToplevels();
+                            barWindow.hyprWindowRev++;
+                        }
+                    }
+                }
+
+                // Pause the video only for fullscreen windows and game mode so the
+                // wallpaper actually animates while normal windows are open.
+                readonly property bool autoPausedByFullscreen: {
+                    let rev = barWindow.hyprWindowRev;
+                    if (typeof Hyprland === "undefined") return false;
+                    let monName = barWindow.screen ? barWindow.screen.name : "";
+                    if (Hyprland.monitors && Hyprland.monitors.values) {
+                        for (let i = 0; i < Hyprland.monitors.values.length; i++) {
+                            let m = Hyprland.monitors.values[i];
+                            if (m && m.name === monName && m.activeWorkspace && m.activeWorkspace.hasFullscreen) {
+                                return true;
+                            }
+                        }
+                    }
+                    if (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) {
+                        return true;
+                    }
+                    return false;
+                }
+
+                onAutoPausedByFullscreenChanged: {
+                    if (autoPausedByFullscreen) {
+                        barWindow.pauseA();
+                        barWindow.pauseB();
+                    } else if (!barWindow.playbackPaused && !barWindow.pausedByGameMode) {
+                        if (barWindow.activeLayer === 0 && barWindow.isVideoA) barWindow.playA();
+                        if (barWindow.activeLayer === 1 && barWindow.isVideoB) barWindow.playB();
+                    }
+                }
+
+                onPausedByGameModeChanged: {
+                    if (pausedByGameMode) {
+                        barWindow.pauseA();
+                        barWindow.pauseB();
+                    } else if (!barWindow.autoPausedByFullscreen && !barWindow.playbackPaused) {
+                        if (barWindow.activeLayer === 0 && barWindow.isVideoA) barWindow.playA();
+                        if (barWindow.activeLayer === 1 && barWindow.isVideoB) barWindow.playB();
+                    }
+                }
                 property bool snapReadyA: false
                 property bool snapReadyB: false
                 property int snapRevA: 0
@@ -100,8 +159,8 @@ ShellRoot {
                         if (screenName === "all" || screenName === barWindow.screen.name) {
                             if (state === "pause") {
                                 barWindow.playbackPaused = true;
-                                barWindow.stopA();
-                                barWindow.stopB();
+                                barWindow.pauseA();
+                                barWindow.pauseB();
                             } else if (state === "play") {
                                 barWindow.playbackPaused = false;
                                 if (barWindow.activeLayer === 0 && barWindow.isVideoA) barWindow.playA();
@@ -244,8 +303,15 @@ ShellRoot {
                 }
 
                 function playA() {
+                    if (barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode) return;
                     if (videoLoaderA.item && typeof videoLoaderA.item.play === "function") {
                         videoLoaderA.item.play();
+                    }
+                }
+
+                function pauseA() {
+                    if (videoLoaderA.item && typeof videoLoaderA.item.pause === "function") {
+                        videoLoaderA.item.pause();
                     }
                 }
 
@@ -256,8 +322,15 @@ ShellRoot {
                 }
 
                 function playB() {
+                    if (barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode) return;
                     if (videoLoaderB.item && typeof videoLoaderB.item.play === "function") {
                         videoLoaderB.item.play();
+                    }
+                }
+
+                function pauseB() {
+                    if (videoLoaderB.item && typeof videoLoaderB.item.pause === "function") {
+                        videoLoaderB.item.pause();
                     }
                 }
 
@@ -525,7 +598,19 @@ ShellRoot {
                     Item {
                         anchors.fill: parent
                         function play() { playerA.play(); }
+                        function pause() { playerA.pause(); }
                         function stop() { playerA.stop(); }
+
+                        Timer {
+                            id: firstFramePauseA
+                            interval: 120
+                            repeat: false
+                            onTriggered: {
+                                if (barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode || barWindow.playbackPaused) {
+                                    playerA.pause();
+                                }
+                            }
+                        }
 
                         MediaPlayer {
                             id: playerA
@@ -533,8 +618,11 @@ ShellRoot {
                             videoOutput: videoOutputA
                             loops: MediaPlayer.Infinite
                             onMediaStatusChanged: {
-                                if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && barWindow.activeLayer === 0 && barWindow.isVideoA && !barWindow.playbackPaused) {
+                                if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && barWindow.activeLayer === 0 && barWindow.isVideoA) {
                                     playerA.play();
+                                    if (barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode || barWindow.playbackPaused) {
+                                        firstFramePauseA.restart();
+                                    }
                                 }
                             }
                         }
@@ -552,7 +640,19 @@ ShellRoot {
                     Item {
                         anchors.fill: parent
                         function play() { playerB.play(); }
+                        function pause() { playerB.pause(); }
                         function stop() { playerB.stop(); }
+
+                        Timer {
+                            id: firstFramePauseB
+                            interval: 120
+                            repeat: false
+                            onTriggered: {
+                                if (barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode || barWindow.playbackPaused) {
+                                    playerB.pause();
+                                }
+                            }
+                        }
 
                         MediaPlayer {
                             id: playerB
@@ -560,8 +660,11 @@ ShellRoot {
                             videoOutput: videoOutputB
                             loops: MediaPlayer.Infinite
                             onMediaStatusChanged: {
-                                if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && barWindow.activeLayer === 1 && barWindow.isVideoB && !barWindow.playbackPaused) {
+                                if ((mediaStatus === MediaPlayer.LoadedMedia || mediaStatus === MediaPlayer.BufferedMedia) && barWindow.activeLayer === 1 && barWindow.isVideoB) {
                                     playerB.play();
+                                    if (barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode || barWindow.playbackPaused) {
+                                        firstFramePauseB.restart();
+                                    }
                                 }
                             }
                         }
@@ -637,10 +740,12 @@ ShellRoot {
                         Image {
                             id: imgA
                             anchors.fill: parent
-                            source: !barWindow.isVideoA && barWindow.pathA ? "file://" + barWindow.pathA : ""
+                            source: barWindow.isVideoA
+                                ? (barWindow.snapReadyA ? ("file://" + barWindow.layerSnapshotPathA + "?rev=" + barWindow.snapRevA) : ("file://" + barWindow.wpMonitorSnapshotPath))
+                                : (barWindow.pathA ? "file://" + barWindow.pathA : "")
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            visible: !barWindow.isVideoA && barWindow.pathA !== ""
+                            visible: barWindow.pathA !== ""
                             cache: true
                             sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
                             sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
@@ -649,12 +754,12 @@ ShellRoot {
                         Loader {
                             id: videoLoaderA
                             anchors.fill: parent
-                            active: barWindow.isVideoA && barWindow.pathA !== ""
+                            active: barWindow.isVideoA && barWindow.pathA !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused
                             asynchronous: false
                             sourceComponent: videoLayerCompA
-                            visible: barWindow.isVideoA
+                            visible: active
                             onLoaded: {
-                                if (item && barWindow.activeLayer === 0 && barWindow.isVideoA && !barWindow.playbackPaused) {
+                                if (item && barWindow.activeLayer === 0 && barWindow.isVideoA && !barWindow.playbackPaused && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode) {
                                     item.play();
                                 }
                             }
@@ -705,10 +810,12 @@ ShellRoot {
                         Image {
                             id: imgB
                             anchors.fill: parent
-                            source: !barWindow.isVideoB && barWindow.pathB ? "file://" + barWindow.pathB : ""
+                            source: barWindow.isVideoB
+                                ? (barWindow.snapReadyB ? ("file://" + barWindow.layerSnapshotPathB + "?rev=" + barWindow.snapRevB) : ("file://" + barWindow.wpMonitorSnapshotPath))
+                                : (barWindow.pathB ? "file://" + barWindow.pathB : "")
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            visible: !barWindow.isVideoB && barWindow.pathB !== ""
+                            visible: barWindow.pathB !== ""
                             cache: true
                             sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
                             sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
@@ -717,12 +824,12 @@ ShellRoot {
                         Loader {
                             id: videoLoaderB
                             anchors.fill: parent
-                            active: barWindow.isVideoB && barWindow.pathB !== ""
+                            active: barWindow.isVideoB && barWindow.pathB !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused
                             asynchronous: false
                             sourceComponent: videoLayerCompB
-                            visible: barWindow.isVideoB
+                            visible: active
                             onLoaded: {
-                                if (item && barWindow.activeLayer === 1 && barWindow.isVideoB && !barWindow.playbackPaused) {
+                                if (item && barWindow.activeLayer === 1 && barWindow.isVideoB && !barWindow.playbackPaused && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode) {
                                     item.play();
                                 }
                             }

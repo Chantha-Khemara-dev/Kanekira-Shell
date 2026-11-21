@@ -87,7 +87,7 @@ function getLayout(name, mx, my, mw, mh, userScale, barPosition) {
             } 
         },
         "guide": { 
-            w: 1200, h: 750, comp: "guide/GuidePopup.qml", draggable: true,
+            w: 1280, h: 780, comp: "guide/GuidePopup.qml", draggable: true,
             pos: { 
                 "top": { anchor: "center" }, 
                 "bottom": { anchor: "center" }, 

@@ -150,6 +150,17 @@ Popup {
         }
     }
 
+    property bool allowFolderSelect: false
+    property string folderButtonText: "Random from folder"
+
+    function confirmFolder() {
+        let dir = pickerRoot.getAbsolutePath(folderModel.folder).replace(/\/$/, "");
+        if (dir === "") return;
+        let parts = dir.split("/");
+        pickerRoot.fileSelected(dir, parts[parts.length - 1]);
+        pickerRoot.close();
+    }
+
     function getAbsolutePath(pathStr) {
         if (!pathStr) return "";
         let str = pathStr.toString();
@@ -754,6 +765,20 @@ Popup {
                 font.pixelSize: Scaler.s(14)
                 font.family: ThemeBackend.fontFamily
                 elide: Text.ElideRight
+            }
+
+            ClickButton {
+                Layout.alignment: Qt.AlignVCenter
+                Layout.preferredHeight: pickerRoot.actionHeight
+                implicitHeight: pickerRoot.actionHeight
+                visible: pickerRoot.allowFolderSelect && !pickerRoot.saveMode
+                horizontalPadding: Scaler.s(18)
+                cornerRadius: pickerRoot.crMedium
+                buttonText: pickerRoot.folderButtonText
+                textFontSize: Scaler.s(13)
+                accentColor: ThemeBackend.surface1
+                textColor: ThemeBackend.text
+                onClicked: pickerRoot.confirmFolder()
             }
 
             ClickButton {

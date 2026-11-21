@@ -15,7 +15,13 @@ PAUSE_TIMEOUT=600
 
 mkdir -p "$SEARCH_DIR"
 
-python3 -u "$SCRIPT_DIR/get_ddg_links.py" "$QUERY" | while IFS='|' read -r thumb_url full_url; do
+if command -v serpantinum-rs >/dev/null 2>&1; then
+    LINKS_CMD=(serpantinum-rs ddg-links "$QUERY")
+else
+    LINKS_CMD=(python3 -u "$SCRIPT_DIR/get_ddg_links.py" "$QUERY")
+fi
+
+"${LINKS_CMD[@]}" | while IFS='|' read -r thumb_url full_url; do
     state=$(cat "$CONTROL_FILE" 2>/dev/null | tr -d '[:space:]')
     
     if [[ "$state" == "stop" ]]; then 

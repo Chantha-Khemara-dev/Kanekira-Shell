@@ -54,6 +54,7 @@ Item {
             forceActiveFocus();
             focusTimer.restart();
             resetAndPlayIntro();
+            bri = OsdController.sysBrightness;
         } else {
             introAnim.stop();
             exitAnim.stop();
@@ -128,6 +129,9 @@ Item {
     }
 
     readonly property int activeVol: activeNode && activeNode.audio ? Math.round(activeNode.audio.volume * 100) : 0
+
+    // Brightness (hardware backlight, mirrored from OsdController watcher)
+    property int bri: OsdController.sysBrightness
     readonly property bool activeMute: activeNode && activeNode.audio ? activeNode.audio.muted : false
 
     readonly property string activeIcon: {
@@ -479,6 +483,62 @@ Item {
                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(11)
                                 color: ThemeBackend.subtext0
                                 text: window.activeVol + "%"
+                                horizontalAlignment: Text.AlignRight
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: window.s(20)
+                            spacing: window.s(10)
+
+                            IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                size: window.s(26)
+                                cornerRadius: window.s(8)
+                                buttonIcon: window.bri > 66 ? "󰃠" : (window.bri > 33 ? "󰃟" : "󰃞")
+                                iconFontSize: window.s(15)
+                                accentColor: ThemeBackend.surface1
+                                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
+                                onClicked: {
+                                    let target = window.bri > 0 ? 0 : 100;
+                                    window.bri = target;
+                                    Quickshell.execDetached(["serpantinum-core", "brightness", "set", target.toString()]);
+                                }
+                            }
+
+                            Draggable {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: window.s(16)
+                                Layout.alignment: Qt.AlignVCenter
+                                from: 0.0
+                                to: 100.0
+                                value: window.bri
+                                backgroundColor: ThemeBackend.surface1
+                                accentColor: ThemeBackend.mauve
+                                gradColor1: ThemeBackend.mauve
+                                gradColor2: Qt.lighter(ThemeBackend.mauve, 1.05)
+                                gradColor3: Qt.lighter(ThemeBackend.mauve, 1.10)
+                                cornerRadius: window.s(5)
+                                handleSize: window.s(18)
+                                handleColor: Qt.lighter(ThemeBackend.mauve, 1.15)
+                                handleHoverColor: Qt.lighter(ThemeBackend.mauve, 1.5)
+                                handleDragColor: Qt.lighter(ThemeBackend.mauve, 1.45)
+                                handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
+
+                                onMoved: (val) => {
+                                    let pct = Math.max(0, Math.min(100, Math.round(val)));
+                                    window.bri = pct;
+                                    Quickshell.execDetached(["serpantinum-core", "brightness", "set", pct.toString()]);
+                                }
+                            }
+
+                            Text {
+                                Layout.preferredWidth: window.s(32)
+                                Layout.alignment: Qt.AlignVCenter
+                                font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(11)
+                                color: ThemeBackend.subtext0
+                                text: window.bri + "%"
                                 horizontalAlignment: Text.AlignRight
                             }
                         }

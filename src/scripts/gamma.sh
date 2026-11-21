@@ -6,6 +6,8 @@ TEMP_MAX=10000
 DAY_TEMP=6500
 FALLBACK_DAY_START="06:30"
 FALLBACK_NIGHT_START="19:00"
+CUSTOM_DAY_START="06:00"
+CUSTOM_NIGHT_START="19:00"
 GAMMARELAY_PATTERN='^([^ ]*/)?wl-gammarelay-rs( |$)'
 
 VERBOSE=0
@@ -115,6 +117,21 @@ gamma_set_auto() {
         gamma auto on "${TARGET[@]}" --day "$DAY_TEMP" --night "$temp"
 }
 
+check_time_format() {
+    [[ "$1" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]]
+}
+
+gamma_set_custom() {
+    local temp="$1" output="${2:-}" day_time="${3:-$CUSTOM_DAY_START}" night_time="${4:-$CUSTOM_NIGHT_START}"
+    gamma_start || return 1
+    target_args "$output"
+
+    log "Following the custom schedule on ${output:-every output} (night_temp=$temp day=$day_time night=$night_time)."
+    gamma location clear &&
+        gamma fallback "$day_time" "$night_time" &&
+        gamma auto on "${TARGET[@]}" --day "$DAY_TEMP" --night "$temp"
+}
+
 gamma_reset() {
     local output="${1:-}"
     gamma_running || return 0
@@ -155,6 +172,8 @@ case "$CMD" in
         mode="${3:-manual}"
         lat="${4:-0}"
         lon="${5:-0}"
+        custom_day="${6:-$CUSTOM_DAY_START}"
+        custom_night="${7:-$CUSTOM_NIGHT_START}"
         if ! [[ "$temp" =~ ^[0-9]+$ ]] || (( temp < TEMP_MIN || temp > TEMP_MAX )); then
             log "Temperature $temp is outside valid range ($TEMP_MIN-$TEMP_MAX)."
             exit 1
@@ -165,6 +184,12 @@ case "$CMD" in
         fi
         if [[ "$mode" == "auto" ]]; then
             gamma_set_auto "$temp" "$output" "$lat" "$lon"
+        elif [[ "$mode" == "custom" ]]; then
+            if ! check_time_format "$custom_day" || ! check_time_format "$custom_night"; then
+                log "Custom times '$custom_day' or '$custom_night' are not valid HH:MM times."
+                exit 1
+            fi
+            gamma_set_custom "$temp" "$output" "$custom_day" "$custom_night"
         else
             gamma_set_manual "$temp" "$output"
         fi

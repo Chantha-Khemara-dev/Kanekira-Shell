@@ -74,6 +74,82 @@ QtObject {
         }
     }
 
+    // Random-folder image interval (minutes + seconds), stored as "randomInterval" (seconds)
+    property Component randomIntervalSelectorComponent: Component {
+        Item {
+            id: riRoot
+            property var typeData: null
+            property var settingData: null
+            property var redactor: null
+            property var widgetData: null
+            property var proxy: null
+
+            readonly property string imgPath: proxy ? String(proxy.wImagePath || "") : (widgetData ? String(widgetData.wImagePath || "") : "")
+            visible: imgPath !== "" && !/\.(png|jpe?g|webp|gif|svg|bmp)$/i.test(imgPath)
+            implicitWidth: visible ? riRow.implicitWidth : 0
+            implicitHeight: riRow.implicitHeight
+
+            readonly property int total: {
+                let d = riRoot.widgetData;
+                let v = d ? d.randomInterval : undefined;
+                if ((v === undefined || v === null) && d && d.wProps) v = d.wProps.randomInterval;
+                v = Number(v);
+                return (isFinite(v) && v > 0) ? Math.round(v) : 300;
+            }
+
+            function commit() {
+                let t = Math.max(5, Math.round(minSel.value) * 60 + Math.round(secSel.value));
+                if (riRoot.redactor && typeof riRoot.redactor.setWidgetProperty === "function")
+                    riRoot.redactor.setWidgetProperty("randomInterval", t);
+            }
+
+            RowLayout {
+                id: riRow
+                anchors.centerIn: parent
+                spacing: Scaler.s(6)
+
+                Text {
+                    text: "󰑓"
+                    color: ThemeBackend.mauve
+                    font.pixelSize: Scaler.s(15)
+                    font.family: ThemeBackend.fontFamily
+                }
+                NumberSelector {
+                    id: minSel
+                    implicitWidth: Scaler.s(110)
+                    implicitHeight: Scaler.s(32)
+                    from: 0; to: 1440; stepSize: 1; decimals: 0
+                    value: Math.floor(riRoot.total / 60)
+                    fontFamily: ThemeBackend.fontFamily
+                    accentColor: ThemeBackend.mauve
+                    baseColor: ThemeBackend.surface0
+                    buttonColor: ThemeBackend.surface1
+                    textColor: ThemeBackend.text
+                    buttonTextColor: ThemeBackend.subtext1
+                    cornerRadius: ThemeBackend.borderRadius
+                    onTriggered: riRoot.commit()
+                }
+                Text { text: "m"; color: ThemeBackend.subtext0; font.pixelSize: Scaler.s(12); font.family: ThemeBackend.fontFamily }
+                NumberSelector {
+                    id: secSel
+                    implicitWidth: Scaler.s(110)
+                    implicitHeight: Scaler.s(32)
+                    from: 0; to: 59; stepSize: 5; decimals: 0
+                    value: riRoot.total % 60
+                    fontFamily: ThemeBackend.fontFamily
+                    accentColor: ThemeBackend.mauve
+                    baseColor: ThemeBackend.surface0
+                    buttonColor: ThemeBackend.surface1
+                    textColor: ThemeBackend.text
+                    buttonTextColor: ThemeBackend.subtext1
+                    cornerRadius: ThemeBackend.borderRadius
+                    onTriggered: riRoot.commit()
+                }
+                Text { text: "s"; color: ThemeBackend.subtext0; font.pixelSize: Scaler.s(12); font.family: ThemeBackend.fontFamily }
+            }
+        }
+    }
+
     property Component lyricsLinesSelectorComponent: Component {
         Item {
             id: settingRoot
@@ -879,9 +955,18 @@ QtObject {
             defaultVariant: "rect",
             requiresFilePicker: true,
             variants: {
-                "rect":    { file: "faces/image/ImageFaceRect.qml",    icon: "1", label: I18n.t("widgets.variants.rect") },
-                "rounded": { file: "faces/image/ImageFaceRounded.qml", icon: "2", label: I18n.t("widgets.variants.rounded") },
-                "round":   { file: "faces/image/ImageFaceRound.qml",   icon: "3", label: I18n.t("widgets.variants.round") }
+                "rect":     { file: "faces/image/ImageFaceRect.qml",     icon: "1",  label: I18n.t("widgets.variants.rect", "Rect") },
+                "rounded":  { file: "faces/image/ImageFaceRounded.qml",  icon: "2",  label: I18n.t("widgets.variants.rounded", "Rounded") },
+                "round":    { file: "faces/image/ImageFaceRound.qml",    icon: "3",  label: I18n.t("widgets.variants.round", "Round") },
+                "squircle": { file: "faces/image/ImageFaceSquircle.qml", icon: "4",  label: I18n.t("widgets.variants.squircle", "Squircle") },
+                "scallop":  { file: "faces/image/ImageFaceScallop.qml",  icon: "5",  label: I18n.t("widgets.variants.scallop", "Scallop") },
+                "clover":   { file: "faces/image/ImageFaceClover.qml",   icon: "6",  label: I18n.t("widgets.variants.clover", "Clover") },
+                "heart":    { file: "faces/image/ImageFaceHeart.qml",    icon: "7",  label: I18n.t("widgets.variants.heart", "Heart") },
+                "arch":     { file: "faces/image/ImageFaceArch.qml",     icon: "8",  label: I18n.t("widgets.variants.arch", "Arch") },
+                "polaroid": { file: "faces/image/ImageFacePolaroid.qml", icon: "9",  label: I18n.t("widgets.variants.polaroid", "Polaroid") },
+                "framed":   { file: "faces/image/ImageFaceFramed.qml",   icon: "10", label: I18n.t("widgets.variants.framed", "Framed") },
+                "masked":   { file: "faces/image/ImageFaceMasked.qml",   icon: "11", label: I18n.t("widgets.variants.masked", "Masked") },
+                "hexagon":  { file: "faces/image/ImageFaceHexagon.qml",  icon: "12", label: I18n.t("widgets.variants.hexagon", "Hexagon") }
             },
             additionalSettings: [
                 {
@@ -892,6 +977,14 @@ QtObject {
                     row: "top",
                     accentColor: "surface0",
                     textColor: "mauve"
+                },
+                {
+                    id: "randomInterval",
+                    action: "randomInterval",
+                    row: "bottom",
+                    type: "custom",
+                    property: "randomInterval",
+                    component: registry.randomIntervalSelectorComponent
                 }
             ]
         },

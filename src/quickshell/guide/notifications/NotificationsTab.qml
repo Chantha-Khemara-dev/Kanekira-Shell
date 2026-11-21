@@ -15,7 +15,7 @@ GuideTab {
     property alias debounceTimer: debounceTimer
     property alias soundPickerPopup: soundPickerPopup
 
-    property bool selectorOpen: false
+    property bool selectorOpen: true
     property bool gridEnabled: false
     property bool showBarBox: true
 
@@ -337,6 +337,7 @@ GuideTab {
         if (visible) {
             syncSettings();
             reloadSoundsDebounceTimer.restart();
+            selectorOpen = true;
         } else {
             reloadSoundsDebounceTimer.stop();
             selectorOpen = false;

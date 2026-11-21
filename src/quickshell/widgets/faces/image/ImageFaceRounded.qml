@@ -31,7 +31,7 @@ Item {
             id: srcImage
             anchors.fill: parent
             source: root.imagePath !== "" ? (root.imagePath.startsWith("file://") ? root.imagePath : "file://" + root.imagePath) : ""
-            fillMode: Image.PreserveAspectFit
+            fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
             smooth: true
@@ -49,10 +49,7 @@ Item {
             layer.smooth: true
 
             Rectangle {
-                x: Math.round((parent.width - (srcImage.paintedWidth > 0 ? srcImage.paintedWidth : parent.width)) / 2)
-                y: Math.round((parent.height - (srcImage.paintedHeight > 0 ? srcImage.paintedHeight : parent.height)) / 2)
-                width: Math.round(srcImage.paintedWidth > 0 ? srcImage.paintedWidth : parent.width)
-                height: Math.round(srcImage.paintedHeight > 0 ? srcImage.paintedHeight : parent.height)
+                anchors.fill: parent
                 radius: ThemeBackend.borderRadius !== undefined ? ThemeBackend.borderRadius : 12
                 color: "white"
                 antialiasing: true

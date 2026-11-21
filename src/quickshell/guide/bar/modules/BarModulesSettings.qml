@@ -128,6 +128,7 @@ GuideTab {
     readonly property var wifiStyles: BarModuleRegistry.variantList("wifi")
     readonly property var btStyles: BarModuleRegistry.variantList("bt")
     readonly property var volStyles: BarModuleRegistry.variantList("vol")
+    readonly property var briStyles: BarModuleRegistry.variantList("bri")
     readonly property var kbStyles: BarModuleRegistry.variantList("kb")
 
     property string menuStyle: {
@@ -189,6 +190,24 @@ GuideTab {
     property bool volShowPercent: {
         let bs = Config.getSetting("bar", {});
         if (bs && bs.volShowPercent !== undefined) return Boolean(bs.volShowPercent);
+        return true;
+    }
+
+    property string briStyle: {
+        let bs = Config.getSetting("bar", {});
+        if (bs && bs.briStyle) return bs.briStyle;
+        return "button";
+    }
+
+    property bool briShowIcon: {
+        let bs = Config.getSetting("bar", {});
+        if (bs && bs.briShowIcon !== undefined) return Boolean(bs.briShowIcon);
+        return true;
+    }
+
+    property bool briShowPercent: {
+        let bs = Config.getSetting("bar", {});
+        if (bs && bs.briShowPercent !== undefined) return Boolean(bs.briShowPercent);
         return true;
     }
 
@@ -405,6 +424,24 @@ GuideTab {
             barModulesRoot.volShowPercent = true;
         }
 
+        if (bs && bs.briStyle) {
+            barModulesRoot.briStyle = bs.briStyle;
+        } else {
+            barModulesRoot.briStyle = "button";
+        }
+
+        if (bs && bs.briShowIcon !== undefined) {
+            barModulesRoot.briShowIcon = Boolean(bs.briShowIcon);
+        } else {
+            barModulesRoot.briShowIcon = true;
+        }
+
+        if (bs && bs.briShowPercent !== undefined) {
+            barModulesRoot.briShowPercent = Boolean(bs.briShowPercent);
+        } else {
+            barModulesRoot.briShowPercent = true;
+        }
+
         if (bs && bs.kbStyle) {
             barModulesRoot.kbStyle = bs.kbStyle;
         } else {
@@ -445,6 +482,9 @@ GuideTab {
         }
         if (!barModulesRoot.volShowIcon && !barModulesRoot.volShowPercent) {
             barModulesRoot.volShowIcon = true;
+        }
+        if (!barModulesRoot.briShowIcon && !barModulesRoot.briShowPercent) {
+            barModulesRoot.briShowIcon = true;
         }
     }
 
@@ -655,6 +695,29 @@ GuideTab {
         barModulesRoot.volShowPercent = val;
         let current = Config.getSetting("bar", {});
         current.volShowPercent = val;
+        Config.setSetting("bar", current);
+    }
+
+    function setBriStyle(styleName) {
+        barModulesRoot.briStyle = styleName;
+        let current = Config.getSetting("bar", {});
+        current.briStyle = styleName;
+        Config.setSetting("bar", current);
+    }
+
+    function setBriShowIcon(val) {
+        if (!val && !barModulesRoot.briShowPercent) return;
+        barModulesRoot.briShowIcon = val;
+        let current = Config.getSetting("bar", {});
+        current.briShowIcon = val;
+        Config.setSetting("bar", current);
+    }
+
+    function setBriShowPercent(val) {
+        if (!val && !barModulesRoot.briShowIcon) return;
+        barModulesRoot.briShowPercent = val;
+        let current = Config.getSetting("bar", {});
+        current.briShowPercent = val;
         Config.setSetting("bar", current);
     }
 

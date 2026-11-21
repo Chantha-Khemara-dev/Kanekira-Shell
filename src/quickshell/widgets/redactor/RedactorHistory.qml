@@ -9,6 +9,8 @@ QtObject {
 
     property var historyStack: []
     property int historyIndex: -1
+    readonly property bool canUndo: historyIndex > 0
+    readonly property bool canRedo: historyIndex >= 0 && historyIndex < historyStack.length - 1
 
     function snapshotModel() {
         let out = [];
