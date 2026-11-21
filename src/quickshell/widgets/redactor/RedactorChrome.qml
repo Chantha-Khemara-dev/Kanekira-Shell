@@ -165,6 +165,19 @@ Item {
                     }
                 }
 
+                // Preview blur on/off without going into Settings.
+                ClickButton {
+                    implicitHeight: s(28)
+                    cornerRadius: s(9)
+                    horizontalPadding: s(8)
+                    buttonText: ThemeBackend.blurBackground ? "Blur: on" : "Blur: off"
+                    textFontSize: s(10)
+                    accentColor: ThemeBackend.blurBackground ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+                    textColor: ThemeBackend.blurBackground ? ThemeBackend.crust : ThemeBackend.text
+                    enabled: !ThemeBackend.gameModeOverride
+                    onClicked: ThemeBackend.blurBackground = !ThemeBackend.blurBackground
+                }
+
                 IconButton {
                     size: s(28)
                     cornerRadius: s(9)
