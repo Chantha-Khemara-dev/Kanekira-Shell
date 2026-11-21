@@ -86,8 +86,8 @@ for i = 1, 9 do
 end
 
 -- Page Up / Page Down / Mouse Scroll
-hl.bind(mainMod .. " + Page_Down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mainMod .. " + Page_Up",   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mainMod .. " + Page_Down", hl.dsp.exec_cmd("bash ~/.config/quickshell/serpantinum/src/scripts/qs_manager.sh workspace-scroll next"))
+hl.bind(mainMod .. " + Page_Up",   hl.dsp.exec_cmd("bash ~/.config/quickshell/serpantinum/src/scripts/qs_manager.sh workspace-scroll prev"))
 hl.bind(mainMod .. " + CTRL + Page_Down", hl.dsp.window.move({ workspace = "e+1" }))
 hl.bind(mainMod .. " + CTRL + Page_Up",   hl.dsp.window.move({ workspace = "e-1" }))
 hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
