@@ -95,6 +95,25 @@ if [[ "$ACTION" =~ ^[0-9]+$ ]]; then
             swaymsg workspace number "$ACTION" >/dev/null 2>&1 &
         fi
     else
+        # Dynamic workspaces (toggle in Settings → Bar → Workspaces):
+        # shortcut N focuses the Nth occupied workspace, or the next free one.
+        dyn=$(jq -r '.bar.hideEmptyWorkspaces // false' "$HOME/.config/serpantinum/settings.json" 2>/dev/null)
+        if [[ "$dyn" == "true" ]] && command -v jq >/dev/null 2>&1; then
+            occupied=$(hyprctl workspaces -j 2>/dev/null | jq -r 'sort_by(.id)[] | select(.windows > 0) | .id' 2>/dev/null)
+            n=1
+            mapped=""
+            for id in $occupied; do
+                if (( n == ACTION )); then mapped="$id"; break; fi
+                n=$((n + 1))
+            done
+            if [[ -z "$mapped" ]]; then
+                for i in $(seq 1 9); do
+                    if ! echo "$occupied" | grep -qw "$i"; then mapped="$i"; break; fi
+                done
+                [[ -z "$mapped" ]] && mapped="$ACTION"
+            fi
+            ACTION="$mapped"
+        fi
         if [[ "$TARGET" == "move" ]]; then
             hyprctl dispatch movetoworkspace "$ACTION" >/dev/null 2>&1 || hyprctl dispatch 'hl.dsp.window.move({ workspace = "'"$ACTION"'" })' >/dev/null 2>&1 &
         else

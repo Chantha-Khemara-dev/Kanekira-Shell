@@ -13,6 +13,50 @@ Item {
     property real slotSpacing: widget ? widget.s(widget.isCompact ? 7 : 8) : 8
 
     property real pacmanSize: slotSize * 1.15
+    property bool ownsModel: true
+
+    // With dynamic workspaces enabled, only occupied + active slots are shown,
+    // plus one extra "next new workspace" pellet.
+    property var shownIndices: []
+
+    function refreshShownIndices() {
+        let arr = [];
+        if (widget) {
+            let n = Math.max(widget.workspaceCount, 9);
+            for (let i = 0; i < n; i++) {
+                if (typeof widget.isShown === "function" ? widget.isShown(i) : true) arr.push(i);
+            }
+            if (widget.hideEmptyWorkspaces && arr.length > 0) {
+                let last = arr[arr.length - 1];
+                // Only offer another "new" workspace once the current last one
+                // actually has an app in it (no endless empty pellets).
+                if (widget.isOccupied(last)) {
+                    let next = last + 1;
+                    if (next < n) arr.push(next);
+                }
+            }
+        }
+        let old = pacmanFaceRoot.shownIndices;
+        let same = old.length === arr.length && arr.every((v, i) => v === old[i]);
+        if (!same) pacmanFaceRoot.shownIndices = arr;
+    }
+
+    Component.onCompleted: refreshShownIndices()
+
+    Timer {
+        interval: 400
+        repeat: true
+        running: true
+        onTriggered: pacmanFaceRoot.refreshShownIndices()
+    }
+
+    function posOf(wsIndex) {
+        let arr = pacmanFaceRoot.shownIndices;
+        for (let i = 0; i < arr.length; i++) {
+            if (arr[i] === wsIndex) return i * pacmanFaceRoot.stepSize;
+        }
+        return 0;
+    }
 
     implicitWidth: pelletsLayout.implicitWidth
     implicitHeight: pelletsLayout.implicitHeight
@@ -23,7 +67,7 @@ Item {
     property real pacmanAngle: 90
 
     property real stepSize: slotSize + slotSpacing
-    property real targetPacmanPos: activeIdx >= 0 ? ((isVertical ? pelletsLayout.y : pelletsLayout.x) + activeIdx * stepSize) : 0
+    property real targetPacmanPos: activeIdx >= 0 ? ((isVertical ? pelletsLayout.y : pelletsLayout.x) + posOf(activeIdx)) : 0
     property real currentPacmanPos: targetPacmanPos
 
     Behavior on currentPacmanPos {
@@ -68,6 +112,7 @@ Item {
             pacmanAngle = 90;
         }
         prevIdx = activeIdx;
+        pacmanFaceRoot.refreshShownIndices();
         chompAnim.restart();
     }
 
@@ -79,19 +124,20 @@ Item {
         spacing: pacmanFaceRoot.slotSpacing
 
         Repeater {
-            model: widget ? widget.workspaceCount : 0
+            model: widget ? (widget.hideEmptyWorkspaces ? pacmanFaceRoot.shownIndices : widget.workspaceCount) : 0
 
             delegate: Item {
                 id: pelletSlot
                 required property int index
+                property int wsIndex: (modelData !== undefined ? modelData : index)
 
                 width: pacmanFaceRoot.slotSize
                 height: pacmanFaceRoot.slotSize
 
-                property bool isOccupied: widget ? widget.isOccupied(index) : false
-                property bool isActive: widget ? (index === widget.activeIndex) : false
+                property bool isOccupied: widget ? widget.isOccupied(wsIndex) : false
+                property bool isActive: widget ? (wsIndex === widget.activeIndex) : false
                 property bool isHovered: pelletMouse.containsMouse
-                property bool isPowerPellet: index % 2 === 1
+                property bool isPowerPellet: wsIndex % 2 === 1
                 property bool initAnimTrigger: false
 
                 Rectangle {
@@ -192,9 +238,9 @@ Item {
                             ctx.fill();
 
                             let pupilR = eyeR * 0.55;
-                            let pShift = (pacmanFaceRoot.activeIdx > pelletSlot.index)
+                            let pShift = (pacmanFaceRoot.activeIdx > pelletSlot.wsIndex)
                                 ? (eyeR * 0.35)
-                                : ((pacmanFaceRoot.activeIdx < pelletSlot.index) ? (-eyeR * 0.35) : 0);
+                                : ((pacmanFaceRoot.activeIdx < pelletSlot.wsIndex) ? (-eyeR * 0.35) : 0);
 
                             ctx.beginPath();
                             let pShiftX = pacmanFaceRoot.isVertical ? 0 : pShift;
@@ -217,7 +263,7 @@ Item {
 
                 Component.onCompleted: {
                     if (widget && widget.barWindow && !widget.barWindow.startupCascadeFinished) {
-                        animTimer.interval = index * 50 + 100;
+                        animTimer.interval = pelletSlot.wsIndex * 50 + 100;
                         if (widget.moduleActive) animTimer.start();
                     } else {
                         initAnimTrigger = true;
@@ -239,7 +285,7 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (widget) widget.focusWorkspace(pelletSlot.index);
+                        if (widget) widget.focusWorkspace(pelletSlot.wsIndex);
                     }
                 }
             }
@@ -249,8 +295,20 @@ Item {
     Item {
         id: pacmanActor
         z: 3
-        x: pacmanFaceRoot.isVertical ? pelletsLayout.x + (pelletsLayout.width - width) / 2 : pacmanFaceRoot.currentPacmanPos + (pacmanFaceRoot.slotSize - width) / 2
-        y: pacmanFaceRoot.isVertical ? pacmanFaceRoot.currentPacmanPos + (pacmanFaceRoot.slotSize - height) / 2 : pelletsLayout.y + (pelletsLayout.height - height) / 2
+        // Keep the Pac-Man fully inside the face: it is slightly larger than a
+        // slot, so the naive centering can push it past the left/top edge.
+        x: {
+            let raw = pacmanFaceRoot.isVertical
+                ? (pelletsLayout.x + (pelletsLayout.width - width) / 2)
+                : (pacmanFaceRoot.currentPacmanPos + (pacmanFaceRoot.slotSize - width) / 2);
+            return Math.max(0, Math.min(parent.width - width, raw));
+        }
+        y: {
+            let raw = pacmanFaceRoot.isVertical
+                ? (pacmanFaceRoot.currentPacmanPos + (pacmanFaceRoot.slotSize - height) / 2)
+                : (pelletsLayout.y + (pelletsLayout.height - height) / 2);
+            return Math.max(0, Math.min(parent.height - height, raw));
+        }
         width: pacmanFaceRoot.pacmanSize
         height: pacmanFaceRoot.pacmanSize
         visible: widget && widget.workspaceCount > 0 && widget.activeIndex >= 0

@@ -186,7 +186,7 @@ Item {
         if (faceLoader.item) {
             faceLoader.item.widget = root;
             let rep = findRepeater(faceLoader.item);
-            if (rep && rep.model !== workspaceListModel) {
+            if (rep && rep.model !== workspaceListModel && !faceLoader.item.ownsModel) {
                 rep.model = workspaceListModel;
             }
         }
@@ -303,17 +303,29 @@ Item {
                         }
                     } else {
                         let cur = root.activeIndex;
-                        let nextIndex = 0;
-                        if (cur < 0) {
-                            nextIndex = steps > 0 ? (root.workspaceCount - 1) : 0;
-                        } else {
-                            if (steps > 0) {
-                                nextIndex = (cur - 1 + root.workspaceCount) % root.workspaceCount;
-                            } else if (steps < 0) {
-                                nextIndex = (cur + 1) % root.workspaceCount;
+                        // Allow reaching workspace 9 even when the configured
+                        // count is 8, but in dynamic mode stop at the next new
+                        // workspace (last occupied + 1) — no empty jumps.
+                        let maxIdx = Math.max(root.workspaceCount, 9) - 1;
+                        let nextIndex = cur;
+                        if (root.hideEmptyWorkspaces) {
+                            let lastOcc = -1;
+                            for (let i = 0; i <= maxIdx; i++) {
+                                if (root.isOccupied(i)) lastOcc = i;
                             }
+                            if (steps > 0) {
+                                nextIndex = (cur < 0 ? 0 : cur + 1);
+                                if (nextIndex > lastOcc + 1 || nextIndex > maxIdx) nextIndex = cur;
+                            } else if (steps < 0) {
+                                nextIndex = cur < 0 ? 0 : cur - 1;
+                                if (nextIndex < 0) nextIndex = 0;
+                            }
+                        } else {
+                            if (cur < 0) nextIndex = steps > 0 ? maxIdx : 0;
+                            else if (steps > 0) nextIndex = Math.max(0, cur - 1);
+                            else if (steps < 0) nextIndex = Math.min(maxIdx, cur + 1);
                         }
-                        if (nextIndex !== root.activeIndex) {
+                        if (nextIndex >= 0 && nextIndex !== root.activeIndex) {
                             root.focusWorkspace(nextIndex);
                         }
                     }
