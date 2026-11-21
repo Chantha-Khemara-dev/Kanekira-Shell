@@ -274,9 +274,10 @@ Item {
     implicitHeight: isVertical ? targetLength : (parent ? parent.height : 0)
 
     property real wheelAccumulator: 0
+    property int lastWheelAction: 0
     Timer {
         id: wsWheelTimer
-        interval: 200
+        interval: 500
         onTriggered: root.wheelAccumulator = 0
     }
 
@@ -287,49 +288,53 @@ Item {
         acceptedButtons: Qt.NoButton
         cursorShape: Qt.PointingHandCursor
         onWheel: wheel => {
-            wsWheelTimer.restart();
-            root.wheelAccumulator += wheel.angleDelta.y;
-            const threshold = 120;
-            if (Math.abs(root.wheelAccumulator) >= threshold) {
-                let steps = Math.trunc(root.wheelAccumulator / threshold);
-                root.wheelAccumulator = root.wheelAccumulator % threshold;
+            let delta = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
+            if (delta === 0) return;
 
-                if (root.workspaceCount > 1) {
-                    if (Compositor.name === "niri") {
-                        if (steps > 0) {
-                            Quickshell.execDetached(["niri", "msg", "action", "focus-workspace-up"]);
-                        } else if (steps < 0) {
-                            Quickshell.execDetached(["niri", "msg", "action", "focus-workspace-down"]);
-                        }
-                    } else {
-                        let cur = root.activeIndex;
-                        // Allow reaching workspace 9 even when the configured
-                        // count is 8, but in dynamic mode stop at the next new
-                        // workspace (last occupied + 1) — no empty jumps.
-                        let maxIdx = Math.max(root.workspaceCount, 9) - 1;
-                        let nextIndex = cur;
-                        if (root.hideEmptyWorkspaces) {
-                            let lastOcc = -1;
-                            for (let i = 0; i <= maxIdx; i++) {
-                                if (root.isOccupied(i)) lastOcc = i;
-                            }
-                            if (steps > 0) {
-                                nextIndex = (cur < 0 ? 0 : cur + 1);
-                                if (nextIndex > lastOcc + 1 || nextIndex > maxIdx) nextIndex = cur;
-                            } else if (steps < 0) {
-                                nextIndex = cur < 0 ? 0 : cur - 1;
-                                if (nextIndex < 0) nextIndex = 0;
-                            }
-                        } else {
-                            if (cur < 0) nextIndex = steps > 0 ? maxIdx : 0;
-                            else if (steps > 0) nextIndex = Math.max(0, cur - 1);
-                            else if (steps < 0) nextIndex = Math.min(maxIdx, cur + 1);
-                        }
-                        if (nextIndex >= 0 && nextIndex !== root.activeIndex) {
-                            root.focusWorkspace(nextIndex);
-                        }
-                    }
+            wsWheelTimer.restart();
+            root.wheelAccumulator += delta;
+
+            // Sensitive threshold so slow/trackpad scrolls still register,
+            // consume the whole step and rate-limit to avoid stutter/jumps.
+            const threshold = 60;
+            if (Math.abs(root.wheelAccumulator) < threshold) return;
+            let dir = root.wheelAccumulator > 0 ? 1 : -1;
+            root.wheelAccumulator = 0;
+
+            let now = Date.now();
+            if (now - root.lastWheelAction < 130) return;
+            root.lastWheelAction = now;
+
+            if (root.workspaceCount <= 1) return;
+
+            if (Compositor.name === "niri") {
+                Quickshell.execDetached(["niri", "msg", "action",
+                    dir > 0 ? "focus-workspace-up" : "focus-workspace-down"]);
+                return;
+            }
+
+            let cur = root.activeIndex;
+            let maxIdx = Math.max(root.workspaceCount, 9) - 1;
+            let nextIndex = cur;
+            if (root.hideEmptyWorkspaces) {
+                let lastOcc = -1;
+                for (let i = 0; i <= maxIdx; i++) {
+                    if (root.isOccupied(i)) lastOcc = i;
                 }
+                if (dir > 0) {
+                    nextIndex = (cur < 0 ? 0 : cur + 1);
+                    if (nextIndex > lastOcc + 1 || nextIndex > maxIdx) nextIndex = cur;
+                } else {
+                    nextIndex = cur < 0 ? 0 : cur - 1;
+                    if (nextIndex < 0) nextIndex = 0;
+                }
+            } else {
+                if (cur < 0) nextIndex = dir > 0 ? maxIdx : 0;
+                else if (dir > 0) nextIndex = Math.max(0, cur - 1);
+                else nextIndex = Math.min(maxIdx, cur + 1);
+            }
+            if (nextIndex >= 0 && nextIndex !== root.activeIndex) {
+                root.focusWorkspace(nextIndex);
             }
         }
     }
