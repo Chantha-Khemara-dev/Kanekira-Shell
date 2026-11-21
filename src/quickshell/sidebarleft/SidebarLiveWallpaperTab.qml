@@ -288,8 +288,10 @@ Item {
             // /i/c/364x205/media/... -> /media/... (original 4K jpg)
             let full = imgUrl.replace(/\/i\/c\/\d+x\d+\//, "/").replace(/\.webp$/i, ".jpg");
             let thumb = imgUrl.replace(/\/i\/c\/\d+x\d+\//, "/i/c/960x540/").replace(/\.webp$/i, ".jpg");
-            // motionbgs preview video: /media/<id>/<slug>.960x540.mp4
-            let video = full.replace(/\.(?:3840x2160|1920x1080)?\.?jpg$/i, ".960x540.mp4");
+            // motionbgs: lightweight 960p for hover/preview, real 4K/HD for download
+            let videoPreview = full.replace(/\.(?:3840x2160|1920x1080)?\.?jpg$/i, ".960x540.mp4");
+            let video = "https://motionbgs.com/dl/4k/" + id;
+            let videoFallback = "https://motionbgs.com/dl/hd/" + id;
             let title = decodeHtmlAttr(m[1] || "");
             if (title === "") {
                 let tm = /class=ttl>([^<]+)</.exec(block);
@@ -305,6 +307,8 @@ Item {
                 path: full,
                 fallbackPath: thumb,
                 video: video,
+                videoFallback: videoFallback,
+                videoPreview: videoPreview,
                 url: pageUrl || "https://motionbgs.com",
                 res: full.indexOf("3840x2160") !== -1 ? "3840x2160" : "1920x1080",
                 sizeKb: 0
@@ -388,6 +392,8 @@ Item {
                 path: String(it.path || ""),
                 fallbackPath: String(it.fallbackPath || ""),
                 video: String(it.video || ""),
+                videoFallback: String(it.videoFallback || ""),
+                videoPreview: String(it.videoPreview || ""),
                 url: String(it.url || ""),
                 res: String(it.res || ""),
                 sizeKb: Number(it.sizeKb || 0)
@@ -545,20 +551,21 @@ Item {
         search(currentPage + 1, true);
     }
 
-    // Download the real live wallpaper (MP4) when available, otherwise the HD
-    // still image. MIME-validated, with the JPG kept as a fallback.
+    // Download the real live wallpaper at the best available resolution:
+    // 4K mp4 -> HD 1080p mp4 -> 960p preview mp4 -> HD still image.
     function downloadWallpaper(wp, applyAfter) {
         if (!wp) return;
         let dir = wpDir();
         let prefix = (wp.source || root.provider) + "-";
         let base = prefix + wp.id;
         let isLive = !!(wp.video && wp.video !== "");
-        let primary = isLive ? wp.video : wp.path;
-        let fb = wp.fallbackPath || wp.thumb || wp.path;
-        let ref = wp.url || wp.path;
-        if (!primary) return;
+        let vurls = isLive ? [wp.video, wp.videoFallback, wp.videoPreview].filter(u => u && u !== "") : [];
+        let imgPrimary = wp.path || "";
+        let imgFallback = wp.fallbackPath || wp.thumb || wp.path || "";
+        let ref = wp.url || wp.path || "";
+        if (imgPrimary === "" && vurls.length === 0) return;
 
-        statusMsg = (applyAfter ? "Applying " : "Downloading ") + (isLive ? "live " : "HD ") + base + "...";
+        statusMsg = (applyAfter ? "Applying " : "Downloading ") + (isLive ? "4K live " : "HD ") + base + "...";
         dlProc.running = false;
         dlProc.destPath = "";
         dlProc.wpId = wp.id;
@@ -571,20 +578,29 @@ Item {
             "if [ -s \"$desti\" ] && [ $(stat -c%s \"$desti\" 2>/dev/null || echo 0) -gt 45000 ]; then echo \"$desti\"; exit 0; fi; " +
             "tmp=\"$1/$2.tmp\"; rm -f \"$tmp\"; " +
             "ua='Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0'; " +
-            "fetch() { curl -fsSL -A \"$ua\" -e \"$5\" --max-time 45 -o \"$tmp\" \"$1\" 2>/dev/null; }; " +
+            "fetch() { curl -fsSL -A \"$ua\" -e \"$5\" --max-time 90 -o \"$tmp\" \"$1\" 2>/dev/null; }; " +
             "if [ \"$6\" = \"1\" ]; then " +
-            "  fetch \"$3\"; " +
-            "  if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ] && file -b --mime-type \"$tmp\" | grep -q '^video/'; then " +
-            "    mv -f \"$tmp\" \"$destv\"; echo \"$destv\"; exit 0; " +
-            "  fi; " +
-            "  rm -f \"$tmp\"; " +
+            "  for vu in \"$7\" \"$8\" \"$9\"; do " +
+            "    [ -n \"$vu\" ] || continue; " +
+            "    fetch \"$vu\"; " +
+            "    if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ] && file -b --mime-type \"$tmp\" | grep -q '^video/'; then " +
+            "      mv -f \"$tmp\" \"$destv\"; echo \"$destv\"; exit 0; " +
+            "    fi; " +
+            "    rm -f \"$tmp\"; " +
+            "  done; " +
             "fi; " +
+            "fetch \"$3\"; " +
+            "if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ] && file -b --mime-type \"$tmp\" | grep -q '^image/'; then " +
+            "  mv -f \"$tmp\" \"$desti\"; echo \"$desti\"; exit 0; " +
+            "fi; " +
+            "rm -f \"$tmp\"; " +
             "fetch \"$4\"; " +
             "if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ] && file -b --mime-type \"$tmp\" | grep -q '^image/'; then " +
             "  mv -f \"$tmp\" \"$desti\"; echo \"$desti\"; exit 0; " +
             "fi; " +
             "rm -f \"$tmp\"; exit 1",
-            "sh", dir, base, primary, fb, ref, (isLive ? "1" : "0")
+            "sh", dir, base, imgPrimary, imgFallback, ref,
+            (isLive ? "1" : "0"), (vurls[0] || ""), (vurls[1] || ""), (vurls[2] || "")
         ];
         dlProc.running = true;
     }
@@ -967,6 +983,8 @@ Item {
                 required property string path
                 required property string fallbackPath
                 required property string video
+                required property string videoFallback
+                required property string videoPreview
                 required property string url
                 required property string res
                 required property int sizeKb
@@ -980,6 +998,8 @@ Item {
                     path: cellItem.path,
                     fallbackPath: cellItem.fallbackPath,
                     video: cellItem.video,
+                    videoFallback: cellItem.videoFallback,
+                    videoPreview: cellItem.videoPreview,
                     url: cellItem.url,
                     res: cellItem.res,
                     sizeKb: cellItem.sizeKb
@@ -1035,7 +1055,7 @@ Item {
                         onClicked: root.previewItem = cellItem.itemObj
                         onContainsMouseChanged: {
                             if (containsMouse && cellItem.video !== "") {
-                                hoverPlayer.source = cellItem.video;
+                                hoverPlayer.source = cellItem.videoPreview || cellItem.video;
                                 hoverPlayer.play();
                             } else {
                                 hoverPlayer.stop();
@@ -1213,7 +1233,7 @@ Item {
                     audioOutput: AudioOutput { muted: true }
                     videoOutput: previewVideo
                     loops: MediaPlayer.Infinite
-                    source: previewFrame.hasVideo ? root.previewItem.video : ""
+                    source: previewFrame.hasVideo ? (root.previewItem.videoPreview || root.previewItem.video) : ""
                     onSourceChanged: if (source !== "") play()
                 }
 
