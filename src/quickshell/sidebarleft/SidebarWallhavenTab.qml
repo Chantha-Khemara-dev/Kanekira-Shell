@@ -12,6 +12,8 @@ Item {
     function s(val) { return Scaler.s(val); }
 
     property string provider: "all"
+    property string initialProvider: ""
+    property bool liveMode: false
     property bool nsfwMode: false
     property string sortMode: "toplist"
     property string query: ""
@@ -31,7 +33,8 @@ Item {
         { id: "fantasy",  label: "Fantasy" },
         { id: "space",    label: "Space" },
         { id: "konachan", label: "Konachan" },
-        { id: "yandere",  label: "Yande.re" }
+        { id: "yandere",  label: "Yande.re" },
+        { id: "motionbgs", label: "MotionBGS" }
     ]
 
     ListModel {
@@ -119,6 +122,16 @@ Item {
     function buildSingleUrl(prov, pageNum, limitCount, forceNsfw) {
         let lim = limitCount || 24;
         let pg = Math.max(1, pageNum || 1);
+
+        if (prov === "motionbgs") {
+            let base = "https://motionbgs.com";
+            let q = String(query || "").trim();
+            let page = (sortMode === "random") ? (Math.floor(Math.random() * 40) + 1) : pg;
+            if (q !== "") {
+                return base + "/search?q=" + encodeURIComponent(q) + (page > 1 ? ("&page=" + page) : "");
+            }
+            return base + (page > 1 ? ("/" + page + "/") : "/");
+        }
 
         if (prov === "anime" || prov === "dark" || prov === "nature" || prov === "fantasy" || prov === "space" || prov === "wcraft") {
             let cat = (prov === "wcraft") ? "all" : prov;
@@ -246,9 +259,61 @@ Item {
         return out;
     }
 
+    // motionbgs.com — 4K animated wallpapers (anime, games, nature...)
+    function parseMotionBgsHtml(rawText) {
+        let raw = rawText || "";
+        let out = [];
+        let localSeen = {};
+        let re = /<a\s+title="([^"]*)"\s+href="?([^" >]+)"?[^>]*>([\s\S]*?)<\/a>/g;
+        let m = null;
+        while ((m = re.exec(raw)) !== null) {
+            let block = m[3] || "";
+            let im = /src="([^"]*\/media\/[^"]+\.(?:jpg|jpeg|webp))"/i.exec(block)
+                  || /src=(\/i\/c\/[^ >]+\.(?:jpg|jpeg|webp))/i.exec(block);
+            if (!im) continue;
+
+            let imgUrl = decodeHtmlAttr(im[1]);
+            if (imgUrl.indexOf("//") === 0) imgUrl = "https:" + imgUrl;
+            else if (imgUrl.charAt(0) === "/") imgUrl = "https://motionbgs.com" + imgUrl;
+
+            let idm = /\/media\/(\d+)\//.exec(imgUrl);
+            let id = idm ? idm[1] : String(out.length + 1);
+            if (localSeen[id]) continue;
+            localSeen[id] = true;
+
+            let pageUrl = decodeHtmlAttr(m[2] || "");
+            if (pageUrl.charAt(0) === "/") pageUrl = "https://motionbgs.com" + pageUrl;
+
+            // /i/c/364x205/media/... -> /media/... (original 4K jpg)
+            let full = imgUrl.replace(/\/i\/c\/\d+x\d+\//, "/").replace(/\.webp$/i, ".jpg");
+            let thumb = imgUrl.replace(/\/i\/c\/\d+x\d+\//, "/i/c/960x540/").replace(/\.webp$/i, ".jpg");
+            let title = decodeHtmlAttr(m[1] || "");
+            if (title === "") {
+                let tm = /class=ttl>([^<]+)</.exec(block);
+                title = tm ? decodeHtmlAttr(tm[1]) : ("Live wallpaper " + id);
+            }
+
+            out.push({
+                key: "motionbgs-" + id,
+                id: id,
+                source: "motionbgs",
+                thumb: full,
+                smallThumb: thumb,
+                path: full,
+                fallbackPath: thumb,
+                url: pageUrl || "https://motionbgs.com",
+                res: full.indexOf("3840x2160") !== -1 ? "3840x2160" : "1920x1080",
+                sizeKb: 0
+            });
+        }
+        return out;
+    }
+
     function parseProviderItems(prov, rawText) {
         let raw = (rawText || "").trim();
         if (raw === "") return [];
+
+        if (prov === "motionbgs") return parseMotionBgsHtml(raw);
 
         if (prov === "web") {
             return parseAllWebHtml(raw);
@@ -338,6 +403,18 @@ Item {
         }
         loading = true;
         statusMsg = "";
+
+        // MotionBGS: dedicated browser (search query or 4K live wallpaper feed)
+        if (provider === "motionbgs") {
+            let u = buildSingleUrl("motionbgs", currentPage, 24, false);
+            whProc.command = [
+                "curl", "-sSL", "--compressed", "--max-time", "12",
+                "-A", "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
+                u
+            ];
+            whProc.running = true;
+            return;
+        }
 
         let q = query.trim();
         let qLower = q.toLowerCase();
@@ -601,7 +678,10 @@ Item {
         }
     }
 
-    Component.onCompleted: search(1, false)
+    Component.onCompleted: {
+        if (liveMode || initialProvider !== "") provider = initialProvider || "motionbgs";
+        search(1, false);
+    }
 
     ColumnLayout {
         anchors.fill: parent
@@ -641,7 +721,9 @@ Item {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
                         visible: parent.text === ""
-                        text: "󰍉  Search 1080p/4K wallpapers (su 57, anime, dark)..."
+                        text: root.liveMode
+                            ? "󰍉  Search 4K live wallpapers (anime, games, nature)..."
+                            : "󰍉  Search 1080p/4K wallpapers (su 57, anime, dark)..."
                         color: ThemeBackend.overlay0
                         font: parent.font
                     }
@@ -684,6 +766,7 @@ Item {
 
         // Website / Category selector pills
         GridLayout {
+            visible: !root.liveMode
             Layout.fillWidth: true
             columns: 4
             rowSpacing: root.s(4)
@@ -756,6 +839,7 @@ Item {
 
             // 18+ toggle pill on the side
             Rectangle {
+                visible: !root.liveMode
                 implicitWidth: nsfwTxt.implicitWidth + root.s(12)
                 Layout.preferredHeight: root.s(24)
                 radius: root.s(7)
