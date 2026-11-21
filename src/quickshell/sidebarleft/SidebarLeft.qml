@@ -169,9 +169,24 @@ PanelWindow {
         Keys.onEscapePressed: SidebarLeftController.hide()
     }
 
-    // Backdrop click to dismiss
+    // Leave the bar (navbar) clickable while the sidebar is open: clicks there
+    // must go to the bar, not to the backdrop that would close the sidebar.
+    mask: Region {
+        Region {
+            x: root.besideLeftBar ? root.barThickness : 0
+            y: root.belowTopBar ? root.barThickness : 0
+            width: root.width - (root.besideLeftBar ? root.barThickness : 0) - (root.besideRightBar ? root.barThickness : 0)
+            height: root.height - (root.belowTopBar ? root.barThickness : 0) - (root.aboveBottomBar ? root.barThickness : 0)
+        }
+    }
+
+    // Backdrop click to dismiss (outside the bar area)
     MouseArea {
         anchors.fill: parent
+        anchors.leftMargin: root.besideLeftBar ? root.barThickness : 0
+        anchors.rightMargin: root.besideRightBar ? root.barThickness : 0
+        anchors.topMargin: root.belowTopBar ? root.barThickness : 0
+        anchors.bottomMargin: root.aboveBottomBar ? root.barThickness : 0
         enabled: root.isOpen && root.closeOnOutside
         onClicked: SidebarLeftController.hide()
     }
