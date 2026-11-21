@@ -23,6 +23,11 @@ Item {
     property real targetMasterWidth: s(1380)
     property real targetMasterHeight: s(820)
 
+    // Window controls used by the titlebar dots in GuideSidebar.
+    property bool maximized: false
+    property real _preMaxWidth: 0
+    property real _preMaxHeight: 0
+
     Binding {
         target: root
         property: "targetMasterWidth"
@@ -704,6 +709,28 @@ Item {
             masterWindow.switchWidget("hidden", "");
         } else {
             Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/qs_manager.sh", "close"]);
+        }
+    }
+
+    // Yellow dot: hide the whole master window (minimize).
+    function minimize() {
+        dismissHost();
+    }
+
+    // Green dot: toggle between the saved size and the largest size that fits
+    // the screen (same clamping the drag-resize uses).
+    function toggleMaximize() {
+        let win = root.Window.window;
+        if (!root.maximized) {
+            root._preMaxWidth = root.customWidth;
+            root._preMaxHeight = root.customHeight;
+            root.maximized = true;
+            root.customWidth = win ? win.width - root.s(36) : root.s(1600);
+            root.customHeight = win ? win.height - root.s(72) : root.s(900);
+        } else {
+            root.maximized = false;
+            root.customWidth = root._preMaxWidth;
+            root.customHeight = root._preMaxHeight;
         }
     }
 

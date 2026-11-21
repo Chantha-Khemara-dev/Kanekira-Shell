@@ -88,10 +88,26 @@ Rectangle {
             Rectangle {
                 width: popup.s(11); height: width; radius: width / 2
                 color: "#febc2e"
+                opacity: yellowMa.containsMouse ? 0.75 : 1.0
+                MouseArea {
+                    id: yellowMa
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onClicked: if (popup && typeof popup.minimize === "function") popup.minimize()
+                }
             }
             Rectangle {
                 width: popup.s(11); height: width; radius: width / 2
                 color: "#28c840"
+                opacity: greenMa.containsMouse ? 0.75 : 1.0
+                MouseArea {
+                    id: greenMa
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    hoverEnabled: true
+                    onClicked: if (popup && typeof popup.toggleMaximize === "function") popup.toggleMaximize()
+                }
             }
             Item { Layout.fillWidth: true }
         }
