@@ -341,8 +341,8 @@ Scope {
                         z: 100
                         spacing: Scaler.s(6)
                         visible: win.chromeTarget !== null
-                        opacity: win.chromeTarget !== null && !win.activeScene.dragging && !toolbar.panelOpen ? 1.0 : 0.0
-                        enabled: !toolbar.panelOpen
+                        opacity: win.chromeTarget !== null && !win.activeScene.dragging ? 1.0 : 0.0
+                        enabled: !win.activeScene.dragging
                         Behavior on opacity { NumberAnimation { duration: 150 } }
 
                         readonly property bool hasProxy: win.selProxy !== null
