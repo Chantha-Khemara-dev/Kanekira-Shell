@@ -17,31 +17,44 @@ SUBTARGET="$3"
 # Workspace wheel scrolling: read fresh state from the compositor so the bar
 # never uses a stale active workspace index. TARGET = prev | next.
 if [[ "$ACTION" == "workspace-scroll" ]]; then
+    settings="$HOME/.config/serpantinum/settings.json"
+    count=$(jq -r '.bar.workspaceCount // 9' "$settings" 2>/dev/null)
+    [[ -z "$count" || ! "$count" =~ ^[0-9]+$ ]] && count=9
+    count=$(( count > 9 ? 9 : (count < 2 ? 2 : count) ))
+    dynamic=$(jq -r '.bar.hideEmptyWorkspaces // false' "$settings" 2>/dev/null)
+    wrap=$(jq -r '.bar.workspaceWrap // false' "$settings" 2>/dev/null)
+
     cur=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id // 1' 2>/dev/null)
     [[ -z "$cur" || ! "$cur" =~ ^[0-9]+$ ]] && cur=1
-    # Special workspaces (e.g. 98/99 used by the redactor) must not be
-    # treated as part of the 1-9 bar/workspace list.
-    if (( cur < 1 || cur > 9 )); then exit 0; fi
-    # Hyprland 0.57 uses Lua-style dispatch: hl.dsp.focus({ workspace = N })
-    focus_ws() {
-        hyprctl dispatch "hl.dsp.focus({ workspace = $1 })" >/dev/null 2>&1
-    }
-    if [[ "$TARGET" == "prev" ]]; then
-        if (( cur > 1 )); then
-            focus_ws "$((cur - 1))"
-        else
-            # Wrap from the first workspace to the last configured one so
-            # scrolling backward never dead-ends at 1.
-            maxws=$(jq -r '.bar.workspaceCount // 9' "$HOME/.config/serpantinum/settings.json" 2>/dev/null)
-            [[ -z "$maxws" || ! "$maxws" =~ ^[0-9]+$ ]] && maxws=9
-            focus_ws "$maxws"
-        fi
-    else
-        maxocc=$(hyprctl workspaces -j 2>/dev/null | jq -r '[.[] | select(.windows > 0 and .id >= 1 and .id <= 9) | .id] | max // 1' 2>/dev/null)
+    # Special workspaces (e.g. 98/99 from the redactor) are not part of 1-9.
+    if (( cur < 1 || cur > count )); then exit 0; fi
+
+    # Hyprland 0.57 uses Lua-style dispatch.
+    focus_ws() { hyprctl dispatch "hl.dsp.focus({ workspace = $1 })" >/dev/null 2>&1; }
+
+    maxocc=$count
+    if [[ "$dynamic" == "true" ]]; then
+        maxocc=$(hyprctl workspaces -j 2>/dev/null \
+            | jq -r --argjson c "$count" '[.[] | select(.windows > 0 and .id >= 1 and .id <= $c) | .id] | max // 1' 2>/dev/null)
         [[ -z "$maxocc" || ! "$maxocc" =~ ^[0-9]+$ ]] && maxocc=1
-        next=$((cur + 1))
-        if (( next <= maxocc + 1 && next <= 9 )); then focus_ws "$next"; fi
+        (( maxocc > count )) && maxocc=$count
     fi
+
+    if [[ "$TARGET" == "prev" ]]; then
+        n=$((cur - 1))
+        (( n < 1 )) && {
+            [[ "$wrap" != "true" ]] && exit 0
+            n=$count
+        }
+    else
+        n=$((cur + 1))
+        (( n > count )) && {
+            [[ "$wrap" != "true" ]] && exit 0
+            n=1
+        }
+        if [[ "$dynamic" == "true" && $n -ne 1 && $n -gt $((maxocc + 1)) ]]; then exit 0; fi
+    fi
+    focus_ws "$n"
     exit 0
 fi
 

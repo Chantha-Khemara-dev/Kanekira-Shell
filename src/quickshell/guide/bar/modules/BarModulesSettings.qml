@@ -36,6 +36,12 @@ GuideTab {
         return false;
     }
 
+    property bool workspaceWrap: {
+        let bs = Config.getSetting("bar", {});
+        if (bs && bs.workspaceWrap !== undefined) return Boolean(bs.workspaceWrap);
+        return false;
+    }
+
     property bool perMonitorNumbering: {
         let bs = Config.getSetting("bar", {});
         return !!(bs && bs.workspaces && bs.workspaces.perMonitorNumbering === true);
@@ -506,6 +512,13 @@ GuideTab {
         barModulesRoot.hideEmptyWorkspaces = val;
         let current = Config.getSetting("bar", {});
         current.hideEmptyWorkspaces = val;
+        Config.setSetting("bar", current);
+    }
+
+    function setWorkspaceWrap(val) {
+        barModulesRoot.workspaceWrap = val;
+        let current = Config.getSetting("bar", {});
+        current.workspaceWrap = val;
         Config.setSetting("bar", current);
     }
 

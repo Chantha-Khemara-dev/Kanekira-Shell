@@ -182,6 +182,26 @@ BarModuleCard {
     SettingsRow {
         rootObj: card.rootObj
         baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+        icon: "⟳"
+        title: I18n.t("guide.bar.workspaces.wrap.title", "Wrap around workspaces")
+        description: I18n.t("guide.bar.workspaces.wrap.desc", "1 → 9 and 9 → 1 when scrolling past the ends")
+
+        Toggle {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            checked: card.tab.workspaceWrap
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface1
+            handleColor: ThemeBackend.crust
+            handleOffColor: ThemeBackend.text
+            onToggled: function(c) {
+                card.tab.setWorkspaceWrap(c);
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: card.rootObj
+        baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
         icon: "󰍹"
         title: I18n.t("guide.bar.workspaces.per_monitor.title", "Per-monitor numbering")
         hiddenByConfig: Compositor.name !== "hyprland"
