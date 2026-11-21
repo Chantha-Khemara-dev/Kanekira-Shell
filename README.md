@@ -120,3 +120,4 @@ Copyright (C) 2026 Illia Miroshnichenko
 
 This project is licensed under the GNU Affero General Public License version 3, or (at your option) any later version. See the [LICENSE.md](LICENSE.md) file for the full license text.
 
+# Kanekira-Shell
