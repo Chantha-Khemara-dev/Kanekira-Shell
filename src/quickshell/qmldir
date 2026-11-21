@@ -32,8 +32,6 @@ DockAppMenu 1.0 popouts/DockAppMenu.qml
 WidgetLoader 1.0 widgets/WidgetLoader.qml
 WidgetRedactor 1.0 widgets/redactor/WidgetRedactor.qml
 
-SidebarWallhavenTab 1.0 sidebarleft/SidebarWallhavenTab.qml
-SidebarLiveWallpaperTab 1.0 sidebarleft/SidebarLiveWallpaperTab.qml
 
 Polkit 1.0 polkit/Polkit.qml
 WellbeingLimitOverlay 1.0 guide/wellbeing/WellbeingLimitOverlay.qml
