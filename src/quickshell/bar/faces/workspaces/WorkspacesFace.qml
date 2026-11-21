@@ -300,32 +300,12 @@ Item {
                 return;
             }
 
-            let cur = root.activeIndex;
-            let maxIdx = Math.max(root.workspaceCount, 9) - 1;
-            let nextIndex = cur;
-            if (root.hideEmptyWorkspaces) {
-                let lastOcc = -1;
-                for (let i = 0; i <= maxIdx; i++) {
-                    if (root.isOccupied(i)) lastOcc = i;
-                }
-                // Qt reports wheel-up as positive delta: go to previous.
-                if (dir > 0) {
-                    nextIndex = (cur < 0 ? 0 : cur - 1);
-                    if (nextIndex < 0) nextIndex = 0;
-                } else {
-                    nextIndex = (cur < 0 ? 0 : cur + 1);
-                    if (nextIndex > lastOcc + 1 || nextIndex > maxIdx) nextIndex = cur;
-                }
-            } else {
-                // Wheel-up -> previous workspace, wheel-down -> next.
-                // No wrap-around.
-                if (cur < 0) nextIndex = dir > 0 ? 0 : maxIdx;
-                else if (dir > 0) nextIndex = Math.max(0, cur - 1);
-                else nextIndex = Math.min(maxIdx, cur + 1);
-            }
-            if (nextIndex >= 0 && nextIndex !== root.activeIndex) {
-                root.focusWorkspace(nextIndex);
-            }
+            // Let the helper read the live compositor state on every notch:
+            // wheel-up -> previous, wheel-down -> next, capped at 9, no wrap.
+            Quickshell.execDetached([
+                "bash", Caching.serpantinumDir + "/scripts/qs_manager.sh",
+                "workspace-scroll", (dir > 0 ? "prev" : "next")
+            ]);
         }
     }
 
