@@ -16,7 +16,9 @@ WidgetPicker {
     z: 200000
     maxWidth: redactor.width - s(48)
 
-    opacity: (toolbar.panelOpen || !redactor.activeWidgetsModel || redactor.activeWidgetsModel.count === 0 || redactor.selectedId === "" || !redactor.toolbarObscured) ? 1.0 : 0.0
+    // Hide the picker whenever it would cover a widget — even when the panel
+    // is expanded. Clicking empty space clears the selection and brings it back.
+    opacity: (!redactor.activeWidgetsModel || redactor.activeWidgetsModel.count === 0 || redactor.selectedId === "" || !redactor.toolbarObscured) ? 1.0 : 0.0
     visible: opacity > 0
     enabled: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
