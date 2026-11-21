@@ -34,8 +34,7 @@ Item {
         { id: "fantasy",  label: "Fantasy" },
         { id: "space",    label: "Space" },
         { id: "konachan", label: "Konachan" },
-        { id: "yandere",  label: "Yande.re" },
-        { id: "motionbgs", label: "MotionBGS" }
+        { id: "yandere",  label: "Yande.re" }
     ]
 
     ListModel {
