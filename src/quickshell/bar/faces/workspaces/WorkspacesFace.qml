@@ -92,7 +92,7 @@ Item {
                 return Math.max(2, Math.min(10, Config.rawSettings.workspaceCount));
             }
         }
-        return 8;
+        return 9;
     }
 
     readonly property var workspacesSettings: {
@@ -316,9 +316,11 @@ Item {
                     if (nextIndex < 0) nextIndex = 0;
                 }
             } else {
-                if (cur < 0) nextIndex = dir > 0 ? maxIdx : 0;
-                else if (dir > 0) nextIndex = Math.max(0, cur - 1);
-                else nextIndex = Math.min(maxIdx, cur + 1);
+                // Natural direction: scroll down/right -> next workspace,
+                // scroll up/left -> previous. No wrap-around.
+                if (cur < 0) nextIndex = dir > 0 ? 0 : maxIdx;
+                else if (dir > 0) nextIndex = Math.min(maxIdx, cur + 1);
+                else nextIndex = Math.max(0, cur - 1);
             }
             if (nextIndex >= 0 && nextIndex !== root.activeIndex) {
                 root.focusWorkspace(nextIndex);
