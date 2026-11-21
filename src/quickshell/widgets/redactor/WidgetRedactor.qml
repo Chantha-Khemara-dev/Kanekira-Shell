@@ -47,9 +47,6 @@ Scope {
     }
 
     function close() {
-        // Restore blur/opacity from config (or keep it off in game mode) so the
-        // preview toggle does not leak into the normal desktop.
-        if (typeof ThemeBackend !== "undefined") ThemeBackend.syncElementOpacity();
         if (redactorWindowLoader.item && redactorWindowLoader.item.redactorMode) {
             redactorWindowLoader.item.redactorMode.selectedId = "";
         }

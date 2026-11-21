@@ -165,7 +165,8 @@ Item {
                     }
                 }
 
-                // Preview blur on/off without going into Settings.
+                // Real blur setting (not just a preview): save to config so it
+                // stays off after leaving the redactor.
                 ClickButton {
                     implicitHeight: s(28)
                     cornerRadius: s(9)
@@ -175,7 +176,12 @@ Item {
                     accentColor: ThemeBackend.blurBackground ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
                     textColor: ThemeBackend.blurBackground ? ThemeBackend.crust : ThemeBackend.text
                     enabled: !ThemeBackend.gameModeOverride
-                    onClicked: ThemeBackend.blurBackground = !ThemeBackend.blurBackground
+                    onClicked: {
+                        let t = Object.assign({}, Config.getSetting("theme", {}));
+                        t.blurBackground = !ThemeBackend.blurBackground;
+                        Config.setSetting("theme", t);
+                        ThemeBackend.syncElementOpacity();
+                    }
                 }
 
                 IconButton {
