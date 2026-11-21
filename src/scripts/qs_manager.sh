@@ -19,14 +19,25 @@ SUBTARGET="$3"
 if [[ "$ACTION" == "workspace-scroll" ]]; then
     cur=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id // 1' 2>/dev/null)
     [[ -z "$cur" || ! "$cur" =~ ^[0-9]+$ ]] && cur=1
+    # Special workspaces (e.g. 98/99 used by the redactor) must not be
+    # treated as part of the 1-9 bar/workspace list.
+    if (( cur < 1 || cur > 9 )); then exit 0; fi
     # Hyprland 0.57 uses Lua-style dispatch: hl.dsp.focus({ workspace = N })
     focus_ws() {
         hyprctl dispatch "hl.dsp.focus({ workspace = $1 })" >/dev/null 2>&1
     }
     if [[ "$TARGET" == "prev" ]]; then
-        if (( cur > 1 )); then focus_ws "$((cur - 1))"; fi
+        if (( cur > 1 )); then
+            focus_ws "$((cur - 1))"
+        else
+            # Wrap from the first workspace to the last configured one so
+            # scrolling backward never dead-ends at 1.
+            maxws=$(jq -r '.bar.workspaceCount // 9' "$HOME/.config/serpantinum/settings.json" 2>/dev/null)
+            [[ -z "$maxws" || ! "$maxws" =~ ^[0-9]+$ ]] && maxws=9
+            focus_ws "$maxws"
+        fi
     else
-        maxocc=$(hyprctl workspaces -j 2>/dev/null | jq -r '[.[] | select(.windows > 0) | .id] | max // 1' 2>/dev/null)
+        maxocc=$(hyprctl workspaces -j 2>/dev/null | jq -r '[.[] | select(.windows > 0 and .id >= 1 and .id <= 9) | .id] | max // 1' 2>/dev/null)
         [[ -z "$maxocc" || ! "$maxocc" =~ ^[0-9]+$ ]] && maxocc=1
         next=$((cur + 1))
         if (( next <= maxocc + 1 && next <= 9 )); then focus_ws "$next"; fi
@@ -119,7 +130,7 @@ if [[ "$ACTION" =~ ^[0-9]+$ ]]; then
         # shortcut N focuses the Nth occupied workspace, or the next free one.
         dyn=$(jq -r '.bar.hideEmptyWorkspaces // false' "$HOME/.config/serpantinum/settings.json" 2>/dev/null)
         if [[ "$dyn" == "true" ]] && command -v jq >/dev/null 2>&1; then
-            occupied=$(hyprctl workspaces -j 2>/dev/null | jq -r 'sort_by(.id)[] | select(.windows > 0) | .id' 2>/dev/null)
+            occupied=$(hyprctl workspaces -j 2>/dev/null | jq -r 'sort_by(.id)[] | select(.windows > 0 and .id >= 1 and .id <= 9) | .id' 2>/dev/null)
             n=1
             mapped=""
             for id in $occupied; do

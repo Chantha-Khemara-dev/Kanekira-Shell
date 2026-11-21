@@ -131,7 +131,7 @@ Item {
         if (Compositor.name === "niri" && niriMaxWorkspaceIndex >= count) count = niriMaxWorkspaceIndex + 1;
         if (Compositor.name === "mango" && mangoTagCount > 0) count = Math.min(count, mangoTagCount);
         if (blockSize > 0) count = Math.min(count, blockSize);
-        return Math.max(2, count);
+        return Math.max(2, Math.min(9, count));
     }
 
     property bool hideEmptyWorkspaces: {
@@ -238,9 +238,10 @@ Item {
         } else if (Compositor.name === "mango") {
             idx = mangoActiveIndex;
         } else {
-            if (hyprActiveId < 0) return -1;
+            if (hyprActiveId < 0 || hyprActiveId > 9) return -1;
             idx = hyprActiveId - 1 - hyprBase;
             if (blockSize > 0 && idx >= blockSize) idx = -1;
+            if (idx > 8) idx = -1;
         }
         return idx >= 0 ? idx : -1;
     }
@@ -288,7 +289,7 @@ Item {
             // One workspace per wheel notch, just like scrolling a list in the
             // UI above — no accumulation, no wrap-around, no multi-step jumps.
             let now = Date.now();
-            if (now - root.lastWheelAction < 250) return;
+            if (now - root.lastWheelAction < 400) return;
             root.lastWheelAction = now;
             let dir = delta > 0 ? 1 : -1;
 
