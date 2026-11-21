@@ -192,7 +192,8 @@ PanelWindow {
         bottomLeftRadius: radius
         topRightRadius: radius
         bottomRightRadius: radius
-        color: panelGlass.active ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.92)
+        // Game mode: no glass and no see-through — fully opaque panel.
+        color: panelGlass.active ? "transparent" : (ThemeBackend.gameModeOverride ? ThemeBackend.crust : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.92))
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.12)
         clip: true
