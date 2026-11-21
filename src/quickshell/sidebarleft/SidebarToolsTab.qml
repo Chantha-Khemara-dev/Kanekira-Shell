@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import "../"
 import "../reusables"
 
@@ -30,14 +31,56 @@ Flickable {
         }
     }
 
-    function toggleGameMode() {
-        gameMode = !gameMode;
-        if (gameMode) {
+    function setGameMode(on) {
+        gameMode = on;
+        // ប្រាប់ shell ឲ្យបិទ blur/glass របស់ខ្លួនឯងផង (WallpaperBlur, GlassFill)
+        // បើមិនដូច្នេះ Hyprland blur បាត់ តែ blur ក្នុង shell នៅដដែល។
+        if (typeof ThemeBackend !== "undefined") ThemeBackend.gameModeOverride = on;
+        if (on) {
+            // បិទ animations, shadows, blur និង gaps របស់ Hyprland ដើម្បីបង្កើន Performance ពេលលេងហ្គេម
             Quickshell.execDetached(["hyprctl", "--batch", "keyword animations:enabled 0; keyword decoration:shadow:enabled 0; keyword decoration:blur:enabled 0; keyword general:gaps_in 0; keyword general:gaps_out 0; keyword decoration:rounding 0"]);
         } else {
+            // Reload វិញដើម្បីទាញយក config ដើមមកវិញ
             Quickshell.execDetached(["hyprctl", "reload"]);
         }
     }
+
+    function toggleGameMode() {
+        setGameMode(!gameMode);
+    }
+
+    function syncGameMode() {
+        gameModeStateCheck.running = false;
+        gameModeStateCheck.running = true;
+    }
+
+    // អាន state ពិតពី Hyprland ដើម្បីឲ្យ label ត្រូវ ទោះបើក/បិទពី System Panel ក៏ដោយ
+    Process {
+        id: gameModeStateCheck
+        running: false
+        command: ["hyprctl", "getoption", "animations:enabled", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const obj = JSON.parse(this.text);
+                    const on = (obj.int === 0 || obj.bool === false);
+                    root.gameMode = on;
+                    if (typeof ThemeBackend !== "undefined" && ThemeBackend.gameModeOverride !== on) {
+                        ThemeBackend.gameModeOverride = on;
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    Connections {
+        target: typeof ThemeBackend !== "undefined" ? ThemeBackend : null
+        function onGameModeOverrideChanged() {
+            if (typeof ThemeBackend !== "undefined") root.gameMode = ThemeBackend.gameModeOverride;
+        }
+    }
+
+    Component.onCompleted: syncGameMode()
 
     ColumnLayout {
         id: col
@@ -180,21 +223,21 @@ Flickable {
                                 if (typeof Gamma !== "undefined" && typeof Gamma.setEnabled === "function")
                                     Gamma.setEnabled("", !Gamma.isAnyEnabled());
                             } else if (id === "color") {
-                                SidebarLeftController.hide();
+                                if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                                 Quickshell.execDetached(["hyprpicker", "-a"]);
                             } else if (id === "screenshot") {
-                                SidebarLeftController.hide();
+                                if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                                 Quickshell.execDetached(["serpantinum", "screenshot"]);
                             } else if (id === "ocr") {
-                                SidebarLeftController.hide();
+                                if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                                 Quickshell.execDetached(["serpantinum", "screenshot", "--ocr"]);
                             } else if (id === "record") {
-                                SidebarLeftController.hide();
+                                if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                                 Quickshell.execDetached(["serpantinum", "screenshot", "--record"]);
                             } else if (id === "reload") {
                                 Quickshell.execDetached(["hyprctl", "reload"]);
                             } else if (id === "settings") {
-                                SidebarLeftController.hide();
+                                if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                                 Quickshell.execDetached(["serpantinum", "settings"]);
                             }
                         }

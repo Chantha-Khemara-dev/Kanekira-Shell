@@ -23,6 +23,7 @@ Item {
     property string blurStyle: "blur"
     property bool gameModeOverride: false
     onGameModeOverrideChanged: root.syncElementOpacity()
+    readonly property bool hyprlandSession: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
     readonly property real liquidGlassOpacity: 0.1
     readonly property bool glassActive: !gameModeOverride && blurBackground && elementOpacity < 0.999
     readonly property bool liquidGlass: !gameModeOverride && blurBackground && blurStyle === "liquid"
@@ -204,6 +205,35 @@ Item {
 
         function reloadColors() {
             root.reloadColors();
+        }
+    }
+
+    // Game Mode = Hyprland animations disabled. Read the real compositor state
+    // (not just the UI toggles) so the shell's own blur stays off after a shell
+    // reload/restart, or when game mode is enabled from a script.
+    Process {
+        id: gameModeProbe
+        running: false
+        command: ["hyprctl", "getoption", "animations:enabled", "-j"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const obj = JSON.parse(this.text);
+                    const on = (obj.int === 0 || obj.bool === false);
+                    if (root.gameModeOverride !== on) root.gameModeOverride = on;
+                } catch (e) {}
+            }
+        }
+    }
+
+    Timer {
+        interval: 4000
+        running: root.hyprlandSession
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            gameModeProbe.running = false;
+            gameModeProbe.running = true;
         }
     }
 
