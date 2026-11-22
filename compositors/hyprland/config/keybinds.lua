@@ -2,9 +2,11 @@ local mainMod = _G.mainMod or "SUPER"
 local terminal = _G.terminal or "kitty"
 
 -- Mouse gestures & window move/resize
--- 3-finger swipe: same workspace scrolling as mouse (respects wrap/dynamic/count)
-hl.gesture({ fingers = 3, direction = "left",  action = function() hl.exec_cmd("scroll-ws down") end })
-hl.gesture({ fingers = 3, direction = "right", action = function() hl.exec_cmd("scroll-ws up") end })
+-- 3-finger swipe: native workspace gesture with smooth finger-following animation
+hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
+-- 2-finger swipe: also switches workspace, but slower (throttled)
+hl.gesture({ fingers = 2, direction = "left",  action = function() hl.exec_cmd("env WS_THROTTLE_MS=250 scroll-ws down") end })
+hl.gesture({ fingers = 2, direction = "right", action = function() hl.exec_cmd("env WS_THROTTLE_MS=250 scroll-ws up") end })
 hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
