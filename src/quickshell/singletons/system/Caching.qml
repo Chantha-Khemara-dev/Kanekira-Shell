@@ -5,7 +5,10 @@ import Quickshell
 QtObject {
     id: root
 
+    // Fallback so shaders/assets still resolve when the shell is launched
+    // directly (without serpantinumd exporting SERPANTINUM_DIR).
     readonly property string serpantinumDir: Quickshell.env("SERPANTINUM_DIR")
+        || (Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src")
     readonly property string qsDir: Quickshell.env("QS_DIR")
 
     readonly property string home: Quickshell.env("HOME")
