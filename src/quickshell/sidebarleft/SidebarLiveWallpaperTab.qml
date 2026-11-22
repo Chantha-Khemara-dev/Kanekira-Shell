@@ -37,6 +37,14 @@ Item {
         { id: "yandere",  label: "Yande.re" }
     ]
 
+    // One shared player for all grid hover previews. A MediaPlayer per cell
+    // reserves an audio/video pipeline each — this keeps RAM flat.
+    MediaPlayer {
+        id: hoverPlayerGlobal
+        audioOutput: AudioOutput { muted: true }
+        loops: MediaPlayer.Infinite
+    }
+
     ListModel {
         id: wpModel
     }
@@ -1083,23 +1091,18 @@ Item {
                         asynchronous: true
                         mipmap: true
                         smooth: true
+                        cache: false   // don't hold decoded thumbnails in RAM
                     }
 
-                    // Hover autoplay for live wallpapers (muted, looping)
-                    MediaPlayer {
-                        id: hoverPlayer
-                        audioOutput: AudioOutput { muted: true }
-                        videoOutput: hoverVideo
-                        loops: MediaPlayer.Infinite
-                    }
-
+                    // Hover preview uses ONE shared player (see hoverPlayerGlobal)
                     VideoOutput {
                         id: hoverVideo
                         anchors.fill: parent
                         z: 1
                         fillMode: VideoOutput.PreserveAspectCrop
                         visible: cellItem.video !== "" && cellHover.containsMouse
-                                 && hoverPlayer.playbackState === MediaPlayer.PlayingState
+                                 && hoverPlayerGlobal.playbackState === MediaPlayer.PlayingState
+                                 && hoverPlayerGlobal.videoOutput === hoverVideo
                     }
 
                     // Click image to open Preview Lightbox
@@ -1112,10 +1115,13 @@ Item {
                         onClicked: root.previewItem = cellItem.itemObj
                         onContainsMouseChanged: {
                             if (containsMouse && cellItem.video !== "") {
-                                hoverPlayer.source = cellItem.videoPreview || cellItem.video;
-                                hoverPlayer.play();
+                                hoverPlayerGlobal.videoOutput = hoverVideo;
+                                hoverPlayerGlobal.source = cellItem.videoPreview || cellItem.video;
+                                hoverPlayerGlobal.play();
                             } else {
-                                hoverPlayer.stop();
+                                hoverPlayerGlobal.stop();
+                                hoverPlayerGlobal.source = "";
+                                hoverPlayerGlobal.videoOutput = null;
                             }
                         }
                     }
