@@ -72,7 +72,7 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        model: overlayScope.shown ? Quickshell.screens : []
 
         PanelWindow {
             id: win

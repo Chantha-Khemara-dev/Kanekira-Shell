@@ -395,10 +395,10 @@ Rectangle {
     property string icon: ""
     property bool showIcon: icon !== ""
     property int iconSize: 32
-    property int iconFontSize: 16
-    property real iconCornerRadius: ThemeBackend.borderRadius
-    property color iconAccentColor: "transparent"
-    property color iconTextColor: ThemeBackend.subtext0
+    property int iconFontSize: 15
+    property real iconCornerRadius: Math.min(root.s(9), ThemeBackend.borderRadius)
+    property color iconAccentColor: Qt.alpha(ThemeBackend.mauve, 0.13)
+    property color iconTextColor: ThemeBackend.mauve
     property bool iconInteractive: false
 
     property string title: ""

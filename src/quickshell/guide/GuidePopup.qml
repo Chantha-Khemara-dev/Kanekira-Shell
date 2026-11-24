@@ -18,32 +18,7 @@ Item {
     readonly property bool compact: width < s(780)
     property bool inspectorOpen: true
     readonly property bool showInspector: !compact && inspectorOpen && width >= s(960)
-    property real customWidth: 0
-    property real customHeight: 0
-    property real targetMasterWidth: s(1380)
-    property real targetMasterHeight: s(820)
-
-    // Window controls used by the titlebar dots in GuideSidebar.
-    property bool maximized: false
-    property real _preMaxWidth: 0
-    property real _preMaxHeight: 0
-
-    Binding {
-        target: root
-        property: "targetMasterWidth"
-        value: {
-            let desired = root.customWidth >= root.s(680) ? root.customWidth : root.s(1380);
-            return root.Window.window ? Math.min(desired, root.Window.window.width - root.s(36)) : desired;
-        }
-    }
-    Binding {
-        target: root
-        property: "targetMasterHeight"
-        value: {
-            let desired = root.customHeight >= root.s(460) ? root.customHeight : root.s(820);
-            return root.Window.window ? Math.min(desired, root.Window.window.height - root.s(72)) : desired;
-        }
-    }
+    readonly property bool maximized: false
 
     signal requestLoad(int order)
     signal releaseTab(int order)
@@ -628,6 +603,7 @@ Item {
             key: "general",
             name: "General",
             icon: "󰒓",
+            separatorBefore: true,
             file: "general/GeneralTab.qml",
             subtabs: [
                 { id: "GeneralMain", key: "general_main", name: "General", icon: "󰒓", file: "general/GeneralTab.qml" },
@@ -671,15 +647,44 @@ Item {
                 { id: "BarModules", key: "bar_modules", name: "Modules", icon: "󰐱", file: "bar/BarModulesTab.qml" }
             ]
         },
-        { id: "Dock", key: "dock", name: "Dock", icon: "󰮯", file: "DockTab.qml" },
-        { id: "Launcher", key: "launcher", name: "Launcher", icon: "󰵆", file: "LauncherTab.qml" },
-        { id: "On-Screen Display", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml" },
-        { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml" },
-        { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" },
-        { id: "Hyprland", key: "hyprland", name: "Hyprland", icon: "󱂬", separatorBefore: true, file: "HyprlandTab.qml" },
-        { id: "Sidebar", key: "sidebar", name: "Sidebar", icon: "󰕮", file: "SidebarTab.qml" },
-        { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", separatorBefore: true, file: "wellbeing/DigitalWellbeingTab.qml" },
-        { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml" },
+        {
+            id: "DesktopComponents",
+            key: "desktop_components",
+            name: "Desktop & UI",
+            icon: "󰕰",
+            file: "DockTab.qml",
+            subtabs: [
+                { id: "Dock", key: "dock", name: "Dock", icon: "󰮯", file: "DockTab.qml" },
+                { id: "Launcher", key: "launcher", name: "Launcher", icon: "󰵆", file: "LauncherTab.qml" },
+                { id: "Sidebar", key: "sidebar", name: "Sidebar", icon: "󰕮", file: "SidebarTab.qml" },
+                { id: "Overlay", key: "overlay", name: "Overlay", icon: "󰕰", file: "OverlayTab.qml" }
+            ]
+        },
+        {
+            id: "SystemTools",
+            key: "system_tools",
+            name: "Tools & Feed",
+            icon: "󰂚",
+            file: "notifications/NotificationsTab.qml",
+            subtabs: [
+                { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml" },
+                { id: "OnScreenDisplay", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml" },
+                { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" }
+            ]
+        },
+        {
+            id: "System",
+            key: "system",
+            name: "System",
+            icon: "󰄉",
+            separatorBefore: true,
+            file: "wellbeing/DigitalWellbeingTab.qml",
+            subtabs: [
+                { id: "Hyprland", key: "hyprland", name: "Hyprland", icon: "󱂬", file: "HyprlandTab.qml" },
+                { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", file: "wellbeing/DigitalWellbeingTab.qml" },
+                { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml" }
+            ]
+        },
         { id: "About", key: "about", name: "About", icon: "󰋽", separatorBefore: true, file: "AboutTab.qml" }
     ]
 
@@ -722,21 +727,7 @@ Item {
         }
     }
 
-    // Green dot: toggle between the saved size and the largest size that fits
-    // the screen (same clamping the drag-resize uses).
     function toggleMaximize() {
-        let win = root.Window.window;
-        if (!root.maximized) {
-            root._preMaxWidth = root.customWidth;
-            root._preMaxHeight = root.customHeight;
-            root.maximized = true;
-            root.customWidth = win ? win.width - root.s(36) : root.s(1600);
-            root.customHeight = win ? win.height - root.s(72) : root.s(900);
-        } else {
-            root.maximized = false;
-            root.customWidth = root._preMaxWidth;
-            root.customHeight = root._preMaxHeight;
-        }
     }
 
     function s(val) {
@@ -1281,40 +1272,6 @@ Item {
                 height: parent.height
             }
 
-            // Bottom-Right Window Resize Grip
-            Item {
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                width: root.s(18)
-                height: root.s(18)
-                z: 100
-
-                MouseArea {
-                    id: resizeGripMa
-                    anchors.fill: parent
-                    cursorShape: Qt.SizeFDiagCursor
-                    property real startX: 0
-                    property real startY: 0
-                    property real startW: 0
-                    property real startH: 0
-
-                    onPressed: (mouse) => {
-                        let pt = mapToItem(null, mouse.x, mouse.y);
-                        startX = pt.x;
-                        startY = pt.y;
-                        startW = root.width;
-                        startH = root.height;
-                    }
-                    onPositionChanged: (mouse) => {
-                        if (!pressed) return;
-                        let pt = mapToItem(null, mouse.x, mouse.y);
-                        let maxW = root.Window.window ? (root.Window.window.width - root.s(16)) : 1900;
-                        let maxH = root.Window.window ? (root.Window.window.height - root.s(56)) : 1020;
-                        root.customWidth = Math.max(root.s(680), Math.min(maxW, startW + (pt.x - startX)));
-                        root.customHeight = Math.max(root.s(460), Math.min(maxH, startH + (pt.y - startY)));
-                    }
-                }
-            }
         }
     }
 

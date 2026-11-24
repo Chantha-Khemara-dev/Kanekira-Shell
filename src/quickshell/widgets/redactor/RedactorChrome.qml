@@ -99,6 +99,93 @@ Item {
     property var variantsList: WidgetRegistry.variantList(widgetProxy.wType)
     property bool hasVariants: variantsList.length > 1
 
+    // ── Per-widget frost amount ──
+    // `wBlur` lives on the widget's own row (0-100 %, absent = off), so one widget can frost without touching the
+    // theme's glass or its neighbours, and the value follows the widget back onto the desktop.
+    readonly property var currentRow: (redactorMode && redactorMode.activeWidgetsModel && widgetProxy
+        && widgetProxy.wIndex >= 0 && widgetProxy.wIndex < redactorMode.activeWidgetsModel.count)
+        ? redactorMode.activeWidgetsModel.get(widgetProxy.wIndex) : null
+    readonly property real blurPercent: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wBlur : undefined;
+        const v = Number(raw);
+        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+    }
+    // The amount to bring back when the pill turns the widget's frost on again.
+    property real lastBlur: 100
+    function setBlur(percent) {
+        redactorMode.setWidgetProperty("wBlur", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+    function toggleBlur() {
+        if (bottomChrome.blurPercent > 0) {
+            bottomChrome.lastBlur = bottomChrome.blurPercent;
+            bottomChrome.setBlur(0);
+        } else {
+            bottomChrome.setBlur(bottomChrome.lastBlur > 0 ? bottomChrome.lastBlur : 100);
+        }
+    }
+    function previewBlur(percent) {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model || !widgetProxy || widgetProxy.wIndex < 0) return;
+        model.setProperty(widgetProxy.wIndex, "wBlur", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+    function commitBlur() {
+        bottomChrome.setBlur(bottomChrome.blurPercent);
+    }
+    function applyBlurToAll(percent) {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model) return;
+        const v = Math.round(Math.max(0, Math.min(100, percent)));
+        const mon = redactorMode.redactorWindow.safeMonitorName;
+        for (let i = 0; i < model.count; i++) {
+            const id = String(model.get(i).wId);
+            model.setProperty(i, "wBlur", v);
+            WidgetSync.setProperty(mon, id, "wBlur", v);
+        }
+        redactorMode.commitHistory();
+    }
+
+    // ── Per-widget glass transparency ──
+    // `wGlass` lives beside `wBlur` in the widget's own row (0-100 %, absent = off).
+    // Higher values make the frosted background more see-through without fading
+    // the widget's contents, and the value travels with the widget to the desktop.
+    readonly property real glassPercent: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wGlass : undefined;
+        const v = Number(raw);
+        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+    }
+    property real lastGlass: 35
+    function setGlass(percent) {
+        redactorMode.setWidgetProperty("wGlass", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+    function toggleGlass() {
+        if (bottomChrome.glassPercent > 0) {
+            bottomChrome.lastGlass = bottomChrome.glassPercent;
+            bottomChrome.setGlass(0);
+        } else {
+            bottomChrome.setGlass(bottomChrome.lastGlass > 0 ? bottomChrome.lastGlass : 35);
+        }
+    }
+    function previewGlass(percent) {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model || !widgetProxy || widgetProxy.wIndex < 0) return;
+        model.setProperty(widgetProxy.wIndex, "wGlass", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+    function commitGlass() {
+        bottomChrome.setGlass(bottomChrome.glassPercent);
+    }
+    function applyGlassToAll(percent) {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model) return;
+        const v = Math.round(Math.max(0, Math.min(100, percent)));
+        const mon = redactorMode.redactorWindow.safeMonitorName;
+        for (let i = 0; i < model.count; i++) {
+            const id = String(model.get(i).wId);
+            model.setProperty(i, "wGlass", v);
+            WidgetSync.setProperty(mon, id, "wGlass", v);
+        }
+        redactorMode.commitHistory();
+    }
+
     // ── Unified Compact Glass Inspector Card ──
     Rectangle {
         id: chromeCard
@@ -165,23 +252,34 @@ Item {
                     }
                 }
 
-                // Real blur setting (not just a preview): save to config so it
-                // stays off after leaving the redactor.
+                // Frost of this widget alone: never the whole shell. The pill flips it, the row below sets how much.
                 ClickButton {
                     implicitHeight: s(28)
                     cornerRadius: s(9)
                     horizontalPadding: s(8)
-                    buttonText: ThemeBackend.blurBackground ? "Blur: on" : "Blur: off"
+                    buttonIcon: "󰂵"
+                    iconFontSize: s(11)
+                    buttonText: bottomChrome.blurPercent > 0 ? Math.round(bottomChrome.blurPercent) + "%" : "Off"
                     textFontSize: s(10)
-                    accentColor: ThemeBackend.blurBackground ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
-                    textColor: ThemeBackend.blurBackground ? ThemeBackend.crust : ThemeBackend.text
+                    accentColor: bottomChrome.blurPercent > 0 ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+                    textColor: bottomChrome.blurPercent > 0 ? ThemeBackend.crust : ThemeBackend.subtext1
                     enabled: !ThemeBackend.gameModeOverride
-                    onClicked: {
-                        let t = Object.assign({}, Config.getSetting("theme", {}));
-                        t.blurBackground = !ThemeBackend.blurBackground;
-                        Config.setSetting("theme", t);
-                        ThemeBackend.syncElementOpacity();
-                    }
+                    onClicked: bottomChrome.toggleBlur()
+                }
+
+                // How see-through this widget's glass is, independent of blur.
+                ClickButton {
+                    implicitHeight: s(28)
+                    cornerRadius: s(9)
+                    horizontalPadding: s(8)
+                    buttonIcon: "󰟶"
+                    iconFontSize: s(11)
+                    buttonText: bottomChrome.glassPercent > 0 ? Math.round(bottomChrome.glassPercent) + "%" : "Off"
+                    textFontSize: s(10)
+                    accentColor: bottomChrome.glassPercent > 0 ? ThemeBackend.green : Qt.rgba(1, 1, 1, 0.08)
+                    textColor: bottomChrome.glassPercent > 0 ? ThemeBackend.crust : ThemeBackend.subtext1
+                    enabled: !ThemeBackend.gameModeOverride
+                    onClicked: bottomChrome.toggleGlass()
                 }
 
                 IconButton {
@@ -422,6 +520,198 @@ Item {
                             horizontalAlignment: Text.AlignRight
                         }
                     }
+                }
+            }
+
+            // ── Row 5: How much this widget frosts, and the same for every widget ──
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: s(6)
+                opacity: ThemeBackend.gameModeOverride ? 0.5 : 1.0
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: s(28)
+                    radius: s(9)
+                    color: Qt.rgba(1, 1, 1, 0.06)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: s(8)
+                        anchors.rightMargin: s(8)
+                        spacing: s(6)
+
+                        Text {
+                            text: "󰂵"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(12)
+                            color: ThemeBackend.blue
+                        }
+
+                        Text {
+                            text: "Blur"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(9)
+                            font.bold: true
+                            color: ThemeBackend.subtext0
+                        }
+
+                        Draggable {
+                            id: blurSlider
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: s(14)
+                            Layout.alignment: Qt.AlignVCenter
+                            from: 0
+                            to: 100
+                            stepSize: 1
+                            value: 0
+                            backgroundColor: Qt.rgba(1, 1, 1, 0.12)
+                            accentColor: ThemeBackend.blue
+                            gradColor1: ThemeBackend.blue
+                            gradColor2: ThemeBackend.blue
+                            gradColor3: ThemeBackend.blue
+                            cornerRadius: s(7)
+                            handleSize: s(14)
+                            handleColor: ThemeBackend.text
+                            handleHoverColor: ThemeBackend.text
+                            handleDragColor: ThemeBackend.text
+                            handleBorderColor: ThemeBackend.crust
+                            showValueBubble: false
+                            enabled: !ThemeBackend.gameModeOverride
+
+                            Component.onCompleted: value = bottomChrome.blurPercent
+
+                            Connections {
+                                target: bottomChrome
+                                function onBlurPercentChanged() {
+                                    blurSlider.value = bottomChrome.blurPercent;
+                                }
+                            }
+
+                            onMoved: val => bottomChrome.previewBlur(val)
+                            onDragFinished: bottomChrome.commitBlur()
+                        }
+
+                        Text {
+                            text: Math.round(blurSlider.value) + "%"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(9)
+                            font.bold: true
+                            color: ThemeBackend.subtext0
+                            Layout.preferredWidth: s(28)
+                            horizontalAlignment: Text.AlignRight
+                        }
+                    }
+                }
+
+                ClickButton {
+                    implicitHeight: s(28)
+                    cornerRadius: s(9)
+                    horizontalPadding: s(9)
+                    buttonIcon: "󰓡"
+                    iconFontSize: s(11)
+                    buttonText: "All"
+                    textFontSize: s(10)
+                    accentColor: Qt.rgba(1, 1, 1, 0.08)
+                    textColor: ThemeBackend.subtext1
+                    enabled: !ThemeBackend.gameModeOverride
+                    onClicked: bottomChrome.applyBlurToAll(bottomChrome.blurPercent)
+                }
+            }
+
+            // ── Row 6: How see-through this widget's glass is ──
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: s(6)
+                opacity: ThemeBackend.gameModeOverride ? 0.5 : 1.0
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: s(28)
+                    radius: s(9)
+                    color: Qt.rgba(1, 1, 1, 0.06)
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: s(8)
+                        anchors.rightMargin: s(8)
+                        spacing: s(6)
+
+                        Text {
+                            text: "󰟶"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(12)
+                            color: ThemeBackend.green
+                        }
+
+                        Text {
+                            text: "Glass"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(9)
+                            font.bold: true
+                            color: ThemeBackend.subtext0
+                        }
+
+                        Draggable {
+                            id: glassSlider
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: s(14)
+                            Layout.alignment: Qt.AlignVCenter
+                            from: 0
+                            to: 100
+                            stepSize: 1
+                            value: 0
+                            backgroundColor: Qt.rgba(1, 1, 1, 0.12)
+                            accentColor: ThemeBackend.green
+                            gradColor1: ThemeBackend.green
+                            gradColor2: ThemeBackend.green
+                            gradColor3: ThemeBackend.green
+                            cornerRadius: s(7)
+                            handleSize: s(14)
+                            handleColor: ThemeBackend.text
+                            handleHoverColor: ThemeBackend.text
+                            handleDragColor: ThemeBackend.text
+                            handleBorderColor: ThemeBackend.crust
+                            showValueBubble: false
+                            enabled: !ThemeBackend.gameModeOverride
+
+                            Component.onCompleted: value = bottomChrome.glassPercent
+
+                            Connections {
+                                target: bottomChrome
+                                function onGlassPercentChanged() {
+                                    glassSlider.value = bottomChrome.glassPercent;
+                                }
+                            }
+
+                            onMoved: val => bottomChrome.previewGlass(val)
+                            onDragFinished: bottomChrome.commitGlass()
+                        }
+
+                        Text {
+                            text: Math.round(glassSlider.value) + "%"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(9)
+                            font.bold: true
+                            color: ThemeBackend.subtext0
+                            Layout.preferredWidth: s(28)
+                            horizontalAlignment: Text.AlignRight
+                        }
+                    }
+                }
+
+                ClickButton {
+                    implicitHeight: s(28)
+                    cornerRadius: s(9)
+                    horizontalPadding: s(9)
+                    buttonIcon: "󰓡"
+                    iconFontSize: s(11)
+                    buttonText: "All"
+                    textFontSize: s(10)
+                    accentColor: Qt.rgba(1, 1, 1, 0.08)
+                    textColor: ThemeBackend.subtext1
+                    enabled: !ThemeBackend.gameModeOverride
+                    onClicked: bottomChrome.applyGlassToAll(bottomChrome.glassPercent)
                 }
             }
         }

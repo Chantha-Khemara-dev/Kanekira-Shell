@@ -16,7 +16,7 @@ UsageFaceBase {
 
     SystemUsageCard {
         anchors.fill: parent
-        blurred: true
+        blurred: false
         bgOpacity: ThemeBackend.elementOpacity
         value: root.ramUsage
         colorBase: ThemeBackend.surface0

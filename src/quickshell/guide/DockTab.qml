@@ -31,6 +31,8 @@ GuideTab {
         "visibleElements": 7,
         "hoverScale": 120,
         "cascadeScale": false,
+        "iconsOnly": false,
+        "tintAppIcons": false,
         "focusRunning": true,
         "showRunningIndicators": true,
         "showRunningApps": true,
@@ -56,6 +58,13 @@ GuideTab {
     property bool currentOverrideBoundsCorrection: dockSettings && dockSettings.overrideBoundsCorrection !== undefined ? dockSettings.overrideBoundsCorrection : false
     property int currentHoverScale: (dockSettings && dockSettings.hoverScale !== undefined && !isNaN(parseInt(dockSettings.hoverScale))) ? parseInt(dockSettings.hoverScale) : 120
     property bool currentCascadeScale: dockSettings && dockSettings.cascadeScale !== undefined ? Boolean(dockSettings.cascadeScale) : false
+    property bool currentIconsOnly: dockSettings && dockSettings.iconsOnly !== undefined ? Boolean(dockSettings.iconsOnly) : false
+    property bool currentTintAppIcons: {
+        if (!dockSettings) return false;
+        if (dockSettings.tintAppIcons !== undefined) return Boolean(dockSettings.tintAppIcons);
+        if (dockSettings.monochromeIcons !== undefined) return Boolean(dockSettings.monochromeIcons);
+        return false;
+    }
     property bool currentEnableScrolling: dockSettings && dockSettings.enableScrolling !== undefined ? dockSettings.enableScrolling : false
     property int currentVisibleElements: (dockSettings && dockSettings.visibleElements !== undefined && !isNaN(parseInt(dockSettings.visibleElements)) && parseInt(dockSettings.visibleElements) > 0) ? parseInt(dockSettings.visibleElements) : 7
     property bool currentSmartAutohide: dockSettings && dockSettings.smartAutohide !== undefined ? dockSettings.smartAutohide : true
@@ -83,6 +92,8 @@ GuideTab {
         dockTabRoot.currentOverrideBoundsCorrection = s.overrideBoundsCorrection !== undefined ? s.overrideBoundsCorrection : false;
         dockTabRoot.currentHoverScale = (s.hoverScale !== undefined && !isNaN(parseInt(s.hoverScale))) ? parseInt(s.hoverScale) : 120;
         dockTabRoot.currentCascadeScale = s.cascadeScale !== undefined ? Boolean(s.cascadeScale) : false;
+        dockTabRoot.currentIconsOnly = s.iconsOnly !== undefined ? Boolean(s.iconsOnly) : false;
+        dockTabRoot.currentTintAppIcons = s.tintAppIcons !== undefined ? Boolean(s.tintAppIcons) : (s.monochromeIcons !== undefined ? Boolean(s.monochromeIcons) : false);
         dockTabRoot.currentEnableScrolling = s.enableScrolling !== undefined ? s.enableScrolling : false;
         dockTabRoot.currentVisibleElements = (s.visibleElements !== undefined && !isNaN(parseInt(s.visibleElements)) && parseInt(dockSettings.visibleElements) > 0) ? parseInt(s.visibleElements) : 7;
         dockTabRoot.currentSmartAutohide = s.smartAutohide !== undefined ? s.smartAutohide : true;
@@ -717,6 +728,85 @@ GuideTab {
                             onToggled: function(val) {
                                 dockTabRoot.currentExclusive = val;
                                 dockTabRoot.updateDockSetting("exclusive", val);
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: I18n.t("guide.dock.icons_section.title", "Icons")
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: dockTabRoot.rootObj ? dockTabRoot.rootObj.s(13) : 13
+                font.weight: Font.DemiBold
+                color: ThemeBackend.text
+                visible: dockTabRoot.currentEnabled
+                Layout.topMargin: dockTabRoot.rootObj ? dockTabRoot.rootObj.s(4) : 4
+            }
+
+            SettingsBlob {
+                CollapsibleSection {
+                    open: dockTabRoot.currentEnabled || tintAppIconsRow.tempVisible
+                    row: tintAppIconsRow
+
+                    RevealableSettingsRow {
+                        id: tintAppIconsRow
+                        settingId: "dock_tint_app_icons"
+                        rootObj: dockTabRoot.rootObj
+                        icon: "󰔎"
+                        title: I18n.t("guide.dock.tint_app_icons.title", "Tint app icons")
+                        description: I18n.t("guide.dock.tint_app_icons.desc", "Apply accent color to taskbar app icons")
+                        revealWhenClosed: !dockTabRoot.currentEnabled
+
+                        RowLayout {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            spacing: dockTabRoot.rootObj ? dockTabRoot.rootObj.s(10) : 10
+
+                            Text {
+                                text: dockTabRoot.currentTintAppIcons ? "On" : "Off"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: dockTabRoot.rootObj ? dockTabRoot.rootObj.s(12) : 12
+                                color: dockTabRoot.currentTintAppIcons ? ThemeBackend.text : ThemeBackend.subtext0
+                            }
+
+                            Toggle {
+                                checked: dockTabRoot.currentTintAppIcons
+                                accentColor: ThemeBackend.mauve
+                                baseColor: ThemeBackend.surface1
+                                handleColor: ThemeBackend.crust
+                                handleOffColor: ThemeBackend.text
+                                onToggled: function(val) {
+                                    dockTabRoot.currentTintAppIcons = val;
+                                    dockTabRoot.updateDockSetting("tintAppIcons", val);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                CollapsibleSection {
+                    open: dockTabRoot.currentEnabled || iconsOnlyRow.tempVisible
+                    row: iconsOnlyRow
+
+                    RevealableSettingsRow {
+                        id: iconsOnlyRow
+                        settingId: "dock_icons_only"
+                        rootObj: dockTabRoot.rootObj
+                        icon: "󰀻"
+                        title: I18n.t("guide.dock.icons_only.title", "Icons only")
+                        description: I18n.t("guide.dock.icons_only.desc", "Hide the box behind each app and show only its icon")
+                        revealWhenClosed: !dockTabRoot.currentEnabled
+
+                        Toggle {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            checked: dockTabRoot.currentIconsOnly
+                            accentColor: ThemeBackend.mauve
+                            baseColor: ThemeBackend.surface1
+                            handleColor: ThemeBackend.crust
+                            handleOffColor: ThemeBackend.text
+                            onToggled: function(val) {
+                                dockTabRoot.currentIconsOnly = val;
+                                dockTabRoot.updateDockSetting("iconsOnly", val);
                             }
                         }
                     }

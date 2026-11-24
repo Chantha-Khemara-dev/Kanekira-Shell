@@ -363,7 +363,22 @@ GuideTab {
                 spacing: rootObj.s(12)
 
                 ClickButton {
-                    Layout.preferredWidth: rootObj.s(260)
+                    Layout.preferredWidth: rootObj.s(220)
+                    Layout.preferredHeight: rootObj.s(42)
+                    horizontalPadding: rootObj.s(14)
+                    cornerRadius: ThemeBackend.borderRadius
+                    buttonText: "Windows 11 UI (Mode 2)"
+                    textFontSize: rootObj.s(13)
+                    buttonIcon: "󰖳"
+                    iconFontSize: rootObj.s(16)
+                    accentColor: ThemeBackend.mauve
+                    textColor: ThemeBackend.crust
+
+                    onTriggered: Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-mode-toggle.sh"])
+                }
+
+                ClickButton {
+                    Layout.preferredWidth: rootObj.s(220)
                     Layout.preferredHeight: rootObj.s(42)
                     horizontalPadding: rootObj.s(14)
                     cornerRadius: ThemeBackend.borderRadius
@@ -374,7 +389,7 @@ GuideTab {
                     accentColor: ThemeBackend.surface0
                     textColor: ThemeBackend.text
 
-                    onTriggered: Quickshell.execDetached(["xdg-open", "https://github.com/ilyamiro/serpantinum"])
+                    onTriggered: Quickshell.execDetached(["xdg-open", "https://github.com/Chantha-Khemara-dev/Kanekira-Shell"])
                 }
             }
         }

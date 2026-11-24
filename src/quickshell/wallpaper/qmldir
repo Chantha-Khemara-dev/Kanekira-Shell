@@ -1,0 +1,7 @@
+WallpaperEngine 1.0 WallpaperEngine.qml
+WallpaperPicker 1.0 WallpaperPicker.qml
+WallpaperSkewDeckView 1.0 WallpaperSkewDeckView.qml
+WallpaperGalleryView 1.0 WallpaperGalleryView.qml
+WallpaperGridView 1.0 WallpaperGridView.qml
+WallpaperCarouselView 1.0 WallpaperCarouselView.qml
+GlyphArtPickerPanel 1.0 GlyphArtPickerPanel.qml

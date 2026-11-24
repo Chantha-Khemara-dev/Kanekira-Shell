@@ -76,6 +76,28 @@ Item {
         root.fetch();
     }
 
+    // Keep the login-screen (SDDM/AccountsService) avatar in sync with the
+    // profile picture chosen in Settings. The helper only calls AccountsService
+    // when the picture actually changed, so this polling is cheap.
+    function syncAvatar(): void {
+        if (!avatarSyncProc.running)
+            avatarSyncProc.running = true;
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: true
+        triggeredOnStart: true
+        onTriggered: root.syncAvatar()
+    }
+
+    Process {
+        id: avatarSyncProc
+        command: ["python3", (Quickshell.env("HOME") || "")
+            + "/.config/quickshell/serpantinum/scripts/sync-avatar.py"]
+    }
+
     FileView {
         id: chassisFile
         path: "/sys/class/dmi/id/chassis_type"

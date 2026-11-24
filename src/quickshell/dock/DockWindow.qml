@@ -103,7 +103,7 @@ DockWindowApps {
         positionChangeTimer.restart();
     }
 
-    visible: dockWindowRoot.initialized && dockEnabled && !isFullscreenActive && (dockAppsModel.count > 0 || editMode)
+    visible: dockWindowRoot.initialized && dockEnabled && !isFullscreenActive && !Wallpaper.pickerOpen && (dockAppsModel.count > 0 || editMode)
 
     property real dockTotalLength: {
         let len = (isVertical ? dockContainerItem.baseHeight : dockContainerItem.baseWidth) + (dockContainerItem.isAttached ? outerCornerRadius * 2 : 0) + s(12);
@@ -111,11 +111,14 @@ DockWindowApps {
     }
 
     anchors {
-        top: true
-        bottom: true
-        left: true
-        right: true
+        top: dockWindowRoot.editMode || dockWindowRoot.dockPosition === "top" || dockWindowRoot.isVertical
+        bottom: dockWindowRoot.editMode || dockWindowRoot.dockPosition === "bottom" || dockWindowRoot.isVertical
+        left: dockWindowRoot.editMode || dockWindowRoot.dockPosition === "left" || !dockWindowRoot.isVertical
+        right: dockWindowRoot.editMode || dockWindowRoot.dockPosition === "right" || !dockWindowRoot.isVertical
     }
+
+    implicitHeight: (dockWindowRoot.editMode || dockWindowRoot.isVertical) ? 0 : Math.round(dockContainerItem.fullThickness + dockWindowRoot.effectiveMargin + dockWindowRoot.barOffset + dockWindowRoot.hoverExpansion + dockWindowRoot.s(12))
+    implicitWidth: (dockWindowRoot.editMode || !dockWindowRoot.isVertical) ? 0 : Math.round(dockContainerItem.fullThickness + dockWindowRoot.effectiveMargin + dockWindowRoot.barOffset + dockWindowRoot.hoverExpansion + dockWindowRoot.s(12))
 
     Timer {
         id: hideTimer
@@ -234,6 +237,8 @@ DockWindowApps {
             } else if (pickerSearchInput && pickerSearchInput.text !== undefined) {
                 pickerSearchInput.text = "";
             }
+            pickerFilteredModel.clear();
+            dockWindowRoot.allDesktopApps = [];
             pickerFocusTimer.stop();
             pickerFocusRetryTimer.stop();
             pickerFocusFinalTimer.stop();
@@ -255,7 +260,7 @@ DockWindowApps {
             WindowTracker.subscribe();
         }
         loadApps();
-        loadAllDesktopApps();
+        if (editMode) loadAllDesktopApps();
         initTimer.start();
         ShellSurfaces.register("docks", modelData.name, dockWindowRoot);
     }
@@ -279,7 +284,7 @@ DockWindowApps {
     Connections {
         target: (typeof DesktopEntries !== "undefined" && DesktopEntries.applications) ? DesktopEntries.applications : null
         function onValuesChanged() {
-            dockWindowRoot.loadAllDesktopApps();
+            if (dockWindowRoot.editMode) dockWindowRoot.loadAllDesktopApps();
         }
     }
 

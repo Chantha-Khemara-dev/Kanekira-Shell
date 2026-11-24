@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../reusables"
+import "."
 
 Item {
     id: window
@@ -30,6 +31,102 @@ Item {
 
     property string currentFilter: "All"
     property string _lastFilter: "All"
+    property string pickerView: "ribbon" // "ribbon", "skew", "gallery", "grid" (carousel disabled permanently)
+    property string barPosition: "top" // "top" | "bottom"
+    property bool folderDrawerOpen: false
+    property bool glyphPanelOpen: false
+    readonly property string _defaultWallpapersDir: Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "") || Quickshell.env("WALLPAPER_DIR") || (Quickshell.env("HOME") + "/Pictures/Wallpapers")
+    readonly property var _folderCrumbs: {
+        let p = String(window.srcDir || "").replace(/\/+$/, "") || "/";
+        let home = String(Quickshell.env("HOME") || "").replace(/\/+$/, "");
+        let underHome = home !== "" && (p === home || p.startsWith(home + "/"));
+        let base = underHome ? home : "";
+        let parts = p.substring(base.length).split("/").filter(s => s.length > 0);
+        let out = [{ name: "", icon: underHome ? "󰋜" : "󰋊", path: base || "/" }];
+        let start = Math.max(0, parts.length - 3);
+        let acc = base;
+        for (let i = 0; i < parts.length; i++) {
+            acc += "/" + parts[i];
+            if (i === start - 1) {
+                out.push({ name: "…", icon: "", path: acc });
+            } else if (i >= start) {
+                out.push({ name: parts[i], icon: "", path: acc });
+            }
+        }
+        return out;
+    }
+    readonly property var viewOptions: [
+        { id: "ribbon", label: "Ribbon", icon: "󰚗" },
+        { id: "skew", label: "Skew", icon: "󰕮" },
+        { id: "gallery", label: "Gallery", icon: "󰋩" },
+        { id: "grid", label: "Grid", icon: "󰕰" }
+    ]
+
+    function setPickerView(nextView) {
+        if (nextView !== "ribbon" && nextView !== "skew" && nextView !== "gallery" && nextView !== "grid") return;
+        if (window.pickerView === nextView) return;
+        window.resetPreviewPlayer();
+        window.pickerView = nextView;
+        pickerViewStore.setText(nextView + "\n");
+    }
+
+    function toggleBarPosition() {
+        window.barPosition = window.barPosition === "bottom" ? "top" : "bottom";
+        barPositionStore.setText(window.barPosition + "\n");
+    }
+
+    function setWallpaperFolder(newDir) {
+        let clean = String(newDir || "").replace(/\/+$/, "") || "/";
+        if (clean === window.srcDir) return;
+        window.resetPreviewPlayer();
+        window.srcDir = clean;
+    }
+
+    // Vertical anchor of the picker cards, in percent of screen height.
+    // 34% puts the UI above the middle of the screen; editable in Settings.
+    readonly property real pickerUiCenterY: {
+        let v = Number(Config.getSetting("wallpaperPicker.uiCenterY", 34));
+        if (!isFinite(v) || v < 15 || v > 85) return 34;
+        return v;
+    }
+    readonly property real pickerUiOffsetY: (window.pickerUiCenterY / 100 - 0.5) * Screen.height
+
+    function closePicker() {
+        Quickshell.execDetached(["serpantinum", "msg", "toggle", "wallpaper"]);
+    }
+
+    FileView {
+        id: barPositionStore
+        path: Caching.getCacheDir("wallpaper") + "/bar_position.txt"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let raw = (typeof text === "function" ? text() : text) || "";
+            let v = raw.trim();
+            if (v === "top" || v === "bottom") {
+                window.barPosition = v;
+            }
+        }
+    }
+
+    FileView {
+        id: pickerViewStore
+        path: Caching.getCacheDir("wallpaper") + "/picker_view.txt"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            let raw = (typeof text === "function" ? text() : text) || "";
+            let v = raw.trim();
+            // Never restore the old carousel view — migrate stale cache to Skew.
+            if (v === "carousel") {
+                window.pickerView = "skew";
+                pickerViewStore.setText("skew\n");
+            } else if (v === "ribbon" || v === "skew" || v === "gallery" || v === "grid") {
+                window.pickerView = v;
+            }
+        }
+    }
+
     property string searchQuery: ""
     property bool isOnlineSearch: false
     property bool isSearchPaused: false
@@ -121,7 +218,7 @@ Item {
         id: exitAnim
         running: false
         ParallelAnimation {
-            NumberAnimation { target: filterBarBackground; property: "anchors.topMargin"; to: window.s(-75); duration: 150; easing.type: Easing.InCubic }
+            NumberAnimation { target: filterBarBackground; property: "y"; to: window.barPosition === "bottom" ? (window.height + window.s(75)) : window.s(-75); duration: 150; easing.type: Easing.InCubic }
             NumberAnimation { target: filterBarBackground; property: "opacity"; to: 0.0; duration: 160; easing.type: Easing.InQuad }
             NumberAnimation { target: view; property: "opacity"; to: 0.0; duration: 250; easing.type: Easing.InQuad }
             NumberAnimation { target: view; property: "anchors.margins"; to: window.s(45); duration: 250; easing.type: Easing.InCubic }
@@ -704,6 +801,7 @@ Item {
     }
 
     onVisibleChanged: {
+        Wallpaper.pickerOpen = visible;
         if (!visible) {
             window._refreshedForDisplay = false;
             window.isExiting = false;
@@ -804,6 +902,16 @@ Item {
 
     function triggerOnlineSearch() {
         if (searchInput.text.trim() === "" || window.isApplying) return;
+
+        if (window.pickerView === "grid" && gridLoader.item) {
+            searchInput.focus = false;
+            if (gridLoader.item.sourceTab === "online") {
+                gridLoader.item.searchOnline(searchInput.text.trim());
+            } else {
+                gridLoader.item.localQuery = searchInput.text.trim();
+            }
+            return;
+        }
 
         searchInput.focus = false;
         window.allowAddAnimation = false;
@@ -1261,15 +1369,36 @@ Item {
     }
 
     function scrollToAnchor(filter) {
-        if (filter === "All") {
-            if (displayModel.count > 0) view.currentIndex = 0;
+        if (window.pickerView === "grid" && gridLoader.item && gridLoader.item.sourceTab === "online") {
+            if (filter === "All") {
+                gridLoader.item.searchOnline("");
+            } else {
+                gridLoader.item.searchOnline(filter.toLowerCase());
+            }
             return;
         }
-        for (let i = 0; i < displayModel.count; i++) {
-            if (displayModel.get(i).bucket === filter) {
-                view.currentIndex = i;
-                return;
+
+        let targetIdx = -1;
+        if (filter === "All") {
+            if (displayModel.count > 0) targetIdx = 0;
+        } else {
+            for (let i = 0; i < displayModel.count; i++) {
+                if (displayModel.get(i).bucket === filter) {
+                    targetIdx = i;
+                    break;
+                }
             }
+        }
+        if (targetIdx < 0) return;
+
+        view.currentIndex = targetIdx;
+        if (window.pickerView === "skew" && skewDeckLoader.item) {
+            skewDeckLoader.item.jumpToIndex(targetIdx);
+        } else if (window.pickerView === "gallery" && galleryLoader.item) {
+            galleryLoader.item.currentIndex = targetIdx;
+        } else if (window.pickerView === "grid" && gridLoader.item) {
+            gridLoader.item.currentIndex = targetIdx;
+            gridLoader.item.scrollOffset = Math.max(0, Math.min(gridLoader.item.maxScrollOffset, targetIdx));
         }
     }
 
@@ -1573,13 +1702,47 @@ Item {
         window.isModelChanging = false;
     }
 
-    Shortcut { sequence: "Left"; enabled: window.visible && !searchInput.hasFocus && !window.isScrollingBlocked && !window.isApplying; onActivated: window.stepToNextValidIndex(-1) }
-    Shortcut { sequence: "Right"; enabled: window.visible && !searchInput.hasFocus && !window.isScrollingBlocked && !window.isApplying; onActivated: window.stepToNextValidIndex(1) }
+    Shortcut {
+        sequence: "Left"
+        enabled: window.visible && !searchInput.hasFocus && !window.isScrollingBlocked && !window.isApplying
+        onActivated: {
+            if (window.pickerView === "ribbon") window.stepToNextValidIndex(-1);
+            else if (window.pickerView === "skew" && skewDeckLoader.item) skewDeckLoader.item.step(-1);
+            else if (window.pickerView === "gallery" && galleryLoader.item) galleryLoader.item.step(-1);
+            else if (window.pickerView === "grid" && gridLoader.item) gridLoader.item.step(-1);
+        }
+    }
+    Shortcut {
+        sequence: "Right"
+        enabled: window.visible && !searchInput.hasFocus && !window.isScrollingBlocked && !window.isApplying
+        onActivated: {
+            if (window.pickerView === "ribbon") window.stepToNextValidIndex(1);
+            else if (window.pickerView === "skew" && skewDeckLoader.item) skewDeckLoader.item.step(1);
+            else if (window.pickerView === "gallery" && galleryLoader.item) galleryLoader.item.step(1);
+            else if (window.pickerView === "grid" && gridLoader.item) gridLoader.item.step(1);
+        }
+    }
+    Shortcut {
+        sequence: "Up"
+        enabled: window.visible && !searchInput.hasFocus && !window.isApplying && window.pickerView === "grid"
+        onActivated: if (gridLoader.item) gridLoader.item.stepRow(-1)
+    }
+    Shortcut {
+        sequence: "Down"
+        enabled: window.visible && !searchInput.hasFocus && !window.isApplying && window.pickerView === "grid"
+        onActivated: if (gridLoader.item) gridLoader.item.stepRow(1)
+    }
     Shortcut {
         sequence: "Return"
         enabled: window.visible && !searchInput.hasFocus && !window.isScrollingBlocked && !window.isApplying
         onActivated: {
-            if (view.currentIndex >= 0 && view.currentIndex < displayModel.count) {
+            if (window.pickerView === "skew" && skewDeckLoader.item) {
+                skewDeckLoader.item.applyCurrent();
+            } else if (window.pickerView === "gallery" && galleryLoader.item) {
+                galleryLoader.item.applyCurrent();
+            } else if (window.pickerView === "grid" && gridLoader.item) {
+                gridLoader.item.applyCurrent();
+            } else if (view.currentIndex >= 0 && view.currentIndex < displayModel.count) {
                 let item = displayModel.get(view.currentIndex);
                 if (item && item.fileName) window.applyWallpaper(String(item.fileName), !!item.isVideo);
             }
@@ -1589,8 +1752,11 @@ Item {
         sequence: "F"
         enabled: window.visible && !searchInput.hasFocus && !window.isScrollingBlocked && !window.isApplying && window.currentFilter !== "Search"
         onActivated: {
-            if (view.currentIndex >= 0 && view.currentIndex < displayModel.count) {
-                let item = displayModel.get(view.currentIndex);
+            let idx = view.currentIndex;
+            if (window.pickerView === "skew" && skewDeckLoader.item) idx = skewDeckLoader.item.currentIndex;
+            else if (window.pickerView === "gallery" && galleryLoader.item) idx = galleryLoader.item.currentIndex;
+            if (idx >= 0 && idx < displayModel.count) {
+                let item = displayModel.get(idx);
                 if (item && item.fileName) window.toggleFavorite(String(item.fileName));
             }
         }
@@ -1680,9 +1846,22 @@ Item {
         onStatusChanged: { if (status === FolderListModel.Ready) window.syncSearchModel() }
     }
 
+    MouseArea {
+        visible: window.pickerView === "ribbon"
+        anchors.fill: parent
+        z: -5
+        onClicked: window.closePicker()
+    }
+
     ListView {
         id: view
-        anchors.fill: parent
+        visible: window.pickerView === "ribbon"
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: window.barPosition === "bottom" ? window.s(115) : -window.s(30)
+        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        height: window.s(650)
         opacity: window.isReady ? 1.0 : 0.0
         anchors.margins: window.isReady ? 0 : window.s(40)
         Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -2055,30 +2234,263 @@ Item {
         }
     }
 
-    Rectangle {
-        id: filterBarBackground; anchors.top: parent.top
-        anchors.topMargin: window.isReady ? window.s(65) : window.s(-75)
-        opacity: window.isReady ? 1.0 : 0.0
-        Behavior on anchors.topMargin { NumberAnimation { duration: 650; easing.type: Easing.OutQuint } }
-        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
-        anchors.horizontalCenter: parent.horizontalCenter; z: 200; height: window.s(48); width: filterRow.width + window.s(20); radius: ThemeBackend.borderRadius
-        color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
-
-        WallpaperBlur {
-            z: -1
-            anchors.fill: parent
-            radius: parent.radius
+    Loader {
+        id: skewDeckLoader
+        anchors.fill: parent
+        z: 10
+        active: window.visible && window.pickerView === "skew"
+        sourceComponent: WallpaperSkewDeckView {
+            pickerRoot: window
+            wallModel: displayModel
+            currentIndex: Math.max(0, Math.min(view.currentIndex, Math.max(0, displayModel.count - 1)))
         }
+    }
+
+    Loader {
+        id: galleryLoader
+        anchors.fill: parent
+        z: 10
+        active: window.visible && window.pickerView === "gallery"
+        sourceComponent: WallpaperGalleryView {
+            pickerRoot: window
+            wallModel: displayModel
+            currentIndex: Math.max(0, Math.min(view.currentIndex, Math.max(0, displayModel.count - 1)))
+        }
+    }
+
+    Loader {
+        id: gridLoader
+        anchors.fill: parent
+        z: 10
+        active: window.visible && window.pickerView === "grid"
+        sourceComponent: WallpaperGridView {
+            pickerRoot: window
+            wallModel: displayModel
+            currentIndex: Math.max(0, Math.min(view.currentIndex, Math.max(0, displayModel.count - 1)))
+        }
+    }
+
+    FolderListModel {
+        id: subDirModel
+        folder: "file://" + window.srcDir
+        showDirs: true
+        showFiles: false
+        showDotAndDotDot: false
+        sortField: FolderListModel.Name
+    }
+
+    Rectangle {
+        id: filterBarBackground
+        y: window.isReady
+            ? (window.barPosition === "bottom" ? (parent.height - height - window.s(28)) : window.s(58))
+            : (window.barPosition === "bottom" ? (parent.height + window.s(75)) : window.s(-75))
+        opacity: window.isReady ? 1.0 : 0.0
+        Behavior on y { NumberAnimation { duration: 450; easing.type: Easing.OutQuint } }
+        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        anchors.horizontalCenter: parent.horizontalCenter; z: 200; height: window.s(48); width: filterRow.width + window.s(20); radius: 0
+        color: "transparent"
 
         Row {
             id: filterRow; anchors.centerIn: parent ? parent : undefined; spacing: window.s(8)
 
+            // Inline expandable folder picker (stays in 1 single row)
+            Item {
+                id: folderContainer
+                height: window.s(34)
+                width: window.folderDrawerOpen ? (folderToggleBtn.width + window.s(6) + folderInlineRow.implicitWidth) : folderToggleBtn.width
+                clip: true
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+
+                Rectangle {
+                    id: folderToggleBtn
+                    height: window.s(34)
+                    width: window.s(34)
+                    radius: 0
+                    border.width: 1
+                    border.color: window.folderDrawerOpen ? ThemeBackend.mauve : (folderToggleMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14))
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                    color: window.folderDrawerOpen
+                        ? ThemeBackend.mauve
+                        : Qt.alpha(folderToggleMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.84, ThemeBackend.elementOpacity))
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰉋"
+                        color: window.folderDrawerOpen ? ThemeBackend.crust : ThemeBackend.text
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(15)
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                    }
+
+                    MouseArea {
+                        id: folderToggleMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: window.folderDrawerOpen = !window.folderDrawerOpen
+                    }
+                }
+
+                Row {
+                    id: folderInlineRow
+                    anchors.left: folderToggleBtn.right
+                    anchors.leftMargin: window.s(6)
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: window.s(6)
+                    opacity: window.folderDrawerOpen ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+
+                    Rectangle {
+                        visible: window.srcDir !== window._defaultWallpapersDir
+                        height: window.s(34)
+                        width: window.s(32)
+                        radius: 0
+                        border.width: 1
+                        border.color: resetDirMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14)
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                        color: Qt.alpha(resetDirMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.84, ThemeBackend.elementOpacity))
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰸉"
+                            color: ThemeBackend.text
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: window.s(13)
+                            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                        }
+                        MouseArea {
+                            id: resetDirMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: window.setWallpaperFolder(window._defaultWallpapersDir)
+                        }
+                    }
+
+                    Repeater {
+                        model: window._folderCrumbs
+                        delegate: Rectangle {
+                            id: crumbChip
+                            required property var modelData
+                            required property int index
+                            readonly property bool isCurrent: index === window._folderCrumbs.length - 1
+                            height: window.s(34)
+                            width: crumbRowInner.implicitWidth + window.s(18)
+                            radius: 0
+                            border.width: 1
+                            border.color: isCurrent ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14)
+                            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                            color: isCurrent
+                                ? ThemeBackend.mauve
+                                : Qt.alpha(crumbMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.84, ThemeBackend.elementOpacity))
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            Row {
+                                id: crumbRowInner
+                                anchors.centerIn: parent
+                                spacing: window.s(5)
+                                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+
+                                Text {
+                                    visible: crumbChip.modelData.icon !== ""
+                                    text: crumbChip.modelData.icon
+                                    color: crumbChip.isCurrent ? ThemeBackend.crust : ThemeBackend.subtext0
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(13)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    visible: crumbChip.modelData.name !== ""
+                                    text: crumbChip.modelData.name
+                                    color: crumbChip.isCurrent ? ThemeBackend.crust : ThemeBackend.text
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(11)
+                                    font.bold: crumbChip.isCurrent
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: crumbMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: if (!crumbChip.isCurrent) window.setWallpaperFolder(crumbChip.modelData.path)
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: subDirModel.count > 0
+                        text: "↳"
+                        color: ThemeBackend.subtext0
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(15)
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+
+                    ListView {
+                        visible: subDirModel.count > 0
+                        height: window.s(34)
+                        width: Math.min(window.s(340), contentWidth)
+                        orientation: ListView.Horizontal
+                        spacing: window.s(6)
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: subDirModel
+                        delegate: Rectangle {
+                            height: window.s(34)
+                            width: subRowInner.implicitWidth + window.s(18)
+                            radius: 0
+                            border.width: 1
+                            border.color: subMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14)
+                            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                            color: Qt.alpha(subMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.84, ThemeBackend.elementOpacity))
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            Row {
+                                id: subRowInner
+                                anchors.centerIn: parent
+                                spacing: window.s(5)
+                                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+
+                                Text {
+                                    text: "󰉋"
+                                    color: ThemeBackend.subtext0
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(12)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Text {
+                                    text: fileName
+                                    color: ThemeBackend.text
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(11)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: subMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.setWallpaperFolder(window.srcDir + "/" + fileName)
+                            }
+                        }
+                    }
+                }
+            }
+
             Rectangle {
                 id: notifDrawer; height: window.s(34)
                 property real paddingLeft: window.showSpinner ? window.s(36) : window.s(12)
-                property real targetWidth: window.showNotification ? Math.min(notifTextDrawer.implicitWidth + paddingLeft + window.s(16), window.s(300)) : 0
-                width: targetWidth; visible: width > 0.1; radius: ThemeBackend.borderRadius; clip: true; anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                property real targetWidth: (window.showNotification && !searchContainer.isSearchOpen) ? Math.min(notifTextDrawer.implicitWidth + paddingLeft + window.s(16), window.s(300)) : 0
+                width: targetWidth; visible: width > 0.1; radius: 0; clip: true; anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
+                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 250 } }
 
@@ -2101,6 +2513,7 @@ Item {
                 Text {
                     id: notifTextDrawer; anchors.left: parent ? parent.left : undefined; anchors.leftMargin: window.showSpinner ? window.s(36) : window.s(12); anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     width: Math.min(implicitWidth, window.s(300) - anchors.leftMargin - window.s(12)); text: window.currentNotification; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(12); font.bold: true; elide: Text.ElideRight
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     opacity: window.showNotification ? 0.9 : 0.0; Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutQuart } }
                     Behavior on anchors.leftMargin { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                 }
@@ -2110,8 +2523,9 @@ Item {
                 id: monitorDrawer; visible: monitorModel.count > 1; height: window.s(34)
                 property real expandedWidth: window.s(34) + monitorListRow.implicitWidth + window.s(6)
                 width: visible ? (window.isMonitorSelectorOpen ? expandedWidth : window.s(34)) : 0
-                radius: ThemeBackend.borderRadius; clip: true; anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                radius: 0; clip: true; anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                 color: Qt.alpha(window.isMonitorSelectorOpen ? ThemeBackend.surface2 : ThemeBackend.surface0, ThemeBackend.elementOpacity)
+                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 250 } }
 
@@ -2119,7 +2533,7 @@ Item {
                     glassShadow: 0
                     id: monitorToggleBtn
                     size: window.s(34)
-                    cornerRadius: window.s(10)
+                    cornerRadius: 0
                     iconSize: window.s(14)
                     accentColor: "transparent"
                     bgOpacity: ThemeBackend.elementOpacity
@@ -2184,7 +2598,8 @@ Item {
                         visible: modelData.name === "All"
                         anchors.fill: parent
                         size: window.s(34)
-                        cornerRadius: window.s(10)
+                        cornerRadius: 0
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                         buttonIcon: "󰕰"
                         iconFontSize: window.s(15)
                         accentColor: window.currentFilter === modelData.name ? ThemeBackend.surface2 : ThemeBackend.surface0
@@ -2199,7 +2614,8 @@ Item {
                         visible: modelData.name === "Favorites"
                         anchors.fill: parent
                         size: window.s(34)
-                        cornerRadius: window.s(10)
+                        cornerRadius: 0
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                         buttonIcon: "󰓎"
                         iconFontSize: window.s(16)
                         accentColor: window.currentFilter === modelData.name ? ThemeBackend.surface2 : ThemeBackend.surface0
@@ -2217,7 +2633,8 @@ Item {
                         width: window.s(34)
                         height: window.s(34)
                         size: window.s(34)
-                        cornerRadius: window.s(10)
+                        cornerRadius: 0
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                         buttonIcon: "󰦛"
                         iconFontSize: window.s(16)
                         accentColor: window.currentFilter === modelData.name ? ThemeBackend.surface2 : ThemeBackend.surface0
@@ -2250,7 +2667,7 @@ Item {
                             options: [I18n.t("wallpaper.notifications.history"), I18n.t("wallpaper.notifications.recently_added", "Recently added")]
                             currentIndex: window.recentMode === "added" ? 1 : 0
                             enabled: !window.isApplying
-                            cornerRadius: ThemeBackend.borderRadius
+                            cornerRadius: 0
                             fontPixelSize: window.s(12)
                             baseColor: ThemeBackend.surface0
                             bgOpacity: ThemeBackend.elementOpacity
@@ -2268,7 +2685,8 @@ Item {
                         visible: modelData.name === "Video"
                         anchors.fill: parent
                         size: window.s(34)
-                        cornerRadius: window.s(10)
+                        cornerRadius: 0
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                         buttonIcon: "󰐊"
                         iconFontSize: window.s(14)
                         accentColor: window.currentFilter === modelData.name ? ThemeBackend.surface2 : ThemeBackend.surface0
@@ -2281,8 +2699,11 @@ Item {
                     Rectangle {
                         visible: modelData.hex === "" && modelData.name !== "Video" && modelData.name !== "All" && modelData.name !== "Favorites" && modelData.name !== "History"
                         anchors.fill: parent
-                        radius: ThemeBackend.borderRadius
-                        color: Qt.alpha(window.currentFilter === modelData.name ? ThemeBackend.surface2 : (filterMouse.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0), ThemeBackend.elementOpacity)
+                        radius: 0
+                        border.width: 1
+                        border.color: window.currentFilter === modelData.name ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14)
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                        color: Qt.alpha(window.currentFilter === modelData.name ? ThemeBackend.surface2 : (filterMouse.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0), Math.max(0.82, ThemeBackend.elementOpacity))
                         scale: window.currentFilter === modelData.name ? 1.05 : (filterMouse.containsMouse ? 1.03 : 1.0)
                         Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
                         Behavior on color { ColorAnimation { duration: 250 } }
@@ -2291,6 +2712,7 @@ Item {
                             id: filterText
                             text: modelData.label
                             anchors.centerIn: parent
+                            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                             color: window.currentFilter === modelData.name ? ThemeBackend.text : ThemeBackend.subtext0
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: window.s(12)
@@ -2311,7 +2733,10 @@ Item {
                     Rectangle {
                         visible: modelData.hex !== ""
                         anchors.fill: parent
-                        radius: ThemeBackend.borderRadius
+                        radius: 0
+                        border.width: window.currentFilter === modelData.name ? 2 : 1
+                        border.color: window.currentFilter === modelData.name ? "#ffffff" : Qt.alpha("#000000", 0.22)
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                         color: modelData.hex
                         scale: window.currentFilter === modelData.name ? 1.05 : (colorMouse.containsMouse ? 1.03 : 1.0)
                         Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
@@ -2343,7 +2768,8 @@ Item {
                     id: searchControlBtn
                     anchors.centerIn: parent
                     size: window.s(34)
-                    cornerRadius: window.s(10)
+                    cornerRadius: 0
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     iconSize: window.s(34)
                     accentColor: window.isSearchPaused ? ThemeBackend.surface2 : ThemeBackend.surface0
                     bgOpacity: ThemeBackend.elementOpacity
@@ -2372,123 +2798,377 @@ Item {
                 }
             }
 
+            // Slanted divider before search
             Item {
+                width: window.s(10)
+                height: window.s(22)
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: window.s(2)
+                    height: window.s(20)
+                    color: Qt.alpha(ThemeBackend.text, 0.28)
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                }
+            }
+
+            Rectangle {
                 id: searchContainer
                 property bool isSearchOpen: window.currentFilter === "Search"
-                property real openWidth: window.s(34) + window.s(6) + window.s(220) + window.s(6) + window.s(34)
+                property real openWidth: window.s(34) + window.s(220) + window.s(34)
                 property real closedWidth: window.s(34)
                 width: isSearchOpen ? openWidth : closedWidth
                 height: window.s(34)
+                radius: 0
                 clip: true
                 anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                border.width: 1
+                border.color: isSearchOpen ? ThemeBackend.mauve : (searchToggleMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14))
+                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                color: isSearchOpen
+                    ? Qt.alpha(ThemeBackend.surface1, Math.max(0.88, ThemeBackend.elementOpacity))
+                    : Qt.alpha(searchToggleMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.82, ThemeBackend.elementOpacity))
                 Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                CanvasIconButton {
-                    glassShadow: 0
+                Item {
                     id: searchToggleBtn
-                    size: window.s(34)
-                    cornerRadius: window.s(10)
-                    iconSize: window.s(14)
-                    accentColor: searchContainer.isSearchOpen ? ThemeBackend.surface2 : ThemeBackend.surface0
-                    bgOpacity: ThemeBackend.elementOpacity
-                    textColor: searchContainer.isSearchOpen ? ThemeBackend.text : ThemeBackend.subtext0
-                    action_highlight: searchContainer.isSearchOpen
-                    paintCanvas: function(ctx, canvas) {
-                        var s = window.s;
-                        ctx.lineWidth = s(1.5);
-                        ctx.lineCap = "round";
-                        ctx.strokeStyle = searchToggleBtn.textColor;
-                        ctx.beginPath();
-                        ctx.arc(s(5.5), s(5.5), s(3.5), 0, Math.PI * 2);
-                        ctx.stroke();
-                        ctx.beginPath();
-                        ctx.moveTo(s(8), s(8));
-                        ctx.lineTo(s(12.5), s(12.5));
-                        ctx.stroke();
+                    width: window.s(34)
+                    height: window.s(34)
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰍉"
+                        color: searchContainer.isSearchOpen ? ThemeBackend.mauve : (searchToggleMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(15)
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     }
-                    onClicked: {
-                        if (window.currentFilter === "Search") {
-                            window.setFilter("All");
-                        } else {
-                            window.setFilter("Search");
+
+                    MouseArea {
+                        id: searchToggleMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (window.currentFilter === "Search") {
+                                window.setFilter("All");
+                            } else {
+                                window.setFilter("Search");
+                                searchInput.forceActiveFocus();
+                            }
                         }
                     }
                 }
 
-                Input {
-                    id: searchInput
+                Item {
+                    id: searchInputWrapper
                     anchors.left: searchToggleBtn.right
-                    anchors.leftMargin: window.s(6)
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: window.s(220)
-                    implicitWidth: window.s(220)
-                    implicitHeight: window.s(34)
-                    height: window.s(34)
+                    anchors.right: clearSearchBtn.visible ? clearSearchBtn.left : submitBtn.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
                     opacity: searchContainer.isSearchOpen ? 1.0 : 0.0
                     visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                    cornerRadius: ThemeBackend.borderRadius
-                    baseColor: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
-                    borderColor: ThemeBackend.text
-                    textColor: ThemeBackend.text
-                    subTextColor: ThemeBackend.subtext0
-                    accentColor: ThemeBackend.text
-                    fontFamily: ThemeBackend.fontFamily
-                    fontPixelSize: window.s(12)
-                    placeholderText: I18n.t("wallpaper.notifications.type_to_search")
-                    showClearButton: true
+                    clip: true
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
 
-                    onTextEdited: function(newText) {
-                        window.hasSearched = false;
-                        searchState.searched = false;
-                        searchState.save();
-                    }
+                    TextInput {
+                        id: searchInput
+                        readonly property bool hasFocus: activeFocus
+                        function forceInputFocus() { forceActiveFocus(); }
+                        anchors.fill: parent
+                        anchors.leftMargin: window.s(4)
+                        anchors.rightMargin: window.s(4)
+                        verticalAlignment: TextInput.AlignVCenter
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(12)
+                        color: ThemeBackend.text
+                        selectionColor: ThemeBackend.mauve
+                        selectedTextColor: ThemeBackend.crust
+                        clip: true
+                        activeFocusOnTab: true
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
 
-                    onAccepted: function(finalText) {
-                        searchInput.focus = false;
-                        window.triggerOnlineSearch();
-                        view.forceActiveFocus();
-                    }
-                }
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            text: I18n.t("wallpaper.notifications.type_to_search")
+                            color: ThemeBackend.subtext0
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: window.s(12)
+                            visible: !searchInput.text && !searchInput.inputMethodComposing
+                        }
 
-                CanvasIconButton {
-                    glassShadow: 0
-                    id: submitBtn
-                    anchors.left: searchInput.right
-                    anchors.leftMargin: window.s(6)
-                    anchors.verticalCenter: parent.verticalCenter
-                    opacity: searchContainer.isSearchOpen ? 1.0 : 0.0
-                    visible: opacity > 0.01
-                    Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                    size: window.s(34)
-                    cornerRadius: ThemeBackend.borderRadius
-                    iconSize: window.s(34)
-                    accentColor: ThemeBackend.surface1
-                    bgOpacity: ThemeBackend.elementOpacity
-                    textColor: ThemeBackend.text
-                    paintCanvas: function(ctx, canvas) {
-                        var s = window.s;
-                        ctx.lineWidth = s(1.5);
-                        ctx.lineCap = "round";
-                        ctx.lineJoin = "round";
-                        ctx.strokeStyle = submitBtn.textColor;
-                        ctx.beginPath();
-                        ctx.moveTo(s(12), s(17));
-                        ctx.lineTo(s(22), s(17));
-                        ctx.moveTo(s(18), s(13));
-                        ctx.lineTo(s(22), s(17));
-                        ctx.lineTo(s(18), s(21));
-                        ctx.stroke();
-                    }
-                    onClicked: {
-                        if (!window.isApplying) {
+                        onTextEdited: {
+                            window.hasSearched = false;
+                            searchState.searched = false;
+                            searchState.save();
+                            if (window.pickerView === "grid" && gridLoader.item && gridLoader.item.sourceTab === "local") {
+                                gridLoader.item.localQuery = searchInput.text.trim();
+                            }
+                        }
+
+                        onAccepted: {
                             searchInput.focus = false;
                             window.triggerOnlineSearch();
                             view.forceActiveFocus();
                         }
                     }
                 }
+
+                Item {
+                    id: clearSearchBtn
+                    width: window.s(26)
+                    height: window.s(34)
+                    anchors.right: submitBtn.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: searchContainer.isSearchOpen && searchInput.text.length > 0
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰅖"
+                        color: clearSearchMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(12)
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                    }
+
+                    MouseArea {
+                        id: clearSearchMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            searchInput.text = "";
+                            window.hasSearched = false;
+                            searchState.searched = false;
+                            searchState.save();
+                            if (window.pickerView === "grid" && gridLoader.item) {
+                                if (gridLoader.item.sourceTab === "local") {
+                                    gridLoader.item.localQuery = "";
+                                } else {
+                                    gridLoader.item.searchOnline("");
+                                }
+                            }
+                            searchInput.forceActiveFocus();
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: submitBtn
+                    width: window.s(34)
+                    height: window.s(34)
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: submitMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.7)
+                    radius: 0
+                    opacity: searchContainer.isSearchOpen ? 1.0 : 0.0
+                    visible: opacity > 0.01
+                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰁔"
+                        color: submitMouse.containsMouse ? ThemeBackend.crust : ThemeBackend.text
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: window.s(15)
+                        font.bold: true
+                        transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                    }
+
+                    MouseArea {
+                        id: submitMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (!window.isApplying) {
+                                searchInput.focus = false;
+                                window.triggerOnlineSearch();
+                                view.forceActiveFocus();
+                            }
+                        }
+                    }
+                }
             }
+
+            // Slanted divider before view switcher
+            Item {
+                width: window.s(10)
+                height: window.s(22)
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: window.s(2)
+                    height: window.s(20)
+                    color: Qt.alpha(ThemeBackend.text, 0.28)
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                }
+            }
+
+            // Unified view switcher: Ribbon | Skew | Gallery | Grid (no outer background)
+            Item {
+                id: viewSwitcherPill
+                height: window.s(34)
+                width: viewSwitcherRow.implicitWidth + window.s(4)
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+
+                Row {
+                    id: viewSwitcherRow
+                    anchors.centerIn: parent
+                    spacing: window.s(10)
+
+                    Repeater {
+                        model: window.viewOptions
+                        delegate: Rectangle {
+                            id: viewBtn
+                            required property var modelData
+                            readonly property bool isActive: window.pickerView === modelData.id
+                            height: window.s(34)
+                            width: viewBtnRow.implicitWidth + window.s(22)
+                            radius: 0
+                            border.width: 1
+                            border.color: isActive ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14)
+                            transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                            color: isActive
+                                ? ThemeBackend.mauve
+                                : Qt.alpha(viewBtnMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.82, ThemeBackend.elementOpacity))
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            Row {
+                                id: viewBtnRow
+                                anchors.centerIn: parent
+                                spacing: window.s(5)
+                                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+
+                                Text {
+                                    text: viewBtn.modelData.icon
+                                    color: viewBtn.isActive ? ThemeBackend.crust : ThemeBackend.subtext0
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(13)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+
+                                Text {
+                                    text: viewBtn.modelData.label
+                                    color: viewBtn.isActive ? ThemeBackend.crust : ThemeBackend.text
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(11)
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                            }
+
+                            MouseArea {
+                                id: viewBtnMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                enabled: !window.isApplying
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: window.setPickerView(viewBtn.modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Toggle bar position: Top <-> Bottom
+            Rectangle {
+                id: barPosBtn
+                height: window.s(34)
+                width: window.s(34)
+                radius: 0
+                border.width: 1
+                border.color: barPosMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14)
+                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                color: Qt.alpha(barPosMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.82, ThemeBackend.elementOpacity))
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                Behavior on color { ColorAnimation { duration: 150 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: window.barPosition === "bottom" ? "󰁝" : "󰁅"
+                    color: barPosMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: window.s(15)
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                }
+
+                MouseArea {
+                    id: barPosMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: !window.isApplying
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: window.toggleBarPosition()
+                }
+            }
+
+            // Wallpaper Glyphs / Dot-Matrix shader toggle (like Win11 grid_on button)
+            Rectangle {
+                id: glyphsBtn
+                height: window.s(34)
+                width: window.s(34)
+                radius: 0
+                border.width: 1
+                border.color: Wallpaper.glyphsMode ? ThemeBackend.mauve : (glyphsMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14))
+                transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                color: Wallpaper.glyphsMode
+                    ? ThemeBackend.mauve
+                    : Qt.alpha(glyphsMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.82, ThemeBackend.elementOpacity))
+                anchors.verticalCenter: parent ? parent.verticalCenter : undefined
+                Behavior on color { ColorAnimation { duration: 150 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "󰝘"
+                    color: Wallpaper.glyphsMode ? ThemeBackend.crust : (glyphsMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: window.s(15)
+                    transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                }
+
+                MouseArea {
+                    id: glyphsMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    enabled: !window.isApplying
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: (mouse) => {
+                        if (mouse.button === Qt.RightButton) {
+                            window.glyphPanelOpen = !window.glyphPanelOpen;
+                        } else {
+                            Wallpaper.toggleGlyphsMode();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Loader {
+        id: glyphPanelLoader
+        anchors.fill: parent
+        z: 250
+        active: window.visible && window.glyphPanelOpen
+        sourceComponent: GlyphArtPickerPanel {
+            pickerRoot: window
+            anchorBar: filterBarBackground
+            barPosition: window.barPosition
+            onCloseRequested: window.glyphPanelOpen = false
+        }
+    }
+
+    // Right-click on the desktop (while glyphs mode is on) opens/closes this panel
+    Connections {
+        target: Wallpaper
+        function onGlyphPanelToggleRequested() {
+            window.glyphPanelOpen = !window.glyphPanelOpen;
         }
     }
 

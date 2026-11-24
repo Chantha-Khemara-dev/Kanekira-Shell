@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../"
 import "../../"
 import "../../reusables"
@@ -109,6 +110,7 @@ GuideTab {
     function updateGeneralSettings() {
         if (typeof Config !== "undefined" && !Config.dataReady) return;
         let current = Object.assign({}, Config.getSetting("general", generalTabRoot.defaultGeneralSettings));
+        let prevAvatar = current.avatarPath;
         current.language = generalTabRoot.currentLanguage;
         current.avatarPath = generalTabRoot.currentAvatarSourcePath;
         current.muteSfx = generalTabRoot.muteSfx;
@@ -119,6 +121,10 @@ GuideTab {
         current.panelGapPx = generalTabRoot.panelGapPx;
         current.appGapPx = generalTabRoot.appGapPx;
         Config.setSetting("general", current);
+        // SDDM (login screen) reads AccountsService, not settings.json.
+        // Push the new picture there over D-Bus as soon as it is chosen.
+        if (prevAvatar !== current.avatarPath && SystemInfo.syncAvatar)
+            SystemInfo.syncAvatar();
     }
 
     function openImagePicker(initialPath) {
@@ -167,6 +173,32 @@ GuideTab {
             id: settingsCol
             width: parent.width
             spacing: rootObj.s(6)
+
+            SettingsBlob {
+                SettingsRow {
+                    rootObj: generalTabRoot.rootObj
+                    icon: "󰖳"
+                    title: "Desktop UI Mode (2-Mode)"
+                    description: "Active: Serpantinum (Mode 1) • Press Win+Shift+W or click to switch to Windows 11 UI"
+
+                    ClickButton {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        Layout.preferredWidth: generalTabRoot.rootObj.s(155)
+                        Layout.preferredHeight: generalTabRoot.rootObj.s(32)
+                        horizontalPadding: generalTabRoot.rootObj.s(12)
+                        cornerRadius: ThemeBackend.borderRadius
+                        buttonText: "Windows 11 UI"
+                        textFontSize: generalTabRoot.rootObj.s(11)
+                        buttonIcon: "󰖳"
+                        iconFontSize: generalTabRoot.rootObj.s(14)
+                        accentColor: ThemeBackend.mauve
+                        textColor: ThemeBackend.crust
+                        onTriggered: {
+                            Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-mode-toggle.sh"]);
+                        }
+                    }
+                }
+            }
 
             GeneralProfileSection { id: profileSection; tab: generalTabRoot }
 

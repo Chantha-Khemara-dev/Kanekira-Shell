@@ -10,14 +10,14 @@ Rectangle {
     readonly property bool isSettingsBlob: true
 
     property real cornerRadius: ThemeBackend.borderRadius
-    property color baseColor: Qt.alpha(ThemeBackend.surface0, 0.52)
+    property color baseColor: Qt.alpha(ThemeBackend.surface0, 0.58)
 
     default property alias content: blobCol.data
 
     radius: root.cornerRadius
     color: blobGlass.active ? "transparent" : root.baseColor
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.08)
+    border.color: Qt.rgba(1, 1, 1, 0.11)
     clip: true
 
     implicitHeight: blobCol.implicitHeight

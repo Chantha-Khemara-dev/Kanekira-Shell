@@ -57,31 +57,36 @@ Item {
 
             RowLayout {
                 Layout.leftMargin: popup.s(6)
-                spacing: popup.s(6)
+                spacing: popup.s(8)
 
-                Text {
-                    text: {
-                        let k = popup.currentTabModel ? popup.currentTabModel.key : "";
-                        if (k === "bar" || k === "dock" || k === "launcher" || k === "osd" || k === "notifications" || k === "screenshot") return "Desktop";
-                        if (k === "hyprland" || k === "wellbeing" || k === "idle" || k === "about") return "System";
-                        return "Shell";
+                Rectangle {
+                    implicitWidth: catLabel.implicitWidth + popup.s(14)
+                    implicitHeight: popup.s(22)
+                    radius: height / 2
+                    color: Qt.alpha(ThemeBackend.mauve, 0.16)
+                    border.width: 1
+                    border.color: Qt.alpha(ThemeBackend.mauve, 0.28)
+
+                    Text {
+                        id: catLabel
+                        anchors.centerIn: parent
+                        text: {
+                            let k = popup.currentTabModel ? popup.currentTabModel.key : "";
+                            if (k === "bar" || k === "dock" || k === "launcher" || k === "osd" || k === "notifications" || k === "screenshot" || k === "overlay") return "Desktop";
+                            if (k === "hyprland" || k === "wellbeing" || k === "idle" || k === "about") return "System";
+                            return "Shell";
+                        }
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: popup.s(10)
+                        font.bold: true
+                        color: ThemeBackend.mauve
                     }
-                    font.family: ThemeBackend.fontFamily
-                    font.pixelSize: popup.s(12)
-                    color: ThemeBackend.subtext0
-                }
-
-                Text {
-                    text: "/"
-                    font.family: ThemeBackend.fontFamily
-                    font.pixelSize: popup.s(12)
-                    color: Qt.alpha(ThemeBackend.subtext0, 0.45)
                 }
 
                 Text {
                     text: popup.currentTabModel ? popup.tabTitle(popup.currentTabModel) : ""
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: popup.s(14)
+                    font.pixelSize: popup.s(15)
                     font.bold: true
                     color: ThemeBackend.text
                 }

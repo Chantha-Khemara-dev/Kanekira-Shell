@@ -58,8 +58,22 @@ qs_ensure_cache "recording"
 CACHE_DIR="$QS_CACHE_RECORDING"
 SAVE_DIR="$(get_setting "screenshotDir" "")"
 [ -z "$SAVE_DIR" ] && SAVE_DIR="${XDG_PICTURES_DIR:-$HOME/Pictures}/Screenshots"
-RECORD_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
+RECORD_DIR="$(get_setting "recordDir" "")"
+[ -z "$RECORD_DIR" ] && RECORD_DIR="${XDG_VIDEOS_DIR:-$HOME/Videos}/Recordings"
 mkdir -p "$SAVE_DIR" "$RECORD_DIR"
+
+if [ "$RECORD_MODE" = true ] && [ ! -f "$CACHE_DIR/rec_pid" ] && [ "$FULL_MODE" = false ] && [ -z "$GEOMETRY" ]; then
+    if command -v slurp &>/dev/null; then
+        GEOMETRY="$(slurp 2>/dev/null)" || exit 0
+        [ -n "$GEOMETRY" ] || exit 0
+    else
+        FULL_MODE=true
+    fi
+fi
+
+if [ "$RECORD_MODE" = true ] && [ -n "$GEOMETRY" ]; then
+    VIDEO_BACKEND="wf-recorder"
+fi
 
 REQUIRED_CMDS=("grim" "wl-copy" "quickshell")
 [ "$EDIT_MODE" = true ] && REQUIRED_CMDS+=("satty")

@@ -147,6 +147,13 @@ PanelWindow {
                 return;
             }
 
+            if (cmd === "overlay" || targetWidget === "overlay" || cmd === "gamebar" || targetWidget === "gamebar") {
+                if (cmd === "close") OverlayController.hide();
+                else if (cmd === "open") OverlayController.show();
+                else OverlayController.toggle();
+                return;
+            }
+
             if (cmd === "sidebar" || targetWidget === "sidebar" || cmd === "sidebarleft" || targetWidget === "sidebarleft") {
                 if (cmd === "close") {
                     SidebarLeftController.hide();
@@ -169,7 +176,7 @@ PanelWindow {
                 } else {
                     LauncherController.hide();
                     ClipboardController.hide();
-                    if (masterWindow.targetActive !== "hidden") switchWidget("hidden", "");
+                    if (masterWindow.targetActive !== "hidden" && masterWindow.targetActive !== "guide") switchWidget("hidden", "");
                     if (cmd === "open") {
                         DashboardController.show();
                     } else {
@@ -205,8 +212,20 @@ PanelWindow {
                 if (typeof DockAppMenuController !== "undefined") {
                     DockAppMenuController.hide();
                 }
-                switchWidget("hidden", "");
+                if (SettingsTestController.kind !== "") {
+                    SettingsTestController.close();
+                } else if (effectivelyActive !== "guide") {
+                    switchWidget("hidden", "");
+                }
             } else if (cmd === "toggle" || cmd === "open") {
+                if ((targetWidget === "system" || targetWidget === "network" || targetWidget === "music") && effectivelyActive === "guide" && masterWindow.isVisible) {
+                    if (cmd === "toggle" && SettingsTestController.kind === targetWidget) {
+                        SettingsTestController.close();
+                    } else {
+                        SettingsTestController.open(targetWidget);
+                    }
+                    return;
+                }
                 if (targetWidget === effectivelyActive) {
                     let currentItem = widgetCache[targetWidget] || widgetStack.currentItem;
 
@@ -244,7 +263,9 @@ PanelWindow {
     }
 
     WlrLayershell.namespace: "qs-master"
-    WlrLayershell.layer: WlrLayer.Overlay
+    // Below the bar (Overlay) so the top bar stays visible over the picker's
+    // fullscreen wallpaper preview backdrop.
+    WlrLayershell.layer: WlrLayer.Top
 
     exclusionMode: ExclusionMode.Ignore
     focusable: true
@@ -380,7 +401,7 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        enabled: masterWindow.isVisible && !masterWindow.isCurrentDraggable && !masterWindow.isClosing
+        enabled: masterWindow.isVisible && !masterWindow.isCurrentDraggable && !masterWindow.isClosing && masterWindow.targetActive !== "guide"
         onClicked: switchWidget("hidden", "")
     }
 
@@ -440,6 +461,13 @@ PanelWindow {
             }
         }
         widgetCache = ({});
+        for (let k in componentCache) {
+            let comp = componentCache[k];
+            if (comp && typeof comp.destroy === "function") {
+                comp.destroy();
+            }
+        }
+        componentCache = ({});
         Qt.callLater(gc);
     }
 
@@ -537,8 +565,10 @@ PanelWindow {
         return Math.round((h + edgeInset) * sc) + masterWindow.panelBarGapPx;
     }
 
-    Notifs.NotificationPopups {
-        id: osdPopups
+    Loader {
+        id: osdPopupsLoader
+        active: NotificationManager.activePopupsModel.count > 0
+        sourceComponent: Notifs.NotificationPopups {}
     }
 
     function applyConfigSettings() {
@@ -677,11 +707,21 @@ PanelWindow {
             }
         }
 
+        let isMax = !!(item && item.maximized);
         let x = (tw !== t.w) ? recenterX(t, tw) : t.rx;
         let y = t.ry;
-        x = Math.max(8, Math.min(masterWindow.width - tw - 8, x));
-        y = Math.max(8, Math.min(masterWindow.height - th - 8, y));
-        return { x: x, y: y, w: tw, h: th, isMax: false };
+        if (isMax) {
+            x = Math.floor((masterWindow.width - tw) / 2);
+            y = Math.floor((masterWindow.height - th) / 2);
+        }
+        if (currentActive === "wallpaper") {
+            x = 0;
+            y = 0;
+        } else {
+            x = Math.max(8, Math.min(masterWindow.width - tw - 8, x));
+            y = Math.max(8, Math.min(masterWindow.height - th - 8, y));
+        }
+        return { x: x, y: y, w: tw, h: th, isMax: isMax };
     }
 
     onTargetLayoutChanged: {

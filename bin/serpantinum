@@ -172,6 +172,11 @@ show_ipc_help() {
 }
 
 ensure_daemon() {
+    local active_mode="$(cat /home/kanekira/.config/serpantinum/active-mode 2>/dev/null | tr -d '[:space:]')"
+    if [ "$active_mode" = "win11" ]; then
+        return 0
+    fi
+
     local pid=""
     if [ -f "/tmp/serpantinumd.pid" ]; then
         pid="$(cat "/tmp/serpantinumd.pid" 2>/dev/null)"

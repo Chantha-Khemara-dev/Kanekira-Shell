@@ -291,10 +291,16 @@ Item {
         id: shelfBg
         anchors.fill: parent
         radius: root.filletRadius
-        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.90)
-        border.width: 1
+        color: ThemeBackend.liquidGlass ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.blurBackground ? ThemeBackend.elementOpacity : 0.90)
+        border.width: ThemeBackend.liquidGlass ? 0 : 1
         border.color: Qt.rgba(1, 1, 1, 0.12)
         clip: true
+
+        WallpaperBlur {
+            z: -1
+            anchors.fill: parent
+            radius: parent.radius
+        }
 
         // Subtle top inner sheen
         Rectangle {

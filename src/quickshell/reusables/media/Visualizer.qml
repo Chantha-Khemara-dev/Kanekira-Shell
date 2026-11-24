@@ -168,15 +168,13 @@ Item {
         settling = true;
     }
 
-    FrameAnimation {
+    Timer {
         id: levelAnimation
-        property real pendingTime: 0.0
+        interval: 33
+        repeat: true
         running: root.settling && root.visible
         onTriggered: {
-            levelAnimation.pendingTime += frameTime;
-            if (levelAnimation.pendingTime + frameTime / 2 < 1 / 60) return;
-            let elapsed = levelAnimation.pendingTime;
-            levelAnimation.pendingTime = 0.0;
+            let elapsed = 0.033;
 
             let target = root.targets;
             let cur = root.currentLevels;

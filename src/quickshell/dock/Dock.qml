@@ -9,9 +9,12 @@ Variants {
             id: dockScope
             required property var modelData
 
-            DockExclusionWindow {
-                modelData: dockScope.modelData
-                dockWindow: dockPanel
+            Loader {
+                active: dockPanel.isEffectivelyExclusive
+                sourceComponent: DockExclusionWindow {
+                    modelData: dockScope.modelData
+                    dockWindow: dockPanel
+                }
             }
 
             DockWindow {

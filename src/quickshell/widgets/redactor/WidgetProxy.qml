@@ -43,6 +43,23 @@ Item {
 
     property real selectionGap: s(8)
 
+    // Frost behind the face while it is edited: the same amount the widget will wear on the desktop.
+    readonly property real wBlur: {
+        const raw = (model && model.wBlur !== undefined) ? model.wBlur : undefined;
+        const v = Number(raw);
+        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+    }
+
+    readonly property real wGlass: {
+        const raw = (model && model.wGlass !== undefined) ? model.wGlass : undefined;
+        const v = Number(raw);
+        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
+    }
+    readonly property bool glassBgVisible: widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0
+    readonly property real glassFillAlpha: widgetProxy.wGlass > 0
+        ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - widgetProxy.wGlass / 100)))
+        : ThemeBackend.elementOpacity
+
     property alias preview: preview
     property string wType: model.wType || ""
     property string wVariant: model.wVariant || ""
@@ -432,6 +449,33 @@ Item {
             id: imgResolver
             source: widgetProxy.wImagePath
             intervalMs: (Number(model.randomInterval) > 0 ? Number(model.randomInterval) : (model.wProps && Number(model.wProps.randomInterval) > 0 ? Number(model.wProps.randomInterval) : 300)) * 1000
+        }
+
+        // While the widget is chosen, its face sits on the frost it will wear on the desktop: the blur amount reads here.
+        Rectangle {
+            anchors.fill: parent
+            radius: ThemeBackend.borderRadius
+            color: "transparent"
+            clip: true
+            visible: widgetProxy.isSelected && widgetProxy.glassBgVisible
+
+            WallpaperBlur {
+                anchors.fill: parent
+                radius: parent.radius
+                surfaceEnabled: true
+                forceEnabled: true
+                blurStrength: widgetProxy.wBlur / 100
+                fillAlpha: widgetProxy.glassFillAlpha
+                tint: widgetProxy.wGlass > 0 ? Math.max(0.0, 0.25 * (1 - widgetProxy.wGlass / 100)) : 0
+                standalone: true
+            }
+
+            GlassFill {
+                anchors.fill: parent
+                radius: parent.radius
+                tintColor: ThemeBackend.base
+                tintAmount: widgetProxy.wGlass > 0 ? Math.max(0.02, 0.6 * (1 - widgetProxy.wGlass / 100)) : 0.35
+            }
         }
 
         Loader {

@@ -54,6 +54,10 @@ Variants {
                 ? WlrKeyboardFocus.OnDemand
                 : WlrKeyboardFocus.None
 
+            // Keep the top bar above the fullscreen wallpaper picker, whose
+            // blurred backdrop otherwise paints over it (Overlay > Top).
+            WlrLayershell.layer: WlrLayer.Overlay
+
             property int configRevision: 0
 
             Connections {

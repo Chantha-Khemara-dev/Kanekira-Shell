@@ -98,8 +98,15 @@ ShellRoot {
     SessionOverlay {}
     CloseConfirmDialog {}
     OnScreenKeyboard {}
-    SidebarLeft {}
-    ShellLayoutEditor {}
+    Overlay {}
+    DeferredOverlay {
+        requested: SidebarLeftController.isVisible
+        sourceUrl: "sidebarleft/SidebarLeft.qml"
+    }
+    DeferredOverlay {
+        requested: ShellLayoutEditorController.isVisible
+        sourceUrl: "sidebarleft/ShellLayoutEditor.qml"
+    }
 
     DeferredOverlay {
         requested: PolkitService.isActive

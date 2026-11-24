@@ -33,12 +33,6 @@ Item {
         anchors.fill: parent
         color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
         radius: ThemeBackend.borderRadius * 2
-
-        WallpaperBlur {
-            z: -1
-            anchors.fill: parent
-            radius: ThemeBackend.borderRadius * 2
-        }
     }
 
     LoaderIcon {

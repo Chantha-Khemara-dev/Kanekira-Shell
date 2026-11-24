@@ -96,12 +96,12 @@ function getLayout(name, mx, my, mw, mh, userScale, barPosition) {
             } 
         },
         "wallpaper": { 
-            w: "fill", h: 650, comp: "wallpaper/WallpaperPicker.qml", 
+            w: "fill", h: "fill", comp: "wallpaper/WallpaperPicker.qml", 
             pos: { 
-                "top": { anchor: "center-left" }, 
-                "bottom": { anchor: "center-left" }, 
-                "left": { anchor: "center-left" }, 
-                "right": { anchor: "center-left" } 
+                "top": { anchor: "center" }, 
+                "bottom": { anchor: "center" }, 
+                "left": { anchor: "center" }, 
+                "right": { anchor: "center" } 
             } 
         },
         "music": { 

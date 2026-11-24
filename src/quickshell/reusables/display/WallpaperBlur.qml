@@ -16,13 +16,16 @@ Item {
     property real bottomRightRadius: radius
     property real blurStrength: 1.0
     property real tint: 0.0
+    // Per-surface backdrop opacity. Widgets use this to make their own glass
+    // more see-through without changing the shell-wide element opacity.
+    property real fillAlpha: ThemeBackend.elementOpacity
     property real rim: 0.45
     property Item maskItem: null
     property Item field: null
     property real bezelSize: Math.max(5, Math.min(26, Math.min(width, height) * 0.36))
 
     readonly property bool liquid: ThemeBackend.liquidGlass
-    readonly property real blurPad: liquid ? 0 : 64
+    readonly property real blurPad: liquid ? 0 : 32
     readonly property bool isGlassBackdrop: true
     readonly property Item texture: sceneLoader.item ? sceneLoader.item.texture : null
     property int consumers: 0
@@ -31,6 +34,9 @@ Item {
 
     property bool standalone: false
     property bool surfaceEnabled: true
+    // One surface frosted while the theme's glass stays off (a single desktop widget): it reads the wallpaper itself,
+    // so it never turns the whole shell's glass on to be seen.
+    property bool forceEnabled: false
 
     Component.onCompleted: {
         inheritedOwner = findInheritedOwner();
@@ -63,7 +69,11 @@ Item {
     readonly property var hostScreen: effectiveScreenOverride ? effectiveScreenOverride : (hostWindow ? hostWindow.screen : null)
     readonly property string screenName: hostScreen && hostScreen.name ? hostScreen.name : ""
     readonly property bool parentVisible: parent ? parent.visible : true
-    readonly property bool active: surfaceEnabled && parentVisible && ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999 && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    // IMPORTANT — DO NOT REVERT `ThemeBackend.liquidGlass` back to `ThemeBackend.blurBackground`!
+    // Normal "blur" mode must rely on Hyprland's native `layerrule = blur` so EVERYTHING behind panels
+    // (open windows, apps, and wallpaper) is blurred together, instead of drawing a fake blurred
+    // wallpaper texture that covers and hides windows underneath.
+    readonly property bool active: surfaceEnabled && parentVisible && (root.forceEnabled || root.snapshotMode || ThemeBackend.liquidGlass) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
 
@@ -83,19 +93,29 @@ Item {
         if (!root.engine) return slot === 0 ? root.snapshotUrl : "";
         const e = root.engine;
         if (slot === 0) {
-            if (e.isVideoA) return e.snapReadyA ? "file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA : "";
-            return e.pathA !== "" ? "file://" + e.pathA : "";
+            if (e.isVideoA) {
+                if (e.liveFrameUrlA && e.liveFrameUrlA.toString() !== "") return e.liveFrameUrlA;
+                return e.snapReadyA ? "file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA : root.snapshotUrl;
+            }
+            return e.pathA !== "" ? "file://" + e.pathA : root.snapshotUrl;
         }
-        if (e.isVideoB) return e.snapReadyB ? "file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB : "";
+        if (e.isVideoB) {
+            if (e.liveFrameUrlB && e.liveFrameUrlB.toString() !== "") return e.liveFrameUrlB;
+            return e.snapReadyB ? "file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB : root.snapshotUrl;
+        }
         return e.pathB !== "" ? "file://" + e.pathB : "";
     }
 
     readonly property int incomingSlot: engine ? engine.activeLayer : 0
-    readonly property string newSource: layerSource(incomingSlot)
-    readonly property string oldSource: engine ? layerSource(incomingSlot === 0 ? 1 : 0) : ""
+    readonly property url newSource: layerSource(incomingSlot)
+    readonly property url oldSource: (root.transitioning && engine) ? layerSource(incomingSlot === 0 ? 1 : 0) : ""
+    readonly property bool newIsLive: engine ? (incomingSlot === 0 ? engine.isVideoA : engine.isVideoB) : false
+    readonly property bool oldIsLive: engine ? (incomingSlot === 0 ? engine.isVideoB : engine.isVideoA) : false
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
-    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / (liquid ? 3 : 6))), Math.max(1, Math.round(screenHeight / (liquid ? 3 : 6))))
+    // Lower-resolution backdrop texture: blur/frost hides fine detail anyway,
+    // and 1/8 resolution cuts FBO memory and GPU cost by 4x.
+    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / 8)), Math.max(1, Math.round(screenHeight / 8)))
 
     visible: active
     clip: false
@@ -108,8 +128,10 @@ Item {
     onImageYChanged: refreshTexture()
     onImageScaleChanged: refreshTexture()
     onImageRotationChanged: refreshTexture()
-    onWidthChanged: refreshTexture()
-    onHeightChanged: refreshTexture()
+    onXChanged: if (active) refreshGeometry()
+    onYChanged: if (active) refreshGeometry()
+    onWidthChanged: { if (active) refreshGeometry(); refreshTexture(); }
+    onHeightChanged: { if (active) refreshGeometry(); refreshTexture(); }
     onNewSourceChanged: refreshTexture()
     onOldSourceChanged: refreshTexture()
     onRevisionChanged: refreshTexture()
@@ -158,10 +180,31 @@ Item {
         const y1 = Math.max(y0, Math.min(1, Math.max(p0.y, p1.y) / ih));
         if (x0 !== root.validRect.x || y0 !== root.validRect.y || x1 - x0 !== root.validRect.width || y1 - y0 !== root.validRect.height)
             root.validRect = Qt.rect(x0, y0, x1 - x0, y1 - y0);
+        if (root.consumers > 0) root.frame++;
     }
 
-    FrameAnimation {
-        running: root.active
+    Connections {
+        target: root.hostWindow
+        ignoreUnknownSignals: true
+        function onWidthChanged() { if (root.active) root.refreshGeometry(); }
+        function onHeightChanged() { if (root.active) root.refreshGeometry(); }
+    }
+
+    readonly property real _hostMarginLeft: (root.active && root.hostWindow && root.hostWindow.margins) ? root.hostWindow.margins.left : 0
+    readonly property real _hostMarginTop: (root.active && root.hostWindow && root.hostWindow.margins) ? root.hostWindow.margins.top : 0
+    readonly property real _hostMarginRight: (root.active && root.hostWindow && root.hostWindow.margins) ? root.hostWindow.margins.right : 0
+    readonly property real _hostMarginBottom: (root.active && root.hostWindow && root.hostWindow.margins) ? root.hostWindow.margins.bottom : 0
+    on_HostMarginLeftChanged: if (root.active) root.refreshGeometry()
+    on_HostMarginTopChanged: if (root.active) root.refreshGeometry()
+    on_HostMarginRightChanged: if (root.active) root.refreshGeometry()
+    on_HostMarginBottomChanged: if (root.active) root.refreshGeometry()
+
+    Timer {
+        // Low-frequency fallback poll while GlassFill consumers are active;
+        // actual window/item moves already trigger refreshGeometry() immediately.
+        interval: 120
+        repeat: true
+        running: root.active && root.consumers > 0
         onTriggered: {
             root.refreshGeometry();
             if (root.consumers > 0) root.frame++;
@@ -169,7 +212,10 @@ Item {
     }
 
     onActiveChanged: {
-        if (active) refreshGeometry();
+        if (active) {
+            refreshGeometry();
+            Qt.callLater(refreshGeometry);
+        }
     }
 
     FileView {
@@ -192,7 +238,7 @@ Item {
                     width: root.screenWidth
                     height: root.screenHeight
                     visible: false
-                    layer.enabled: true
+                    layer.enabled: root.transitioning
                     layer.textureSize: root.textureSize
                     layer.smooth: true
 
@@ -201,9 +247,9 @@ Item {
                         source: root.oldSource
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: true
+                        cache: !root.oldIsLive
                         smooth: true
-                        sourceSize: root.textureSize
+                        sourceSize: root.oldIsLive ? undefined : root.textureSize
                         onStatusChanged: root.refreshTexture()
                     }
                 }
@@ -222,9 +268,9 @@ Item {
                         source: root.newSource
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: true
+                        cache: !root.newIsLive
                         smooth: true
-                        sourceSize: root.textureSize
+                        sourceSize: root.newIsLive ? undefined : root.textureSize
                         onStatusChanged: root.refreshTexture()
                     }
                 }
@@ -254,7 +300,7 @@ Item {
                         property real progress: root.engine ? (root.engine.isPreloading ? -1.0 : root.engine.transitionProgress) : 1.0
                         property real transitionType: root.engine ? root.engine.activeTransitionType : 0
                         property vector2d origin: Qt.vector2d(root.engine ? root.engine.transitionOriginX : 0.5, root.engine ? root.engine.transitionOriginY : 0.5)
-                        property vector4d params: Qt.vector4d(root.engine && root.engine.wipeIsVertical ? 1.0 : 0.0, root.engine ? root.engine.swipeDirection : 0, root.engine ? root.engine.transitionSeed : 0.0, 0.0)
+                        property vector4d params: Qt.vector4d(root.engine ? (root.engine.activeTransitionType === 8 ? root.engine.hexSize : (root.engine.wipeIsVertical ? 1.0 : 0.0)) : 0.0, root.engine ? root.engine.swipeDirection : 0, root.engine ? root.engine.transitionSeed : 0.0, 0.0)
 
                         fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/transitions/wallpaper_blend.frag.qsb"
                     }
@@ -307,7 +353,7 @@ Item {
                         property variant src: blurCrop
                         property vector2d itemSize: Qt.vector2d(width, height)
                         property vector4d radii: Qt.vector4d(root.topLeftRadius, root.topRightRadius, root.bottomRightRadius, root.bottomLeftRadius)
-                        property real fillAlpha: Math.min(0.98, ThemeBackend.elementOpacity)
+                        property real fillAlpha: Math.min(0.98, root.fillAlpha)
                         fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/rounded_mask.frag.qsb"
                     }
 
@@ -316,7 +362,7 @@ Item {
                         visible: !root.liquid && root.field !== null
                         property variant src: blurCrop
                         property vector2d itemSize: Qt.vector2d(width, height)
-                        property real fillAlpha: Math.min(0.98, ThemeBackend.elementOpacity)
+                        property real fillAlpha: Math.min(0.98, root.fillAlpha)
                         property vector2d origin: root.field ? root.field.origin : Qt.vector2d(0, 0)
                         property real smoothing: root.field ? root.field.smoothing : 0
                         property real dpr: root.field ? root.field.dpr : 0
@@ -366,7 +412,7 @@ Item {
                 ShaderEffectSource {
                     id: glassTexture
                     anchors.fill: parent
-                    sourceItem: rendered
+                    sourceItem: (root.liquid && root.consumers > 0) ? rendered : null
                     live: root.liquid && root.consumers > 0 && root.transitioning
                     mipmap: true
                     visible: false
@@ -383,12 +429,10 @@ Item {
     }
 
     property real hoverAmount: pointer.hovered ? 1.0 : 0.0
-    Behavior on hoverAmount { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    Behavior on hoverAmount { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
     property real cursorX: width / 2
     property real cursorY: height / 2
-    Behavior on cursorX { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-    Behavior on cursorY { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
     Connections {
         target: pointer

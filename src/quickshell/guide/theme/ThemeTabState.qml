@@ -379,6 +379,10 @@ GuideTab {
         themeTabRoot.currentBlurBackground = val;
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.blurBackground = val;
+        if (val && (current.elementOpacity === undefined || Number(current.elementOpacity) >= 100)) {
+            current.elementOpacity = 90;
+            themeTabRoot.currentElementOpacity = 90;
+        }
         Config.setSetting("theme", current);
     }
 

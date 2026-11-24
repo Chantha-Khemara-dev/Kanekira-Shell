@@ -14,21 +14,71 @@ Item {
     property var screenWallpapers: ({})
     property var screenWallpaperPaths: ({})
     property var engines: ({})
+    property bool pickerOpen: false
+    property bool glyphsMode: false
 
-    readonly property var transitionIds: ["fade", "wipe", "circle", "swipe", "paint"]
+    readonly property var glyphSettings: {
+        if (typeof Config === "undefined" || !Config.rawSettings) return {};
+        let v = Config.rawSettings.wallpaperGlyphs;
+        return (v && typeof v === "object") ? v : {};
+    }
+
+    // Callers (GlyphArtSettings, WallpaperEngine) import GlyphArt.js themselves
+    // and pass resolved settings through. This signal lets them react to raw changes.
+    signal glyphSettingsWritten()
+    // Emitted by WallpaperEngine on desktop right-click when glyphs mode is on.
+    // WallpaperPicker listens and toggles its panel open/closed.
+    signal glyphPanelToggleRequested()
+
+    function toggleGlyphsMode() {
+        glyphsMode = !glyphsMode;
+        glyphsStore.setText((glyphsMode ? "1" : "0") + "\n");
+    }
+
+    function setGlyphOption(key: string, value: var): void {
+        if (typeof Config === "undefined") return;
+        let next = Object.assign({}, root.glyphSettings);
+        next[key] = value;
+        Config.setSetting("wallpaperGlyphs", next);
+        root.glyphSettingsWritten();
+    }
+
+    function setGlyphBulk(writes: var): void {
+        if (typeof Config === "undefined") return;
+        let next = Object.assign({}, root.glyphSettings);
+        for (let k in writes) next[k] = writes[k];
+        Config.setSetting("wallpaperGlyphs", next);
+        root.glyphSettingsWritten();
+    }
+
+    FileView {
+        id: glyphsStore
+        path: Caching.getCacheDir("wallpaper") + "/glyphs_mode.txt"
+        onLoaded: {
+            let raw = (typeof text === "function" ? text() : text) || "";
+            root.glyphsMode = raw.trim() === "1";
+        }
+    }
+
+    readonly property var transitionIds: ["fade", "wipe", "circle", "swipe", "paint", "wave", "blinds", "clock", "hex", "ink"]
     readonly property var transitionModes: ["random", "custom"]
     readonly property var wipeOrientations: ["random", "horizontal", "vertical"]
     readonly property var circleOrigins: ["random", "center"]
     readonly property var swipeDirections: ["left", "right", "top", "bottom", "top_left", "top_right", "bottom_left", "bottom_right"]
     readonly property var defaultTransitionSettings: ({
         "mode": "random",
-        "pool": ["fade", "wipe", "circle", "swipe", "paint"],
+        "pool": ["fade", "wipe", "circle", "swipe", "paint", "wave", "blinds", "clock", "hex", "ink"],
         "effects": {
             "fade": { "duration": 1000 },
             "wipe": { "duration": 1600, "orientation": "random" },
             "circle": { "duration": 1600, "origin": "random" },
             "swipe": { "duration": 1600, "direction": "random" },
-            "paint": { "duration": 2400 }
+            "paint": { "duration": 2400 },
+            "wave": { "duration": 1800, "direction": "random" },
+            "blinds": { "duration": 1600, "orientation": "random" },
+            "clock": { "duration": 1800, "origin": "center" },
+            "hex": { "duration": 2000, "size": 80 },
+            "ink": { "duration": 3000 }
         }
     })
 
@@ -63,12 +113,14 @@ Item {
         let fx = s.effects[id];
         let duration = Number(fx.duration);
         let dirIdx = root.swipeDirections.indexOf(fx.direction);
+        let hexSize = Number(fx.size);
         return {
             "type": root.transitionIds.indexOf(id),
             "duration": isNaN(duration) ? root.defaultTransitionSettings.effects[id].duration : Math.max(100, Math.min(10000, Math.round(duration))),
             "vertical": fx.orientation === "vertical" || (fx.orientation !== "horizontal" && Math.random() < 0.5),
             "direction": dirIdx >= 0 ? dirIdx : Math.floor(Math.random() * root.swipeDirections.length),
-            "centered": fx.origin === "center"
+            "centered": fx.origin === "center",
+            "hexSize": isNaN(hexSize) ? root.defaultTransitionSettings.effects.hex.size : Math.max(20, Math.min(240, Math.round(hexSize)))
         };
     }
 

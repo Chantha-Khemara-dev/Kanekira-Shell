@@ -239,7 +239,7 @@ Item {
         function enableCaffeine(durationMs) {
             let now = Date.now();
             coffeeStartTime = now;
-            coffeeEndTime = now + durationMs;
+            coffeeEndTime = durationMs > 0 ? now + durationMs : 0;
             isActive = true;
             updateRemaining();
             syncConfig(true);
@@ -628,7 +628,7 @@ Item {
             case "coffee":
                 if (isRight) coffeeState.increaseCaffeine(3600 * 1000);
                 else if (coffeeState.isActive) coffeeState.disableCaffeine();
-                else coffeeState.enableCaffeine(3600 * 1000);
+                else coffeeState.enableCaffeine(0);
                 break;
             case "airplane":
                 if (!isRight) {
@@ -669,7 +669,7 @@ Item {
                     if (next) {
                         Quickshell.execDetached([
                             "hyprctl", "eval",
-                            "hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } }, misc = { vfr = true } })"
+                            "hl.config({ animations = { enabled = false }, decoration = { blur = { enabled = false }, shadow = { enabled = false } } })"
                         ]);
                     } else {
                         Quickshell.execDetached(["hyprctl", "reload"]);

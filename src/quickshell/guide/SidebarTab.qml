@@ -39,6 +39,76 @@ GuideTab {
         updateField("disabledTabs", dis);
     }
 
+    readonly property var animStyles: [
+        { id: "slide",      label: "Slide (Classic)" },
+        { id: "spring",     label: "Spring / Bounce" },
+        { id: "elastic",    label: "Elastic Snap" },
+        { id: "scale",      label: "Pop / Scale" },
+        { id: "slideScale", label: "Zoom Slide" },
+        { id: "glide",      label: "Soft Glide" },
+        { id: "fade",       label: "Fade" },
+        { id: "drop",       label: "Drop Down" },
+        { id: "rise",       label: "Rise Up" },
+        { id: "none",       label: "Instant (None)" }
+    ]
+
+    readonly property var syspanelAnimStyles: [
+        { id: "same",       label: "Same as Left Sidebar" }
+    ].concat(animStyles)
+
+    function styleIndex(list, id) {
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].id === id) return i;
+        }
+        return 0;
+    }
+
+    readonly property int panelGapPx: {
+        let _d = cfgRev;
+        let g = (typeof Config !== "undefined" ? Config.getSetting("general", {}) : {}) || {};
+        let n = Number(g.panelGapPx);
+        return isNaN(n) ? 10 : Math.round(Math.max(0, Math.min(36, n)));
+    }
+
+    function updatePanelGap(val) {
+        let next = Object.assign({}, Config.getSetting("general", {}));
+        next.panelGapPx = val;
+        Config.setSetting("general", next);
+    }
+
+    component SectionHeader: RowLayout {
+        property string icon: ""
+        property string title: ""
+        Layout.fillWidth: true
+        Layout.preferredHeight: rootObj.s(22)
+        Layout.topMargin: rootObj.s(10)
+        Layout.bottomMargin: rootObj.s(2)
+        Layout.leftMargin: rootObj.s(6)
+        spacing: rootObj.s(6)
+
+        Text {
+            visible: icon !== ""
+            text: icon
+            font.family: ThemeBackend.iconFont
+            font.pixelSize: rootObj.s(13)
+            color: ThemeBackend.mauve
+        }
+        Text {
+            text: title.toUpperCase()
+            font.family: ThemeBackend.fontFamily
+            font.pixelSize: rootObj.s(10)
+            font.bold: true
+            font.letterSpacing: 0.9
+            color: ThemeBackend.subtext0
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.leftMargin: rootObj.s(4)
+            height: 1
+            color: Qt.rgba(1, 1, 1, 0.06)
+        }
+    }
+
     // ── Quick Open & General ──
     Flickable {
         anchors.fill: parent
@@ -46,36 +116,58 @@ GuideTab {
         anchors.leftMargin: rootObj.s(8)
         anchors.rightMargin: rootObj.s(8)
         anchors.bottomMargin: rootObj.s(8)
-        contentHeight: settingsCol.implicitHeight
+        contentHeight: settingsCol.implicitHeight + rootObj.s(16)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         ColumnLayout {
             id: settingsCol
             width: parent.width
-            spacing: rootObj.s(6)
+            spacing: rootObj.s(8)
+
+    SectionHeader { icon: "󰕮"; title: "Layout & Preview"; Layout.topMargin: rootObj.s(6) }
 
     SettingsBlob {
         SettingsRow {
             rootObj: sbTab.rootObj
             settingId: "sidebar_preview"
             icon: "󰕮"
-            title: "Open Sidebar"
-            description: "Toggle the sidebar panel (Keybind: Super + B)"
-            searchKeywords: "sidebar open toggle preview panel"
+            title: "Preview Panels"
+            description: "Test the Widgets Sidebar (Super + B) or Control Center live"
+            searchKeywords: "sidebar open toggle preview panel control center"
 
-            ClickButton {
+            RowLayout {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                implicitHeight: rootObj.s(32)
-                horizontalPadding: rootObj.s(14)
-                cornerRadius: ThemeBackend.borderRadius
-                buttonIcon: "󰕮"
-                iconFontSize: rootObj.s(13)
-                buttonText: "Toggle"
-                textFontSize: rootObj.s(11)
-                accentColor: ThemeBackend.mauve
-                textColor: ThemeBackend.crust
-                onClicked: SidebarLeftController.toggle()
+                spacing: rootObj.s(6)
+
+                ClickButton {
+                    implicitHeight: rootObj.s(32)
+                    horizontalPadding: rootObj.s(12)
+                    cornerRadius: ThemeBackend.borderRadius
+                    buttonIcon: "󰕮"
+                    iconFontSize: rootObj.s(13)
+                    buttonText: "Sidebar"
+                    textFontSize: rootObj.s(11)
+                    accentColor: ThemeBackend.surface1
+                    textColor: ThemeBackend.text
+                    onClicked: SidebarLeftController.toggle()
+                }
+
+                ClickButton {
+                    implicitHeight: rootObj.s(32)
+                    horizontalPadding: rootObj.s(12)
+                    cornerRadius: ThemeBackend.borderRadius
+                    buttonIcon: "󰒓"
+                    iconFontSize: rootObj.s(13)
+                    buttonText: "Control Center"
+                    textFontSize: rootObj.s(11)
+                    accentColor: SettingsTestController.kind === "system" ? ThemeBackend.mauve : ThemeBackend.surface1
+                    textColor: SettingsTestController.kind === "system" ? ThemeBackend.crust : ThemeBackend.text
+                    onClicked: {
+                        if (SettingsTestController.kind === "system") SettingsTestController.close();
+                        else SettingsTestController.open("system");
+                    }
+                }
             }
         }
 
@@ -84,33 +176,27 @@ GuideTab {
             settingId: "sidebar_position"
             icon: "󰯌"
             title: "Sidebar Position"
-            description: "Anchor sidebar to the left or right edge of the screen"
+            description: "Anchor the Widgets Sidebar to the left or right (Control Center moves opposite)"
             searchKeywords: "sidebar position left right side"
 
-            RowLayout {
+            Switch {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                spacing: rootObj.s(6)
-
-                ClickButton {
-                    implicitHeight: rootObj.s(30)
-                    horizontalPadding: rootObj.s(12)
-                    cornerRadius: ThemeBackend.borderRadius
-                    buttonText: "Left"
-                    textFontSize: rootObj.s(11)
-                    accentColor: (sbTab.cfg.position || "left") === "left" ? ThemeBackend.mauve : ThemeBackend.surface0
-                    textColor: (sbTab.cfg.position || "left") === "left" ? ThemeBackend.crust : ThemeBackend.text
-                    onClicked: sbTab.updateField("position", "left")
-                }
-
-                ClickButton {
-                    implicitHeight: rootObj.s(30)
-                    horizontalPadding: rootObj.s(12)
-                    cornerRadius: ThemeBackend.borderRadius
-                    buttonText: "Right"
-                    textFontSize: rootObj.s(11)
-                    accentColor: sbTab.cfg.position === "right" ? ThemeBackend.mauve : ThemeBackend.surface0
-                    textColor: sbTab.cfg.position === "right" ? ThemeBackend.crust : ThemeBackend.text
-                    onClicked: sbTab.updateField("position", "right")
+                implicitWidth: rootObj.s(160)
+                implicitHeight: rootObj.s(32)
+                cornerRadius: ThemeBackend.borderRadius
+                fontPixelSize: rootObj.s(11)
+                options: ["Left", "Right"]
+                currentIndex: sbTab.cfg.position === "right" ? 1 : 0
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface1
+                textColor: ThemeBackend.text
+                activeTextColor: ThemeBackend.crust
+                onValueChanged: function(index, value) {
+                    let pos = index === 1 ? "right" : "left";
+                    sbTab.updateField("position", pos);
+                    let sp = Object.assign({}, Config.getSetting("syspanel", {}));
+                    sp.position = pos === "right" ? "left" : "right";
+                    Config.setSetting("syspanel", sp);
                 }
             }
         }
@@ -120,14 +206,14 @@ GuideTab {
             settingId: "sidebar_width"
             icon: "󰘖"
             title: "Sidebar Width"
-            description: "Panel width in pixels (360 – 600 px)"
+            description: "Panel width in pixels (360 – 1600 px)"
             searchKeywords: "sidebar width size pixels"
 
             NumberSelector {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 implicitWidth: rootObj.s(126)
                 implicitHeight: rootObj.s(32)
-                from: 360; to: 600; stepSize: 20; decimals: 0
+                from: 360; to: 1600; stepSize: 20; decimals: 0; suffix: "px"
                 value: Number(sbTab.cfg.width) || 440
                 fontFamily: ThemeBackend.fontFamily
                 accentColor: ThemeBackend.mauve
@@ -137,6 +223,31 @@ GuideTab {
                 buttonTextColor: ThemeBackend.subtext1
                 cornerRadius: ThemeBackend.borderRadius
                 onTriggered: sbTab.updateField("width", Math.round(value))
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "sidebar_panel_gap"
+            icon: "󰩭"
+            title: "Bar-to-Panel Gap"
+            description: "Spacing between the bar and both floating sidebars"
+            searchKeywords: "sidebar gap margin spacing bar"
+
+            NumberSelector {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: rootObj.s(126)
+                implicitHeight: rootObj.s(32)
+                from: 0; to: 36; stepSize: 2; decimals: 0; suffix: "px"
+                value: sbTab.panelGapPx
+                fontFamily: ThemeBackend.fontFamily
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface0
+                buttonColor: ThemeBackend.surface1
+                textColor: ThemeBackend.text
+                buttonTextColor: ThemeBackend.subtext1
+                cornerRadius: ThemeBackend.borderRadius
+                onTriggered: sbTab.updatePanelGap(Math.round(value))
             }
         }
 
@@ -160,7 +271,120 @@ GuideTab {
         }
     }
 
+    // ── Sidebar & Control Center Animations ──
+    SectionHeader { icon: "󰚗"; title: "Sidebar & Control Center Animations" }
+
+    SettingsBlob {
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "sidebar_anim_style"
+            icon: "󰚗"
+            title: "Left Sidebar Animation"
+            description: "Open and close motion style for the left sidebar"
+            searchKeywords: "sidebar animation open close slide spring elastic bounce scale fade drop rise glide"
+
+            Dropdown {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: rootObj.s(190)
+                implicitHeight: rootObj.s(32)
+                options: sbTab.animStyles.map(s => s.label)
+                currentIndex: sbTab.styleIndex(sbTab.animStyles, sbTab.cfg.animStyle || "slide")
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface0
+                hoverColor: ThemeBackend.surface1
+                dropdownColor: ThemeBackend.surface0
+                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                textColor: ThemeBackend.text
+                activeTextColor: ThemeBackend.crust
+                fontPixelSize: rootObj.s(11)
+                onValueChanged: function(index, value) {
+                    if (index >= 0 && index < sbTab.animStyles.length) {
+                        sbTab.updateField("animStyle", sbTab.animStyles[index].id);
+                    }
+                }
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "syspanel_anim_style"
+            icon: "󰒓"
+            title: "Right Control Center Animation"
+            description: "Open and close motion style for the right system panel"
+            searchKeywords: "syspanel control center right sidebar animation slide spring elastic bounce scale fade"
+
+            Dropdown {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: rootObj.s(190)
+                implicitHeight: rootObj.s(32)
+                options: sbTab.syspanelAnimStyles.map(s => s.label)
+                currentIndex: sbTab.styleIndex(sbTab.syspanelAnimStyles, sbTab.cfg.syspanelAnimStyle || "same")
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface0
+                hoverColor: ThemeBackend.surface1
+                dropdownColor: ThemeBackend.surface0
+                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                textColor: ThemeBackend.text
+                activeTextColor: ThemeBackend.crust
+                fontPixelSize: rootObj.s(11)
+                onValueChanged: function(index, value) {
+                    if (index >= 0 && index < sbTab.syspanelAnimStyles.length) {
+                        sbTab.updateField("syspanelAnimStyle", sbTab.syspanelAnimStyles[index].id);
+                    }
+                }
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "sidebar_anim_duration"
+            icon: "󰥔"
+            title: "Animation Speed (Duration)"
+            description: "Lower = snappier, higher = smoother and slower (80 – 600 ms)"
+            searchKeywords: "sidebar animation speed duration ms fast slow"
+
+            NumberSelector {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: rootObj.s(126)
+                implicitHeight: rootObj.s(32)
+                from: 80; to: 600; stepSize: 20; decimals: 0; suffix: "ms"
+                value: {
+                    let d = Number(sbTab.cfg.animDuration);
+                    return (isNaN(d) || d < 80 || d > 600) ? 240 : d;
+                }
+                fontFamily: ThemeBackend.fontFamily
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface0
+                buttonColor: ThemeBackend.surface1
+                textColor: ThemeBackend.text
+                buttonTextColor: ThemeBackend.subtext1
+                cornerRadius: ThemeBackend.borderRadius
+                onTriggered: sbTab.updateField("animDuration", Math.round(value))
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "sidebar_anim_stagger"
+            icon: "󰓡"
+            title: "Staggered Card Entrance"
+            description: "Cascade inner cards slightly after the panel opens"
+            searchKeywords: "sidebar animation stagger cascade cards"
+
+            Toggle {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                checked: sbTab.cfg.animStagger !== false
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface1
+                handleColor: ThemeBackend.crust
+                handleOffColor: ThemeBackend.text
+                onToggled: val => sbTab.updateField("animStagger", val)
+            }
+        }
+    }
+
     // ── Widgets Tab Sections ──
+    SectionHeader { icon: "󰖐"; title: "Widgets Panel Sections" }
     SettingsBlob {
         SettingsRow {
             rootObj: sbTab.rootObj
@@ -260,6 +484,7 @@ GuideTab {
     }
 
     // ── Enabled Tabs ──
+    SectionHeader { icon: "󰓩"; title: "Visible Sidebar Tabs" }
     SettingsBlob {
         Repeater {
             model: [
@@ -293,6 +518,7 @@ GuideTab {
     }
 
     // ── AI Chat Configuration ──
+    SectionHeader { icon: "󰧑"; title: "AI Assistant Configuration" }
     SettingsBlob {
         SettingsRow {
             rootObj: sbTab.rootObj

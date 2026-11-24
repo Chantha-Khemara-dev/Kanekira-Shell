@@ -10,6 +10,7 @@ ImageFaceRect 1.0 image/ImageFaceRect.qml
 ImageFaceRound 1.0 image/ImageFaceRound.qml
 ImageFaceRounded 1.0 image/ImageFaceRounded.qml
 NotesFace 1.0 notes/NotesFace.qml
+TranslatorFace 1.0 translator/TranslatorFace.qml
 TextFace 1.0 text/TextFace.qml
 TimerFace 1.0 timer/TimerFace.qml
 TimerFaceTimer 1.0 timer/TimerFaceTimer.qml

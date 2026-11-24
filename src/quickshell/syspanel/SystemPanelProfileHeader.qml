@@ -281,6 +281,7 @@ Rectangle {
                 id: avatarImg
                 anchors.fill: parent
                 source: SystemInfo.avatarPath !== "" ? ("file://" + SystemInfo.avatarPath) : ""
+                sourceSize: Qt.size(128, 128)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 smooth: true

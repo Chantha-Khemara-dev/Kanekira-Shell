@@ -6,6 +6,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import QtMultimedia
 import "../"
+import "glyphs/GlyphArt.js" as Glyphs
 
 ShellRoot {
     id: globalRoot
@@ -109,6 +110,69 @@ ShellRoot {
                 readonly property string layerSnapshotPathA: wpCacheDir + "/layer_" + barWindow.screen.name + "_a.png"
                 readonly property string layerSnapshotPathB: wpCacheDir + "/layer_" + barWindow.screen.name + "_b.png"
 
+                property url liveFrameUrlA: ""
+                property url liveFrameUrlB: ""
+                property var _liveGrabResultA: null
+                property var _liveGrabResultB: null
+                property bool _grabbingA: false
+                property bool _grabbingB: false
+                property int _grabTickCount: 0
+                readonly property bool liveVideoPlayingA: barWindow.isVideoA && barWindow.pathA !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused && (barWindow.activeLayer === 0 || barWindow.transitionProgress < 1.0)
+                readonly property bool liveVideoPlayingB: barWindow.isVideoB && barWindow.pathB !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused && (barWindow.activeLayer === 1 || barWindow.transitionProgress < 1.0)
+
+                onIsVideoAChanged: {
+                    if (!isVideoA) {
+                        liveFrameUrlA = "";
+                        _liveGrabResultA = null;
+                    }
+                }
+                onIsVideoBChanged: {
+                    if (!isVideoB) {
+                        liveFrameUrlB = "";
+                        _liveGrabResultB = null;
+                    }
+                }
+
+                Timer {
+                    id: liveFrameGrabTimer
+                    interval: 350
+                    repeat: true
+                    running: (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass)
+                    onTriggered: {
+                        if (barWindow.width <= 0 || barWindow.height <= 0) return;
+                        const gw = Math.max(1, Math.round(barWindow.width / 8));
+                        const gh = Math.max(1, Math.round(barWindow.height / 8));
+                        if (barWindow.liveVideoPlayingA && !barWindow._grabbingA && videoLoaderA.item) {
+                            barWindow._grabbingA = true;
+                            layerA.grabToImage(function(result) {
+                                barWindow._grabbingA = false;
+                                if (result && result.url && barWindow.isVideoA) {
+                                    barWindow._liveGrabResultA = result;
+                                    barWindow.liveFrameUrlA = result.url;
+                                    if (++barWindow._grabTickCount >= 8) {
+                                        barWindow._grabTickCount = 0;
+                                        gc();
+                                    }
+                                }
+                            }, Qt.size(gw, gh));
+                        }
+                        if (barWindow.liveVideoPlayingB && !barWindow._grabbingB && videoLoaderB.item) {
+                            barWindow._grabbingB = true;
+                            layerB.grabToImage(function(result) {
+                                barWindow._grabbingB = false;
+                                if (result && result.url && barWindow.isVideoB) {
+                                    barWindow._liveGrabResultB = result;
+                                    barWindow.liveFrameUrlB = result.url;
+                                    if (++barWindow._grabTickCount >= 8) {
+                                        barWindow._grabTickCount = 0;
+                                        gc();
+                                    }
+                                }
+                            }, Qt.size(gw, gh));
+                        }
+                    }
+                }
+
                 property int activeDuration: 1000
                 property var pendingChange: null
                 property bool capturingFrame: false
@@ -119,6 +183,7 @@ ShellRoot {
                 property int activeTransitionType: 0
                 property bool wipeIsVertical: false
                 property int swipeDirection: 0
+                property real hexSize: 80.0
                 property real transitionOriginX: 0.5
                 property real transitionOriginY: 0.5
                 property real transitionSeed: 0.0
@@ -500,6 +565,7 @@ ShellRoot {
                     barWindow.activeDuration = fx.duration;
                     barWindow.wipeIsVertical = fx.vertical;
                     barWindow.swipeDirection = fx.direction;
+                    barWindow.hexSize = fx.hexSize;
                     barWindow.transitionSeed = Math.random() * 100.0;
 
                     if (fromMenu && customOriginX >= 0 && customOriginY >= 0) {
@@ -706,7 +772,7 @@ ShellRoot {
                         property real progress: barWindow.transitionProgress
                         property real transitionType: barWindow.activeTransitionType
                         property vector2d origin: Qt.vector2d(barWindow.transitionOriginX, barWindow.transitionOriginY)
-                        property vector4d params: Qt.vector4d(barWindow.wipeIsVertical ? 1.0 : 0.0, barWindow.swipeDirection, barWindow.transitionSeed, 0.0)
+                        property vector4d params: Qt.vector4d(barWindow.activeTransitionType === 8 ? barWindow.hexSize : (barWindow.wipeIsVertical ? 1.0 : 0.0), barWindow.swipeDirection, barWindow.transitionSeed, 0.0)
                         property color tint: "transparent"
 
                         fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
@@ -776,7 +842,7 @@ ShellRoot {
                         property real progress: barWindow.transitionProgress
                         property real transitionType: barWindow.activeTransitionType
                         property vector2d origin: Qt.vector2d(barWindow.transitionOriginX, barWindow.transitionOriginY)
-                        property vector4d params: Qt.vector4d(barWindow.wipeIsVertical ? 1.0 : 0.0, barWindow.swipeDirection, barWindow.transitionSeed, 0.0)
+                        property vector4d params: Qt.vector4d(barWindow.activeTransitionType === 8 ? barWindow.hexSize : (barWindow.wipeIsVertical ? 1.0 : 0.0), barWindow.swipeDirection, barWindow.transitionSeed, 0.0)
                         property color tint: "transparent"
 
                         fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
@@ -840,16 +906,59 @@ ShellRoot {
                         id: paintGlow
                         anchors.fill: parent
                         z: 3
-                        visible: barWindow.activeTransitionType === 4 && !barWindow.isPreloading && barWindow.transitionProgress < 1.0
+                        visible: (barWindow.activeTransitionType === 4 || barWindow.activeTransitionType === 9) && !barWindow.isPreloading && barWindow.transitionProgress < 1.0
 
                         property vector2d itemSize: Qt.vector2d(width, height)
                         property real progress: barWindow.transitionProgress
                         property real transitionType: barWindow.activeTransitionType
                         property vector2d origin: Qt.vector2d(barWindow.transitionOriginX, barWindow.transitionOriginY)
-                        property vector4d params: Qt.vector4d(0.0, 0.0, barWindow.transitionSeed, 1.0)
+                        property vector4d params: Qt.vector4d(barWindow.activeTransitionType === 8 ? barWindow.hexSize : (barWindow.wipeIsVertical ? 1.0 : 0.0), barWindow.swipeDirection, barWindow.transitionSeed, 1.0)
                         property color tint: ThemeBackend.mauve
 
                         fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
+                    }
+                }
+
+                Loader {
+                    id: glyphsLoader
+                    anchors.fill: parent
+                    z: 5
+                    active: Wallpaper.glyphsMode
+                    source: Qt.resolvedUrl("glyphs/GlyphArt.qml")
+                    onLoaded: {
+                        if (!item) return;
+                        item.picture = scene;
+                        item.hidePicture = true;
+                        item.cached = true;
+                        item.fontFamily = Qt.binding(() => ThemeBackend.fontFamily || "monospace");
+                        item.live = Qt.binding(() => !(barWindow.playbackPaused || barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode));
+                        item.animated = Qt.binding(() => Boolean(barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB));
+                        item.source = Qt.binding(() => {
+                            let chosen = String(Wallpaper.glyphSettings.source ?? "wallpaper");
+                            return chosen === "wallpaper" ? "picture" : chosen;
+                        });
+                        item.word = Qt.binding(() => String(Wallpaper.glyphSettings.word ?? ""));
+                        item.settings = Qt.binding(() => Glyphs.settings(key => Wallpaper.glyphSettings[key]));
+                        item.theme = Qt.binding(() => [
+                            Qt.darker(ThemeBackend.mauve, 2.2),
+                            ThemeBackend.mauve,
+                            Qt.lighter(ThemeBackend.mauve, 1.7),
+                            ThemeBackend.text
+                        ]);
+                    }
+                }
+
+                Connections {
+                    target: Wallpaper
+                    function onGlyphSettingsChanged() {
+                        if (glyphsLoader.item && typeof glyphsLoader.item.redraw === "function") {
+                            glyphsLoader.item.redraw();
+                        }
+                    }
+                    function onGlyphSettingsWritten() {
+                        if (glyphsLoader.item && typeof glyphsLoader.item.redraw === "function") {
+                            glyphsLoader.item.redraw();
+                        }
                     }
                 }
 
@@ -882,7 +991,11 @@ ShellRoot {
                         acceptedButtons: Qt.RightButton | Qt.LeftButton
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                DesktopMenuController.toggle(barWindow.screen, mouse.x, mouse.y, "desktop");
+                                if (Wallpaper.glyphsMode) {
+                                    Wallpaper.glyphPanelToggleRequested();
+                                } else {
+                                    DesktopMenuController.toggle(barWindow.screen, mouse.x, mouse.y, "desktop");
+                                }
                             } else {
                                 DesktopMenuController.hide();
                             }

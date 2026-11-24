@@ -437,7 +437,8 @@ Variants {
                 "actions/SystemUsage.qml",
                 "actions/Timer.qml",
                 "actions/Notes.qml",
-                "actions/Calculator.qml"
+                "actions/Calculator.qml",
+                "actions/Translator.qml"
             ]
 
             property int tabCount: Math.max(1, tabModules.length)
@@ -454,6 +455,8 @@ Variants {
                     return { name: I18n.t("quickactions.tabs.notes"), icon: "󰈙" };
                 } else if (mod.indexOf("Calculator") !== -1) {
                     return { name: I18n.t("quickactions.tabs.calculator"), icon: "󰃬" };
+                } else if (mod.indexOf("Translator") !== -1) {
+                    return { name: I18n.t("quickactions.tabs.translator", "Translator"), icon: "󰗊" };
                 }
                 return { name: I18n.t("quickactions.tabs.tab"), icon: "󰍜" };
             }
@@ -526,6 +529,10 @@ Variants {
 
             function showNotes() {
                 floatingWidget.showTab("Notes", 3);
+            }
+
+            function showTranslator() {
+                floatingWidget.showTab("Translator", 5);
             }
 
             function showTab(key, fallbackIndex) {
@@ -1594,10 +1601,10 @@ Variants {
                                 anchors.leftMargin: floatingWidget.s(4)
                                 anchors.rightMargin: floatingWidget.s(4)
 
-                                readonly property bool isEager: modelData.indexOf("Timer") !== -1
+                                readonly property bool isEager: false
 
                                 visible: index === floatingWidget.activeIndex && floatingWidget.expandProgress > 0.01
-                                active: isEager || (isCurrentTarget && (floatingWidget.isExpanded || floatingWidget.isSidebarVisible))
+                                active: isCurrentTarget && (floatingWidget.isExpanded || floatingWidget.isSidebarVisible)
                                 source: modelData
                                 asynchronous: !isEager
 

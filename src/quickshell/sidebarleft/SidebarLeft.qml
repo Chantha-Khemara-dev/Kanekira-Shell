@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "../"
@@ -13,7 +14,7 @@ PanelWindow {
     readonly property bool isOpen: SidebarLeftController.isVisible
     screen: SidebarLeftController.targetScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
 
-    visible: isOpen || closeAnimTimer.running
+    visible: isOpen || closeSequence.running
     color: "transparent"
 
     WlrLayershell.namespace: "serpantinum-sidebar-left"
@@ -46,7 +47,7 @@ PanelWindow {
     }
 
     readonly property bool onRight: cfg.position === "right"
-    readonly property real panelWidth: s(Math.max(360, Math.min(600, Number(cfg.width) || 440)))
+    readonly property real panelWidth: s(Math.max(360, Math.min(1600, Number(cfg.width) || 440)))
     readonly property bool closeOnOutside: cfg.closeOnOutside !== false
 
     // Keep the panel clear of the bar whichever edge it lives on. The sidebar
@@ -147,19 +148,209 @@ PanelWindow {
         return tabs[0];
     }
 
-    onIsOpenChanged: {
-        if (isOpen) {
-            closeAnimTimer.stop();
-            focusGrab.forceActiveFocus();
-        } else {
-            closeAnimTimer.restart();
+    // The sidebar is unloaded shortly after it closes (see DeferredOverlay in
+    // Shell.qml), so the active tab has to survive in a cache file. Otherwise
+    // every reopen falls back to "widgets" instead of the last tab the user
+    // picked. Mirror the launcher/guide's last_tab.txt pattern.
+    property bool _tabUserChanged: false
+
+    function saveActiveTab() {
+        if (lastTabWatcher && lastTabWatcher.path !== "") lastTabWatcher.setText(root.activeTabId + "\n");
+    }
+
+    onActiveTabIdChanged: saveActiveTab()
+
+    FileView {
+        id: lastTabWatcher
+        path: (typeof Caching !== "undefined" && Caching.getCacheDir)
+            ? (Caching.getCacheDir("sidebarleft") + "/last_tab.txt") : ""
+        onLoaded: {
+            // Don't clobber a tab the user already picked while the file was loading.
+            if (root._tabUserChanged) return;
+            try {
+                let val = text().trim();
+                for (let i = 0; i < root.allTabs.length; i++) {
+                    if (root.allTabs[i].id === val) {
+                        root.activeTabId = val;
+                        break;
+                    }
+                }
+            } catch (e) {}
         }
     }
 
-    Timer {
-        id: closeAnimTimer
-        interval: 260
-        repeat: false
+    property bool editingSidebarTabs: false
+
+    function isSidebarTabEnabled(tabId) {
+        let dis = Array.isArray(cfg.disabledTabs) ? cfg.disabledTabs : [];
+        return dis.indexOf(tabId) === -1;
+    }
+
+    function setSidebarTabEnabled(tabId, enabled) {
+        let dis = Array.isArray(cfg.disabledTabs) ? cfg.disabledTabs.slice() : [];
+        let idx = dis.indexOf(tabId);
+        if (enabled && idx !== -1) {
+            dis.splice(idx, 1);
+        } else if (!enabled && idx === -1) {
+            if (root.tabs.length <= 1) return;
+            dis.push(tabId);
+        }
+        let next = Object.assign({}, Config.getSetting("sidebar", {}));
+        next.disabledTabs = dis;
+        Config.setSetting("sidebar", next);
+    }
+
+    function resetAllSidebarTabs() {
+        let next = Object.assign({}, Config.getSetting("sidebar", {}));
+        next.disabledTabs = [];
+        Config.setSetting("sidebar", next);
+    }
+
+    readonly property string animStyle: cfg.animStyle || "slide"
+    readonly property int animDuration: {
+        let d = Number(cfg.animDuration);
+        if (isNaN(d) || d < 80 || d > 800) d = 240;
+        return animStyle === "none" ? 1 : Math.round(d);
+    }
+    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(80, Math.round(animDuration * 0.88))
+    readonly property bool animStagger: cfg.animStagger !== false
+    readonly property int openEasingType: {
+        if (animStyle === "spring" || animStyle === "scale") return Easing.OutBack;
+        if (animStyle === "elastic") return Easing.OutElastic;
+        if (animStyle === "glide") return Easing.OutExpo;
+        return Easing.OutCubic;
+    }
+    readonly property int closeEasingType: {
+        if (animStyle === "glide") return Easing.InExpo;
+        return Easing.InCubic;
+    }
+
+    readonly property real slideDistance: panel.width > 0 ? panel.width : root.s(500)
+    readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(36) : 0
+    readonly property real panelDir: root.onRight ? 1.0 : -1.0
+    readonly property real panelTranslateX: {
+        let inv = 1.0 - root.introContent;
+        if (animStyle === "slide" || animStyle === "spring") return panelDir * slideDistance * inv;
+        if (animStyle === "elastic") return panelDir * (slideDistance * 0.6) * inv;
+        if (animStyle === "slideScale") return panelDir * root.s(90) * inv;
+        if (animStyle === "glide") return panelDir * root.s(70) * inv;
+        return 0;
+    }
+    readonly property real panelTranslateY: {
+        let inv = 1.0 - root.introContent;
+        if (animStyle === "drop") return -root.s(80) * inv;
+        if (animStyle === "rise") return root.s(80) * inv;
+        return 0;
+    }
+    readonly property real panelScale: {
+        let p = root.introContent;
+        if (animStyle === "scale") return 0.86 + 0.14 * p;
+        if (animStyle === "slideScale") return 0.90 + 0.10 * p;
+        if (animStyle === "spring") return 0.96 + 0.04 * p;
+        if (animStyle === "elastic") return 0.92 + 0.08 * p;
+        if (animStyle === "drop" || animStyle === "rise") return 0.97 + 0.03 * p;
+        return 1.0;
+    }
+
+    property bool hasOpened: false
+    property real introContent: 0.0
+    property real introTabBar: 0.0
+    property real introContentCard: 0.0
+
+    onIntroContentChanged: {
+        if (panelBlur.active) panelBlur.refreshGeometry();
+    }
+    onIntroTabBarChanged: {
+        if (tabBarGlass.active) tabBarGlass.refresh();
+    }
+    onIntroContentCardChanged: {
+        if (contentGlass.active) contentGlass.refresh();
+    }
+
+    function refreshGlassNow() {
+        if (panelBlur.active) {
+            panelBlur.refreshGeometry();
+            panelBlur.refreshTexture();
+        }
+        if (tabBarGlass.active) tabBarGlass.refresh(true);
+        if (contentGlass.active) contentGlass.refresh(true);
+    }
+
+    function resetAndPlayIntro() {
+        if (animStyle === "none") {
+            closeSequence.stop();
+            startupSequence.stop();
+            introContent = 1.0;
+            introTabBar = 1.0;
+            introContentCard = 1.0;
+            Qt.callLater(refreshGlassNow);
+            return;
+        }
+        introContent = 0.0;
+        introTabBar = 0.0;
+        introContentCard = 0.0;
+        closeSequence.stop();
+        startupSequence.restart();
+        Qt.callLater(refreshGlassNow);
+    }
+
+    onIsOpenChanged: {
+        if (isOpen) {
+            hasOpened = true;
+            resetAndPlayIntro();
+            focusGrab.forceActiveFocus();
+        } else {
+            startupSequence.stop();
+            if (animStyle === "none") {
+                closeSequence.stop();
+                introContent = 0.0;
+                introTabBar = 0.0;
+                introContentCard = 0.0;
+            } else {
+                closeSequence.restart();
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (isOpen) {
+            hasOpened = true;
+            resetAndPlayIntro();
+            focusGrab.forceActiveFocus();
+        }
+    }
+
+    ParallelAnimation {
+        id: startupSequence
+        NumberAnimation {
+            target: root; property: "introContent"; to: 1.0
+            duration: root.animStyle === "elastic" ? Math.round(root.animDuration * 1.6) : root.animDuration
+            easing.type: root.openEasingType
+            easing.overshoot: root.animStyle === "spring" ? 1.15 : 1.3
+            easing.amplitude: 0.9
+            easing.period: 0.45
+        }
+        NumberAnimation {
+            target: root; property: "introTabBar"; from: 0; to: 1.0
+            duration: root.animDuration
+            easing.type: Easing.OutCubic
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: root.animStagger ? 40 : 0 }
+            NumberAnimation {
+                target: root; property: "introContentCard"; from: 0; to: 1.0
+                duration: root.animDuration + (root.animStagger ? 20 : 0)
+                easing.type: Easing.OutCubic
+            }
+        }
+        onFinished: root.refreshGlassNow()
+    }
+
+    ParallelAnimation {
+        id: closeSequence
+        NumberAnimation { target: root; property: "introContent"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+        NumberAnimation { target: root; property: "introTabBar"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+        NumberAnimation { target: root; property: "introContentCard"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
     }
 
     Item {
@@ -191,7 +382,7 @@ PanelWindow {
         onClicked: SidebarLeftController.hide()
     }
 
-    // Floating Glass Panel
+    // Floating Glass Panel (matches SystemPanel outer frame + inner glass cards)
     Rectangle {
         id: panel
         width: root.panelWidth
@@ -201,36 +392,35 @@ PanelWindow {
         anchors.topMargin: root.panelTopMargin
         anchors.bottomMargin: root.panelBottomMargin
 
-        radius: Math.max(root.s(14), ThemeBackend.borderRadius)
+        readonly property real boxRadius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(14)) : root.s(14), root.s(20))
+        radius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(18)) : root.s(18), root.s(28))
         // Float the panel with the same gap on every screen edge, so all four
         // corners can stay rounded instead of flattening against the edge.
         topLeftRadius: radius
         bottomLeftRadius: radius
         topRightRadius: radius
         bottomRightRadius: radius
-        // Game mode: no glass and no see-through — fully opaque panel.
-        color: panelGlass.active ? "transparent" : (ThemeBackend.gameModeOverride ? ThemeBackend.crust : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.92))
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.12)
+        color: Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
+        border.width: 0 // no hard line along the edge
         clip: true
 
-        opacity: root.isOpen ? 1.0 : 0.0
+        opacity: Math.max(0.0, Math.min(1.0, root.introContent))
+        scale: root.panelScale
+        transformOrigin: root.onRight ? Item.Right : Item.Left
         transform: Translate {
-            x: root.isOpen ? 0 : (root.onRight ? root.s(36) : -root.s(36))
-            Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+            x: root.panelTranslateX
+            y: root.panelTranslateY
         }
-        Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
-        GlassFill {
-            id: panelGlass
+        WallpaperBlur {
+            id: panelBlur
+            z: -1
             anchors.fill: parent
-            radius: parent.radius
             topLeftRadius: parent.topLeftRadius
             topRightRadius: parent.topRightRadius
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
-            tintColor: ThemeBackend.crust
-            tintAmount: 0.78
+            onTextureChanged: Qt.callLater(root.refreshGlassNow)
         }
 
         // Prevent clicks inside panel from closing backdrop
@@ -242,113 +432,328 @@ PanelWindow {
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: root.s(12)
-            spacing: root.s(10)
+            anchors.margins: root.s(10)
+            spacing: root.s(8)
 
-            // ── Top Navigation Tab Bar (iNiR style: active pill with label, others icon-only) ──
-            Flickable {
-                id: tabBarFlick
+            // ── Top Navigation Tab Bar Card (iNiR style: active pill with label, others icon-only) ──
+            Rectangle {
+                id: tabBarCard
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.s(38)
-                // Centre the tabs when they fit, and keep normal scrolling when
-                // there are too many to fit in the sidebar.
-                contentWidth: Math.max(width, tabRow.implicitWidth)
-                contentHeight: height
+                Layout.preferredHeight: root.s(46)
+                radius: panel.boxRadius
+                color: tabBarGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
                 clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                flickableDirection: Flickable.HorizontalFlick
+                opacity: root.introTabBar
+                transform: Translate {
+                    x: (root.onRight ? root.rowSlideDistance : -root.rowSlideDistance) * (1.0 - root.introTabBar)
+                }
 
-                Row {
-                    id: tabRow
-                    height: parent.height
-                    spacing: root.s(4)
-                    x: Math.max(0, (tabBarFlick.width - tabRow.implicitWidth) / 2)
-                    Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                GlassFill {
+                    id: tabBarGlass
+                    anchors.fill: parent
+                    backdropOverride: panelBlur
+                    radius: parent.radius
+                    tintColor: ThemeBackend.surface0
+                    tintAmount: 0.3
+                }
 
-                    Repeater {
-                        model: root.tabs
-                        delegate: Rectangle {
-                            id: tabBtn
-                            required property var modelData
-                            readonly property bool active: root.activeTabObj && root.activeTabObj.id === modelData.id
+                Flickable {
+                    id: tabBarFlick
+                    anchors.fill: parent
+                    anchors.leftMargin: root.s(6)
+                    anchors.rightMargin: root.s(6)
+                    anchors.topMargin: root.s(4)
+                    anchors.bottomMargin: root.s(4)
+                    // Centre the tabs when they fit, and keep normal scrolling when
+                    // there are too many to fit in the sidebar.
+                    contentWidth: Math.max(width, tabRow.implicitWidth)
+                    contentHeight: height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    flickableDirection: Flickable.HorizontalFlick
 
-                            height: root.s(34)
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: active ? (tabInner.implicitWidth + root.s(20)) : root.s(34)
-                            radius: root.s(17)
-                            color: active
-                                ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.92)
-                                : (tabMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7) : "transparent")
-                            border.width: active ? 1 : 0
-                            border.color: Qt.rgba(1, 1, 1, 0.1)
+                    property string hoveredLabel: ""
+                    property real hoveredX: 0
 
-                            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                            Behavior on color { ColorAnimation { duration: 140 } }
+                    Row {
+                        id: tabRow
+                        height: parent.height
+                        spacing: root.s(4)
+                        x: Math.max(0, (tabBarFlick.width - tabRow.implicitWidth) / 2)
+                        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-                            Row {
-                                id: tabInner
-                                anchors.centerIn: parent
-                                height: tabBtn.height
-                                spacing: root.s(6)
+                        Repeater {
+                            model: root.tabs
+                            delegate: Rectangle {
+                                id: tabBtn
+                                required property var modelData
+                                readonly property bool active: root.activeTabObj && root.activeTabObj.id === modelData.id
 
-                                // Full-height icon box + explicit alignment keeps the
-                                // icon visually centred regardless of glyph metrics.
-                                Item {
-                                    width: root.s(22)
-                                    height: parent.height
+                                height: root.s(34)
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: active ? (tabInner.implicitWidth + root.s(20)) : root.s(34)
+                                radius: root.s(17)
+                                color: active
+                                    ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.92)
+                                    : (tabMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7) : "transparent")
+                                border.width: active ? 1 : 0
+                                border.color: Qt.rgba(1, 1, 1, 0.1)
+
+                                Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 140 } }
+
+                                Row {
+                                    id: tabInner
+                                    anchors.centerIn: parent
+                                    height: tabBtn.height
+                                    spacing: root.s(6)
+
+                                    // Full-height icon box + explicit alignment keeps the
+                                    // icon visually centred regardless of glyph metrics.
+                                    Item {
+                                        width: root.s(22)
+                                        height: parent.height
+
+                                        Text {
+                                            anchors.fill: parent
+                                            text: tabBtn.modelData.icon
+                                            font.family: ThemeBackend.iconFont
+                                            font.pixelSize: root.s(15)
+                                            color: tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
+                                            horizontalAlignment: Text.AlignHCenter
+                                            verticalAlignment: Text.AlignVCenter
+                                        }
+                                    }
 
                                     Text {
-                                        anchors.fill: parent
-                                        text: tabBtn.modelData.icon
-                                        font.family: ThemeBackend.iconFont
-                                        font.pixelSize: root.s(15)
-                                        color: tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
-                                        horizontalAlignment: Text.AlignHCenter
+                                        visible: tabBtn.active
+                                        text: tabBtn.modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: root.s(12)
+                                        font.weight: Font.DemiBold
+                                        color: ThemeBackend.text
+                                        height: parent.height
                                         verticalAlignment: Text.AlignVCenter
                                     }
                                 }
 
-                                Text {
-                                    visible: tabBtn.active
-                                    text: tabBtn.modelData.label
-                                    font.family: ThemeBackend.fontFamily
-                                    font.pixelSize: root.s(12)
-                                    font.weight: Font.DemiBold
-                                    color: ThemeBackend.text
-                                    height: parent.height
-                                    verticalAlignment: Text.AlignVCenter
+                                MouseArea {
+                                    id: tabMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        tabBarFlick.hoveredLabel = tabBtn.modelData.label + " (Right-click: edit tabs)";
+                                        tabBarFlick.hoveredX = tabBtn.x + tabBtn.width / 2;
+                                    }
+                                    onExited: tabBarFlick.hoveredLabel = ""
+                                    onClicked: mouse => {
+                                        if (mouse.button === Qt.MiddleButton) {
+                                            root.setSidebarTabEnabled(tabBtn.modelData.id, false);
+                                        } else if (mouse.button === Qt.RightButton) {
+                                            root.editingSidebarTabs = !root.editingSidebarTabs;
+                                        } else {
+                                            root._tabUserChanged = true;
+                                            root.activeTabId = tabBtn.modelData.id;
+                                        }
+                                    }
                                 }
+                            }
+                        }
+
+                        // Inline button to add/remove top sidebar tabs
+                        Rectangle {
+                            id: editTabsBtn
+                            width: root.s(30)
+                            height: root.s(30)
+                            radius: root.s(15)
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: root.editingSidebarTabs
+                                ? ThemeBackend.mauve
+                                : (editTabsMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.8) : "transparent")
+                            border.width: 1
+                            border.color: root.editingSidebarTabs ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.editingSidebarTabs ? "✓" : "＋"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: root.s(13)
+                                font.bold: true
+                                color: root.editingSidebarTabs ? ThemeBackend.crust : ThemeBackend.subtext0
                             }
 
                             MouseArea {
-                                id: tabMa
+                                id: editTabsMa
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: root.activeTabId = tabBtn.modelData.id
+                                onEntered: {
+                                    tabBarFlick.hoveredLabel = "Add / Remove Tabs";
+                                    tabBarFlick.hoveredX = editTabsBtn.x + editTabsBtn.width / 2;
+                                }
+                                onExited: tabBarFlick.hoveredLabel = ""
+                                onClicked: root.editingSidebarTabs = !root.editingSidebarTabs
                             }
                         }
                     }
                 }
             }
 
-            // Subtle divider
+            // ── Inline Add / Remove Sidebar Tabs Drawer ──
             Rectangle {
+                visible: root.editingSidebarTabs
                 Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: Qt.rgba(1, 1, 1, 0.07)
+                Layout.preferredHeight: editTabsCol.implicitHeight + root.s(16)
+                radius: panel.boxRadius
+                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
+                border.width: 1
+                border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
+
+                ColumnLayout {
+                    id: editTabsCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: root.s(8)
+                    spacing: root.s(6)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            Layout.fillWidth: true
+                            text: "Show / Hide Sidebar Tabs (click to toggle)"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: root.s(10.5)
+                            font.bold: true
+                            color: ThemeBackend.text
+                        }
+                        Rectangle {
+                            implicitWidth: showAllTxt.implicitWidth + root.s(10)
+                            implicitHeight: root.s(20)
+                            radius: root.s(6)
+                            color: ThemeBackend.surface1
+                            Text { id: showAllTxt; anchors.centerIn: parent; text: "Show All"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: ThemeBackend.mauve }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.resetAllSidebarTabs() }
+                        }
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: root.s(5)
+
+                        Repeater {
+                            model: root.allTabs
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool enabledTab: root.isSidebarTabEnabled(modelData.id)
+                                implicitWidth: chipInRow.implicitWidth + root.s(14)
+                                implicitHeight: root.s(26)
+                                radius: root.s(8)
+                                color: enabledTab
+                                    ? Qt.alpha(ThemeBackend.mauve, 0.22)
+                                    : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55)
+                                border.width: 1
+                                border.color: enabledTab ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.rgba(1, 1, 1, 0.08)
+
+                                Row {
+                                    id: chipInRow
+                                    anchors.centerIn: parent
+                                    spacing: root.s(5)
+                                    Text {
+                                        text: modelData.icon
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: root.s(12)
+                                        color: enabledTab ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                    }
+                                    Text {
+                                        text: modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: root.s(10)
+                                        font.bold: enabledTab
+                                        color: enabledTab ? ThemeBackend.text : ThemeBackend.subtext0
+                                    }
+                                    Text {
+                                        text: enabledTab ? "✕" : "＋"
+                                        font.pixelSize: root.s(9)
+                                        color: enabledTab ? ThemeBackend.subtext0 : ThemeBackend.mauve
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setSidebarTabEnabled(modelData.id, !enabledTab)
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
-            // ── Active Tab Content ──
-            Loader {
-                id: tabContentLoader
+            // ── Active Tab Content Card ──
+            Rectangle {
+                id: contentCard
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                active: root.visible
-                source: root.activeTabObj ? root.activeTabObj.file : "SidebarWidgetsTab.qml"
-                onLoaded: {
-                    if (item && item.sidebarRoot !== undefined) item.sidebarRoot = root;
+                radius: panel.boxRadius
+                color: contentGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
+                clip: true
+                opacity: root.introContentCard
+                transform: Translate {
+                    x: (root.onRight ? root.rowSlideDistance : -root.rowSlideDistance) * (1.0 - root.introContentCard)
                 }
+
+                GlassFill {
+                    id: contentGlass
+                    anchors.fill: parent
+                    backdropOverride: panelBlur
+                    radius: parent.radius
+                    tintColor: ThemeBackend.surface0
+                    tintAmount: 0.3
+                }
+
+                Loader {
+                    id: tabContentLoader
+                    anchors.fill: parent
+                    anchors.margins: root.s(10)
+                    active: root.hasOpened
+                    asynchronous: true
+                    source: root.activeTabObj ? root.activeTabObj.file : "SidebarWidgetsTab.qml"
+                    onLoaded: {
+                        if (item && item.sidebarRoot !== undefined) item.sidebarRoot = root;
+                    }
+                }
+            }
+        }
+
+        // ── Hover tooltip for icon-only tabs ──
+        Rectangle {
+            z: 20
+            visible: tabBarFlick.hoveredLabel !== ""
+            // hoveredX is measured inside tabRow, which is itself centred inside
+            // tabBarFlick (tabRow.x). Include that offset so the tip lines up with
+            // the hovered tab, and keep it live so it tracks centring/flick scroll.
+            x: Math.max(root.s(6), Math.min(panel.width - tipText.implicitWidth - root.s(20),
+               root.s(16) + tabRow.x + tabBarFlick.hoveredX - tabBarFlick.contentX - (tipText.implicitWidth + root.s(16)) / 2))
+            y: root.s(10) + tabBarCard.height + root.s(2)
+            implicitWidth: tipText.implicitWidth + root.s(16)
+            implicitHeight: root.s(24)
+            radius: root.s(8)
+            color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.96)
+            border.width: 1
+            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.35)
+            opacity: visible ? 1.0 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+            Text {
+                id: tipText
+                anchors.centerIn: parent
+                text: tabBarFlick.hoveredLabel
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: root.s(10)
+                font.bold: true
+                color: ThemeBackend.text
             }
         }
     }

@@ -32,6 +32,40 @@ Item {
 
     // The panel can be dragged to either edge independently of the bar, so
     // use its own position for corner rounding and slide direction.
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        function onSettingsLoaded() { root.cfgRev++; }
+        function onRawSettingsChanged() { root.cfgRev++; }
+    }
+
+    readonly property var animCfg: {
+        let _d = cfgRev;
+        return (typeof Config !== "undefined" ? Config.getSetting("sidebar", {}) : {}) || {};
+    }
+    readonly property string animStyle: {
+        let s = animCfg.syspanelAnimStyle;
+        if (s && s !== "same") return s;
+        return animCfg.animStyle || "slide";
+    }
+    readonly property int animDuration: {
+        let d = Number(animCfg.animDuration);
+        if (isNaN(d) || d < 80 || d > 800) d = 240;
+        return animStyle === "none" ? 1 : Math.round(d);
+    }
+    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(80, Math.round(animDuration * 0.88))
+    readonly property bool animStagger: animCfg.animStagger !== false
+    readonly property int openEasingType: {
+        if (animStyle === "spring" || animStyle === "scale") return Easing.OutBack;
+        if (animStyle === "elastic") return Easing.OutElastic;
+        if (animStyle === "glide") return Easing.OutExpo;
+        return Easing.OutCubic;
+    }
+    readonly property int closeEasingType: {
+        if (animStyle === "glide") return Easing.InExpo;
+        return Easing.InCubic;
+    }
+
     readonly property string panelSide: {
         let rs = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings : {};
         let sp = rs.syspanel || {};
@@ -40,7 +74,31 @@ Item {
     }
     readonly property bool isLeftAnchored: panelSide === "left"
     readonly property real slideDistance: sidebarPanel.width > 0 ? sidebarPanel.width : root.s(500)
-    readonly property real rowSlideDistance: root.s(36)
+    readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(36) : 0
+    readonly property real panelDir: root.isLeftAnchored ? -1.0 : 1.0
+    readonly property real panelTranslateX: {
+        let inv = 1.0 - root.introContent;
+        if (animStyle === "slide" || animStyle === "spring") return panelDir * slideDistance * inv;
+        if (animStyle === "elastic") return panelDir * (slideDistance * 0.6) * inv;
+        if (animStyle === "slideScale") return panelDir * root.s(90) * inv;
+        if (animStyle === "glide") return panelDir * root.s(70) * inv;
+        return 0;
+    }
+    readonly property real panelTranslateY: {
+        let inv = 1.0 - root.introContent;
+        if (animStyle === "drop") return -root.s(80) * inv;
+        if (animStyle === "rise") return root.s(80) * inv;
+        return 0;
+    }
+    readonly property real panelScale: {
+        let p = root.introContent;
+        if (animStyle === "scale") return 0.86 + 0.14 * p;
+        if (animStyle === "slideScale") return 0.90 + 0.10 * p;
+        if (animStyle === "spring") return 0.96 + 0.04 * p;
+        if (animStyle === "elastic") return 0.92 + 0.08 * p;
+        if (animStyle === "drop" || animStyle === "rise") return 0.97 + 0.03 * p;
+        return 1.0;
+    }
 
     readonly property bool isDesktop: UPower.displayDevice.ready ? !UPower.displayDevice.isLaptopBattery : SystemInfo.isDesktop
 
@@ -266,28 +324,35 @@ Item {
 
     ParallelAnimation {
         id: startupSequence
-        NumberAnimation { target: root; property: "introContent"; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "introTop"; from: 0; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
+        NumberAnimation {
+            target: root; property: "introContent"; to: 1.0
+            duration: root.animStyle === "elastic" ? Math.round(root.animDuration * 1.6) : root.animDuration
+            easing.type: root.openEasingType
+            easing.overshoot: root.animStyle === "spring" ? 1.15 : 1.3
+            easing.amplitude: 0.9
+            easing.period: 0.45
+        }
+        NumberAnimation { target: root; property: "introTop"; from: 0; to: 1.0; duration: root.animDuration; easing.type: Easing.OutCubic }
 
         SequentialAnimation {
-            PauseAnimation { duration: 25 }
-            NumberAnimation { target: root; property: "introSliders"; from: 0; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: root.animStagger ? 25 : 0 }
+            NumberAnimation { target: root; property: "introSliders"; from: 0; to: 1.0; duration: root.animDuration; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 50 }
-            NumberAnimation { target: root; property: "introQuickActions"; from: 0; to: 1.0; duration: 240; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: root.animStagger ? 50 : 0 }
+            NumberAnimation { target: root; property: "introQuickActions"; from: 0; to: 1.0; duration: root.animDuration; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 75 }
-            NumberAnimation { target: root; property: "introNotifs"; from: 0; to: 1.0; duration: 290; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: root.animStagger ? 75 : 0 }
+            NumberAnimation { target: root; property: "introNotifs"; from: 0; to: 1.0; duration: root.animDuration + (root.animStagger ? 50 : 0); easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 95 }
-            NumberAnimation { target: root; property: "introActions"; from: 0; to: 1.0; duration: 290; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: root.animStagger ? 95 : 0 }
+            NumberAnimation { target: root; property: "introActions"; from: 0; to: 1.0; duration: root.animDuration + (root.animStagger ? 50 : 0); easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 110 }
-            NumberAnimation { target: root; property: "introCore"; from: 0; to: 1.0; duration: 300; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: root.animStagger ? 110 : 0 }
+            NumberAnimation { target: root; property: "introCore"; from: 0; to: 1.0; duration: root.animDuration + (root.animStagger ? 60 : 0); easing.type: Easing.OutCubic }
         }
     }
 
@@ -303,13 +368,13 @@ Item {
     SequentialAnimation {
         id: closeSequence
         ParallelAnimation {
-            NumberAnimation { target: root; property: "introContent"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introTop"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introSliders"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introQuickActions"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introNotifs"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introActions"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
-            NumberAnimation { target: root; property: "introCore"; to: 0.0; duration: 220; easing.type: Easing.InCubic }
+            NumberAnimation { target: root; property: "introContent"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+            NumberAnimation { target: root; property: "introTop"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+            NumberAnimation { target: root; property: "introSliders"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+            NumberAnimation { target: root; property: "introQuickActions"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+            NumberAnimation { target: root; property: "introNotifs"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+            NumberAnimation { target: root; property: "introActions"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+            NumberAnimation { target: root; property: "introCore"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
         }
         ScriptAction {
             script: {
@@ -354,7 +419,9 @@ Item {
         topRightRadius: radius
         bottomRightRadius: radius
         clip: true
-        opacity: root.introContent
+        opacity: Math.max(0.0, Math.min(1.0, root.introContent))
+        scale: root.panelScale
+        transformOrigin: root.isLeftAnchored ? Item.Left : Item.Right
 
         WallpaperBlur {
             z: -1
@@ -364,7 +431,10 @@ Item {
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
         }
-        transform: Translate { x: (root.isLeftAnchored ? -root.slideDistance : root.slideDistance) * (1.0 - root.introContent) }
+        transform: Translate {
+            x: root.panelTranslateX
+            y: root.panelTranslateY
+        }
 
         Item {
             anchors.fill: parent

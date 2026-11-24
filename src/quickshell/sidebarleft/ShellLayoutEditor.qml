@@ -44,9 +44,9 @@ PanelWindow {
     readonly property string dockPos: dockCfg.position || "bottom"
     readonly property bool dockEnabled: dockCfg.enabled !== false
     readonly property string sidebarPos: sidebarCfg.position || "left"
-    readonly property int sidebarWidth: Math.max(360, Math.min(600, Number(sidebarCfg.width) || 440))
+    readonly property int sidebarWidth: Math.max(360, Math.min(1600, Number(sidebarCfg.width) || 440))
     readonly property string syspanelPos: syspanelCfg.position || (sidebarPos === "right" ? "left" : "right")
-    readonly property int syspanelWidth: Math.max(360, Math.min(600, Number(syspanelCfg.width) || 500))
+    readonly property int syspanelWidth: Math.max(360, Math.min(1600, Number(syspanelCfg.width) || 500))
 
     property string draggingTarget: "" // "bar", "dock", "sidebar", "syspanel"
     property string hoverEdge: ""      // "top", "bottom", "left", "right"
@@ -81,7 +81,7 @@ PanelWindow {
 
     function setSidebarWidth(w) {
         let sb = Object.assign({}, Config.getSetting("sidebar", {}));
-        sb.width = Math.max(360, Math.min(600, Math.round(w / 10) * 10));
+        sb.width = Math.max(360, Math.min(1600, Math.round(w / 10) * 10));
         Config.setSetting("sidebar", sb);
     }
 
@@ -96,7 +96,7 @@ PanelWindow {
 
     function setSyspanelWidth(w) {
         let sp = Object.assign({}, Config.getSetting("syspanel", {}));
-        sp.width = Math.max(360, Math.min(600, Math.round(w / 10) * 10));
+        sp.width = Math.max(360, Math.min(1600, Math.round(w / 10) * 10));
         Config.setSetting("syspanel", sp);
     }
 

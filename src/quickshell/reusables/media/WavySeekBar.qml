@@ -58,8 +58,7 @@ Item {
     // so the phase loops over 10 cycles without a jump.
     property real phase: 0
     NumberAnimation on phase {
-        running: bar.active
-        paused: running && !(bar.playing || bar.ampFactor > 0.001)
+        running: bar.active && (bar.playing || bar.ampFactor > 0.001)
         from: 0
         to: Math.PI * 20
         duration: bar.cycleMs * 10

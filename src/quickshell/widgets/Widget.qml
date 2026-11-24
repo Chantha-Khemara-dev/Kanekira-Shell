@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "../"
+import "../reusables"
+import "../reusables/display"
 
 PanelWindow {
     id: root
@@ -19,6 +21,28 @@ PanelWindow {
     property real wRotation: 0
 
     property var customProps: ({})
+
+    // Frost behind the face, per widget: `wBlur` in the layout (0-100 %). Absent means off, so a widget frosts only
+    // when someone asks it to (one widget's blur never spills onto its neighbours).
+    readonly property real wBlur: {
+        const raw = root.customProps ? root.customProps.wBlur : undefined
+        const v = Number(raw)
+        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v))
+    }
+    readonly property bool wBlurEnabled: root.wBlur > 0
+
+    // Per-widget glass transparency (0-100 %). Higher values make the frosted
+    // background more see-through without fading the widget's contents.
+    readonly property real wGlass: {
+        const raw = root.customProps ? root.customProps.wGlass : undefined
+        const v = Number(raw)
+        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v))
+    }
+    readonly property bool wGlassEnabled: root.wGlass > 0
+    readonly property bool glassBgVisible: root.wBlurEnabled || root.wGlassEnabled
+    readonly property real glassFillAlpha: root.wGlassEnabled
+        ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - root.wGlass / 100)))
+        : ThemeBackend.elementOpacity
 
     readonly property real auraMargin: 8
 
@@ -162,49 +186,94 @@ PanelWindow {
         intervalMs: (root.customProps && Number(root.customProps.randomInterval) > 0) ? Number(root.customProps.randomInterval) * 1000 : 300000
     }
 
-    Loader {
-        id: faceLoader
-        property string wImagePath: imgResolver.resolved
-        property string imagePath: imgResolver.resolved
-        property string path: imgResolver.resolved
-        visible: root.visible
-        source: WidgetRegistry.faceFile(root.wType, root.wVariant)
+    // 🌟 Container for Hover Spring Animation & Glassmorphism Background Shell
+    Item {
+        id: contentContainer
         width: root.effectiveWidth
         height: root.effectiveHeight
         anchors.centerIn: parent
         rotation: root.wRotation || 0
         opacity: root.wOpacity
+
+        // 🌟 Smooth Spring Animation on Hover
+        property bool isHovered: widgetMenuArea.containsMouse
+        scale: isHovered && !root.isRedacting ? 1.025 : 1.0
+        Behavior on scale {
+            SpringAnimation {
+                spring: 3.5
+                damping: 0.35
+                mass: 0.8
+            }
+        }
+
+        // 🌟 Glassmorphism Background Effect (only the widget that asks for it)
+        Rectangle {
+            id: glassBg
+            anchors.fill: parent
+            radius: ThemeBackend.borderRadius
+            color: "transparent"
+            clip: true
+            visible: root.glassBgVisible
+
+            WallpaperBlur {
+                anchors.fill: parent
+                radius: parent.radius
+                surfaceEnabled: root.glassBgVisible
+                forceEnabled: true
+                blurStrength: root.wBlur / 100
+                fillAlpha: root.glassFillAlpha
+                tint: root.wGlassEnabled ? Math.max(0.0, 0.25 * (1 - root.wGlass / 100)) : 0
+                standalone: true
+            }
+
+            border.width: 1
+            border.color: Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)
+            Behavior on border.color {
+                ColorAnimation { duration: 200 }
+            }
+        }
+
+        Loader {
+            id: faceLoader
+            property string wImagePath: imgResolver.resolved
+            property string imagePath: imgResolver.resolved
+            property string path: imgResolver.resolved
+            anchors.fill: parent
+            source: WidgetRegistry.faceFile(root.wType, root.wVariant)
+            
+            onLoaded: {
+                if (item) {
+                    try {
+                        item.visible = true;
+                        if (item.imagePath !== undefined) {
+                            item.imagePath = Qt.binding(() => imgResolver.resolved);
+                        }
+                        if (item.wImagePath !== undefined) {
+                            item.wImagePath = Qt.binding(() => imgResolver.resolved);
+                        }
+                        if (item.path !== undefined) {
+                            item.path = Qt.binding(() => imgResolver.resolved);
+                        }
+                        if (item.source !== undefined && typeof item.source === "string") {
+                            item.source = Qt.binding(() => imgResolver.resolved);
+                        }
+                    } catch (e) {}
+                }
+                root.applyCustomProps();
+                root.updateEffectiveSize();
+            }
+        }
+
         Behavior on opacity { NumberAnimation { duration: 150 } }
         Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
-        onLoaded: {
-            if (item) {
-                try {
-                    item.visible = Qt.binding(() => root.visible);
-                    if (item.imagePath !== undefined) {
-                        item.imagePath = Qt.binding(() => imgResolver.resolved);
-                    }
-                    if (item.wImagePath !== undefined) {
-                        item.wImagePath = Qt.binding(() => imgResolver.resolved);
-                    }
-                    if (item.path !== undefined) {
-                        item.path = Qt.binding(() => imgResolver.resolved);
-                    }
-                    if (item.source !== undefined && typeof item.source === "string") {
-                        item.source = Qt.binding(() => imgResolver.resolved);
-                    }
-                } catch (e) {}
-            }
-            root.applyCustomProps();
-            root.updateEffectiveSize();
-        }
     }
 
     Item {
         id: auraContainer
-        width: faceLoader.width + (root.auraMargin * 2)
-        height: faceLoader.height + (root.auraMargin * 2)
-        anchors.centerIn: faceLoader
-        rotation: faceLoader.rotation
+        width: root.effectiveWidth + (root.auraMargin * 2)
+        height: root.effectiveHeight + (root.auraMargin * 2)
+        anchors.centerIn: parent
+        rotation: root.wRotation || 0
         visible: opacity > 0.001
         opacity: root.isSelected ? 1.0 : 0.0
 
@@ -224,6 +293,7 @@ PanelWindow {
     MouseArea {
         id: widgetMenuArea
         anchors.fill: parent
+        hoverEnabled: true
         acceptedButtons: Qt.RightButton | (DesktopMenuController.isVisible ? Qt.LeftButton : 0)
         enabled: !root.isRedacting
         onClicked: mouse => {

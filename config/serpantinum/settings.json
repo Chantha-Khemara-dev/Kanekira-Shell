@@ -147,6 +147,8 @@
     "maxElements": 7,
     "hoverScale": 120,
     "cascadeScale": false,
+    "iconsOnly": false,
+    "tintAppIcons": false,
     "focusRunning": true,
     "showRunningIndicators": true,
     "showRunningApps": false,

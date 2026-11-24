@@ -9,6 +9,7 @@ import "../reusables"
 
 Item {
     id: root
+
     property var sidebarRoot: null
     function s(val) { return Scaler.s(val); }
 
@@ -26,6 +27,26 @@ Item {
     property var downloadedIds: ({})
     property var previewItem: null
 
+    // Wallpaper catalogues are slow (one source can take 8s) and rarely change.
+    // Keep the combined response on disk so reopening a tab is instant.
+    readonly property string whCacheDir: (Quickshell.env("XDG_CACHE_HOME")
+        || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallhaven"
+    readonly property string whThumbDir: whCacheDir + "/thumbs"
+    readonly property string whScript: (Quickshell.env("QS_WALLHAVEN_SCRIPT")
+        || (Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/wallhaven_fetch.py"))
+
+    // Insert results a few at a time: appending ~32 rows in one go makes the
+    // grid build every delegate in the same frame, which is the real stutter.
+    property var _pendingWallpapers: []
+    readonly property int _wallpaperBatchSize: 4
+
+    // Keys currently on screen, and the signature of the last request. Used to
+    // avoid clearing/rebuilding the grid when a repeated search returns the
+    // exact same cached catalogue (which made the thumbnails blink away).
+    property var _shownKeys: ({})
+    property string _lastSearchKey: ""
+    property string _searchInFlight: ""
+
     readonly property var providers: [
         { id: "all",      label: "All" },
         { id: "anime",    label: "Anime" },
@@ -37,12 +58,18 @@ Item {
         { id: "yandere",  label: "Yande.re" }
     ]
 
-    // One shared player for all grid hover previews. A MediaPlayer per cell
-    // reserves an audio/video pipeline each — this keeps RAM flat.
-    MediaPlayer {
-        id: hoverPlayerGlobal
-        audioOutput: AudioOutput { muted: true }
-        loops: MediaPlayer.Infinite
+    // One shared player for all grid hover previews. Constructing MediaPlayer
+    // while the tab is being created initializes the QtMultimedia backend on
+    // the UI thread and freezes the pointer on the first click. Create it only
+    // when a video thumbnail is actually hovered.
+    property alias hoverPlayerGlobal: hoverPlayerLoader.item
+    Loader {
+        id: hoverPlayerLoader
+        active: false
+        sourceComponent: MediaPlayer {
+            audioOutput: AudioOutput { muted: true }
+            loops: MediaPlayer.Infinite
+        }
     }
 
     ListModel {
@@ -247,6 +274,10 @@ Item {
             if (!slug || localSeen[slug]) continue;
             localSeen[slug] = true;
             // Use 1280x720 HD for crisp preview/thumbnails, and 3840x2160 (4K) / 1920x1080 (1080p) for download
+            // The grid uses the tiny 300x168 thumbnail (~16 KB). The 1280x720
+            // variant is ~193 KB and can take over 10s to download, which left
+            // every card blank on first open.
+            let tinyThumb = "https://images.wallpaperscraft.com/image/single/" + slug + "_300x168.jpg";
             let hdThumb  = "https://images.wallpaperscraft.com/image/single/" + slug + "_1280x720.jpg";
             let fhdUrl   = "https://images.wallpaperscraft.com/image/single/" + slug + "_1920x1080.jpg";
             let uhd4kUrl = "https://images.wallpaperscraft.com/image/single/" + slug + "_3840x2160.jpg";
@@ -256,7 +287,7 @@ Item {
                 id: slug,
                 source: prov,
                 thumb: fhdUrl,
-                smallThumb: hdThumb,
+                smallThumb: tinyThumb,
                 path: uhd4kUrl,
                 fallbackPath: fhdUrl,
                 url: pageUrl,
@@ -360,12 +391,14 @@ Item {
                 let idStr = String(w.id || "");
                 let fullOrig = w.file_url || w.jpeg_url || w.sample_url || "";
                 let sampleHd = w.sample_url || w.jpeg_url || fullOrig;
+                // Booru sample_url is ~850 KB; preview_url is the tiny grid thumbnail.
+                let gridThumb = w.preview_url || sampleHd;
                 return {
                     key: prov + "-" + idStr,
                     id: idStr,
                     source: prov,
                     thumb: sampleHd,
-                    smallThumb: sampleHd,
+                    smallThumb: gridThumb,
                     path: fullOrig,
                     fallbackPath: sampleHd,
                     url: host + "/post/show/" + idStr,
@@ -380,17 +413,39 @@ Item {
 
     function appendUniqueItems(newItems) {
         let seen = Object.assign({}, root.seenKeys);
+
         if (!root.appendMode) {
+            // Killed/empty fetches must never wipe the grid. Only rebuild when
+            // we actually received rows.
+            let valid = (newItems || []).filter(it => it && it.key);
+            if (valid.length === 0)
+                return 0;
+
+            // A repeated search (cached catalogue, debounce, reopen) returns
+            // the same keys. Keep what is already on screen instead of
+            // clearing it and rebuilding — that clear is what made every
+            // thumbnail disappear for a moment while loading.
+            let allShown = true;
+            for (let i = 0; i < valid.length; ++i) {
+                if (!root._shownKeys[valid[i].key]) { allShown = false; break; }
+            }
+            if (allShown)
+                return 0;
+
             wpModel.clear();
+            root._pendingWallpapers = [];
+            root._shownKeys = ({});
             seen = ({});
         }
+
         let added = 0;
         for (let i = 0; i < newItems.length; i++) {
             let it = newItems[i];
             if (!it || !it.key) continue;
             if (seen[it.key]) continue;
             seen[it.key] = true;
-            wpModel.append({
+            root._shownKeys[it.key] = true;
+            root._pendingWallpapers.push({
                 key: String(it.key || ""),
                 id: String(it.id || ""),
                 source: String(it.source || ""),
@@ -408,149 +463,51 @@ Item {
             added++;
         }
         root.seenKeys = seen;
+        root._pendingWallpapers = root._pendingWallpapers.slice();
+        modelBatchTimer.restart();
         return added;
     }
 
     function search(page, isAppend) {
-        if (whProc.running) whProc.running = false;
         currentPage = page || 1;
         appendMode = !!isAppend;
-        if (!appendMode) {
-            seenKeys = ({});
-            wpModel.clear();
-        }
+
+        // Never start a second copy of the exact same request.
+        let sig = [provider, sortMode, nsfwMode ? "1" : "0", liveMode ? "1" : "0",
+                   currentPage, query.trim()].join("|");
+        if (!appendMode && sig === root._searchInFlight && whProc.running)
+            return;
+        if (!appendMode)
+            root._searchInFlight = sig;
+
+        if (whProc.running) whProc.running = false;
+
+        // Never clear the grid here: killing the running fetch makes it finish
+        // with empty output, and clearing on load is what made thumbnails
+        // vanish. appendUniqueItems() replaces the model only for real data.
         loading = true;
-        statusMsg = "";
+        statusMsg = appendMode ? ""
+            : ("Loading " + (provider === "all" ? "wallpapers" : provider) + "…");
 
-        // MotionBGS: dedicated browser (search query or 4K live wallpaper feed)
-        if (provider === "motionbgs") {
-            let u = buildSingleUrl("motionbgs", currentPage, 24, false);
-            whProc.command = [
-                "curl", "-sSL", "--compressed", "--max-time", "12",
-                "-A", "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
-                u
-            ];
-            whProc.running = true;
-            return;
-        }
-
-        let q = query.trim();
-        let qLower = q.toLowerCase();
-
-        // 1. Any search query: search across all wallpaper websites (>=1920x1080) + WallpapersCraft + Konachan + Yande.re
-        if (q !== "") {
-            let webQuery = q;
-            if (provider !== "all" && provider !== "konachan" && provider !== "yandere" && qLower.indexOf(provider) === -1) {
-                webQuery = q + " " + provider;
-            }
-            let uWeb = buildAllWebSearchUrl(webQuery, currentPage);
-            let uWc  = buildWcraftUrl(provider === "all" ? "all" : provider, currentPage, false);
-            let uKon = buildSingleUrl("konachan", currentPage, 18, false);
-            let uYan = buildSingleUrl("yandere",  currentPage, 18, nsfwMode);
-
-            whProc.command = [
-                "sh", "-c",
-                "d=$(mktemp -d); " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0' \"$1\" >\"$d/1\" 2>/dev/null & " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0' \"$2\" >\"$d/2\" 2>/dev/null & " +
-                "curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$3\" >\"$d/3\" 2>/dev/null & " +
-                "curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$4\" >\"$d/4\" 2>/dev/null & " +
-                "wait; " +
-                "cat \"$d/1\" 2>/dev/null; printf '\\n___SEARCH_SPLIT___\\n'; " +
-                "cat \"$d/2\" 2>/dev/null; printf '\\n___SEARCH_SPLIT___\\n'; " +
-                "cat \"$d/3\" 2>/dev/null; printf '\\n___SEARCH_SPLIT___\\n'; " +
-                "cat \"$d/4\" 2>/dev/null; " +
-                "rm -rf \"$d\"",
-                "sh", uWeb, uWc, uKon, uYan
-            ];
-            whProc.running = true;
-            return;
-        }
-
-        // 2. Anime tab without query: WallpapersCraft Anime (2 pages) + Konachan (>=1080p) + Yande.re (>=1080p)
-        if (provider === "anime") {
-            let pg1 = (currentPage - 1) * 2 + 1;
-            let pg2 = (currentPage - 1) * 2 + 2;
-            let uWc1 = buildWcraftUrl("anime", pg1, true);
-            let uWc2 = buildWcraftUrl("anime", pg2, true);
-            let uKon = buildSingleUrl("konachan", currentPage, 20, false);
-            let uYan = buildSingleUrl("yandere",  currentPage, 20, nsfwMode);
-
-            whProc.command = [
-                "sh", "-c",
-                "d=$(mktemp -d); " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$1\" >\"$d/1\" 2>/dev/null & " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$2\" >\"$d/2\" 2>/dev/null & " +
-                "curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$3\" >\"$d/3\" 2>/dev/null & " +
-                "curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$4\" >\"$d/4\" 2>/dev/null & " +
-                "wait; " +
-                "cat \"$d/1\" 2>/dev/null; printf '\\n___ANIME_SPLIT___\\n'; " +
-                "cat \"$d/2\" 2>/dev/null; printf '\\n___ANIME_SPLIT___\\n'; " +
-                "cat \"$d/3\" 2>/dev/null; printf '\\n___ANIME_SPLIT___\\n'; " +
-                "cat \"$d/4\" 2>/dev/null; " +
-                "rm -rf \"$d\"",
-                "sh", uWc1, uWc2, uKon, uYan
-            ];
-            whProc.running = true;
-            return;
-        }
-
-        // 3. "All" mode without search query: mix Normal (Top, Dark, Nature) + Anime (WallpapersCraft Anime & Konachan >=1080p) + 18+ (>=1080p) if enabled
-        if (provider === "all") {
-            let uTop     = buildWcraftUrl("all",     currentPage, true);
-            let uDark    = buildWcraftUrl("dark",    currentPage, true);
-            let uNature  = buildWcraftUrl("nature",  currentPage, true);
-            let uWcAnime = buildWcraftUrl("anime",   currentPage, true);
-            let uKon     = buildSingleUrl("konachan", currentPage, 14, false);
-            let uNsfw    = nsfwMode ? buildSingleUrl("yandere", currentPage, 10, true) : "";
-
-            whProc.command = [
-                "sh", "-c",
-                "d=$(mktemp -d); " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$1\" >\"$d/1\" 2>/dev/null & " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$2\" >\"$d/2\" 2>/dev/null & " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$3\" >\"$d/3\" 2>/dev/null & " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$4\" >\"$d/4\" 2>/dev/null & " +
-                "curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$5\" >\"$d/5\" 2>/dev/null & " +
-                "if [ -n \"$6\" ]; then curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$6\" >\"$d/6\" 2>/dev/null & fi; " +
-                "wait; " +
-                "cat \"$d/1\" 2>/dev/null; printf '\\n___PART_SPLIT___\\n'; " +
-                "cat \"$d/2\" 2>/dev/null; printf '\\n___PART_SPLIT___\\n'; " +
-                "cat \"$d/3\" 2>/dev/null; printf '\\n___PART_SPLIT___\\n'; " +
-                "cat \"$d/4\" 2>/dev/null; printf '\\n___PART_SPLIT___\\n'; " +
-                "cat \"$d/5\" 2>/dev/null; printf '\\n___PART_SPLIT___\\n'; " +
-                "cat \"$d/6\" 2>/dev/null; " +
-                "rm -rf \"$d\"",
-                "sh", uTop, uDark, uNature, uWcAnime, uKon, uNsfw
-            ];
-            whProc.running = true;
-            return;
-        }
-
-        // 4. Individual website/category mode
-        if (!nsfwMode) {
-            let url = buildSingleUrl(provider, currentPage, 24, false);
-            whProc.command = [
-                "curl", "-sSL", "--compressed", "--max-time", "12",
-                "-A", "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
-                url
-            ];
-            whProc.running = true;
-        } else {
-            let safeUrl = buildSingleUrl(provider, currentPage, 18, false);
-            let nsfwUrl = buildSingleUrl("yandere", currentPage, 10, true);
-            whProc.command = [
-                "sh", "-c",
-                "s=$(mktemp); n=$(mktemp); " +
-                "curl -sSL --compressed --max-time 10 -A 'Mozilla/5.0' \"$1\" >\"$s\" 2>/dev/null & " +
-                "curl -sSL --max-time 10 -A 'Serpantinum/1.0' \"$2\" >\"$n\" 2>/dev/null & " +
-                "wait; " +
-                "cat \"$s\"; printf '\\n___NSFW_SPLIT___\\n'; cat \"$n\"; " +
-                "rm -f \"$s\" \"$n\"",
-                "sh", safeUrl, nsfwUrl
-            ];
-            whProc.running = true;
-        }
+        // All fetching/parsing happens in Python, off the UI thread. QML only
+        // receives a small JSON array, so no ~250 KB HTML string is allocated
+        // in the QML engine (that allocation could crash Qt's JS garbage
+        // collector while the tab was opening).
+        whProc.command = [
+            "python3", root.whScript,
+            "--provider", provider,
+            "--page", String(currentPage),
+            "--query", query,
+            "--sort", sortMode,
+            "--nsfw", nsfwMode ? "1" : "0",
+            "--live", liveMode ? "1" : "0",
+            "--cache-dir", root.whCacheDir,
+            "--thumb-dir", root.whThumbDir,
+            "--max-age", "3600",
+            "--thumb-wait", appendMode ? "2" : "6",
+            "--timeout", "8"
+        ];
+        whProc.running = true;
     }
 
     function loadMore() {
@@ -616,78 +573,32 @@ Item {
         id: whProc
         stdout: StdioCollector {
             onStreamFinished: {
-                root.loading = false;
                 let raw = (text || "").trim();
-                try {
-                    if (raw.indexOf("___SEARCH_SPLIT___") !== -1) {
-                        let chunks = raw.split("___SEARCH_SPLIT___");
-                        let cWeb = root.parseProviderItems("web",      chunks[0] || "");
-                        let cWc  = root.parseProviderItems("wcraft",   chunks[1] || "");
-                        let cKon = root.parseProviderItems("konachan", chunks[2] || "");
-                        let cYan = root.parseProviderItems("yandere",  chunks[3] || "");
-
-                        let combined = [];
-                        if (root.provider === "konachan") {
-                            combined = [].concat(cKon).concat(cYan).concat(cWc).concat(cWeb);
-                        } else if (root.provider === "yandere") {
-                            combined = [].concat(cYan).concat(cKon).concat(cWc).concat(cWeb);
-                        } else if (root.provider === "anime") {
-                            combined = [].concat(cWc).concat(cKon).concat(cYan).concat(cWeb);
-                        } else {
-                            combined = [].concat(cWc).concat(cWeb).concat(cKon).concat(cYan);
-                        }
-                        root.appendUniqueItems(combined);
-                        return;
-                    }
-
-                    if (raw.indexOf("___ANIME_SPLIT___") !== -1) {
-                        let chunks = raw.split("___ANIME_SPLIT___");
-                        let cWc1 = root.parseProviderItems("anime",    chunks[0] || "");
-                        let cWc2 = root.parseProviderItems("anime",    chunks[1] || "");
-                        let cKon = root.parseProviderItems("konachan", chunks[2] || "");
-                        let cYan = root.parseProviderItems("yandere",  chunks[3] || "");
-                        let combined = [].concat(cWc1).concat(cKon).concat(cWc2).concat(cYan);
-                        root.appendUniqueItems(combined);
-                        return;
-                    }
-
-                    if (raw.indexOf("___PART_SPLIT___") !== -1) {
-                        let chunks = raw.split("___PART_SPLIT___");
-                        let cTop     = root.parseProviderItems("wcraft",   chunks[0] || "");
-                        let cDark    = root.parseProviderItems("dark",     chunks[1] || "");
-                        let cNature  = root.parseProviderItems("nature",   chunks[2] || "");
-                        let cWcAnime = root.parseProviderItems("anime",    chunks[3] || "");
-                        let cKon     = root.parseProviderItems("konachan", chunks[4] || "");
-                        let cNsfw    = root.nsfwMode ? root.parseProviderItems("yandere", chunks[5] || "") : [];
-
-                        let combined = []
-                            .concat(cTop.slice(0, 8))
-                            .concat(cDark.slice(0, 6))
-                            .concat(cNature.slice(0, 6))
-                            .concat(cWcAnime.slice(0, 6))
-                            .concat(cKon.slice(0, 6))
-                            .concat(cNsfw.slice(0, 6));
-                        root.appendUniqueItems(combined);
-                        return;
-                    }
-
-                    if (raw.indexOf("___NSFW_SPLIT___") !== -1) {
-                        let parts = raw.split("___NSFW_SPLIT___");
-                        let safeItems = root.parseProviderItems(root.provider, parts[0] || "");
-                        let nsfwItems = root.parseProviderItems("yandere", parts[1] || "");
-                        let combined = safeItems.concat(nsfwItems.slice(0, 6));
-                        root.appendUniqueItems(combined);
-                        return;
-                    }
-
-                    let items = root.parseProviderItems(root.provider, raw);
-                    root.appendUniqueItems(items);
+                // An aborted fetch (we killed it to start a new one) finishes
+                // with empty output. Do not touch the grid in that case.
+                if (raw === "") {
+                    if (!whProc.running) root.loading = false;
                     return;
-                } catch (e) {}
+                }
+                root.loading = false;
+                if (root.statusMsg.indexOf("Loading ") === 0)
+                    root.statusMsg = "";
+                root._lastSearchKey = root._searchInFlight;
+                try {
+                    let data = JSON.parse(raw);
+                    if (Array.isArray(data))
+                        root.appendUniqueItems(data);
+                } catch (e) {
+                    console.warn("Wallhaven: bad response", e);
+                }
             }
         }
         onExited: (exitCode, exitStatus) => {
-            root.loading = false;
+            if (!whProc.running) {
+                root.loading = false;
+                if (root.statusMsg.indexOf("Loading ") === 0)
+                    root.statusMsg = "";
+            }
         }
     }
 
@@ -737,9 +648,34 @@ Item {
         }
     }
 
-    Component.onCompleted: {
-        if (liveMode || initialProvider !== "") provider = initialProvider || "motionbgs";
-        search(1, false);
+    // The tab is created lazily by the sidebar's Loader. Starting the first
+    // fetch from Component.onCompleted puts process setup + HTML parsing in
+    // the same frame as the click, which makes the sidebar visibly stutter.
+    // Give the click/animation a moment to finish before fetching.
+    Timer {
+        id: initialFetchTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (liveMode || initialProvider !== "") provider = initialProvider || "motionbgs";
+            search(1, false);
+        }
+    }
+
+    Component.onCompleted: initialFetchTimer.start()
+
+    Timer {
+        id: modelBatchTimer
+        interval: 45
+        repeat: true
+        running: root._pendingWallpapers.length > 0
+        onTriggered: {
+            const batch = root._pendingWallpapers.splice(0, root._wallpaperBatchSize)
+            for (let i = 0; i < batch.length; ++i)
+                wpModel.append(batch[i])
+            if (root._pendingWallpapers.length === 0)
+                modelBatchTimer.stop()
+        }
     }
 
     ColumnLayout {
@@ -985,7 +921,7 @@ Item {
             cellWidth: Math.floor((width - root.s(8)) / 2)
             cellHeight: Math.floor(cellWidth * 0.62)
             model: wpModel
-            cacheBuffer: cellHeight * 6
+            cacheBuffer: cellHeight * 2
 
             function checkAutoLoadMore() {
                 if (root.loading || whProc.running || wpModel.count === 0) return;
@@ -1001,7 +937,10 @@ Item {
 
             footer: Item {
                 width: wpGrid.width
-                height: root.loading && wpModel.count > 0 ? root.s(36) : root.s(8)
+                // Constant height: toggling it while loading re-runs the
+                // grid layout every frame and produced a "binding loop"
+                // warning for property "height".
+                height: root.s(36)
                 Text {
                     anchors.centerIn: parent
                     visible: root.loading && wpModel.count > 0
@@ -1083,25 +1022,33 @@ Item {
                     border.color: cellHover.containsMouse ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
 
                     Image {
+                        id: thumbImage
                         z: 0
                         anchors.fill: parent
                         source: cellItem.smallThumb || cellItem.thumb
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        mipmap: true
+                        mipmap: false  // mipmap generation for ~32 new thumbnails stalls the first render
                         smooth: true
-                        cache: false   // don't hold decoded thumbnails in RAM
+                        cache: true    // thumbnails are tiny now; cache them so reopening is instant
                     }
 
-                    // Hover preview uses ONE shared player (see hoverPlayerGlobal)
-                    VideoOutput {
-                        id: hoverVideo
+                    // Hover preview uses ONE shared player (see hoverPlayerGlobal).
+                    // Only live-wallpaper cells have a video; creating a VideoOutput
+                    // for every image cell stalls the grid's first render.
+                    Loader {
+                        id: hoverVideoLoader
                         anchors.fill: parent
                         z: 1
-                        fillMode: VideoOutput.PreserveAspectCrop
-                        visible: cellItem.video !== "" && cellHover.containsMouse
-                                 && hoverPlayerGlobal.playbackState === MediaPlayer.PlayingState
-                                 && hoverPlayerGlobal.videoOutput === hoverVideo
+                        active: cellItem.video !== ""
+                        sourceComponent: VideoOutput {
+                            id: hoverVideo
+                            anchors.fill: parent
+                            fillMode: VideoOutput.PreserveAspectCrop
+                            visible: cellHover.containsMouse && hoverPlayerGlobal !== null
+                                     && hoverPlayerGlobal.playbackState === MediaPlayer.PlayingState
+                                     && hoverPlayerGlobal.videoOutput === hoverVideo
+                        }
                     }
 
                     // Click image to open Preview Lightbox
@@ -1114,10 +1061,15 @@ Item {
                         onClicked: root.previewItem = cellItem.itemObj
                         onContainsMouseChanged: {
                             if (containsMouse && cellItem.video !== "") {
-                                hoverPlayerGlobal.videoOutput = hoverVideo;
-                                hoverPlayerGlobal.source = cellItem.videoPreview || cellItem.video;
-                                hoverPlayerGlobal.play();
-                            } else {
+                                hoverPlayerLoader.active = true;
+                                Qt.callLater(() => {
+                                    const player = hoverPlayerGlobal;
+                                    if (!player || !cellHover.containsMouse) return;
+                                    player.videoOutput = hoverVideoLoader.item;
+                                    player.source = cellItem.videoPreview || cellItem.video;
+                                    player.play();
+                                });
+                            } else if (hoverPlayerGlobal) {
                                 hoverPlayerGlobal.stop();
                                 hoverPlayerGlobal.source = "";
                                 hoverPlayerGlobal.videoOutput = null;

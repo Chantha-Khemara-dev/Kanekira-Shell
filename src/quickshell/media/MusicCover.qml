@@ -317,6 +317,18 @@ Item {
                                 radius: width / 2
                                 color: "#0d0e15"
                             }
+
+                            // When the player publishes no cover art, the
+                            // fallback icon below would be hidden behind this
+                            // centre label — show it here instead.
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰝚"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: parent.width * 0.62
+                                color: ThemeBackend.overlay1 || "#7f849c"
+                                visible: !(root.hasTargetPlayer && root.activeArtUrl)
+                            }
                         }
                     }
                 }

@@ -99,12 +99,6 @@ Item {
         color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
         radius: ThemeBackend.borderRadius
 
-        WallpaperBlur {
-            z: -1
-            anchors.fill: parent
-            radius: parent.radius
-        }
-
         Rectangle {
             id: bgMask
             anchors.fill: parent

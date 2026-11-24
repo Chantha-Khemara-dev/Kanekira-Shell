@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import "../"
 import "../reusables"
 
@@ -118,10 +119,11 @@ Item {
             anchors.fill: parent
             radius: runningDockButton.cornerRadius
             clip: true
-            color: runningBtnGlass.active ? "transparent" : Qt.alpha(runningBtnMa.pressed ? Qt.darker(runningDockButton.btnColor, 1.12) : (runningBtnMa.containsMouse ? Qt.lighter(runningDockButton.btnColor, 1.12) : runningDockButton.btnColor), ThemeBackend.elementOpacity)
+            color: (dockWindow.dockIconsOnly || runningBtnGlass.active) ? "transparent" : Qt.alpha(runningBtnMa.pressed ? Qt.darker(runningDockButton.btnColor, 1.12) : (runningBtnMa.containsMouse ? Qt.lighter(runningDockButton.btnColor, 1.12) : runningDockButton.btnColor), ThemeBackend.elementOpacity)
 
             GlassFill {
                 id: runningBtnGlass
+                allowed: !dockWindow.dockIconsOnly
                 anchors.fill: parent
                 radius: parent.radius
                 tintColor: runningDockButton.btnColor
@@ -141,12 +143,13 @@ Item {
                 id: runningAppIcon
                 anchors.fill: parent
                 anchors.margins: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.14))
+                sourceSize: Qt.size(96, 96)
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 smooth: true
                 mipmap: true
                 property bool failedLoad: false
-                visible: source !== "" && status === Image.Ready && !failedLoad
+                visible: (source !== "" && status === Image.Ready && !failedLoad) && !dockWindow.dockTintAppIcons
 
                 source: {
                     let ic = model.icon || "";
@@ -159,6 +162,17 @@ Item {
                 }
             }
 
+            MultiEffect {
+                id: tintedRunningAppIcon
+                anchors.fill: runningAppIcon
+                source: runningAppIcon
+                visible: dockWindow.dockTintAppIcons && runningAppIcon.source !== "" && runningAppIcon.status === Image.Ready && !runningAppIcon.failedLoad
+                saturation: -0.22
+                colorization: 0.35
+                colorizationColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.mauve) ? ThemeBackend.mauve : "#cba6f7"
+                brightness: 0.04
+            }
+
             Text {
                 anchors.centerIn: parent
                 visible: runningAppIcon.source === "" || runningAppIcon.failedLoad || runningAppIcon.status === Image.Error
@@ -166,13 +180,14 @@ Item {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.42))
                 font.weight: Font.Bold
-                color: ThemeBackend.text
+                color: dockWindow.dockTintAppIcons ? ThemeBackend.mauve : ThemeBackend.text
             }
 
             Rectangle {
                 anchors.fill: parent
                 radius: runningDockButton.cornerRadius
                 color: "#ffffff"
+                visible: !dockWindow.dockIconsOnly
                 opacity: runningDockButton.flashOpacity
                 PropertyAnimation on opacity {
                     id: runningBtnFlashAnim
@@ -288,6 +303,14 @@ Item {
                     let pt = runningDockButton.mapToItem(null, 0, 0);
                     let globX = pt.x + (runningDockButton.width / 2);
                     let globY = pt.y + (runningDockButton.height / 2);
+                    // mapToItem(null) is local to the dock's own window, which
+                    // is anchored to a screen edge. Add the window offset so the
+                    // menu opens next to the dock (it used to appear top-left
+                    // when the dock was at the bottom).
+                    if (globY < dockWindow.screen.height / 2 && dockWindow.dockPosition === "bottom")
+                        globY += dockWindow.screen.height - dockWindow.height;
+                    else if (globX < dockWindow.screen.width / 2 && dockWindow.dockPosition === "right")
+                        globX += dockWindow.screen.width - dockWindow.width;
                     let info = dockWindow.getRunningInfoForApp(model.desktop_id);
                     let winList = [];
                     if (info) {
@@ -313,6 +336,14 @@ Item {
                         let pt = runningDockButton.mapToItem(null, 0, 0);
                         let globX = pt.x + (runningDockButton.width / 2);
                         let globY = pt.y + (runningDockButton.height / 2);
+                        // mapToItem(null) is local to the dock's own window, which
+                        // is anchored to a screen edge. Add the window offset so the
+                        // menu opens next to the dock (it used to appear top-left
+                        // when the dock was at the bottom).
+                        if (globY < dockWindow.screen.height / 2 && dockWindow.dockPosition === "bottom")
+                            globY += dockWindow.screen.height - dockWindow.height;
+                        else if (globX < dockWindow.screen.width / 2 && dockWindow.dockPosition === "right")
+                            globX += dockWindow.screen.width - dockWindow.width;
                         let info = dockWindow.getRunningInfoForApp(model.desktop_id);
                         let winList = [];
                         if (info) {

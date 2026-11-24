@@ -99,3 +99,9 @@ singleton TrayMenuController 1.0 singletons/widgetcontrols/TrayMenuController.qm
 singleton WidgetSync 1.0 singletons/widgetcontrols/WidgetSync.qml
 singleton DesktopMenuController singletons/widgetcontrols/DesktopMenuController.qml
 singleton DockAppMenuController 1.0 singletons/widgetcontrols/DockAppMenuController.qml
+singleton OverlayController 1.0 singletons/widgetcontrols/OverlayController.qml
+singleton OverlayLook 1.0 overlay/OverlayLook.qml
+singleton OverlayContext 1.0 overlay/OverlayContext.qml
+singleton OverlayResourceService 1.0 overlay/OverlayResourceService.qml
+singleton GamePerformanceService 1.0 overlay/GamePerformanceService.qml
+Overlay 1.0 overlay/Overlay.qml
