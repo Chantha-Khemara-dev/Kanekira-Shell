@@ -385,6 +385,10 @@
           "glitch": {
             "name": "Glitchsmelt"
           }
+        },
+        "wallpaper_blur": {
+          "title": "Achtergrondvervaging",
+          "desc": "Hoe sterk de achtergrond van het vergrendelscherm wordt vervaagd"
         }
       }
     },

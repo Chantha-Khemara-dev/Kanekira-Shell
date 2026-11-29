@@ -18,6 +18,7 @@ GuideTab {
         "backgroundMode": "follow",
         "customBackground": "",
         "promptBackdropMode": "desktop",
+        "wallpaperBlur": 50,
         "introMode": "custom",
         "introPool": ["wave"]
     })
@@ -47,6 +48,10 @@ GuideTab {
         if (effectiveBackgroundPath === "") return "";
         if (effectiveBackgroundIsVideo) return customBackgroundActive ? "" : "file://" + Caching.getCacheDir("wallpaper") + "/current_wallpaper.png";
         return "file://" + effectiveBackgroundPath;
+    }
+    readonly property int currentWallpaperBlur: {
+        let v = Number(lockscreenSettings.wallpaperBlur);
+        return isNaN(v) ? 50 : Math.max(0, Math.min(100, Math.round(v)));
     }
     property bool currentFingerprintEnabled: lockscreenSettings.fingerprintEnabled !== false
     property bool currentAttemptLimitEnabled: lockscreenSettings.attemptLimitEnabled === true
@@ -128,5 +133,12 @@ GuideTab {
             Config.setSetting("lockscreen", current);
         }
         displayLockscreenRoot.lockscreenSettings = current;
+    }
+
+    function updateLockscreenSettingDebounced(key, value) {
+        updateLockscreenSetting(key, value);
+    }
+
+    function flushLockscreenSettings() {
     }
 }
