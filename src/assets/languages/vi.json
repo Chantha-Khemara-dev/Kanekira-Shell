@@ -375,6 +375,15 @@
           },
           "burn": {
             "name": "Cháy tàn lửa"
+          },
+          "drop": {
+            "name": "Giọt chất lỏng"
+          },
+          "flip": {
+            "name": "Lật ô"
+          },
+          "glitch": {
+            "name": "Tan chảy nhiễu"
           }
         }
       }

@@ -375,6 +375,15 @@
           },
           "burn": {
             "name": "Kor yanması"
+          },
+          "drop": {
+            "name": "Sıvı damlası"
+          },
+          "flip": {
+            "name": "Karo çevirme"
+          },
+          "glitch": {
+            "name": "Glitch erimesi"
           }
         }
       }

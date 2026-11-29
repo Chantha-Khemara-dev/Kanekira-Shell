@@ -375,6 +375,15 @@
           },
           "burn": {
             "name": "Quemado en brasas"
+          },
+          "drop": {
+            "name": "Gota líquida"
+          },
+          "flip": {
+            "name": "Giro de mosaicos"
+          },
+          "glitch": {
+            "name": "Fusión glitch"
           }
         }
       }
