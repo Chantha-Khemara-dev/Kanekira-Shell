@@ -366,6 +366,15 @@
           },
           "christmas": {
             "name": "Milad çovğunu"
+          },
+          "shatter": {
+            "name": "Parçalanma"
+          },
+          "curl": {
+            "name": "Səhifə bükülməsi"
+          },
+          "burn": {
+            "name": "Köz yanması"
           }
         }
       }

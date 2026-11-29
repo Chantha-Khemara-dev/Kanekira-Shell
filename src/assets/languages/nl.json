@@ -366,6 +366,15 @@
           },
           "christmas": {
             "name": "Kerstsneeuwstorm"
+          },
+          "shatter": {
+            "name": "Versplinteren"
+          },
+          "curl": {
+            "name": "Omkrullende pagina"
+          },
+          "burn": {
+            "name": "Gloeibrand"
           }
         }
       }
