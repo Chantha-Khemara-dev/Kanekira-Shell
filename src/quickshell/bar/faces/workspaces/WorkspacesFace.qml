@@ -12,6 +12,23 @@ Item {
     property var module: null
     property var widget: root
 
+    function themeAccent(moduleId) {
+        let fallback = BarModuleRegistry.defaultAccent(moduleId) || "mauve";
+        let raw = "";
+        if (widget && widget !== root && widget[moduleId + "Accent"] !== undefined)
+            raw = String(widget[moduleId + "Accent"]);
+        if (!raw && module && module[moduleId + "Accent"] !== undefined)
+            raw = String(module[moduleId + "Accent"]);
+        let dummy = configRevision;
+        if (!raw && typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
+                && Config.rawSettings.bar[moduleId + "Accent"] !== undefined) {
+            raw = String(Config.rawSettings.bar[moduleId + "Accent"]);
+        }
+        return ThemeBackend[ThemeBackend.accentNames.indexOf(raw) !== -1 ? raw : fallback];
+    }
+
+    readonly property color moduleAccent: themeAccent("workspaces")
+
     property string orientation: module ? module.orientation : "horizontal"
     readonly property bool isVertical: orientation === "vertical"
 

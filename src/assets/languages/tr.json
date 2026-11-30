@@ -393,6 +393,10 @@
       }
     },
     "bar": {
+      "accent": {
+        "title": "Vurgu rengi",
+        "desc": "Bu modülün kullanacağı tema rengini seçin"
+      },
       "modules": {
         "vis": "Görselleştirici",
         "actions": "Eylemler",

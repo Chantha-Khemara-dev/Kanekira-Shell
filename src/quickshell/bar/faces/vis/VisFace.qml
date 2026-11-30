@@ -6,9 +6,12 @@ import Quickshell
 import Quickshell.Io
 import "../../../reusables"
 import "../../../"
+import "../../"
 
 Item {
     id: root
+
+    readonly property color moduleAccent: themeAccent("vis")
 
     property var module: null
     property var widget: module
@@ -25,6 +28,21 @@ Item {
     property bool isVisVisible: (activeTarget ? activeTarget.moduleActive : true) && showLayout
     property bool isFaceVisible: showLayout
     readonly property bool shouldSubscribe: isVisVisible
+
+    function themeAccent(moduleId) {
+        let fallback = BarModuleRegistry.defaultAccent(moduleId) || "mauve";
+        let raw = "";
+        if (widget && widget !== root && widget[moduleId + "Accent"] !== undefined)
+            raw = String(widget[moduleId + "Accent"]);
+        if (!raw && module && module[moduleId + "Accent"] !== undefined)
+            raw = String(module[moduleId + "Accent"]);
+        let dummy = configRevision;
+        if (!raw && typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
+                && Config.rawSettings.bar[moduleId + "Accent"] !== undefined) {
+            raw = String(Config.rawSettings.bar[moduleId + "Accent"]);
+        }
+        return ThemeBackend[ThemeBackend.accentNames.indexOf(raw) !== -1 ? raw : fallback];
+    }
 
     property int configRevision: 0
 
@@ -129,7 +147,7 @@ Item {
             ? "start"
             : ((root.visAlignment === "bottom" || root.visAlignment === "right") ? "end" : "center")
         count: root.visContinuous ? root.sampleCount : root.barCount
-        color: root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve
+        color: root.isCompact ? Qt.lighter(root.moduleAccent, 1.08) : root.moduleAccent
         previewDemo: Boolean(root.activeTarget && root.activeTarget.isPreview)
 
         // Bars: low frequencies first. Wave: low frequencies in the middle, mirrored

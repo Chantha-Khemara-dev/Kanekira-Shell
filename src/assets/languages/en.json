@@ -427,6 +427,10 @@
       }
     },
     "bar": {
+      "accent": {
+        "title": "Accent color",
+        "desc": "Choose which theme color this module uses"
+      },
       "modules": {
         "vis": "Visualizer",
         "actions": "Actions",

@@ -14,6 +14,8 @@ import "../../"
 BarFaceBase {
     id: root
 
+    readonly property color moduleAccent: themeAccent("bat")
+
     property string batStyle: {
         if (widget && widget !== root && widget.batStyle !== undefined) return widget.batStyle;
         if (module && module.batStyle !== undefined) return module.batStyle;
@@ -111,7 +113,7 @@ BarFaceBase {
         if (isCharging) return isVertical ? ThemeBackend.green : Qt.lighter(ThemeBackend.green, 1.15);
         if (batCap <= 15) return ThemeBackend.red;
         if (batCap <= 25) return ThemeBackend.peach;
-        return ThemeBackend.teal;
+        return root.moduleAccent;
     }
 
     property color calmBatFillColor: {
@@ -119,7 +121,7 @@ BarFaceBase {
         if (isCharging) return ThemeBackend.green;
         if (batCap <= 15) return ThemeBackend.red;
         if (batCap <= 25) return ThemeBackend.peach;
-        return ThemeBackend.teal;
+        return root.moduleAccent;
     }
 
     property color calmBatBorderColor: {

@@ -15,6 +15,7 @@ BarModuleCard {
         BarPreviewWidget {
             property string sysmonStyle: tab.sysmonStyle
             property var sysmonStats: tab.sysmonStats
+            property string sysmonAccent: tab.accentFor("sysmon")
         }
     }
 

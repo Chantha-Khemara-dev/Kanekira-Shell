@@ -22,6 +22,7 @@ BarModuleCard {
             property string wifiStyle: variantId !== "" ? variantId : tab.wifiStyle
             property bool wifiShowIcon: tab.wifiShowIcon
             property bool wifiShowName: tab.wifiShowName
+            property string wifiAccent: tab.accentFor("wifi")
         }
     }
 

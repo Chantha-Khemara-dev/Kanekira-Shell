@@ -22,6 +22,7 @@ BarModuleCard {
             property string volStyle: variantId !== "" ? variantId : tab.volStyle
             property bool volShowIcon: tab.volShowIcon
             property bool volShowPercent: tab.volShowPercent
+            property string volAccent: tab.accentFor("vol")
         }
     }
 

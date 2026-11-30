@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import Quickshell.Services.SystemTray
 import "../../../reusables"
 import "../../../"
+import "../../"
 
 Item {
     id: root
@@ -21,6 +22,21 @@ Item {
     readonly property var activeTarget: widget || module
     readonly property bool isCompact: activeTarget ? activeTarget.isCompact : false
     readonly property var barWindow: activeTarget ? activeTarget.barWindow : null
+
+    function themeAccent(moduleId) {
+        let fallback = BarModuleRegistry.defaultAccent(moduleId) || "mauve";
+        let raw = "";
+        if (widget && widget !== root && widget[moduleId + "Accent"] !== undefined)
+            raw = String(widget[moduleId + "Accent"]);
+        if (!raw && module && module[moduleId + "Accent"] !== undefined)
+            raw = String(module[moduleId + "Accent"]);
+        let dummy = configRevision;
+        if (!raw && typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
+                && Config.rawSettings.bar[moduleId + "Accent"] !== undefined) {
+            raw = String(Config.rawSettings.bar[moduleId + "Accent"]);
+        }
+        return ThemeBackend[ThemeBackend.accentNames.indexOf(raw) !== -1 ? raw : fallback];
+    }
 
     property int configRevision: 0
 
@@ -68,7 +84,7 @@ Item {
     property int circleSize: barWindow ? barWindow.cs(isCompact ? 22 : 28) : (isCompact ? 22 : 28)
 
     property bool isSysVisible: (!activeTarget || activeTarget.moduleActive) && showLayout
-    property color basePrimary: (ThemeBackend.primary !== undefined && ThemeBackend.primary !== "") ? ThemeBackend.primary : ThemeBackend.mauve
+    property color basePrimary: themeAccent("sysmon")
 
     SubscriptionGate {
         target: SysData

@@ -22,6 +22,7 @@ BarModuleCard {
             property string batStyle: variantId !== "" ? variantId : tab.batStyle
             property bool batShowPercent: tab.batShowPercent
             property bool batShowIcon: tab.batShowIcon
+            property string batAccent: tab.accentFor("bat")
         }
     }
 

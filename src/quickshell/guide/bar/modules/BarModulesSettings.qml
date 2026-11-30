@@ -515,6 +515,18 @@ GuideTab {
         Config.setSetting("bar", current);
     }
 
+    function accentFor(moduleId) {
+        let bs = Config.getSetting("bar", {});
+        let name = String((bs && bs[moduleId + "Accent"]) || "");
+        return ThemeBackend.accentNames.indexOf(name) !== -1 ? name : BarModuleRegistry.defaultAccent(moduleId);
+    }
+
+    function setModuleAccent(moduleId, name) {
+        let current = Config.getSetting("bar", {});
+        current[moduleId + "Accent"] = name;
+        Config.setSetting("bar", current);
+    }
+
     function setWorkspaceWrap(val) {
         barModulesRoot.workspaceWrap = val;
         let current = Config.getSetting("bar", {});

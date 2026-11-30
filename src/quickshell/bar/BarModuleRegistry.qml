@@ -46,6 +46,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.name", "Workspaces") : "Workspaces",
             icon: "󰮯",
             defaultVariant: "pills",
+            accent: "mauve",
             face: "faces/workspaces/WorkspacesFace.qml",
             variants: {
                 "pills": {
@@ -87,12 +88,14 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.vis", "Visualizer") : "Visualizer",
             icon: "󰝚",
             defaultVariant: "default",
+            accent: "mauve",
             face: "faces/vis/VisFace.qml"
         },
         "tray": {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.tray", "System Tray") : "System Tray",
             icon: "󱊞",
             defaultVariant: "default",
+            accent: "mauve",
             face: "faces/tray/TrayFace.qml"
         },
         "timedate": {
@@ -140,6 +143,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.sysmon", "System Monitor") : "System Monitor",
             icon: "󰍛",
             defaultVariant: "default",
+            accent: "blue",
             face: "faces/sysmon/SysMonFace.qml"
         },
         "kb": {
@@ -168,6 +172,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.network", "Network") : "Network",
             icon: "󰤨",
             defaultVariant: "button",
+            accent: "blue",
             face: "faces/wifi/WifiFace.qml",
             variants: {
                 "button": {
@@ -190,6 +195,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.bluetooth", "Bluetooth") : "Bluetooth",
             icon: "󰂲",
             defaultVariant: "button",
+            accent: "mauve",
             face: "faces/bt/BtFace.qml",
             variants: {
                 "button": {
@@ -212,6 +218,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.volume", "Volume") : "Volume",
             icon: "󰕾",
             defaultVariant: "button",
+            accent: "mauve",
             face: "faces/vol/VolFace.qml",
             variants: {
                 "button": {
@@ -256,6 +263,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.battery", "Battery") : "Battery",
             icon: "󰁹",
             defaultVariant: "classic",
+            accent: "teal",
             face: "faces/bat/BatFace.qml",
             variants: {
                 "classic": {
@@ -289,6 +297,11 @@ QtObject {
             }
         }
     })
+
+    function defaultAccent(moduleId) {
+        let t = types[normalizeId(moduleId)];
+        return (t && t.accent) ? t.accent : "";
+    }
 
     function getModuleVariant(moduleId) {
         let norm = normalizeId(moduleId);
