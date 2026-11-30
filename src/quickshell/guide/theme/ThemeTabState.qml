@@ -4,6 +4,7 @@ import Quickshell.Io
 import "../"
 import "../../"
 import "../wallpaper"
+import "../../bar"
 
 GuideTab {
     id: themeTabRoot
@@ -23,12 +24,15 @@ GuideTab {
     property alias borderRadiusDebounceTimer: borderRadiusDebounceTimer
     property alias elementOpacityDebounceTimer: elementOpacityDebounceTimer
 
+    property var christmasBarRestore: ({})
+
     property var themeSettings: Config.getSetting("theme", defaultThemeSettings)
     property string currentFontFamily: themeSettings.fontFamily !== undefined ? themeSettings.fontFamily : ThemeBackend.fontFamily
     property int currentBorderRadius: themeSettings.borderRadius !== undefined ? themeSettings.borderRadius : ThemeBackend.borderRadius
     property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
     property string currentBlurStyle: themeSettings.blurStyle === "liquid" ? "liquid" : "blur"
     property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
+    property bool currentChristmasDecorations: themeSettings.christmasDecorations === true
     property string currentPreset: themeSettings.activePreset !== undefined ? themeSettings.activePreset : "Matugen"
     property bool useMatugen: themeSettings.matugen !== undefined ? themeSettings.matugen : true
     property string currentMode: themeSettings.mode === "light" ? "light" : "dark"
@@ -391,6 +395,44 @@ GuideTab {
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.blurStyle = val;
         Config.setSetting("theme", current);
+    }
+
+    function updateChristmasDecorationsSetting(val) {
+        themeTabRoot.currentChristmasDecorations = val;
+        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+        current.christmasDecorations = val;
+        Config.setSetting("theme", current);
+        if (val) applyChristmasBarFaces();
+        else restoreChristmasBarFaces();
+    }
+
+    function applyChristmasBarFaces() {
+        let restore = {};
+        let bar = JSON.parse(JSON.stringify(Config.getSetting("bar", {}) || {}));
+        let ids = BarModuleRegistry.moduleIds();
+        for (let i = 0; i < ids.length; i++) {
+            let t = BarModuleRegistry.types[ids[i]];
+            let target = ids[i] === "workspaces" ? "christmas-2" : "christmas";
+            if (!t.styleKey || !t.variants || !t.variants[target]) continue;
+            let current = BarModuleRegistry.getModuleVariant(ids[i]);
+            if (String(current).indexOf("christmas") === 0) continue;
+            restore[t.styleKey] = { before: current, applied: target };
+            bar[t.styleKey] = target;
+        }
+        themeTabRoot.christmasBarRestore = restore;
+        Config.setSetting("bar", bar);
+    }
+
+    function restoreChristmasBarFaces() {
+        let restore = themeTabRoot.christmasBarRestore || {};
+        let bar = JSON.parse(JSON.stringify(Config.getSetting("bar", {}) || {}));
+        let keys = Object.keys(restore);
+        for (let i = 0; i < keys.length; i++) {
+            let entry = restore[keys[i]];
+            if (entry && bar[keys[i]] === entry.applied) bar[keys[i]] = entry.before;
+        }
+        themeTabRoot.christmasBarRestore = {};
+        Config.setSetting("bar", bar);
     }
 
     function updateModeSetting(mode) {
