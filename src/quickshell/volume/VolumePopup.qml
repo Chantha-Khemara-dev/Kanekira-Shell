@@ -526,8 +526,8 @@ Item {
                                     sourceComponent: Component {
                                         VolumeSliderChristmasDecor {
                                             popup: window
+                                            slider: mainSlider
                                             muted: window.activeMute
-                                            fillLevel: mainSlider.value / 100.0
                                         }
                                     }
                                 }

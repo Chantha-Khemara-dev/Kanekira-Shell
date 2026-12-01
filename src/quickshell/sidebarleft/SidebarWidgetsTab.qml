@@ -104,7 +104,12 @@ Flickable {
     function loadWallpapers() {
         if (wpProc.running) return;
         let dir = Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "") || Quickshell.env("WALLPAPER_DIR") || (Quickshell.env("HOME") + "/Pictures/Wallpapers");
-        wpProc.command = ["sh", "-c", "[ -d \"$1\" ] && find -L \"$1\" -maxdepth 2 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) | head -n 16", "sh", dir];
+        let thumbDir = (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallpaper/thumbs";
+        wpProc.command = [
+            "sh", "-c",
+            "[ -d \"$1\" ] && find -L \"$1\" -maxdepth 2 -type f \\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) | LC_ALL=C sort | head -n 16 | while IFS= read -r f; do b=\"${f##*/}\"; if [ -f \"$2/$b\" ]; then printf '%s|%s\\n' \"$2/$b\" \"$f\"; else printf '%s|%s\\n' \"$f\" \"$f\"; fi; done",
+            "sh", dir, thumbDir
+        ];
         wpProc.running = true;
     }
 
@@ -657,6 +662,9 @@ Flickable {
                         model: root.wallpaperFiles
                         delegate: Rectangle {
                             required property string modelData
+                            readonly property int sepIdx: modelData.indexOf("|")
+                            readonly property string thumbPath: sepIdx >= 0 ? modelData.slice(0, sepIdx) : modelData
+                            readonly property string origPath: sepIdx >= 0 ? modelData.slice(sepIdx + 1) : modelData
                             width: root.s(104)
                             height: root.s(66)
                             radius: root.s(8)
@@ -666,12 +674,19 @@ Flickable {
                             border.color: wpItemMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
 
                             Image {
+                                id: wpImg
                                 anchors.fill: parent
-                                source: "file://" + modelData
+                                source: "file://" + thumbPath
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
+                                cache: true
                                 sourceSize.width: 220
                                 sourceSize.height: 140
+                                onStatusChanged: {
+                                    if (status === Image.Error && source !== ("file://" + origPath)) {
+                                        source = "file://" + origPath;
+                                    }
+                                }
                             }
 
                             MouseArea {
@@ -680,7 +695,7 @@ Flickable {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
-                                    if (typeof Wallpaper !== "undefined") Wallpaper.setWallpaper("all", modelData, "fade");
+                                    if (typeof Wallpaper !== "undefined") Wallpaper.setWallpaper("all", origPath, "fade");
                                 }
                             }
                         }

@@ -7,9 +7,17 @@ import Quickshell.Io
 import "../../../reusables"
 import "../../../"
 import "../../"
+import "../christmas"
 
 BarFaceBase {
     id: root
+
+    readonly property bool isChristmasStyle: briStyle === "christmas"
+
+    function festiveFill(base, active) {
+        if (!isChristmasStyle || active) return base;
+        return Qt.tint(base, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.2));
+    }
 
     property string briStyle: {
         if (widget && widget !== root && widget.briStyle !== undefined) return widget.briStyle;
@@ -194,7 +202,7 @@ BarFaceBase {
             buttonText: root.showPercent ? root.briPercent : ""
             textFontSize: s(root.isCompact ? 11 : 12)
             acceptedButtons: Qt.LeftButton
-            accentColor: root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1)
+            accentColor: root.festiveFill(root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), root.isActive)
             textColor: root.isActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
 
             property real targetWidth: (root.showIcon || root.showPercent) ? implicitWidth : 0
@@ -207,6 +215,22 @@ BarFaceBase {
             Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
             onClicked: if (!root.isPreview) Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle brightness"])
+
+            Loader {
+                anchors.fill: parent
+                active: root.isChristmasStyle
+                sourceComponent: FestivePillDecor {
+                    radius: briPill.cornerRadius
+                    u: root.s(1)
+                    compact: root.isCompact
+                    hovered: briPill.isHoveredOrHighlighted
+                    active: root.isActive
+                    running: root.isFaceVisible
+                    mirrored: I18n.rtl
+                    seed: 47
+                    bulbColor: Festive.gold
+                }
+            }
 
             property real wheelAccumulator: 0
             Timer {
@@ -233,14 +257,31 @@ BarFaceBase {
         id: sideButtonComponent
 
         IconButton {
+            id: briSide
             width: s(root.isCompact ? 28 : 30)
             height: (root.showIcon || root.showPercent) ? s(root.isCompact ? 28 : 30) : 0
             cornerRadius: Math.max(0, ThemeBackend.borderRadius - s(2))
             buttonIcon: root.showIcon ? root.briIcon : ""
             iconFontSize: s(root.isCompact ? 14 : 15)
-            accentColor: root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1)
+            accentColor: root.festiveFill(root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), root.isActive)
             textColor: root.isActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
             onClicked: if (!root.isPreview) Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle brightness"])
+
+            Loader {
+                anchors.fill: parent
+                active: root.isChristmasStyle
+                sourceComponent: FestivePillDecor {
+                    radius: briSide.cornerRadius
+                    u: root.s(1)
+                    compact: root.isCompact
+                    hovered: briSide.isHoveredOrHighlighted
+                    active: root.isActive
+                    running: root.isFaceVisible
+                    mirrored: I18n.rtl
+                    seed: 47
+                    bulbColor: Festive.gold
+                }
+            }
         }
     }
 }

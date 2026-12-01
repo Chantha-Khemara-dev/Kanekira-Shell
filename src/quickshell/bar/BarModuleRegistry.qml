@@ -372,6 +372,8 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.brightness", "Brightness") : "Brightness",
             icon: "󰃟",
             defaultVariant: "button",
+            styleKey: "briStyle",
+            accent: "mauve",
             face: "faces/bri/BriFace.qml",
             variants: {
                 "button": {
@@ -385,6 +387,13 @@ QtObject {
                     id: "text",
                     name: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.name.text", "Text") : "Text",
                     desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.text", "Clean text and icon without background") : "Clean text and icon without background",
+                    icon: "󰃟",
+                    face: "faces/bri/BriFace.qml"
+                },
+                "christmas": {
+                    id: "christmas",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.name.christmas", "Christmas") : "Christmas",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.bri.style.christmas", "Festive pill with lights and snow") : "Festive pill with lights and snow",
                     icon: "󰃟",
                     face: "faces/bri/BriFace.qml"
                 }

@@ -169,7 +169,7 @@ RowLayout {
                 active: Festive.decorations
                 sourceComponent: Component {
                     SystemPanelPowerChristmasDecor {
-                        panel: powerRow.panel
+                        panel: root.panel
                         cornerRadius: actionCapsule.radius
                         hovered: actionMa.containsMouse
                         disabled: actionCapsule.isDisabled

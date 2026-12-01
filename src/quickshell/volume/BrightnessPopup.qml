@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import "../"
 import "../reusables"
+import "../bar/faces/christmas"
 
 Item {
     id: window
@@ -35,7 +36,7 @@ Item {
     property int bri: (typeof OsdController !== "undefined") ? OsdController.sysBrightness : 100
     property int lastNonZeroBri: bri > 0 ? bri : 100
     readonly property bool isOff: bri <= 0
-    readonly property color accentCol: isOff ? ThemeBackend.overlay0 : ThemeBackend.mauve
+    readonly property color accentCol: isOff ? ThemeBackend.overlay0 : (Festive.decorations ? Festive.gold : ThemeBackend.mauve)
 
     function applyBrightness(pct) {
         let target = Math.max(0, Math.min(100, Math.round(pct)));
@@ -156,6 +157,17 @@ Item {
                 topRightRadius: parent.topRightRadius
                 bottomLeftRadius: parent.bottomLeftRadius
                 bottomRightRadius: parent.bottomRightRadius
+            }
+
+            Loader {
+                z: 0
+                anchors.fill: parent
+                active: Festive.decorations
+                sourceComponent: Component {
+                    VolumeChristmasUnder {
+                        popup: window
+                    }
+                }
             }
 
             ColumnLayout {
@@ -375,6 +387,20 @@ Item {
                                 onMoved: (val) => {
                                     window.applyBrightness(val);
                                 }
+
+                                Loader {
+                                    z: 4
+                                    anchors.fill: parent
+                                    active: Festive.decorations
+                                    sourceComponent: Component {
+                                        VolumeSliderChristmasDecor {
+                                            popup: window
+                                            slider: briSlider
+                                            muted: window.isOff
+                                            stripeColor: Festive.gold
+                                        }
+                                    }
+                                }
                             }
 
                             Text {
@@ -407,10 +433,10 @@ Item {
                             Layout.preferredHeight: window.s(34)
                             radius: Math.max(window.s(8), ThemeBackend.borderRadius - window.s(2))
                             color: isCurrent
-                                   ? ThemeBackend.mauve
+                                   ? (Festive.decorations ? Festive.gold : ThemeBackend.mauve)
                                    : (presetMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.85) : Qt.alpha(ThemeBackend.surface0, 0.6))
                             border.width: 1
-                            border.color: isCurrent ? Qt.lighter(ThemeBackend.mauve, 1.15) : Qt.alpha(ThemeBackend.surface2, 0.4)
+                            border.color: isCurrent ? Qt.lighter(Festive.decorations ? Festive.gold : ThemeBackend.mauve, 1.15) : Qt.alpha(ThemeBackend.surface2, 0.4)
 
                             Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
@@ -435,6 +461,17 @@ Item {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Loader {
+            z: 20
+            anchors.fill: parent
+            active: Festive.decorations
+            sourceComponent: Component {
+                VolumeChristmasOver {
+                    popup: window
                 }
             }
         }

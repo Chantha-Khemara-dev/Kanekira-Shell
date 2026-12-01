@@ -888,11 +888,11 @@ Item {
                         sourceComponent: Component {
                             SystemPanelQuickActionChristmasDecor {
                                 panel: view.panel
-                                actionId: qaBtn.meta.id
+                                actionId: qaBtn.meta && qaBtn.meta.id ? String(qaBtn.meta.id) : ""
                                 isActive: qaBtn.isActive
                                 isHovered: qaMa.containsMouse
                                 cornerRadius: qaBtn.radius
-                                bulbColor: qaBtn.meta.accent
+                                bulbColor: qaBtn.meta && qaBtn.meta.accent ? qaBtn.meta.accent : Festive.gold
                                 seed: qaBtn.tileIdx + 1
                                 showHat: qaBtn.tileIdx === 0
                                 showHolly: qaBtn.tileIdx === 3

@@ -35,6 +35,19 @@ Item {
     property bool dndEnabled: Boolean(Config.rawSettings && Config.rawSettings.notifications && Config.rawSettings.notifications.dnd)
     readonly property bool showEmptyGraphic: (Config.rawSettings && Config.rawSettings.notifications && Config.rawSettings.notifications.showEmptyGraphic !== undefined) ? Boolean(Config.rawSettings.notifications.showEmptyGraphic) : true
     readonly property string emptyGraphicPath: (Config.rawSettings && Config.rawSettings.notifications) ? String(Config.rawSettings.notifications.emptyGraphicPath || "").replace(/^file:\/\//, "") : ""
+    property bool footerLayout: false
+
+    readonly property int totalNotifCount: (typeof NotificationManager !== "undefined" && NotificationManager.globalNotificationHistory)
+        ? NotificationManager.globalNotificationHistory.count
+        : 0
+
+    function toggleDnd() {
+        root.dndEnabled = !root.dndEnabled;
+        let n = Config.getSetting("notifications", { "dnd": false });
+        if (typeof n !== "object" || n === null) n = {};
+        n.dnd = root.dndEnabled;
+        Config.setSetting("notifications", n);
+    }
 
     property bool isClearingNotifs: false
 
@@ -170,6 +183,7 @@ Item {
         spacing: root.s(8)
 
         RowLayout {
+            visible: !root.footerLayout
             layoutDirection: I18n.layoutDirection
             Layout.fillWidth: true
             spacing: root.s(8)
@@ -221,13 +235,7 @@ Item {
                 accentColor: root.dndEnabled ? ThemeBackend.blue : ThemeBackend.surface1
                 textColor: root.dndEnabled ? ThemeBackend.crust : ThemeBackend.text
 
-                onTriggered: {
-                    root.dndEnabled = !root.dndEnabled;
-                    let n = Config.getSetting("notifications", { "dnd": false });
-                    if (typeof n !== "object" || n === null) n = {};
-                    n.dnd = root.dndEnabled;
-                    Config.setSetting("notifications", n);
-                }
+                onTriggered: root.toggleDnd()
             }
         }
 
@@ -1078,6 +1086,54 @@ Item {
                         }
                     }
                 }
+            }
+        }
+
+        // Compact bottom footer
+        RowLayout {
+            visible: root.footerLayout
+            Layout.fillWidth: true
+            Layout.topMargin: root.s(2)
+            spacing: root.s(8)
+
+            IconButton {
+                Layout.preferredWidth: root.s(30)
+                Layout.preferredHeight: root.s(30)
+                size: root.s(30)
+                cornerRadius: root.s(15)
+                buttonIcon: root.dndEnabled ? "󰂛" : "󰂚"
+                iconFontSize: root.s(15)
+                accentColor: root.dndEnabled ? ThemeBackend.blue : "transparent"
+                textColor: root.dndEnabled ? ThemeBackend.crust : ThemeBackend.subtext0
+                onClicked: root.toggleDnd()
+            }
+
+            Text {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: root.totalNotifCount === 1
+                    ? "1 notification"
+                    : (root.totalNotifCount + " notifications")
+                font.family: ThemeBackend.fontFamily
+                font.weight: Font.Medium
+                font.pixelSize: root.s(12)
+                color: ThemeBackend.subtext0
+            }
+
+            IconButton {
+                Layout.preferredWidth: root.s(30)
+                Layout.preferredHeight: root.s(30)
+                size: root.s(30)
+                cornerRadius: root.s(15)
+                buttonIcon: "󰃢"
+                iconFontSize: root.s(15)
+                accentColor: "transparent"
+                textColor: (NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0)
+                    ? ThemeBackend.text
+                    : ThemeBackend.overlay0
+                enabled: !root.isClearingNotifs && NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0
+                opacity: enabled ? 1.0 : 0.4
+                onClicked: root.animateClear()
             }
         }
     }
