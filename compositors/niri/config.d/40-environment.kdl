@@ -43,10 +43,10 @@ environment {
     // Darkly is a modern Qt style that follows kdeglobals color schemes.
     QT_STYLE_OVERRIDE "Darkly"
 
-    // Default desktop apps & Quickshell to Intel iGPU so NVIDIA dGPU isn't held awake via UVM/EGL
-    __EGL_VENDOR_LIBRARY_FILENAMES "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
-    LIBVA_DRIVER_NAME "iHD"
-    VDPAU_DRIVER "va_gl"
+    // Optional Intel iGPU pin for hybrid Intel+NVIDIA laptops (uncomment if needed):
+    // __EGL_VENDOR_LIBRARY_FILENAMES "/usr/share/glvnd/egl_vendor.d/50_mesa.json"
+    // LIBVA_DRIVER_NAME "iHD"
+    // VDPAU_DRIVER "va_gl"
 
     // Skip spawning AT-SPI accessibility bridge daemons (~17 MB RAM saved).
     NO_AT_BRIDGE "1"

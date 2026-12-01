@@ -22,4 +22,4 @@ spawn-at-startup "bash" "-c" "wl-paste --type image --watch cliphist store &"
 spawn-sh-at-startup "command -v niri-focused-booster >/dev/null 2>&1 && [ -r /sys/fs/cgroup/dmem.capacity ] && exec niri-focused-booster"
 
 spawn-at-startup "bash" "-c" "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE QT_QPA_PLATFORM XDG_MENU_PREFIX ELECTRON_OZONE_PLATFORM_HINT && kbuildsycoca6"
-spawn-at-startup "hypr-shell-start.sh"
+spawn-sh-at-startup "exec \"$HOME/.local/bin/hypr-shell-start.sh\""
