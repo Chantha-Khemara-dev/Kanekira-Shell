@@ -36,9 +36,8 @@ environment {
     // Silence noisy Quickshell D-Bus property logs.
     QT_LOGGING_RULES "quickshell.dbus.properties=false"
 
-    // Qt theming: "kde" reads colors from kdeglobals (requires plasma-integration).
-    // If plasma-integration is not installed, iNiR's setup patches this to "qt6ct".
-    QT_QPA_PLATFORMTHEME "kde"
+    // Qt theming: use qt6ct so icons and styles work cleanly out of the box.
+    QT_QPA_PLATFORMTHEME "qt6ct"
 
     // Darkly is a modern Qt style that follows kdeglobals color schemes.
     QT_STYLE_OVERRIDE "Darkly"

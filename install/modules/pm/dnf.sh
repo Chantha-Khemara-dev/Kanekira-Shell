@@ -50,6 +50,21 @@ declare -A PM_PKG_MAP=(
     [sddm]="sddm"
     [qt6-declarative]="qt6-qtdeclarative"
     [qt6-svg]="qt6-qtsvg"
+    [qt6-5compat]="qt6-qt5compat"
+    [kirigami]="kf6-kirigami"
+    [syntax-highlighting]="kf6-syntax-highlighting"
+    [layer-shell-qt]="layer-shell-qt"
+    [alacritty]="alacritty"
+    [fish]="fish"
+    [starship]="starship"
+    [brightnessctl]="brightnessctl"
+    [socat]="socat"
+    [btop]="btop"
+    [cava]="cava"
+    [waybar]="waybar"
+    [nautilus]="nautilus"
+    [kdialog]="kdialog"
+    [xorg-server]="xorg-x11-server-Xorg"
 )
 
 declare -A PM_COPR_MAP=(

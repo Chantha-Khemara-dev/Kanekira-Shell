@@ -46,13 +46,15 @@ SUPPORTED_DISTROS=(
 )
 
 REQUIRED_PKGS=(
-    "kitty" "zbar" "tesseract" "tesseract-data-eng"
-    "wl-clipboard" "qt6-multimedia"
-    "cliphist" "jq" "ddcutil"
+    "kitty" "alacritty" "fish" "starship"
+    "zbar" "tesseract" "tesseract-data-eng"
+    "wl-clipboard" "qt6-multimedia" "qt6-5compat" "qt6-declarative" "qt6-svg"
+    "kirigami" "syntax-highlighting" "layer-shell-qt"
+    "cliphist" "jq" "ddcutil" "brightnessctl" "socat"
     "bluez" "networkmanager" "matugen"
     "pipewire" "wireplumber" "pipewire-pulse" "pipewire-alsa" "libpulse" "python"
     "imagemagick" "file"
-    "ffmpeg" "fastfetch" "quickshell"
+    "ffmpeg" "fastfetch" "quickshell" "waybar" "btop" "cava" "nautilus" "kdialog"
     "grim" "playerctl" "satty" "xdg-desktop-portal-gtk" "power-profiles-daemon" "qt6-wayland"
     "qt6ct" "adwaita-icon-theme" "gpu-screen-recorder" "wf-recorder" "adw-gtk-theme"
 )
@@ -198,6 +200,11 @@ sddm_packages() {
         && ! find_sddm_binary weston >/dev/null \
         && ! sddm_has_xorg; then
         echo weston
+    elif [ "$SDDM_WAYLAND" != true ] \
+        && ! sddm_has_xorg \
+        && ! find_sddm_binary weston >/dev/null \
+        && ! find_sddm_binary kwin_wayland >/dev/null; then
+        echo xorg-server
     fi
 }
 

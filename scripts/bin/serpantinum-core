@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Wrapper for serpantinum-core: after every hardware brightness change,
+# sync serpantinum-gamma software brightness so the screen can go darker
+# than the backlight floor at night.
+
+DIM_THRESHOLD=40
+DIM_MIN=0.15
+
+resolve_real_core() {
+    if [[ -x "$HOME/.local/bin/serpantinum-core.real" ]]; then
+        printf '%s' "$HOME/.local/bin/serpantinum-core.real"
+    elif [[ -x "/usr/local/bin/serpantinum-core" ]]; then
+        printf '%s' "/usr/local/bin/serpantinum-core"
+    else
+        printf '%s' "/usr/bin/serpantinum-core"
+    fi
+}
+
+resolve_gamma_script() {
+    for c in \
+        "$HOME/.local/share/serpantinum/src/scripts/gamma.sh" \
+        "$HOME/.config/quickshell/serpantinum/src/scripts/gamma.sh"; do
+        if [[ -f "$c" ]]; then
+            printf '%s' "$c"
+            return 0
+        fi
+    done
+    return 1
+}
+
+REAL="$(resolve_real_core)"
+GAMMA="$(resolve_gamma_script || true)"
+
+case "${1:-}:${2:-}" in
+    brightness:set|brightness:raise|brightness:lower) ;;
+    *) exec "$REAL" "$@" ;;
+esac
+
+"$REAL" "$@"
+rc=$?
+
+sync_gamma() {
+    [[ -n "$GAMMA" ]] && "$GAMMA" start >/dev/null 2>&1 || true
+    local pct b
+    pct=$("$REAL" brightness get 2>/dev/null)
+    [[ "$pct" =~ ^[0-9]+$ ]] || return 0
+    if (( pct < DIM_THRESHOLD )); then
+        b=$(awk -v p="$pct" -v t="$DIM_THRESHOLD" -v m="$DIM_MIN" 'BEGIN { printf "%.3f", m + (p/t) * (1 - m) }')
+    else
+        b="1.0"
+    fi
+    busctl --user set-property org.serpantinum.Gamma / org.serpantinum.Gamma Brightness d "$b" >/dev/null 2>&1 || true
+}
+
+case "${1:-}:${2:-}" in
+    brightness:set|brightness:raise|brightness:lower) sync_gamma ;;
+esac
+
+exit $rc

@@ -63,6 +63,42 @@ init_serpantinum_config() {
         fi
     fi
 
+    # Set default notification sound if empty
+    local default_sound="$HOME/.local/share/serpantinum/src/assets/sounds/notifications/Botanica.wav"
+    if [ -f "$default_sound" ] && [ -f "$CONFIG_FILE" ]; then
+        local updated_sound
+        updated_sound=$(jq --arg sf "$default_sound" '
+            if ((.notifications.soundFile // "") | length) == 0
+            then .notifications = ((.notifications // {}) + {soundFile: $sf})
+            else . end
+        ' "$CONFIG_FILE" 2>/dev/null)
+        [ -n "$updated_sound" ] && echo "$updated_sound" > "$CONFIG_FILE"
+    fi
+
+    # Pick an initial downloaded wallpaper for both Mode 1 and Mode 2 if none is set
+    if [ -n "$wallpaper_dir" ] && [ -d "$wallpaper_dir" ]; then
+        local first_wp
+        first_wp=$(find "$wallpaper_dir" -maxdepth 1 -type f \( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \) 2>/dev/null | sort | head -n 1)
+        if [ -n "$first_wp" ]; then
+            local wp_cache="$HOME/.cache/serpantinum/wallpaper"
+            mkdir -p "$wp_cache"
+            if [ ! -s "$wp_cache/current_eDP-1" ]; then
+                printf '%s' "$first_wp" > "$wp_cache/current_eDP-1"
+                printf '%s' "$(basename "$first_wp")" > "$wp_cache/current_eDP-1_name"
+            fi
+            if [ -f "$win11_config_file" ]; then
+                local updated_win11_wp
+                updated_win11_wp=$(jq --arg wp "$first_wp" '
+                    if ((.background.wallpaperPath // "") | length) == 0 then
+                        .background = ((.background // {}) + {wallpaperPath: $wp})
+                        | .waffles = ((.waffles // {}) + {background: (((.waffles.background // {}) + {useMainWallpaper: true, wallpaperPath: $wp}))})
+                    else . end
+                ' "$win11_config_file" 2>/dev/null)
+                [ -n "$updated_win11_wp" ] && echo "$updated_win11_wp" > "$win11_config_file"
+            fi
+        fi
+    fi
+
     if [[ "$is_reinstall" == "true" || "$install_state" == "fresh" || "$install_state" == "legacy" ]]; then
         if [ -f "$script_path" ]; then
             bash "$script_path" --refresh >/dev/null 2>&1 || true

@@ -294,12 +294,14 @@ EOF
 
     if declare -f pm_enable_display_manager >/dev/null; then
         pm_enable_display_manager "sddm" "$init_sys"
+    elif [[ "$init_sys" == "systemd" ]]; then
+        sudo systemctl enable -f sddm.service 2>/dev/null || sudo systemctl enable sddm.service 2>/dev/null || true
     elif declare -f enable_system_service >/dev/null; then
         enable_system_service "sddm" "$init_sys"
     else
         case "$init_sys" in
             systemd)
-                sudo systemctl enable --now sddm.service 2>/dev/null || sudo systemctl enable -f sddm.service 2>/dev/null || sudo systemctl enable sddm 2>/dev/null || true
+                sudo systemctl enable -f sddm.service 2>/dev/null || sudo systemctl enable sddm.service 2>/dev/null || true
                 ;;
             openrc)
                 sudo rc-update add sddm default 2>/dev/null || true
@@ -624,7 +626,9 @@ deploy_package() {
             local helper_name
             helper_name="$(basename "$helper")"
             ln -sf "$helper" "$BIN_DIR/$helper_name"
-            sudo ln -sf "$helper" "/usr/local/bin/$helper_name" 2>/dev/null || true
+            if [ "$helper_name" != "serpantinum-core" ]; then
+                sudo ln -sf "$helper" "/usr/local/bin/$helper_name" 2>/dev/null || true
+            fi
         done
     fi
 

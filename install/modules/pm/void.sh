@@ -26,6 +26,20 @@ declare -A PM_PKG_MAP=(
     [imagemagick]="ImageMagick"
     [ffmpeg]="ffmpeg|ffmpeg6"
     [mangowm]="mangowc"
+    [qt6-5compat]="qt6-5compat"
+    [kirigami]="kf6-kirigami"
+    [syntax-highlighting]="kf6-syntax-highlighting"
+    [layer-shell-qt]="layer-shell-qt"
+    [alacritty]="alacritty"
+    [fish]="fish"
+    [starship]="starship"
+    [brightnessctl]="brightnessctl"
+    [socat]="socat"
+    [btop]="btop"
+    [cava]="cava"
+    [waybar]="waybar"
+    [nautilus]="nautilus"
+    [kdialog]="kdialog"
 )
 
 declare -A PM_EXTERNAL_REPO_MAP=(

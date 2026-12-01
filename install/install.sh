@@ -148,8 +148,7 @@ fi
 
 if [[ "$AUTO_YES" == true ]]; then
     if [[ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]]; then
-        echo "[ ERROR ] No compositor detected. Re-run with -c hyprland (or niri/sway/mango) or without --yes." >&2
-        exit 1
+        SELECTED_COMPOSITORS=("niri" "hyprland")
     fi
     IS_REINSTALL=false
 else

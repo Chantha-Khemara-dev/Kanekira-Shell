@@ -2,6 +2,12 @@
 
 PM_BOOTSTRAP_TOOLS=(fzf jq curl git pciutils unzip fontconfig base-devel)
 PM_AUDIO_BUILD_PKGS=(base-devel pkgconf pipewire)
+PM_EXTRA_PKGS=(
+    qt6-multimedia-ffmpeg qt6-webengine
+    awww hyprpicker capitaine-cursors
+    eza fzf python-gobject polkit-kde-agent
+    xwayland-satellite ttf-jetbrains-mono-nerd noto-fonts otf-font-awesome
+)
 
 pm_prepare_repos() {
     if [ -f /etc/pacman.conf ]; then
@@ -38,6 +44,25 @@ pm_missing_pkgs() {
 
 pm_is_installed() {
     pacman -Q "$1" &>/dev/null
+}
+
+pm_install_batch() {
+    PM_BATCH_LEFT=("$@")
+    local repo_pkgs=() aur_pkgs=() pkg
+    for pkg in "$@"; do
+        if pacman -Si "$pkg" &>/dev/null; then
+            repo_pkgs+=("$pkg")
+        else
+            aur_pkgs+=("$pkg")
+        fi
+    done
+    [ ${#repo_pkgs[@]} -gt 0 ] || return 0
+    if sudo pacman -S --noconfirm --needed "${repo_pkgs[@]}"; then
+        for pkg in "${repo_pkgs[@]}"; do
+            echo -e "\n\e[32m[ OK ] $(t "installer.deps.install_ok" "pkg=$pkg")\e[0m"
+        done
+        PM_BATCH_LEFT=("${aur_pkgs[@]}")
+    fi
 }
 
 pm_install_pkg() {
