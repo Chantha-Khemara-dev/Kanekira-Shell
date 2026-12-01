@@ -1,3 +1,7 @@
 function sr
-     serpantinumd stop; and setsid -f serpantinumd start >/tmp/serpantinum.log 2>&1; 
+    if type -q ui-restart
+        ui-restart
+    else
+        "$HOME/.local/bin/hypr-ui-cmd.sh" restart
+    end
 end

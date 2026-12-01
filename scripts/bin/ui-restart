@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -e
+
+SELF_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+if [[ -x "$SELF_DIR/hypr-ui-cmd.sh" ]]; then
+    exec "$SELF_DIR/hypr-ui-cmd.sh" restart
+elif [[ -x "$HOME/.local/bin/hypr-ui-cmd.sh" ]]; then
+    exec "$HOME/.local/bin/hypr-ui-cmd.sh" restart
+else
+    exec hypr-ui-cmd.sh restart
+fi

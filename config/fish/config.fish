@@ -27,7 +27,8 @@ if status is-interactive
     alias shell-edit 'code $SERP_DIR'
     alias shell-nvim 'nvim $SERP_DIR/src/quickshell'
     alias shell-reload 'serpantinum reload'
-    alias shell-restart 'serpantinum restart'
+    alias shell-restart 'ui-restart'
+    alias shell-update 'kanekira-update'
     alias shell-log 'tail -f /tmp/serpantinum.log'
     alias shell-err "grep -iE 'error|warn' /tmp/serpantinum.log | tail -20"
     alias shell-status 'git -C $SERP_DIR status --short'
