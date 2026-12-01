@@ -411,6 +411,19 @@ def render_kdl(cfg):
             "}",
             "",
         ]
+    lines += [
+        "window-rule {",
+        '    match app-id=r#"^org\\.quickshell$"#',
+        "    open-floating true",
+        "    open-focused true",
+        "    default-column-width { fixed 1160; }",
+        "    default-window-height { fixed 740; }",
+        "    background-effect {",
+        "        blur false",
+        "    }",
+        "}",
+        "",
+    ]
 
     # ── Input ──
     accel = "adaptive" if str(cfg.get("accelProfile", "flat")) == "adaptive" else "flat"
