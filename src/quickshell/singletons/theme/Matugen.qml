@@ -183,7 +183,7 @@ Item {
     }
 
     function generate(imagePath, mode, schemeType) {
-        if (!imagePath || imagePath.trim() === "") {
+        if (typeof imagePath !== "string" || imagePath.trim() === "") {
             return false;
         }
         if (!root.isMatugenTheme()) {

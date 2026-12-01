@@ -140,6 +140,7 @@ Item {
     property var colorMap: ({})
     property var bucketMap: ({})
     property var thumbLookup: ({})
+    property var staticThumbMap: ({})
     property var srcNameLookup: ({})
     property int cacheVersion: 0
     property int searchSessionId: 0
@@ -1102,16 +1103,21 @@ Item {
             let isVid = window.isVideoTarget(sFn) || sFn.toLowerCase().match(/\.(mp4|mkv|mov|webm)$/) !== null;
 
             let cached = newThumbLookup[sFn] || newThumbLookup[clean] || newThumbLookup[base];
+            let fPath = decodeURIComponent(sFu.replace("file://", ""));
+            let thumbUrl = (!isVid && window.staticThumbMap && window.staticThumbMap[fPath]) ? String(window.staticThumbMap[fPath]) : "";
             let item = cached ? cached : {
                 "fileName": sFn,
-                "filePath": decodeURIComponent(sFu.replace("file://", "")),
+                "filePath": fPath,
                 "fileUrl": sFu,
                 "isVideo": isVid,
                 "posterPath": "",
-                "posterUrl": "",
+                "posterUrl": thumbUrl,
                 "hex": "#808080",
                 "bucket": isVid ? "Video" : "Monochrome"
             };
+            if (!item.isVideo && !item.posterUrl && thumbUrl) {
+                item.posterUrl = thumbUrl;
+            }
 
             newSrcLookup[sFn] = sFn;
             newSrcLookup[clean] = sFn;
@@ -1221,6 +1227,69 @@ Item {
         }
     }
 
+    FileView {
+        id: thumbsMapReader
+        printErrors: false
+        onLoaded: {
+            let trimmed = text().trim();
+            if (trimmed.length === 0) return;
+            try {
+                let data = JSON.parse(trimmed);
+                if (data && typeof data === "object") {
+                    window.applyStaticThumbs(data);
+                }
+            } catch(e) {}
+        }
+    }
+
+    Process {
+        id: thumbGenProcess
+        running: false
+        command: [
+            "python3",
+            Caching.serpantinumDir + "/scripts/wallpaper/gen_thumbs.py",
+            window.srcDir,
+            Caching.getCacheDir("wallpaper")
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let trimmed = this.text ? this.text.trim() : "";
+                if (trimmed.length > 0) {
+                    try {
+                        let data = JSON.parse(trimmed);
+                        if (data && typeof data === "object") {
+                            window.applyStaticThumbs(data);
+                        }
+                    } catch(e) {}
+                }
+            }
+        }
+    }
+
+    function applyStaticThumbs(mapObj) {
+        window.staticThumbMap = mapObj || {};
+        for (let k in window.thumbLookup) {
+            let entry = window.thumbLookup[k];
+            if (entry && !entry.isVideo && entry.filePath && window.staticThumbMap[entry.filePath]) {
+                entry.posterUrl = String(window.staticThumbMap[entry.filePath]);
+            }
+        }
+        for (let i = 0; i < localProxyModel.count; i++) {
+            let it = localProxyModel.get(i);
+            if (it && !it.isVideo && it.filePath && window.staticThumbMap[it.filePath]) {
+                let t = String(window.staticThumbMap[it.filePath]);
+                if (it.posterUrl !== t) localProxyModel.setProperty(i, "posterUrl", t);
+            }
+        }
+        for (let i = 0; i < displayModel.count; i++) {
+            let it = displayModel.get(i);
+            if (it && !it.isVideo && it.filePath && window.staticThumbMap[it.filePath]) {
+                let t = String(window.staticThumbMap[it.filePath]);
+                if (it.posterUrl !== t) displayModel.setProperty(i, "posterUrl", t);
+            }
+        }
+    }
+
     Process {
         id: indexProcess
         running: false
@@ -1240,6 +1309,9 @@ Item {
                         let data = JSON.parse(trimmed);
                         window.loadIndexData(data);
                     } catch(e) {}
+                }
+                if (!thumbGenProcess.running) {
+                    thumbGenProcess.running = true;
                 }
             }
         }
@@ -1307,6 +1379,9 @@ Item {
                 videoItems.push(item);
             } else {
                 item.isVideo = false;
+                if (!item.posterUrl && item.filePath && window.staticThumbMap && window.staticThumbMap[item.filePath]) {
+                    item.posterUrl = String(window.staticThumbMap[item.filePath]);
+                }
                 localItems.push(item);
             }
         }
@@ -3267,6 +3342,7 @@ Item {
 
         searchStateReader.path = Caching.getCacheDir("wallpaper") + "/search_state.json";
         indexDiskReader.path = Caching.getCacheDir("wallpaper") + "/current_index.json";
+        thumbsMapReader.path = Caching.getCacheDir("wallpaper") + "/thumbs_map.json";
         window.syncFromSrcModel();
         window.triggerIndexer();
 

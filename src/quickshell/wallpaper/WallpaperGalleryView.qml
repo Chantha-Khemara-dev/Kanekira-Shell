@@ -432,7 +432,7 @@ Item {
                     readonly property bool isVid: (model.isVideo !== undefined && model.isVideo !== null)
                         ? !!model.isVideo
                         : (safeName.toLowerCase().match(/\.(mp4|mkv|mov|webm)$/) !== null || safeName.startsWith("000_"))
-                    readonly property string thumbSrc: isVid ? String(model.posterUrl || "") : String(model.fileUrl || "")
+                    readonly property string thumbSrc: String(model.posterUrl || (isVid ? "" : model.fileUrl) || "")
                     readonly property bool isSelected: ListView.isCurrentItem
                     readonly property int dist: Math.abs(index - stripView.currentIndex)
 
@@ -478,7 +478,7 @@ Item {
                                 source: thumbDelegate.thumbSrc
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                cache: false
+                                cache: true
                                 sourceSize.width: 320
                                 sourceSize.height: 180
                             }

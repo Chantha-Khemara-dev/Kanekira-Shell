@@ -30,7 +30,7 @@ Item {
         || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallhaven"
     readonly property string whThumbDir: whCacheDir + "/thumbs"
     readonly property string whScript: (Quickshell.env("QS_WALLHAVEN_SCRIPT")
-        || (Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/wallhaven_fetch.py"))
+        || (Caching.serpantinumDir + "/../scripts/wallhaven_fetch.py"))
 
     property var filteredItems: []
     readonly property var activeItems: sourceTab === "online" ? onlineItems : filteredItems
@@ -40,17 +40,40 @@ Item {
     readonly property int maxScrollOffset: Math.max(0, activeItems.length - pageSize)
 
     property bool imagesReady: false
+    property bool preloadNear: false
+    property bool animReady: false
     Timer {
         id: imageRenderDelay
-        interval: 60
+        interval: 30
         running: true
         repeat: false
-        onTriggered: root.imagesReady = true
+        onTriggered: {
+            root.imagesReady = true;
+            preloadNearTimer.restart();
+            animReadyTimer.restart();
+        }
+    }
+    Timer {
+        id: preloadNearTimer
+        interval: 220
+        repeat: false
+        onTriggered: root.preloadNear = true
+    }
+    Timer {
+        id: animReadyTimer
+        interval: 90
+        repeat: false
+        onTriggered: root.animReady = true
     }
 
     onVisibleChanged: {
-        if (visible && !imagesReady) {
-            imageRenderDelay.restart();
+        if (visible) {
+            if (!imagesReady) {
+                imageRenderDelay.restart();
+            } else {
+                preloadNearTimer.restart();
+                animReadyTimer.restart();
+            }
         }
     }
 
@@ -210,10 +233,12 @@ Item {
     }
 
     function rebuildFiltered() {
+        root.animReady = false;
         let out = [];
         if (!wallModel) {
             filteredItems = out;
             scrollOffset = 0;
+            animReadyTimer.restart();
             return;
         }
         let q = (localQuery || "").trim().toLowerCase();
@@ -237,6 +262,7 @@ Item {
         if (scrollOffset > Math.max(0, out.length - pageSize)) {
             scrollOffset = Math.max(0, out.length - pageSize);
         }
+        animReadyTimer.restart();
     }
 
     onLocalQueryChanged: rebuildFiltered()
@@ -1007,7 +1033,7 @@ Item {
                             source: sidebarItem.previewSrc
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: false
+                            cache: true
                             sourceSize.width: 360
                             sourceSize.height: 203
                         }
@@ -1228,10 +1254,10 @@ Item {
                             Image {
                                 anchors.fill: parent
                                 anchors.margins: cardFrame.border.width
-                                source: (cell && cell.isNear && root.imagesReady) ? cell.imgSrc : ""
+                                source: (cell && (cell.inWindow || (root.preloadNear && cell.isNear)) && root.imagesReady) ? cell.imgSrc : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                cache: false
+                                cache: true
                                 sourceSize.width: 360
                                 sourceSize.height: 220
                             }
@@ -1315,7 +1341,7 @@ Item {
                         readonly property bool isHovered: gridDragArea.hoveredIndex === index
                         readonly property bool isFav: !modelData.isOnline && pickerRoot
                             && !!pickerRoot.favoriteKeys[pickerRoot.getCleanBaseName(modelData.fileName)]
-                        readonly property string imgSrc: (modelData.isVideo || modelData.isOnline) ? (modelData.posterUrl || modelData.fileUrl) : modelData.fileUrl
+                        readonly property string imgSrc: modelData.posterUrl || modelData.fileUrl
 
                         x: col * gridStage.cellWidth
                         y: row * gridStage.cellHeight
@@ -1326,15 +1352,15 @@ Item {
                         scale: inWindow ? 1.0 : (root.currentAnimId === "zoom" ? 0.68 : 0.84)
                         z: !inWindow ? 0 : (isSelected ? 20 : (isHovered ? 15 : 1))
 
-                        Behavior on x { NumberAnimation { duration: cellDelegate.animDuration; easing.type: cellDelegate.animEasing } }
-                        Behavior on y { NumberAnimation { duration: cellDelegate.animDuration; easing.type: cellDelegate.animEasing } }
-                        Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 320; easing.type: cellDelegate.animEasing } }
+                        Behavior on x { enabled: root.animReady; NumberAnimation { duration: cellDelegate.animDuration; easing.type: cellDelegate.animEasing } }
+                        Behavior on y { enabled: root.animReady; NumberAnimation { duration: cellDelegate.animDuration; easing.type: cellDelegate.animEasing } }
+                        Behavior on opacity { enabled: root.animReady; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                        Behavior on scale { enabled: root.animReady; NumberAnimation { duration: 320; easing.type: cellDelegate.animEasing } }
 
                         Loader {
                             id: cardLoader
                             anchors.fill: parent
-                            active: cellDelegate.isNear
+                            active: cellDelegate.inWindow || (root.preloadNear && cellDelegate.isNear)
                             property var cell: cellDelegate
                             sourceComponent: cardComponent
                         }

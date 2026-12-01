@@ -247,7 +247,7 @@ Item {
                 readonly property bool isVid: (model.isVideo !== undefined && model.isVideo !== null)
                     ? !!model.isVideo
                     : (safeName.toLowerCase().match(/\.(mp4|mkv|mov|webm)$/) !== null || safeName.startsWith("000_"))
-                readonly property string imgSrc: isVid ? String(model.posterUrl || "") : String(model.fileUrl || "")
+                readonly property string imgSrc: String(model.posterUrl || (isVid ? "" : model.fileUrl) || "")
                 readonly property bool isFav: pickerRoot && !!pickerRoot.favoriteKeys[pickerRoot.getCleanBaseName(safeName)]
 
                 width: isCurrent ? root.expandedWidth : root.sliceWidth
@@ -291,7 +291,7 @@ Item {
                             source: sliceItem.imgSrc
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: false
+                            cache: true
                             sourceSize.width: 640
                             sourceSize.height: 360
                         }
