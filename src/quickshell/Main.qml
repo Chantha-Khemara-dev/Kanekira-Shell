@@ -218,7 +218,7 @@ PanelWindow {
                     switchWidget("hidden", "");
                 }
             } else if (cmd === "toggle" || cmd === "open") {
-                if ((targetWidget === "system" || targetWidget === "network" || targetWidget === "music") && effectivelyActive === "guide" && masterWindow.isVisible) {
+                if ((targetWidget === "system" || targetWidget === "network" || targetWidget === "music" || targetWidget === "gamepad") && effectivelyActive === "guide" && masterWindow.isVisible) {
                     if (cmd === "toggle" && SettingsTestController.kind === targetWidget) {
                         SettingsTestController.close();
                     } else {
@@ -450,30 +450,45 @@ PanelWindow {
         reportWidgetState();
     }
 
-    function evictWidgetCache() {
-        if (masterWindow.currentActive !== "hidden" || masterWindow.isVisible) return;
-        widgetStack.clear();
-        for (let k in widgetCache) {
-            let it = widgetCache[k];
-            if (it) {
-                it.visible = false;
-                it.destroy();
+    Timer {
+        id: idlePreloadTimer
+        interval: 1500
+        running: true
+        repeat: false
+        onTriggered: {
+            if (masterWindow.currentActive === "hidden") {
+                let t = getLayout("wallpaper");
+                if (t) ensureWidgetItem("wallpaper", t);
             }
         }
-        widgetCache = ({});
+    }
+
+    function evictWidgetCache() {
+        if (masterWindow.currentActive !== "hidden" || masterWindow.isVisible) return;
+        let keepAlive = { "wallpaper": true };
+        for (let k in widgetCache) {
+            if (keepAlive[k]) continue;
+            let it = widgetCache[k];
+            if (it && it !== widgetStack.currentItem) {
+                it.visible = false;
+                it.destroy();
+                delete widgetCache[k];
+            }
+        }
         for (let k in componentCache) {
+            if (keepAlive[k]) continue;
             let comp = componentCache[k];
             if (comp && typeof comp.destroy === "function") {
                 comp.destroy();
+                delete componentCache[k];
             }
         }
-        componentCache = ({});
         Qt.callLater(gc);
     }
 
     Timer {
         id: cacheEvictTimer
-        interval: 6000
+        interval: 15000
         repeat: false
         onTriggered: masterWindow.evictWidgetCache()
     }
@@ -613,7 +628,7 @@ PanelWindow {
     }
 
     function popupScaleFor(name) {
-        if (name === "network" || name === "volume" || name === "music") return masterWindow.popupScale;
+        if (name === "network" || name === "volume" || name === "brightness" || name === "music") return masterWindow.popupScale;
         return 1.0;
     }
 
@@ -643,10 +658,22 @@ PanelWindow {
         if ((name === "system" || name === "notifications") && !effHidden && masterWindow.panelBelowBar) {
             let bt = masterWindow.barThicknessPx;
             let edgeGap = masterWindow.panelBarGapPx;
-            if (bp === "top") { result.ry = bt; result.h = scrH - bt - edgeGap; }
-            else if (bp === "bottom") { result.h = scrH - bt - edgeGap; }
-            else if (bp === "left") { result.rx = bt; result.w = scrW - bt - edgeGap; }
-            else if (bp === "right") { result.w = scrW - bt - edgeGap; }
+            if (bp === "top") {
+                result.ry = bt;
+                result.h = scrH - bt - edgeGap;
+            } else if (bp === "bottom") {
+                result.ry = edgeGap;
+                result.h = scrH - bt - edgeGap;
+            } else if (bp === "left") {
+                result.ry = edgeGap;
+                result.h = scrH - 2 * edgeGap;
+                if (result.rx < bt) result.rx = bt;
+                if (result.rx + result.w > scrW - edgeGap) result.w = Math.max(340, scrW - result.rx - edgeGap);
+            } else if (bp === "right") {
+                result.ry = edgeGap;
+                result.h = scrH - 2 * edgeGap;
+                if (result.rx + result.w > scrW - bt) result.rx = Math.max(edgeGap, scrW - bt - result.w);
+            }
         }
 
         let scale = masterWindow.globalUiScale || 1.0;

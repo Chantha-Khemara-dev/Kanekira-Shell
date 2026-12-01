@@ -13,6 +13,7 @@ import QtQuick.Effects
 import QtMultimedia
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 Variants {
     id: root
@@ -152,18 +153,84 @@ Variants {
                 panelRoot.beginBlurSuppression(panelRoot._wallpaperTransitionDurationMs)
         }
 
+        property int _hyprFsRev: 0
+
+        Connections {
+            target: CompositorService.isHyprland && typeof Hyprland !== "undefined" ? Hyprland : null
+            function onRawEvent(event) {
+                if (!event) return
+                const n = event.name || ""
+                if (n === "fullscreen" || n === "changefloatingmode" || n === "openwindow" || n === "closewindow"
+                        || n === "movewindow" || n === "movewindowv2"
+                        || n === "workspace" || n === "workspacev2"
+                        || n === "activewindowv2" || n === "focusedmon") {
+                    Hyprland.refreshToplevels()
+                    Hyprland.refreshMonitors()
+                    panelRoot._hyprFsRev++
+                }
+            }
+        }
+
+        Connections {
+            target: (CompositorService.isHyprland && typeof Hyprland !== "undefined" && Hyprland.toplevels) ? Hyprland.toplevels : null
+            function onValuesChanged() {
+                panelRoot._hyprFsRev++
+            }
+        }
+
         property bool hasFullscreenWindow: {
+            const _rev = panelRoot._hyprFsRev
             if (CompositorService.isNiri) {
                 return GameMode.hasFullscreenOnOutput(modelData?.name ?? "")
+            }
+            if (CompositorService.isHyprland && typeof Hyprland !== "undefined") {
+                const monName = panelRoot.modelData?.name ?? ""
+                let activeWsId = -1
+                if (Hyprland.monitors && Hyprland.monitors.values) {
+                    for (let i = 0; i < Hyprland.monitors.values.length; i++) {
+                        const m = Hyprland.monitors.values[i]
+                        if (m && m.name === monName && m.activeWorkspace) {
+                            if (m.activeWorkspace.hasFullscreen) return true
+                            activeWsId = m.activeWorkspace.id
+                            break
+                        }
+                    }
+                }
+                if (activeWsId < 0 && Hyprland.focusedWorkspace) {
+                    if (Hyprland.focusedWorkspace.hasFullscreen) return true
+                    activeWsId = Hyprland.focusedWorkspace.id
+                }
+                if (activeWsId >= 0 && Hyprland.toplevels && Hyprland.toplevels.values) {
+                    const scrW = panelRoot.width > 0 ? panelRoot.width : 1920
+                    const scrH = panelRoot.height > 0 ? panelRoot.height : 1080
+                    for (let i = 0; i < Hyprland.toplevels.values.length; i++) {
+                        const t = Hyprland.toplevels.values[i]
+                        if (!t) continue
+                        const ipc = t.lastIpcObject
+                        const wsObj = t.workspace || (ipc ? ipc.workspace : null)
+                        const wsId = (wsObj && wsObj.id !== undefined) ? wsObj.id : -1
+                        if (wsId !== activeWsId) continue
+                        if (ipc) {
+                            if (ipc.hidden) continue
+                            if (ipc.fullscreen || ipc.fullscreenClient) return true
+                            if (!ipc.floating) return true
+                            if (ipc.size && ipc.size.length >= 2 && ipc.size[0] >= scrW * 0.85 && ipc.size[1] >= scrH * 0.80)
+                                return true
+                        } else {
+                            return true
+                        }
+                    }
+                }
             }
             return false
         }
 
         // Hide wallpaper (show only backdrop for overview)
         readonly property bool backdropOnly: (wBg.backdrop?.enable ?? false) && (wBg.backdrop?.hideWallpaper ?? false)
+        readonly property bool wallpaperHiddenByApp: !GlobalStates.screenLocked
+            && hasFullscreenWindow && (wBg.hideWhenFullscreen ?? true)
 
-        visible: !backdropOnly && (GlobalStates.screenLocked
-            || !hasFullscreenWindow || !(wBg.hideWhenFullscreen ?? true))
+        visible: !backdropOnly
 
         // Dynamic focus based on windows
         property bool hasWindowsOnCurrentWorkspace: {
@@ -244,12 +311,29 @@ Variants {
                     && panelRoot.blurProgress > 0
                     && !panelRoot.wallpaperIsGif
                     && !panelRoot.wallpaperIsVideo
+                property string lastStaticWallpaperUrl: ""
+                readonly property bool holdStaticUnderVideo: panelRoot.wallpaperIsVideo
+                    && (!videoWallpaper.hasFrame || videoWallpaper._serpTransitioning)
+                    && lastStaticWallpaperUrl !== ""
                 readonly property bool needsStaticTexture:
-                    !panelRoot.wallpaperIsGif
-                    && !panelRoot.wallpaperIsVideo
-                    && (panelRoot.showInternalStaticWallpaper
-                        || wallpaperContainer.localBlurNeedsStaticTexture
-                        || panelRoot.internalShaderTransitionRequested)
+                    (!panelRoot.wallpaperIsGif
+                        && !panelRoot.wallpaperIsVideo
+                        && (panelRoot.showInternalStaticWallpaper
+                            || wallpaperContainer.localBlurNeedsStaticTexture
+                            || panelRoot.internalShaderTransitionRequested))
+                    || holdStaticUnderVideo
+
+                Connections {
+                    target: panelRoot
+                    function onWallpaperUrlChanged() {
+                        if (!panelRoot.wallpaperIsVideo && !panelRoot.wallpaperIsGif && panelRoot.wallpaperUrl !== "")
+                            wallpaperContainer.lastStaticWallpaperUrl = panelRoot.wallpaperUrl
+                    }
+                }
+                Component.onCompleted: {
+                    if (!panelRoot.wallpaperIsVideo && !panelRoot.wallpaperIsGif && panelRoot.wallpaperUrl !== "")
+                        wallpaperContainer.lastStaticWallpaperUrl = panelRoot.wallpaperUrl
+                }
 
                 // Fit and center leave bars around the picture: black, as awww draws them, never what awww holds underneath.
                 Rectangle {
@@ -279,14 +363,18 @@ Variants {
                     transitionType: Config.options?.background?.transition?.type ?? "crossfade"
                     transitionDirection: Config.options?.background?.transition?.direction ?? "right"
                     transitionBaseDuration: Config.options?.background?.transition?.duration ?? 800
-                    source: wallpaperContainer.needsStaticTexture
-                        && !panelRoot.webWallpaperActive ? panelRoot.wallpaperUrl : ""
-                    visible: !panelRoot.webWallpaperActive && !panelRoot.wallpaperIsGif && !panelRoot.wallpaperIsVideo && ready
+                    source: wallpaperContainer.holdStaticUnderVideo
+                        ? wallpaperContainer.lastStaticWallpaperUrl
+                        : (wallpaperContainer.needsStaticTexture && !panelRoot.webWallpaperActive ? panelRoot.wallpaperUrl : "")
+                    visible: !panelRoot.webWallpaperActive && !panelRoot.wallpaperIsGif
+                        && (!panelRoot.wallpaperIsVideo || wallpaperContainer.holdStaticUnderVideo) && ready
                     opacity: panelRoot.showInternalStaticWallpaper
-                        || wallpaper.shaderOverlayHeld ? 1 : 0
+                        || wallpaper.shaderOverlayHeld
+                        || wallpaperContainer.holdStaticUnderVideo ? 1 : 0
                     layer.enabled: wallpaperContainer.needsStaticTexture
                         && !panelRoot.showInternalStaticWallpaper
                         && !wallpaper.shaderOverlayHeld
+                        && !wallpaperContainer.holdStaticUnderVideo
                 }
 
                 AnimatedImage {
@@ -306,6 +394,7 @@ Variants {
                     playing: visible && panelRoot.enableAnimation
                         && !GlobalStates.screenLocked && !Looks.gameModeActive
                         && !Wallpapers.batteryPauseActive
+                        && !panelRoot.wallpaperHiddenByApp
 
                     layer.enabled: visible && Looks.effectsEnabled
                         && panelRoot.enableAnimatedBlur
@@ -330,6 +419,7 @@ Variants {
                     transitionBaseDuration: Config.options?.background?.transition?.duration ?? 800
                     shouldPlay: panelRoot.enableAnimation && !GlobalStates.screenLocked
                         && !Looks.gameModeActive && !Wallpapers.batteryPauseActive
+                        && !panelRoot.wallpaperHiddenByApp
                         && panelRoot._familyOwnsScreen
                         && visible
 
@@ -427,6 +517,7 @@ Variants {
             Column {
                 id: activationWatermark
                 visible: panelRoot.activationWatermarkEnabled && !GlobalStates.screenLocked && !GlobalStates.overviewOpen
+                    && !GlobalStates.wallpaperSelectorOpen && !GlobalStates.coverflowSelectorOpen && !GlobalStates.wallpaperLauncherOpen
                 z: 20
                 spacing: 0
                 anchors {
@@ -454,6 +545,24 @@ Variants {
                     anchors.right: parent.right
                 }
             }
+
+            // Desktop right-click context menu (Windows-style adapted for Linux)
+            MouseArea {
+                anchors.fill: parent
+                z: 5
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        desktopMenu.openAt(panelRoot.screen, mouse.x, mouse.y)
+                    } else if (desktopMenu.menuOpen) {
+                        desktopMenu.close()
+                    }
+                }
+            }
+        }
+
+        WaffleDesktopMenu {
+            id: desktopMenu
         }
     }
 }

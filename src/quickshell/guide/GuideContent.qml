@@ -139,6 +139,7 @@ Item {
         anchors.top: topBar.bottom
         anchors.topMargin: popup.s(6)
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: popup.s(8)
         anchors.left: parent.left
         anchors.right: parent.right
     Repeater {

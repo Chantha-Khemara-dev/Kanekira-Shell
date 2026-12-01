@@ -1,4 +1,5 @@
 module qs.modules.waffle.background
 WaffleBackground 1.0 WaffleBackground.qml
 WaffleBackgroundClock 1.0 WaffleBackgroundClock.qml
+WaffleDesktopMenu 1.0 WaffleDesktopMenu.qml
 WaffleShellEditHud 1.0 WaffleShellEditHud.qml

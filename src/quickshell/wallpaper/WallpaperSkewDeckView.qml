@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtMultimedia
 import "../"
 import "../reusables"
 
@@ -24,6 +25,15 @@ Item {
         if (!currentItemData) return "";
         return currentIsVideo ? String(currentItemData.posterUrl || "") : String(currentItemData.fileUrl || "");
     }
+    readonly property string currentVideoUrl: {
+        if (!currentItemData || !currentIsVideo) return "";
+        let fu = String(currentItemData.fileUrl || "");
+        if (fu !== "") return fu;
+        if (pickerRoot && pickerRoot.srcDir) {
+            return "file://" + pickerRoot.srcDir + "/" + pickerRoot.getOriginalFileName(currentFileName);
+        }
+        return "";
+    }
     readonly property bool currentIsFavorite: currentFileName !== "" && pickerRoot
         && !!pickerRoot.favoriteKeys[pickerRoot.getCleanBaseName(currentFileName)]
 
@@ -36,7 +46,75 @@ Item {
     property bool _snapping: false
     property real _scrollAccum: 0
     readonly property real _scrollThreshold: root.s(45)
-    Timer { id: scrollThrottle; interval: 140 }
+    Timer {
+        id: scrollThrottle
+        interval: 140
+        onTriggered: root._scheduleLiveSkew()
+    }
+
+    property var _activeVideoOutput: null
+
+    function _stopLiveSkew() {
+        liveSkewDebounce.stop();
+        liveSkewPlayer.stop();
+        liveSkewPlayer.source = "";
+    }
+
+    function _scheduleLiveSkew() {
+        liveSkewPlayer.stop();
+        if (root.visible && pickerRoot && pickerRoot.visible && root.currentIsVideo && root.currentVideoUrl !== "" && !deckView.moving && !scrollThrottle.running) {
+            liveSkewDebounce.restart();
+        } else {
+            liveSkewDebounce.stop();
+            liveSkewPlayer.source = "";
+        }
+    }
+
+    onCurrentVideoUrlChanged: _scheduleLiveSkew()
+    onVisibleChanged: {
+        if (!visible) _stopLiveSkew();
+        else _scheduleLiveSkew();
+    }
+
+    Timer {
+        id: liveSkewDebounce
+        interval: 240
+        repeat: false
+        onTriggered: {
+            if (root.visible && pickerRoot && pickerRoot.visible && root.currentIsVideo && root.currentVideoUrl !== "" && root._activeVideoOutput && !deckView.moving) {
+                liveSkewPlayer.videoOutput = root._activeVideoOutput;
+                if (liveSkewPlayer.source.toString() !== root.currentVideoUrl) {
+                    liveSkewPlayer.source = root.currentVideoUrl;
+                }
+                liveSkewPlayer.play();
+            } else {
+                liveSkewPlayer.stop();
+                liveSkewPlayer.source = "";
+            }
+        }
+    }
+
+    Connections {
+        target: pickerRoot
+        function onVisibleChanged() {
+            if (!pickerRoot || !pickerRoot.visible) {
+                root._stopLiveSkew();
+            } else {
+                root._scheduleLiveSkew();
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        liveSkewPlayer.stop();
+        liveSkewPlayer.source = "";
+    }
+
+    MediaPlayer {
+        id: liveSkewPlayer
+        audioOutput: AudioOutput { muted: true }
+        loops: MediaPlayer.Infinite
+    }
 
     readonly property bool animationsSuppressed: root._snapping
         || (pickerRoot && (pickerRoot.isModelChanging || pickerRoot.isFilterAnimating))
@@ -134,11 +212,15 @@ Item {
             preferredHighlightBegin: (width - root.expandedWidth) / 2
             preferredHighlightEnd: (width + root.expandedWidth) / 2
             highlightMoveDuration: root.animationsSuppressed ? 0 : 400
-            cacheBuffer: root.s(900)
+            cacheBuffer: root.s(450)
 
             onCurrentIndexChanged: {
                 if (currentIndex >= 0 && currentIndex !== root.currentIndex)
                     root.currentIndex = currentIndex;
+            }
+            onMovingChanged: {
+                if (moving) root._stopLiveSkew();
+                else root._scheduleLiveSkew();
             }
 
             header: Item { width: Math.max(0, (deckView.width - root.expandedWidth) / 2) }
@@ -209,9 +291,33 @@ Item {
                             source: sliceItem.imgSrc
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: true
-                            sourceSize.width: 960
-                            sourceSize.height: 540
+                            cache: false
+                            sourceSize.width: 640
+                            sourceSize.height: 360
+                        }
+
+                        // Live video preview inside active Skew card when scrolling stops
+                        Loader {
+                            id: sliceVideoLoader
+                            anchors.centerIn: parent
+                            width: root.expandedWidth + root.s(40)
+                            height: root.cardHeight
+                            active: sliceItem.isCurrent && sliceItem.isVid && root.visible
+                            visible: active && liveSkewPlayer.hasVideo && liveSkewPlayer.playbackState === MediaPlayer.PlayingState
+                            sourceComponent: VideoOutput {
+                                fillMode: VideoOutput.PreserveAspectCrop
+                            }
+                            onLoaded: {
+                                if (sliceItem.isCurrent && item) {
+                                    root._activeVideoOutput = item;
+                                    root._scheduleLiveSkew();
+                                }
+                            }
+                            onActiveChanged: {
+                                if (!active && root._activeVideoOutput === item) {
+                                    root._activeVideoOutput = null;
+                                }
+                            }
                         }
 
                         // Subtle dark tint on unselected slices
@@ -246,7 +352,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                 }
                                 Text {
-                                    text: "Video"
+                                    text: (liveSkewPlayer.playbackState === MediaPlayer.PlayingState && liveSkewPlayer.hasVideo) ? "Live" : "Video"
                                     color: ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(11)

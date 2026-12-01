@@ -1,0 +1,7 @@
+module qs.modules.shared.wallpaperSelector.reusables
+CanvasIconButton 1.0 CanvasIconButton.qml
+ClickButton 1.0 ClickButton.qml
+GlassFill 1.0 GlassFill.qml
+IconButton 1.0 IconButton.qml
+LoaderIcon 1.0 LoaderIcon.qml
+Switch 1.0 Switch.qml

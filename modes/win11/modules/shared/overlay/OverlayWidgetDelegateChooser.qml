@@ -19,6 +19,7 @@ import qs.modules.shared.overlay.notifications
 import qs.modules.shared.overlay.clock
 import qs.modules.shared.overlay.timer
 import qs.modules.shared.overlay.network
+import qs.modules.shared.overlay.controllerTest
 
 DelegateChooser {
     id: root
@@ -37,4 +38,5 @@ DelegateChooser {
     DelegateChoice { roleValue: "clock"; Clock {} }
     DelegateChoice { roleValue: "timer"; TimerTool {} }
     DelegateChoice { roleValue: "network"; Network {} }
+    DelegateChoice { roleValue: "controllerTest"; ControllerTest {} }
 }

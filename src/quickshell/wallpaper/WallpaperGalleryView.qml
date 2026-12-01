@@ -202,8 +202,10 @@ Item {
                         source: root.currentPreviewSource
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
-                        cache: true
+                        cache: false
                         smooth: true
+                        sourceSize.width: width > 0 ? Math.min(1280, Math.ceil(width)) : 960
+                        sourceSize.height: height > 0 ? Math.min(720, Math.ceil(height)) : 540
                         opacity: status === Image.Ready ? 1.0 : 0.0
                         Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                     }
@@ -476,7 +478,7 @@ Item {
                                 source: thumbDelegate.thumbSrc
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
-                                cache: true
+                                cache: false
                                 sourceSize.width: 320
                                 sourceSize.height: 180
                             }

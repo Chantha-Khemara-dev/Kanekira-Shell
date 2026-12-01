@@ -59,7 +59,7 @@ Singleton {
     readonly property var outputs: {
         let arr = [];
         for (const n of root.pipewireNodes()) {
-            if (!n.isStream && n.isSink && n.audio) arr.push(n);
+            if (!n.isStream && n.isSink && n.audio && n.name !== "serpantinum_sink") arr.push(n);
         }
         return AudioCache.updateOutputs(arr);
     }

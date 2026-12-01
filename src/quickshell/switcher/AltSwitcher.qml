@@ -9,6 +9,7 @@ Scope {
     id: root
 
     property bool isOpen: false
+    property bool isLoading: false
     property var windows: []
     property int selectedIndex: 0
 
@@ -49,6 +50,7 @@ Scope {
     }
 
     function refreshWindows(initialStep) {
+        root.isLoading = true;
         clientsProc.pendingStep = initialStep || 1;
         if (clientsProc.running) clientsProc.running = false;
         clientsProc.buf = "";
@@ -89,6 +91,7 @@ Scope {
                 root.windows = [];
                 root.selectedIndex = 0;
             }
+            root.isLoading = false;
         }
     }
 
@@ -102,7 +105,10 @@ Scope {
 
     Loader {
         active: root.isOpen
+        onActiveChanged: if (!active) Qt.callLater(gc)
+
         sourceComponent: PanelWindow {
+            id: switcherWin
             WlrLayershell.namespace: "qs-altswitcher"
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -116,9 +122,24 @@ Scope {
                 right: true
             }
 
+            property bool _shown: false
+            readonly property bool _ready: _shown && !root.isLoading
+            Component.onCompleted: Qt.callLater(() => {
+                _shown = true;
+                card.forceActiveFocus();
+            })
+
+            readonly property real tileWidth: root.s(220)
+            readonly property real tileSpacing: root.s(12)
+            readonly property real pad: root.s(16)
+            readonly property real contentW: root.windows.length === 0
+                ? root.s(240)
+                : (root.windows.length * tileWidth + Math.max(0, root.windows.length - 1) * tileSpacing)
+
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0.02, 0.03, 0.04, 0.48)
+                color: Qt.rgba(0.02, 0.03, 0.04, switcherWin._ready ? 0.42 : 0.0)
+                Behavior on color { ColorAnimation { duration: 130 } }
 
                 MouseArea {
                     anchors.fill: parent
@@ -128,13 +149,18 @@ Scope {
                 Rectangle {
                     id: card
                     anchors.centerIn: parent
-                    width: Math.min(parent.width - root.s(64), Math.max(root.s(420), rowList.implicitWidth + root.s(44)))
-                    height: root.s(194)
-                    radius: root.s(24)
-                    color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.92)
+                    width: Math.min(parent.width - root.s(64), switcherWin.contentW + switcherWin.pad * 2)
+                    height: root.s(196)
+                    radius: root.s(22)
+                    color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.80)
                     border.width: 1
                     border.color: Qt.rgba(1, 1, 1, 0.14)
                     focus: true
+
+                    opacity: switcherWin._ready ? 1.0 : 0.0
+                    scale: switcherWin._ready ? 1.0 : 0.94
+                    Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                     MouseArea { anchors.fill: parent; onClicked: function(m) { m.accepted = true; } }
 
@@ -161,122 +187,170 @@ Scope {
                         }
                     }
 
-                    ColumnLayout {
+                    Flickable {
+                        id: flick
                         anchors.fill: parent
-                        anchors.margins: root.s(18)
-                        spacing: root.s(12)
+                        anchors.margins: switcherWin.pad
+                        contentWidth: Math.max(width, rowList.width)
+                        contentHeight: height
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
 
-                        Flickable {
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            contentWidth: rowList.implicitWidth
-                            contentHeight: height
-                            clip: true
+                        NumberAnimation {
+                            id: scrollAnim
+                            target: flick
+                            property: "contentX"
+                            duration: 160
+                            easing.type: Easing.OutCubic
+                        }
 
-                            Text {
-                                visible: root.windows.length === 0
-                                anchors.centerIn: parent
-                                text: "No open windows"
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: root.s(13)
-                                color: ThemeBackend.subtext0
+                        function syncScroll(immediate) {
+                            scrollAnim.stop();
+                            let maxScroll = Math.max(0, flick.contentWidth - flick.width);
+                            if (maxScroll <= 1) {
+                                flick.contentX = 0;
+                                return;
                             }
+                            let step = switcherWin.tileWidth + switcherWin.tileSpacing;
+                            let target = root.selectedIndex * step - (flick.width - switcherWin.tileWidth) / 2;
+                            target = Math.max(0, Math.min(maxScroll, target));
+                            if (immediate || root.isLoading || !switcherWin._ready) {
+                                flick.contentX = target;
+                            } else {
+                                scrollAnim.to = target;
+                                scrollAnim.restart();
+                            }
+                        }
 
-                            RowLayout {
-                                id: rowList
-                                height: parent.height
-                                spacing: root.s(14)
+                        onWidthChanged: syncScroll(true)
+                        onContentWidthChanged: syncScroll(true)
+                        onContentXChanged: {
+                            if (flick.contentWidth <= flick.width + 1 && flick.contentX !== 0) {
+                                scrollAnim.stop();
+                                flick.contentX = 0;
+                            }
+                        }
 
-                                Repeater {
-                                    model: root.windows
-                                    delegate: Rectangle {
-                                        id: itemTile
-                                        required property var modelData
-                                        required property int index
-                                        readonly property bool isSelected: index === root.selectedIndex
+                        Connections {
+                            target: root
+                            function onSelectedIndexChanged() { flick.syncScroll(false); }
+                            function onWindowsChanged() { Qt.callLater(() => flick.syncScroll(true)); }
+                            function onIsLoadingChanged() { if (!root.isLoading) Qt.callLater(() => flick.syncScroll(true)); }
+                        }
 
-                                        Layout.preferredWidth: root.s(224)
-                                        Layout.fillHeight: true
-                                        radius: root.s(16)
-                                        color: isSelected
-                                            ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.16)
-                                            : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                                        border.width: isSelected ? 2 : 1
-                                        border.color: isSelected ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.10)
-                                        scale: isSelected ? 1.0 : 0.97
+                        Text {
+                            visible: !root.isLoading && root.windows.length === 0
+                            anchors.centerIn: parent
+                            text: "No open windows"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: root.s(13)
+                            color: ThemeBackend.subtext0
+                        }
 
-                                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Row {
+                            id: rowList
+                            height: parent.height
+                            x: Math.max(0, (flick.width - width) / 2)
+                            spacing: switcherWin.tileSpacing
+                            onWidthChanged: flick.syncScroll(true)
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            hoverEnabled: true
-                                            cursorShape: Qt.PointingHandCursor
-                                            onEntered: root.selectedIndex = itemTile.index
-                                            onClicked: root.confirmSelection()
-                                        }
+                            Repeater {
+                                model: root.windows
+                                delegate: Rectangle {
+                                    id: itemTile
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool isSelected: index === root.selectedIndex
 
-                                        ColumnLayout {
-                                            anchors.fill: parent
-                                            anchors.margins: root.s(10)
-                                            spacing: root.s(8)
+                                    width: switcherWin.tileWidth
+                                    height: rowList.height
+                                    radius: root.s(15)
+                                    color: isSelected
+                                        ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)
+                                        : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+                                    border.width: isSelected ? 2 : 1
+                                    border.color: isSelected ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.10)
+                                    scale: isSelected ? 1.0 : 0.97
 
-                                            // Header: Small App Icon + Class + WS Pill
-                                            RowLayout {
-                                                Layout.fillWidth: true
-                                                spacing: root.s(6)
+                                    Behavior on scale { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+                                    Behavior on color { ColorAnimation { duration: 130 } }
 
-                                                Image {
-                                                    Layout.preferredWidth: root.s(16)
-                                                    Layout.preferredHeight: root.s(16)
-                                                    source: itemTile.modelData.appClass ? Quickshell.iconPath(itemTile.modelData.appClass.toLowerCase(), true) : ""
-                                                    fillMode: Image.PreserveAspectFit
-                                                    visible: status === Image.Ready
-                                                }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onEntered: root.selectedIndex = itemTile.index
+                                        onClicked: root.confirmSelection()
+                                    }
 
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: itemTile.modelData.appClass
-                                                    elide: Text.ElideRight
-                                                    font.family: ThemeBackend.fontFamily
-                                                    font.pixelSize: root.s(11)
-                                                    font.bold: true
-                                                    color: itemTile.isSelected ? ThemeBackend.text : ThemeBackend.subtext0
-                                                }
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: root.s(10)
+                                        spacing: root.s(8)
 
-                                                Rectangle {
-                                                    implicitWidth: wsTxt.implicitWidth + root.s(10)
-                                                    implicitHeight: root.s(18)
-                                                    radius: root.s(9)
-                                                    color: itemTile.isSelected
-                                                        ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.25)
-                                                        : Qt.rgba(1, 1, 1, 0.08)
-                                                    Text {
-                                                        id: wsTxt
-                                                        anchors.centerIn: parent
-                                                        text: "WS " + itemTile.modelData.wsName
-                                                        font.family: ThemeBackend.fontFamily
-                                                        font.pixelSize: root.s(9)
-                                                        font.bold: true
-                                                        color: itemTile.isSelected ? ThemeBackend.mauve : ThemeBackend.subtext0
-                                                    }
-                                                }
+                                        // Header: App Icon + Class + WS Pill
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: root.s(6)
+
+                                            Image {
+                                                Layout.preferredWidth: root.s(16)
+                                                Layout.preferredHeight: root.s(16)
+                                                source: itemTile.modelData.appClass ? Quickshell.iconPath(itemTile.modelData.appClass.toLowerCase(), true) : ""
+                                                fillMode: Image.PreserveAspectFit
+                                                visible: status === Image.Ready
                                             }
 
-                                            // Center Mini Window Preview Frame
-                                            Rectangle {
+                                            Text {
                                                 Layout.fillWidth: true
-                                                Layout.fillHeight: true
-                                                radius: root.s(10)
-                                                color: Qt.rgba(0.05, 0.06, 0.08, 0.80)
-                                                border.width: 1
-                                                border.color: Qt.rgba(1, 1, 1, 0.07)
+                                                text: itemTile.modelData.appClass
+                                                elide: Text.ElideRight
+                                                font.family: ThemeBackend.fontFamily
+                                                font.pixelSize: root.s(11)
+                                                font.bold: true
+                                                color: itemTile.isSelected ? ThemeBackend.text : ThemeBackend.subtext0
+                                            }
+
+                                            Rectangle {
+                                                implicitWidth: wsTxt.implicitWidth + root.s(10)
+                                                implicitHeight: root.s(18)
+                                                radius: root.s(9)
+                                                color: itemTile.isSelected
+                                                    ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.25)
+                                                    : Qt.rgba(1, 1, 1, 0.08)
+                                                Text {
+                                                    id: wsTxt
+                                                    anchors.centerIn: parent
+                                                    text: "WS " + itemTile.modelData.wsName
+                                                    font.family: ThemeBackend.fontFamily
+                                                    font.pixelSize: root.s(9)
+                                                    font.bold: true
+                                                    color: itemTile.isSelected ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                                }
+                                            }
+                                        }
+
+                                        // Center Mini Window Frame (Icon + Window Title)
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            radius: root.s(10)
+                                            color: Qt.rgba(0.05, 0.06, 0.08, 0.72)
+                                            border.width: 1
+                                            border.color: Qt.rgba(1, 1, 1, 0.07)
+
+                                            ColumnLayout {
+                                                anchors.fill: parent
+                                                anchors.margins: root.s(8)
+                                                spacing: root.s(6)
+
+                                                Item { Layout.fillHeight: true }
 
                                                 Image {
                                                     id: bigIco
-                                                    anchors.centerIn: parent
-                                                    width: root.s(46)
-                                                    height: root.s(46)
+                                                    Layout.alignment: Qt.AlignHCenter
+                                                    Layout.preferredWidth: root.s(42)
+                                                    Layout.preferredHeight: root.s(42)
                                                     source: itemTile.modelData.appClass ? Quickshell.iconPath(itemTile.modelData.appClass.toLowerCase(), true) : ""
                                                     fillMode: Image.PreserveAspectFit
                                                     visible: status === Image.Ready
@@ -284,12 +358,24 @@ Scope {
 
                                                 Text {
                                                     visible: !bigIco.visible
-                                                    anchors.centerIn: parent
+                                                    Layout.alignment: Qt.AlignHCenter
                                                     text: "󰖯"
-                                                    font.family: ThemeBackend.fontFamily
+                                                    font.family: ThemeBackend.iconFont
                                                     font.pixelSize: root.s(34)
                                                     color: ThemeBackend.mauve
                                                 }
+
+                                                Text {
+                                                    Layout.fillWidth: true
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    text: itemTile.modelData.title
+                                                    elide: Text.ElideRight
+                                                    font.family: ThemeBackend.fontFamily
+                                                    font.pixelSize: root.s(10)
+                                                    color: itemTile.isSelected ? ThemeBackend.text : ThemeBackend.subtext0
+                                                }
+
+                                                Item { Layout.fillHeight: true }
                                             }
                                         }
                                     }

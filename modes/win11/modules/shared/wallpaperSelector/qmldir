@@ -1,13 +1,9 @@
 module qs.modules.shared.wallpaperSelector
-
-WallpaperCoverflow 1.0 WallpaperCoverflow.qml
-WallpaperCoverflowGallery 1.0 WallpaperCoverflowGallery.qml
-WallpaperDirectoryItem 1.0 WallpaperDirectoryItem.qml
+GlyphArtPickerPanel 1.0 GlyphArtPickerPanel.qml
+GlyphArtSettings 1.0 GlyphArtSettings.qml
+WallpaperGalleryView 1.0 WallpaperGalleryView.qml
+WallpaperGridView 1.0 WallpaperGridView.qml
+WallpaperPicker 1.0 WallpaperPicker.qml
 WallpaperSelector 1.0 WallpaperSelector.qml
-WallpaperSelectorContent 1.0 WallpaperSelectorContent.qml
 WallpaperSelectorRouter 1.0 WallpaperSelectorRouter.qml
-WallpaperSkewView 1.0 WallpaperSkewView.qml
-WallpaperRibbonView 1.0 WallpaperRibbonView.qml
-WallpaperPickerChip 1.0 WallpaperPickerChip.qml
-WallpaperPickerChrome 1.0 WallpaperPickerChrome.qml
-WallpaperPickerBackdrop 1.0 WallpaperPickerBackdrop.qml
+WallpaperSkewDeckView 1.0 WallpaperSkewDeckView.qml

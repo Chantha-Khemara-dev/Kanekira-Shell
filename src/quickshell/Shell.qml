@@ -9,6 +9,32 @@ ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
     readonly property bool quickactionsEnabled: Config.getSetting("general", {}).quickactions !== false
     readonly property bool dockEnabled: Config.getSetting("dock", {}).enabled !== false
+    readonly property bool useWaybar: (Config.getSetting("bar", {}).engine === "waybar")
+    readonly property string waybarTheme: (Config.getSetting("bar", {}).waybarTheme || "default")
+
+    function syncWaybarProcess() {
+        if (useWaybar) {
+            Quickshell.execDetached([
+                "bash", "-c",
+                "pgrep -x waybar >/dev/null 2>&1 || waybar -c \"$HOME/.config/waybar/config.jsonc\" -s \"$HOME/.config/waybar/style.css\" >/dev/null 2>&1 &"
+            ]);
+        } else {
+            Quickshell.execDetached(["bash", "-c", "pkill -x waybar >/dev/null 2>&1 || true"]);
+        }
+    }
+
+    function applyWaybarTheme(themeName) {
+        let safe = String(themeName || "default").replace(/[^a-zA-Z0-9_-]/g, "");
+        if (!safe) safe = "default";
+        Quickshell.execDetached([
+            "bash", "-c",
+            "src=\"$HOME/.config/waybar/themes/css/" + safe + ".css\"; " +
+            "if [ -f \"$src\" ]; then cp -f \"$src\" \"$HOME/.config/waybar/theme.css\"; fi"
+        ]);
+    }
+
+    onUseWaybarChanged: syncWaybarProcess()
+    onWaybarThemeChanged: applyWaybarTheme(waybarTheme)
 
     Connections {
         target: Quickshell
@@ -81,9 +107,33 @@ ShellRoot {
         }
     }
 
-    DeferredOverlay {
-        requested: LauncherController.isVisible
-        sourceUrl: "launcher/Launcher.qml"
+    Item {
+        id: launcherHolder
+        Connections {
+            target: LauncherController
+            function onIsVisibleChanged() {
+                if (LauncherController.isVisible) {
+                    launcherUnloadTimer.stop();
+                    if (launcherLoader.source == "") launcherLoader.source = "launcher/Launcher.qml";
+                } else if (launcherLoader.source != "") {
+                    launcherUnloadTimer.restart();
+                }
+            }
+        }
+        Timer {
+            id: launcherUnloadTimer
+            interval: 10000
+            repeat: false
+            onTriggered: {
+                if (!LauncherController.isVisible) {
+                    launcherLoader.source = "";
+                    Qt.callLater(gc);
+                }
+            }
+        }
+        Loader {
+            id: launcherLoader
+        }
     }
     DeferredOverlay {
         requested: ClipboardController.isVisible
@@ -93,7 +143,10 @@ ShellRoot {
         requested: DashboardController.isVisible
         sourceUrl: "calendar/Dashboard.qml"
     }
-    Overview {}
+    Loader {
+        active: typeof Compositor === "undefined" || Compositor.name !== "niri"
+        source: "overview/Overview.qml"
+    }
     AltSwitcher {}
     SessionOverlay {}
     CloseConfirmDialog {}
@@ -160,5 +213,7 @@ ShellRoot {
         SysNotif.checkBattery();
         WeatherAlerts.isQuietNow();
         GovAlerts.refresh();
+        applyWaybarTheme(waybarTheme);
+        syncWaybarProcess();
     }
 }

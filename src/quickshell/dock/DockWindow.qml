@@ -103,7 +103,7 @@ DockWindowApps {
         positionChangeTimer.restart();
     }
 
-    visible: dockWindowRoot.initialized && dockEnabled && !isFullscreenActive && !Wallpaper.pickerOpen && (dockAppsModel.count > 0 || editMode)
+    visible: dockWindowRoot.initialized && dockEnabled && !isFullscreenActive && !Wallpaper.pickerOpen && !(typeof LauncherController !== "undefined" && LauncherController.isVisible) && (dockAppsModel.count > 0 || editMode)
 
     property real dockTotalLength: {
         let len = (isVertical ? dockContainerItem.baseHeight : dockContainerItem.baseWidth) + (dockContainerItem.isAttached ? outerCornerRadius * 2 : 0) + s(12);

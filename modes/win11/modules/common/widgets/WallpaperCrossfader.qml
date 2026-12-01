@@ -2,6 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
 
 import qs.modules.common
 
@@ -46,13 +48,91 @@ Item {
         || String(transitionType ?? "") === "shaderRandom"
     readonly property bool transitionBusy: _transitioning
         || internal.pendingSource !== "" || internal.loadingSource !== ""
-    readonly property bool shaderTransitionBusy: shaderTransitionRequested && transitionBusy
+    readonly property bool shaderTransitionBusy: (shaderTransitionRequested || _isSerpantinumMode) && transitionBusy
     property string _activeShader: ""
     readonly property bool _shaderRequestedActive: _transitioning && _activeShader !== ""
     readonly property bool _shaderRenderActive: _shaderRequestedActive
         && shaderTransition.shaderReady && shaderTransition.shaderPresented
     readonly property bool _canTransition: enableTransitions && Appearance.animationsEnabled && _normalizedTransitionType(transitionType) !== "none"
     readonly property string _effectiveType: _canTransition ? _normalizedTransitionType(transitionType) : "none"
+    readonly property bool _isSerpantinumMode: _effectiveType === "serpantinum"
+
+    // Serpantinum shared wallpaper_transition.frag.qsb state
+    readonly property var _serpTransitionIds: ["fade", "wipe", "circle", "swipe", "paint", "wave", "blinds", "clock", "hex", "ink"]
+    readonly property var _serpSwipeDirections: ["left", "right", "top", "bottom", "top_left", "top_right", "bottom_left", "bottom_right"]
+    readonly property var _serpDefaultSettings: ({
+        "mode": "random",
+        "pool": ["fade", "wipe", "circle", "swipe", "paint", "wave", "blinds", "clock", "hex", "ink"],
+        "effects": {
+            "fade": { "duration": 1000 },
+            "wipe": { "duration": 1600, "orientation": "random" },
+            "circle": { "duration": 1600, "origin": "random" },
+            "swipe": { "duration": 1600, "direction": "random" },
+            "paint": { "duration": 2400 },
+            "wave": { "duration": 1800, "direction": "random" },
+            "blinds": { "duration": 1600, "orientation": "random" },
+            "clock": { "duration": 1800, "origin": "center" },
+            "hex": { "duration": 2000, "size": 80 },
+            "ink": { "duration": 3000 }
+        }
+    })
+    property var _serpRawSettings: ({})
+    property int _serpTransitionType: 0
+    property int _serpDuration: 1600
+    property bool _serpWipeVertical: false
+    property int _serpSwipeDirection: 0
+    property real _serpHexSize: 80.0
+    property real _serpOriginX: 0.5
+    property real _serpOriginY: 0.5
+    property real _serpSeed: 0.0
+
+    FileView {
+        id: serpSettingsFile
+        path: (Quickshell.env("HOME") || "") + "/.config/serpantinum/settings.json"
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const parsed = JSON.parse(text())
+                if (parsed && typeof parsed.wallpaperTransition === "object")
+                    root._serpRawSettings = parsed.wallpaperTransition
+            } catch (e) {}
+        }
+    }
+
+    function _resolveSerpantinumTransition(): void {
+        const d = root._serpDefaultSettings
+        const s = (root._serpRawSettings && typeof root._serpRawSettings === "object") ? root._serpRawSettings : {}
+        const effects = {}
+        for (let i = 0; i < root._serpTransitionIds.length; i++) {
+            const id = root._serpTransitionIds[i]
+            effects[id] = Object.assign({}, d.effects[id], (s.effects && typeof s.effects[id] === "object") ? s.effects[id] : {})
+        }
+        const single = s.mode === "single" && root._serpTransitionIds.indexOf(s.type) !== -1
+        let pool = single ? [s.type] : (Array.isArray(s.pool) ? s.pool.filter(id => root._serpTransitionIds.indexOf(id) !== -1) : d.pool.slice())
+        if (pool.length === 0) pool = d.pool.slice()
+        const mode = single ? "custom" : ((s.mode === "random" || s.mode === "custom") ? s.mode : d.mode)
+        const candidates = mode === "custom" ? pool : root._serpTransitionIds
+        const chosenId = candidates[Math.floor(Math.random() * candidates.length)]
+        const fx = effects[chosenId] || d.effects[chosenId]
+        const duration = Number(fx.duration)
+        const dirIdx = root._serpSwipeDirections.indexOf(fx.direction)
+        const hexSize = Number(fx.size)
+
+        root._serpTransitionType = Math.max(0, root._serpTransitionIds.indexOf(chosenId))
+        root._serpDuration = isNaN(duration) ? d.effects[chosenId].duration : Math.max(100, Math.min(10000, Math.round(duration)))
+        root._serpWipeVertical = fx.orientation === "vertical" || (fx.orientation !== "horizontal" && Math.random() < 0.5)
+        root._serpSwipeDirection = dirIdx >= 0 ? dirIdx : Math.floor(Math.random() * root._serpSwipeDirections.length)
+        root._serpHexSize = isNaN(hexSize) ? d.effects.hex.size : Math.max(20, Math.min(240, Math.round(hexSize)))
+        root._serpSeed = Math.random() * 100.0
+        if (fx.origin === "center") {
+            root._serpOriginX = 0.5
+            root._serpOriginY = 0.5
+        } else {
+            root._serpOriginX = 0.15 + Math.random() * 0.70
+            root._serpOriginY = 0.15 + Math.random() * 0.70
+        }
+    }
     readonly property real _zoomEnterFrom: 1.12
     readonly property real _zoomExitTo: 0.9
     readonly property real _wipeIncomingParallax: 0.08
@@ -264,8 +344,8 @@ Item {
         property: "progress"
         from: 0
         to: 1
-        duration: root.transitionDuration
-        easing.type: Easing.BezierSpline
+        duration: root._isSerpantinumMode ? root._serpDuration : root.transitionDuration
+        easing.type: root._isSerpantinumMode ? Easing.InOutCubic : Easing.BezierSpline
         easing.bezierCurve: root.transitionProgressCurve
         onFinished: root._onTransitionEnd()
     }
@@ -399,10 +479,14 @@ Item {
             if (pendingSource === "" || pendingSource === displayedSource)
                 return
 
-            if (!root.shaderTransitionRequested)
+            if (root._isSerpantinumMode) {
                 root._activeShader = ""
-            else if (root._activeShader === "")
+                root._resolveSerpantinumTransition()
+            } else if (!root.shaderTransitionRequested) {
+                root._activeShader = ""
+            } else if (root._activeShader === "") {
                 root._activeShader = root._resolvedShaderName()
+            }
             root._transitioning = true
             root._transitionWidthSnapshot = Math.max(1, root.width)
             root._transitionHeightSnapshot = Math.max(1, root.height)
@@ -512,6 +596,10 @@ Item {
         const isTo = internal.transitionToIndex === slotIndex
 
         switch (_effectiveType) {
+        case "serpantinum":
+            if (root._serpTransitionType !== 0)
+                return (isFrom || isTo) ? 1 : 0
+            return isFrom ? (1 - progress) : isTo ? progress : 0
         case "slide":
         case "push":
             return (isFrom || isTo) ? 1 : 0
@@ -712,6 +800,27 @@ Item {
         return Math.max(1, _transitionHeight() * _clamp01(transitionState.progress))
     }
 
+    ShaderEffect {
+        id: serpTransitionShader
+        anchors.fill: parent
+        visible: false
+        layer.enabled: root._isSerpantinumMode && root._transitioning && root._serpTransitionType !== 0
+
+        property vector2d itemSize: Qt.vector2d(width, height)
+        property real progress: root._clamp01(transitionState.progress)
+        property real transitionType: root._serpTransitionType
+        property vector2d origin: Qt.vector2d(root._serpOriginX, root._serpOriginY)
+        property vector4d params: Qt.vector4d(
+            root._serpTransitionType === 8 ? root._serpHexSize : (root._serpWipeVertical ? 1.0 : 0.0),
+            root._serpSwipeDirection,
+            root._serpSeed,
+            0.0
+        )
+        property color tint: "transparent"
+
+        fragmentShader: Qt.resolvedUrl("wallpaperTransitions/serpantinum.frag.qsb")
+    }
+
     Item {
         id: slot0
         x: root._slotWrapperX(0)
@@ -722,6 +831,16 @@ Item {
         visible: root._slotVisible(0)
         opacity: root._shaderRenderActive ? 0 : 1
         z: root._slotZ(0)
+
+        layer.enabled: root._isSerpantinumMode && root._transitioning
+                       && root._serpTransitionType !== 0
+                       && internal.transitionToIndex === 0
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: serpTransitionShader
+            maskThresholdMin: 0.0
+            maskSpreadAtMin: 0.0
+        }
 
         Image {
             id: img0
@@ -769,6 +888,16 @@ Item {
         opacity: root._shaderRenderActive ? 0 : 1
         z: root._slotZ(1)
 
+        layer.enabled: root._isSerpantinumMode && root._transitioning
+                       && root._serpTransitionType !== 0
+                       && internal.transitionToIndex === 1
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: serpTransitionShader
+            maskThresholdMin: 0.0
+            maskSpreadAtMin: 0.0
+        }
+
         Image {
             id: img1
             x: root._slotX(1)
@@ -802,6 +931,28 @@ Item {
                 blurMax: 64
             }
         }
+    }
+
+    ShaderEffect {
+        id: serpPaintGlow
+        anchors.fill: parent
+        z: 3
+        visible: root._isSerpantinumMode && root._transitioning
+                 && (root._serpTransitionType === 4 || root._serpTransitionType === 9)
+
+        property vector2d itemSize: Qt.vector2d(width, height)
+        property real progress: root._clamp01(transitionState.progress)
+        property real transitionType: root._serpTransitionType
+        property vector2d origin: Qt.vector2d(root._serpOriginX, root._serpOriginY)
+        property vector4d params: Qt.vector4d(
+            root._serpTransitionType === 8 ? root._serpHexSize : (root._serpWipeVertical ? 1.0 : 0.0),
+            root._serpSwipeDirection,
+            root._serpSeed,
+            1.0
+        )
+        property color tint: Appearance.colors?.colPrimary ?? "#cba6f7"
+
+        fragmentShader: Qt.resolvedUrl("wallpaperTransitions/serpantinum.frag.qsb")
     }
 
     // ShaderEffect samples Image texture providers without applying Image.fillMode.

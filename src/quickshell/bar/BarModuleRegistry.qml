@@ -46,6 +46,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.name", "Workspaces") : "Workspaces",
             icon: "󰮯",
             defaultVariant: "pills",
+            styleKey: "workspacesStyle",
             accent: "mauve",
             face: "faces/workspaces/WorkspacesFace.qml",
             variants: {
@@ -69,6 +70,20 @@ QtObject {
                     desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.pacman", "Animated arcade dots") : "Animated arcade dots",
                     icon: "󰮯",
                     face: "faces/workspaces/PacmanFace.qml"
+                },
+                "christmas": {
+                    id: "christmas",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.name.christmas", "Christmas") : "Christmas",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.christmas", "Garland of glowing Christmas bulbs") : "Garland of glowing Christmas bulbs",
+                    icon: "󰮯",
+                    face: "faces/workspaces/ChristmasFace.qml"
+                },
+                "christmas-2": {
+                    id: "christmas-2",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.name.christmas_2", "Christmas gifts") : "Christmas gifts",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.christmas_2", "Wrapped gifts that open on the active workspace") : "Wrapped gifts that open on the active workspace",
+                    icon: "󰜝",
+                    face: "faces/workspaces/ChristmasGiftsFace.qml"
                 }
             }
         },
@@ -102,6 +117,7 @@ QtObject {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.timedate.name", "Time & Date") : "Time & Date",
             icon: "󰃰",
             defaultVariant: "classic",
+            styleKey: "timeStyle",
             face: "faces/timedate/TimeDateFace.qml",
             variants: {
                 "classic": {
@@ -124,6 +140,13 @@ QtObject {
                     desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.timedate.style.badge", "Pill-capsule segmented cards") : "Pill-capsule segmented cards",
                     icon: "󰃰",
                     face: "faces/timedate/BadgeFace.qml"
+                },
+                "christmas": {
+                    id: "christmas",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.timedate.style.name.christmas", "Christmas") : "Christmas",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.timedate.style.christmas", "Festive holiday clock") : "Festive holiday clock",
+                    icon: "󰃰",
+                    face: "faces/timedate/ChristmasFace.qml"
                 }
             }
         },

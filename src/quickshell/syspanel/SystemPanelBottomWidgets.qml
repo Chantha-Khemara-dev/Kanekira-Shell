@@ -139,7 +139,9 @@ Rectangle {
     Layout.maximumHeight: expanded ? panel.s(268) : panel.s(42)
     clip: true
     radius: panel.boxRadius
-    color: bottomGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
+    color: bottomGlass.active
+        ? "transparent"
+        : Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.08), Math.max(0.88, ThemeBackend.elementOpacity))
     opacity: panel.introCore
     transform: Translate {
         x: (panel.isLeftAnchored ? -panel.rowSlideDistance : panel.rowSlideDistance) * (1.0 - panel.introCore)
@@ -700,14 +702,14 @@ Rectangle {
                     }
                 }
 
-                // Hold-to-trigger Session Power Actions row
+                // Slide-out Session & Power drawer filling down to the bottom edge
                 SystemPanelPowerActions {
+                    id: powerActionsRow
                     panel: bottomBox.panel
-                    Layout.preferredHeight: panel.s(64)
-                    Layout.maximumHeight: panel.s(64)
+                    container: bottomBox
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
                 }
-
-                Item { Layout.fillHeight: true }
             }
 
             // Tab 3: System Monitor

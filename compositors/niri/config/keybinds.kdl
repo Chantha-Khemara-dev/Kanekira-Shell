@@ -39,6 +39,8 @@ binds {
     Mod+V { spawn "serpantinum" "msg" "toggle" "volume"; }
     Mod+H { spawn "serpantinum" "msg" "toggle" "settings"; }
     Mod+A { spawn "serpantinum" "msg" "bar" "autohide"; }
+    Mod+P { spawn "bash" "-c" "exec \"$HOME/.local/bin/display-switcher\""; }
+    Mod+Shift+W { spawn "bash" "-c" "exec \"$HOME/.local/bin/hypr-mode-toggle.sh\""; }
 
     Mod+Left { focus-column-left; }
     Mod+Right { focus-column-right; }

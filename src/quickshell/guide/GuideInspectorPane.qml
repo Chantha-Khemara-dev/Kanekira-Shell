@@ -13,6 +13,12 @@ Rectangle {
 
     function s(val) { return popup ? popup.s(val) : Scaler.s(val); }
 
+    function titleCase(str) {
+        let txt = String(str || "").trim();
+        if (txt === "") return "";
+        return txt.charAt(0).toUpperCase() + txt.slice(1);
+    }
+
     readonly property string userName: Quickshell.env("USER") || "User"
     readonly property string avatarSource: {
         let rev = (typeof Config !== "undefined") ? Config.revision : 0;
@@ -26,6 +32,11 @@ Rectangle {
         if (h < 12) return I18n.t("guide.greeting.morning", "Good morning");
         if (h < 18) return I18n.t("guide.greeting.afternoon", "Good afternoon");
         return I18n.t("guide.greeting.evening", "Good night");
+    }
+    readonly property string clockFormatLabel: {
+        let fmt = (typeof Config !== "undefined") ? Config.getSetting("bar.time.format", "HH:mm:ss") : "HH:mm:ss";
+        fmt = String(fmt || "");
+        return (fmt.indexOf("h") !== -1 || fmt.indexOf("a") !== -1 || fmt.indexOf("A") !== -1) ? "12-hour (AM/PM)" : "24-hour";
     }
 
     readonly property var activePlayer: {
@@ -47,14 +58,19 @@ Rectangle {
             { num: "02", icon: "󰞁", color: ThemeBackend.mauve, title: "Corner radius", val: ThemeBackend.borderRadius + "px", tab: "theme" },
             { num: "03", icon: "󰃟", color: ThemeBackend.teal,  title: "Opacity",       val: Math.round(ThemeBackend.elementOpacity * 100) + "%", tab: "theme" },
             { num: "04", icon: "󰂵", color: ThemeBackend.peach, title: "Glass & Blur",  val: ThemeBackend.gameModeOverride ? "Game Mode" : (ThemeBackend.liquidGlass ? "Liquid" : (ThemeBackend.blurBackground ? "Blur" : "Off")), tab: "theme" },
-            { num: "05", icon: "󰖲", color: ThemeBackend.green, title: "Bar style",     val: String(barCfg.style || "modular"), tab: "bar" },
-            { num: "06", icon: "󰮯", color: ThemeBackend.blue,  title: "Dock auto-hide",val: (dockCfg.smartAutohide !== false ? "Smart" : (dockCfg.autohide ? "On" : "Off")), tab: "dock" },
+            { num: "05", icon: "󰖲", color: ThemeBackend.green, title: "Bar style",     val: inspector.titleCase(barCfg.style || "modular"), tab: "bar" },
+            { num: "06", icon: "󰘔", color: ThemeBackend.blue,  title: "Dock auto-hide",val: (dockCfg.smartAutohide !== false ? "Smart" : (dockCfg.autohide ? "On" : "Off")), tab: "dock" },
             { num: "07", icon: "󰛖", color: ThemeBackend.mauve, title: "Shell font",    val: ThemeBackend.fontFamily, tab: "theme" },
-            { num: "08", icon: "󱂬", color: ThemeBackend.teal,  title: "Hyprland",      val: "Gaps & Blur", tab: "hyprland" }
+            { num: "08", icon: "󱂬", color: ThemeBackend.teal,  title: ((typeof Compositor !== "undefined" && Compositor.name === "niri") || Boolean(Quickshell.env("NIRI_SOCKET"))) ? "Niri" : "Hyprland", val: "Gaps & Blur", tab: "hyprland" },
+            { num: "09", icon: "󰅐", color: ThemeBackend.sapphire, title: "Clock format", val: inspector.clockFormatLabel, tab: "general" }
         ];
     }
 
-    color: Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.45)
+    antialiasing: true
+    clip: true
+    // Keep the pane readable over the wallpaper/desktop widgets. Normal "blur"
+    // mode is handled by Hyprland's native layerrule, so no fake wallpaper blur.
+    color: ThemeBackend.liquidGlass ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, Math.max(0.82, ThemeBackend.elementOpacity))
     topRightRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
     bottomRightRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
     topLeftRadius: I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
@@ -71,8 +87,11 @@ Rectangle {
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: s(16)
-        spacing: s(14)
+        anchors.topMargin: s(20)
+        anchors.bottomMargin: s(16)
+        anchors.leftMargin: s(16)
+        anchors.rightMargin: s(16)
+        spacing: s(12)
 
         // ── User Profile Header ──
         RowLayout {
@@ -193,6 +212,7 @@ Rectangle {
 
         // ── Numbered Quick Overview List ──
         Flickable {
+            id: summaryFlick
             Layout.fillWidth: true
             Layout.fillHeight: true
             contentHeight: summaryCol.implicitHeight
@@ -202,7 +222,10 @@ Rectangle {
             ColumnLayout {
                 id: summaryCol
                 width: parent.width
-                spacing: s(4)
+                // Stretch rows to the visible area so there is no dead gap,
+                // but keep scrolling when there is not enough room.
+                height: Math.max(summaryFlick.height, implicitHeight)
+                spacing: s(2)
 
                 Repeater {
                     model: inspector.summaryRows
@@ -210,9 +233,12 @@ Rectangle {
                     Rectangle {
                         required property var modelData
                         Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        Layout.minimumHeight: s(40)
+                        Layout.preferredHeight: s(44)
                         implicitHeight: s(44)
                         radius: s(10)
-                        color: rowHover.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                        color: rowHover.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.025)
                         Behavior on color { ColorAnimation { duration: 110 } }
 
                         RowLayout {
@@ -237,6 +263,7 @@ Rectangle {
 
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.minimumWidth: 0
                                 spacing: s(1)
                                 Text {
                                     text: modelData.title
@@ -258,10 +285,14 @@ Rectangle {
                             }
 
                             Text {
+                                Layout.preferredWidth: s(20)
+                                horizontalAlignment: Text.AlignRight
+                                rightPadding: s(2)
                                 text: modelData.num
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(10)
-                                color: ThemeBackend.overlay0
+                                color: rowHover.containsMouse ? ThemeBackend.mauve : ThemeBackend.overlay1
+                                Behavior on color { ColorAnimation { duration: 110 } }
                             }
                         }
 
@@ -282,9 +313,9 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: s(58)
             radius: s(12)
-            color: Qt.rgba(1, 1, 1, 0.05)
+            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.72)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.08)
+            border.color: Qt.rgba(1, 1, 1, 0.10)
 
             RowLayout {
                 anchors.fill: parent
@@ -294,19 +325,22 @@ Rectangle {
                 Rectangle {
                     width: s(36)
                     height: s(36)
-                    radius: s(8)
-                    color: ThemeBackend.mauve
+                    radius: s(9)
+                    color: Qt.alpha(ThemeBackend.mauve, 0.18)
+                    border.width: 1
+                    border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
                     Text {
                         anchors.centerIn: parent
                         text: "󰎈"
                         font.family: ThemeBackend.iconFont
-                        font.pixelSize: s(18)
-                        color: ThemeBackend.crust
+                        font.pixelSize: s(17)
+                        color: ThemeBackend.mauve
                     }
                 }
 
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: s(1)
                     Text {
                         text: (inspector.activePlayer && inspector.activePlayer.trackTitle) ? inspector.activePlayer.trackTitle : "Nothing playing"

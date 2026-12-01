@@ -374,7 +374,7 @@ GuideTab {
                     accentColor: ThemeBackend.mauve
                     textColor: ThemeBackend.crust
 
-                    onTriggered: Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-mode-toggle.sh"])
+                    onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"])
                 }
 
                 ClickButton {

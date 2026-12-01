@@ -1,42 +1,13 @@
 pragma ComponentBehavior: Bound
 
-import qs.modules.shared.bootGreeting
-import qs.modules.shared.cheatsheet
-import qs.modules.shared.lock
-import qs.modules.shared.mascot
-import qs.modules.shared.onScreenKeyboard
-import qs.modules.shared.recordingOsd
-import qs.modules.shared.tilingOverlay
-import qs.modules.shared.overview
-import qs.modules.shared.polkit
-import qs.modules.shared.regionSelector
-import qs.modules.shared.screenCorners
-import qs.modules.shared.sessionScreen
-import qs.modules.shared.shellUpdate
-import qs.modules.shared.wallpaperSelector
-import qs.modules.shared.wallpaperLauncher
-import qs.modules.shared.overlay
-import qs.modules.shared.workspaceStrip
-import qs.modules.shared.clipboard as ClipboardModule
-
-import qs.modules.waffle.actionCenter
-import qs.modules.waffle.altSwitcher as WaffleAltSwitcherModule
-import qs.modules.waffle.background as WaffleBackgroundModule
-import qs.modules.waffle.bar as WaffleBarModule
-import qs.modules.waffle.clipboard as WaffleClipboardModule
-import qs.modules.waffle.notificationCenter
-import qs.modules.waffle.onScreenDisplay as WaffleOSDModule
-import qs.modules.waffle.startMenu
-import qs.modules.waffle.widgets
-import qs.modules.waffle.backdrop as WaffleBackdropModule
-import qs.modules.waffle.notificationPopup as WaffleNotificationPopupModule
-import qs.modules.waffle.taskview as WaffleTaskViewModule
-
+// Minimal eager imports: panels load via `source: Plugins.baseUrl(...)` on demand
+// so Qt does not compile ~30 unused panel modules into RAM at startup.
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs
 import qs.modules.common
+import qs.modules.shared.overlay
 import qs.services
 import qs.services.deferred
 import qs.modules.waffle.state
@@ -60,97 +31,100 @@ Item {
         active: Config.ready && (Config.options?.enabledPanels ?? []).includes(identifier) && extraCondition
     }
 
-    // Deferred panels — loaded asynchronously after first frame to reduce boot contention
+    // Deferred panels — loaded after first frame + short settle delay
     component DeferredPanelLoader: LazyLoader {
         required property string identifier
         property bool extraCondition: true
-        loading: Config.ready && GlobalStates.shellEntryReady
-            && (Config.options?.enabledPanels ?? []).includes(identifier) && extraCondition
-        activeAsync: Config.ready && GlobalStates.deferredPanelsReady && (Config.options?.enabledPanels ?? []).includes(identifier) && extraCondition
+        readonly property bool wanted: Config.ready && (Config.options?.enabledPanels ?? []).includes(identifier) && extraCondition
+        loading: wanted
+        activeAsync: wanted && GlobalStates.deferredPanelsReady
     }
 
+    // On-demand panels — compiled & created only when opened, then unloaded + GC'd after close
     component OnDemandPanelLoader: LazyLoader {
-        id: onDemandLoader
         required property string identifier
         required property bool open
-        property bool retainAfterUse: false
-        property bool used: false
-        property int closeGraceMs: 250
-        property int retainIdleMs: 5 * 60 * 1000
-        property bool resident: open
-        property Timer closeGrace: Timer {
-            interval: onDemandLoader.closeGraceMs
-            onTriggered: onDemandLoader.resident = onDemandLoader.open
-        }
-        property Timer retainIdle: Timer {
-            interval: onDemandLoader.retainIdleMs
-            onTriggered: onDemandLoader.resident = onDemandLoader.open
-        }
+        property bool extraCondition: true
+        property int closeGraceMs: 220
         readonly property bool enabledPanel: Config.ready
             && (Config.options?.enabledPanels ?? []).includes(identifier)
+            && extraCondition
+        property bool resident: open
+        Timer {
+            id: closeGrace
+            interval: parent.closeGraceMs
+            onTriggered: {
+                if (!parent.open) parent.resident = false
+            }
+        }
         onOpenChanged: {
             if (open) {
-                used = true
                 closeGrace.stop()
-                retainIdle.stop()
                 resident = true
-            } else if (retainAfterUse && used) {
-                retainIdle.restart()
             } else {
                 closeGrace.restart()
             }
+        }
+        onResidentChanged: {
+            if (!resident) Qt.callLater(gc)
         }
         loading: enabledPanel && resident
         activeAsync: enabledPanel && GlobalStates.deferredPanelsReady && resident
     }
 
-    // === Immediate feedback panels within the deferred host ===
-    // Core Waffle surfaces (bar/background/backdrop) are owned by the critical
-    // startup host so they are not delayed by the rest of this module.
-    PanelLoader { identifier: "wNotificationPopup"; component: WaffleNotificationPopupModule.WaffleNotificationPopup {} }
-    PanelLoader { identifier: "wOnScreenDisplay"; component: WaffleOSDModule.WaffleOSD {} }
+    // === Immediate feedback panels ===
+    PanelLoader { identifier: "wNotificationPopup"; source: Plugins.baseUrl("modules/waffle/notificationPopup/WaffleNotificationPopup.qml") }
+    PanelLoader { identifier: "wOnScreenDisplay"; source: Plugins.baseUrl("modules/waffle/onScreenDisplay/WaffleOSD.qml") }
 
-    // === Deferred panels ===
-    OnDemandPanelLoader { identifier: "wStartMenu"; open: GlobalStates.searchOpen; retainAfterUse: true; component: WaffleStartMenu {} }
-    OnDemandPanelLoader { identifier: "wActionCenter"; open: WaffleState.actionCenterOpen; retainAfterUse: true; component: WaffleActionCenter {} }
-    OnDemandPanelLoader { identifier: "wNotificationCenter"; open: WaffleState.notificationCenterOpen; component: WaffleNotificationCenter {} }
-    OnDemandPanelLoader { identifier: "wWidgets"; open: WaffleState.widgetsOpen && (Config.options?.waffles?.modules?.widgets ?? true); component: WaffleWidgets {} }
-    DeferredPanelLoader { identifier: "wLock"; component: Lock {} }
-    DeferredPanelLoader { identifier: "wPolkit"; component: Polkit {} }
-    OnDemandPanelLoader { identifier: "wSessionScreen"; open: GlobalStates.sessionOpen; component: SessionScreen {} }
-    OnDemandPanelLoader { identifier: "wTaskView"; open: WaffleState.taskViewOpen; component: WaffleTaskViewModule.WaffleTaskView {} }
+    // === On-demand Waffle panels (zero startup RAM until opened) ===
+    OnDemandPanelLoader { identifier: "wStartMenu"; open: GlobalStates.searchOpen; source: Plugins.baseUrl("modules/waffle/startMenu/WaffleStartMenu.qml") }
+    OnDemandPanelLoader { identifier: "wActionCenter"; open: WaffleState.actionCenterOpen; source: Plugins.baseUrl("modules/waffle/actionCenter/WaffleActionCenter.qml") }
+    OnDemandPanelLoader { identifier: "wNotificationCenter"; open: WaffleState.notificationCenterOpen; source: Plugins.baseUrl("modules/waffle/notificationCenter/WaffleNotificationCenter.qml") }
+    OnDemandPanelLoader { identifier: "wWidgets"; open: WaffleState.widgetsOpen && (Config.options?.waffles?.modules?.widgets ?? true); source: Plugins.baseUrl("modules/waffle/widgets/WaffleWidgets.qml") }
+    DeferredPanelLoader { identifier: "wLock"; source: Plugins.baseUrl("modules/shared/lock/Lock.qml") }
+    DeferredPanelLoader { identifier: "wPolkit"; source: Plugins.baseUrl("modules/shared/polkit/Polkit.qml") }
+    OnDemandPanelLoader { identifier: "wSessionScreen"; open: GlobalStates.sessionOpen; source: Plugins.baseUrl("modules/shared/sessionScreen/SessionScreen.qml") }
+    OnDemandPanelLoader { identifier: "wTaskView"; open: WaffleState.taskViewOpen; source: Plugins.baseUrl("modules/waffle/taskview/WaffleTaskView.qml") }
 
-    // Shared modules that work with waffle
-    DeferredPanelLoader { identifier: "iiBootGreeting"; component: BootGreeting {} }
-    OnDemandPanelLoader { identifier: "iiCheatsheet"; open: GlobalStates.cheatsheetOpen; component: Cheatsheet {} }
-    OnDemandPanelLoader { identifier: "iiOnScreenKeyboard"; open: GlobalStates.oskOpen; component: OnScreenKeyboard {} }
-    OnDemandPanelLoader { identifier: "iiOverlay"; open: OverlayContext.wanted ?? (GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets || OverlayContext.nativeDialogOpen); component: Overlay {} }
-    OnDemandPanelLoader { identifier: "iiOverview"; open: GlobalStates.overviewOpen; retainAfterUse: true; closeGraceMs: 300; component: Overview {} }
-
-    DeferredPanelLoader { identifier: "iiRegionSelector"; component: RegionSelector {} }
-    DeferredPanelLoader { identifier: "iiScreenCorners"; component: ScreenCorners {} }
-
-    OnDemandPanelLoader { identifier: "iiWallpaperSelector"; open: GlobalStates.wallpaperSelectorOpen; retainAfterUse: true; closeGraceMs: 250; component: WallpaperSelector {} }
-    OnDemandPanelLoader { identifier: "iiWallpaperLauncher"; open: GlobalStates.wallpaperLauncherOpen; retainAfterUse: true; closeGraceMs: 250; component: WallpaperLauncher {} }
-    OnDemandPanelLoader { identifier: "iiCoverflowSelector"; open: GlobalStates.coverflowSelectorOpen; retainAfterUse: true; closeGraceMs: 300; component: WallpaperCoverflow {} }
-    DeferredPanelLoader { identifier: "iiClipboard"; extraCondition: Config.options?.panelFamily !== "waffle"; component: ClipboardModule.ClipboardPanel {} }
-    OnDemandPanelLoader { identifier: "iiRecordingOsd"; open: RecorderStatus.isRecording; closeGraceMs: 250; component: RecordingOsd {} }
-    OnDemandPanelLoader { identifier: "iiShellUpdate"; open: ShellUpdates.overlayOpen; closeGraceMs: 250; component: ShellUpdateOverlay {} }
-
+    // === Shared on-demand modules ===
+    OnDemandPanelLoader { identifier: "iiOnScreenKeyboard"; open: GlobalStates.oskOpen; source: Plugins.baseUrl("modules/shared/onScreenKeyboard/OnScreenKeyboard.qml") }
+    OnDemandPanelLoader { identifier: "iiOverlay"; open: OverlayContext.wanted ?? (GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets || OverlayContext.nativeDialogOpen); source: Plugins.baseUrl("modules/shared/overlay/Overlay.qml") }
+    DeferredPanelLoader { identifier: "iiRegionSelector"; source: Plugins.baseUrl("modules/shared/regionSelector/RegionSelector.qml") }
     OnDemandPanelLoader {
-        identifier: "iiTilingOverlay"
-        open: GlobalStates.tilingOverlayPickerOpen || GlobalStates.tilingOverlayOsdOpen
-        closeGraceMs: 250
-        component: TilingOverlay {}
+        identifier: "iiWallpaperSelector"
+        open: GlobalStates.wallpaperSelectorOpen || GlobalStates.wallpaperLauncherOpen || GlobalStates.coverflowSelectorOpen
+        closeGraceMs: 320
+        source: Plugins.baseUrl("modules/shared/wallpaperSelector/WallpaperSelector.qml")
     }
-    DeferredPanelLoader { identifier: "iiWorkspaceStrip"; component: WorkspaceStrip {} }
-    DeferredPanelLoader { identifier: "iiMascotCompanion"; extraCondition: (Config.options?.mascot?.enable ?? false) && (Config.options?.mascot?.companion?.enable ?? true); component: MascotCompanion {} }
+    OnDemandPanelLoader { identifier: "iiRecordingOsd"; open: RecorderStatus.isRecording; closeGraceMs: 250; source: Plugins.baseUrl("modules/shared/recordingOsd/RecordingOsd.qml") }
+
+    Connections {
+        target: GlobalStates
+        function onWallpaperSelectorOpenChanged() {
+            if (GlobalStates.wallpaperSelectorOpen) {
+                GlobalStates.searchOpen = false
+                GlobalStates.overviewOpen = false
+                WaffleState.actionCenterOpen = false
+                WaffleState.notificationCenterOpen = false
+                WaffleState.widgetsOpen = false
+                WaffleState.taskViewOpen = false
+            }
+        }
+    }
+
+    // Clipboard & Edit HUD loaded strictly on demand
+    LazyLoader {
+        activeAsync: Config.ready && GlobalStates.deferredPanelsReady
+            && Config.options?.panelFamily === "waffle"
+            && GlobalStates.clipboardOpen
+        source: Plugins.baseUrl("modules/waffle/clipboard/WaffleClipboard.qml")
+    }
 
     LazyLoader {
-        loading: Config.ready && GlobalStates.shellEntryReady
+        activeAsync: Config.ready && GlobalStates.deferredPanelsReady
             && Config.options?.panelFamily === "waffle"
-        activeAsync: Config.ready && GlobalStates.deferredPanelsReady && Config.options?.panelFamily === "waffle"
-        component: WaffleClipboardModule.WaffleClipboard {}
+            && GlobalStates.shellLayoutEditMode
+        source: Plugins.baseUrl("modules/waffle/background/WaffleShellEditHud.qml")
     }
 
     LazyLoader {
@@ -160,8 +134,6 @@ Item {
         activeAsync: Config.ready && GlobalStates.deferredPanelsReady
             && Config.options?.panelFamily === "waffle"
             && root.waffleAltSwitcherVisual
-        component: WaffleAltSwitcherModule.WaffleAltSwitcher {}
+        source: Plugins.baseUrl("modules/waffle/altSwitcher/WaffleAltSwitcher.qml")
     }
-
-    WaffleBackgroundModule.WaffleShellEditHud {}
 }

@@ -12,6 +12,7 @@ BarGeneralState {
             loadModuleModels();
         } else {
             clearPendingGroup();
+            if (engineSection.waybarThemeDropdown.isOpen) engineSection.waybarThemeDropdown.closePopup();
             if (placementSection.barPosDropdown.isOpen) placementSection.barPosDropdown.closePopup();
         }
     }
@@ -43,6 +44,8 @@ BarGeneralState {
             id: settingsCol
             width: parent.width
             spacing: rootObj.s(6)
+
+            BarEngineSection { id: engineSection; tab: barTabRoot }
 
             BarPlacementSection { id: placementSection; tab: barTabRoot }
 

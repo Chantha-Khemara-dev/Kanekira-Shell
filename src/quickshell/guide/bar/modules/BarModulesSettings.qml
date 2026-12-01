@@ -30,6 +30,12 @@ GuideTab {
         return 8;
     }
 
+    property bool autoWorkspaceCount: {
+        let bs = Config.getSetting("bar", {});
+        if (bs && bs.autoWorkspaceCount !== undefined) return Boolean(bs.autoWorkspaceCount);
+        return Compositor.name === "niri";
+    }
+
     property bool hideEmptyWorkspaces: {
         let bs = Config.getSetting("bar", {});
         if (bs && bs.hideEmptyWorkspaces !== undefined) return Boolean(bs.hideEmptyWorkspaces);
@@ -295,6 +301,12 @@ GuideTab {
             barModulesRoot.workspaceCount = 8;
         }
 
+        if (bs && bs.autoWorkspaceCount !== undefined) {
+            barModulesRoot.autoWorkspaceCount = Boolean(bs.autoWorkspaceCount);
+        } else {
+            barModulesRoot.autoWorkspaceCount = (Compositor.name === "niri");
+        }
+
         if (bs && bs.hideEmptyWorkspaces !== undefined) {
             barModulesRoot.hideEmptyWorkspaces = Boolean(bs.hideEmptyWorkspaces);
         } else {
@@ -505,6 +517,13 @@ GuideTab {
         barModulesRoot.workspaceCount = count;
         let current = Config.getSetting("bar", {});
         current.workspaceCount = count;
+        Config.setSetting("bar", current);
+    }
+
+    function setAutoWorkspaceCount(val) {
+        barModulesRoot.autoWorkspaceCount = val;
+        let current = Config.getSetting("bar", {});
+        current.autoWorkspaceCount = val;
         Config.setSetting("bar", current);
     }
 

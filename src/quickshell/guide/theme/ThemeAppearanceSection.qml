@@ -166,7 +166,7 @@ SettingsBlob {
     SettingsRow {
         rootObj: section.tab.rootObj
         settingId: "element_opacity"
-        visible: !(section.tab.currentBlurBackground && section.tab.currentBlurStyle === "liquid")
+        visible: true
         icon: "󰃟"
         title: I18n.t("guide.theme.element_opacity.title", "Element opacity")
         description: I18n.t("guide.theme.element_opacity.desc", "Opacity of the bar, dock, widgets and every other shell element")
@@ -241,6 +241,27 @@ SettingsBlob {
             handleOffColor: ThemeBackend.text
             onToggled: function(val) {
                 section.tab.updateBlurBackgroundSetting(val);
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
+        settingId: "christmas_decorations"
+        icon: "󰋑"
+        title: I18n.t("guide.theme.christmas_decorations.title", "Christmas decorations")
+        description: I18n.t("guide.theme.christmas_decorations.desc", "Switch bar faces to Christmas variants and restore them when disabled")
+        searchKeywords: "christmas decorations festive holiday bar faces"
+
+        Toggle {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            checked: section.tab.currentChristmasDecorations
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface1
+            handleColor: ThemeBackend.crust
+            handleOffColor: ThemeBackend.text
+            onToggled: function(val) {
+                section.tab.updateChristmasDecorationsSetting(val);
             }
         }
     }

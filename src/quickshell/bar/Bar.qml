@@ -14,7 +14,11 @@ Variants {
     delegate: Component {
         PanelWindow {
             id: barWindowRoot
-            visible: barConfigReady && !shouldHideForRedact
+            property bool useWaybar: {
+                let dummy = configRevision;
+                return !!(typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.engine === "waybar");
+            }
+            visible: barConfigReady && !useWaybar && !shouldHideForRedact
 
             property bool pendingReload: false
             property bool startupFilesReady: false
@@ -54,9 +58,11 @@ Variants {
                 ? WlrKeyboardFocus.OnDemand
                 : WlrKeyboardFocus.None
 
-            // Keep the top bar above the fullscreen wallpaper picker, whose
-            // blurred backdrop otherwise paints over it (Overlay > Top).
-            WlrLayershell.layer: WlrLayer.Overlay
+            // Overlay only while the wallpaper picker is open, so the bar stays
+            // above it but disappears behind normal fullscreen apps/games.
+            WlrLayershell.layer: (typeof Wallpaper !== "undefined" && Wallpaper.pickerOpen && !isFullscreenActive)
+                ? WlrLayer.Overlay
+                : WlrLayer.Top
 
             property int configRevision: 0
 
@@ -145,7 +151,7 @@ Variants {
             }
 
             property bool isRevealed: {
-                if (shouldHideForRedact) return false;
+                if (shouldHideForRedact || isFullscreenActive) return false;
                 if (!autohide) return true;
                 if (barHover.hovered) return true;
                 if (hideTimer.running) return true;
@@ -286,11 +292,13 @@ Variants {
                 right: isFill ? 0 : (barPosition === "left" ? 0 : (autohide ? 0 : s(4)))
             }
 
-            exclusiveZone: (!barConfigReady || autohide || shouldHideForRedact) ? 0 : barHeight
+            exclusiveZone: (!barConfigReady || autohide || shouldHideForRedact)
+                ? 0
+                : (barHeight + (isFill ? 0 : (edgePadding + s(2))))
             color: "transparent"
 
-            property real activeMaskHeight: shouldHideForRedact ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? barWindowRoot.height : (effectiveBarHeight + edgePadding * 2)) : (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding))))
-            property real activeMaskWidth: shouldHideForRedact ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding)) : (isFill ? barWindowRoot.width : (effectiveBarWidth + edgePadding * 2))))
+            property real activeMaskHeight: (shouldHideForRedact || isFullscreenActive) ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? barWindowRoot.height : (effectiveBarHeight + edgePadding * 2)) : (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding))))
+            property real activeMaskWidth: (shouldHideForRedact || isFullscreenActive) ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding)) : (isFill ? barWindowRoot.width : (effectiveBarWidth + edgePadding * 2))))
 
             mask: Region {
                 Region {
@@ -389,7 +397,10 @@ Variants {
                         transform: Translate {
                             id: sideShift
                             x: verticalWrapper.hideOffsetX
-                            Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
+                            Behavior on x {
+                                enabled: !barWindowRoot.positionChanging
+                                NumberAnimation { duration: 340; easing.type: Easing.OutExpo }
+                            }
                         }
                     }
                 }

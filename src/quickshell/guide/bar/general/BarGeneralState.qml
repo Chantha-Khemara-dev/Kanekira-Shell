@@ -28,6 +28,8 @@ GuideTab {
     }
 
     property var barSettings: Config.getSetting("bar", defaultBarSettings)
+    property string barEngine: barSettings.engine !== undefined ? barSettings.engine : "serpantinum"
+    property string waybarTheme: barSettings.waybarTheme !== undefined ? barSettings.waybarTheme : "default"
     property string barPosition: barSettings.position !== undefined ? barSettings.position : "top"
     property real currentBarWidth: barSettings.width !== undefined ? barSettings.width : 100
     property real currentBarThickness: barSettings.height !== undefined ? barSettings.height : 40
@@ -694,6 +696,8 @@ GuideTab {
 
     function syncSettings() {
         let ts = Config.getSetting("bar", barTabRoot.defaultBarSettings);
+        barTabRoot.barEngine = ts.engine !== undefined ? ts.engine : "serpantinum";
+        barTabRoot.waybarTheme = ts.waybarTheme !== undefined ? ts.waybarTheme : "default";
         barTabRoot.barPosition = ts.position !== undefined ? ts.position : "top";
         barTabRoot.currentBarWidth = ts.width !== undefined ? ts.width : 100;
         barTabRoot.currentBarThickness = ts.height !== undefined ? ts.height : 40;
@@ -738,6 +742,8 @@ GuideTab {
 
     function updateBarSettings() {
         let current = Config.getSetting("bar", barTabRoot.defaultBarSettings);
+        current.engine = barTabRoot.barEngine;
+        current.waybarTheme = barTabRoot.waybarTheme;
         current.position = barTabRoot.barPosition;
         current.width = barTabRoot.currentBarWidth;
         current.height = barTabRoot.currentBarThickness;

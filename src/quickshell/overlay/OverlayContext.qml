@@ -13,6 +13,7 @@ Singleton {
         { identifier: "recorder", materialSymbol: "screen_record", title: "Recorder", group: 0 },
         { identifier: "volumeMixer", materialSymbol: "volume_up", title: "Volume mixer", group: 0 },
         { identifier: "discord", materialSymbol: "forum", title: "Discord", group: 0 },
+        { identifier: "controllerTest", materialSymbol: "sports_esports", title: "Controller test", group: 0 },
         { identifier: "gamePerformance", materialSymbol: "monitor_heart", title: "Game performance", group: 1 },
         { identifier: "resources", materialSymbol: "browse_activity", title: "Resources", group: 1 },
         { identifier: "network", materialSymbol: "network_ping", title: "Network", group: 1 },
@@ -38,7 +39,7 @@ Singleton {
     function _defaultEntry(identifier: string): var {
         const base = { x: -1, y: -1, width: 0, height: 0, pinned: false, clickthrough: true, background: -1 };
         if (identifier === "gamePerformance") base.detailed = false;
-        if (identifier === "resources" || identifier === "volumeMixer" || identifier === "timer") base.tabIndex = 0;
+        if (identifier === "resources" || identifier === "volumeMixer" || identifier === "timer" || identifier === "controllerTest") base.tabIndex = 0;
         return base;
     }
 

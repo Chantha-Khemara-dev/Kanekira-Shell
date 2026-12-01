@@ -160,6 +160,12 @@ Item {
         radius: root.cardRadius
         clip: true
 
+        WallpaperBlur {
+            z: -1
+            anchors.fill: parent
+            radius: parent.radius
+        }
+
         LoaderIcon {
             anchors.centerIn: parent
             width: Math.max(28, Math.min(56, root.baseRef * 0.3))

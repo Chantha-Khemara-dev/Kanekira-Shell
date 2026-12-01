@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 
 BIN_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+SHELL_ROOT="$(dirname "$BIN_DIR")"
 if [ -z "$SERPANTINUM_DIR" ]; then
-    export SERPANTINUM_DIR="$(dirname "$BIN_DIR")/src"
+    export SERPANTINUM_DIR="$SHELL_ROOT/src"
 fi
 
 source "$SERPANTINUM_DIR/scripts/caching.sh"
@@ -10,7 +11,12 @@ source "$SERPANTINUM_DIR/scripts/config.sh"
 source "$SERPANTINUM_DIR/scripts/i18n.sh"
 
 if [ -z "$MAIN_QML" ]; then
-    export MAIN_QML="$(find "$SERPANTINUM_DIR/quickshell" -type f \( -name "Shell.qml" -o -name "Bar.qml" \) 2>/dev/null | head -n 1)"
+    _active_mode="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
+    if [ "$_active_mode" = "win11" ]; then
+        export MAIN_QML="$SHELL_ROOT/modes/win11/shell.qml"
+    else
+        export MAIN_QML="$(find "$SERPANTINUM_DIR/quickshell" -type f \( -name "Shell.qml" -o -name "Bar.qml" \) 2>/dev/null | head -n 1)"
+    fi
 fi
 
 is_alive() {
@@ -172,7 +178,7 @@ show_ipc_help() {
 }
 
 ensure_daemon() {
-    local active_mode="$(cat /home/kanekira/.config/serpantinum/active-mode 2>/dev/null | tr -d '[:space:]')"
+    local active_mode="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null | tr -d '[:space:]')"
     if [ "$active_mode" = "win11" ]; then
         return 0
     fi
@@ -738,7 +744,12 @@ if [[ "$1" == "ipc" ]]; then
 
     ensure_daemon
 
-    SHELL_QML=$(find "$SERPANTINUM_DIR/quickshell" -type f -name "Shell.qml" 2>/dev/null | head -n 1)
+    _active_mode="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
+    if [ "$_active_mode" = "win11" ]; then
+        SHELL_QML="$SHELL_ROOT/modes/win11/shell.qml"
+    else
+        SHELL_QML=$(find "$SERPANTINUM_DIR/quickshell" -type f -name "Shell.qml" 2>/dev/null | head -n 1)
+    fi
 
     if [ -z "$SHELL_QML" ] && [ -n "$MAIN_QML" ]; then
         SHELL_QML="$MAIN_QML"

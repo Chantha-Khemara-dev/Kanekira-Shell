@@ -37,13 +37,14 @@ Item {
     }
 
     readonly property int placeholderCount: 6
+    readonly property bool showLauncherBtn: dockWindow.showLauncherButton && !dockWindow.editMode
     property int totalItemCount: {
         if (dockWindow.editMode) {
             return dockWindow.dockAppsModel.count > 0 ? dockWindow.dockAppsModel.count : placeholderCount;
         }
         let pinned = dockWindow.dockAppsModel.count;
         let running = dockWindow.showRunningApps ? dockWindow.runningAppsModel.count : 0;
-        return pinned + running;
+        return pinned + running + (showLauncherBtn ? 1 : 0);
     }
     property int effectiveItemCount: {
         if (dockWindow.enableScrolling && totalItemCount > 0) {
@@ -117,7 +118,7 @@ Item {
         }
         let pinned = dockWindow.dockAppsModel.count;
         let running = (dockWindow.showRunningApps && !dockWindow.editMode) ? dockWindow.runningAppsModel.count : 0;
-        let totalCount = pinned + running;
+        let totalCount = pinned + running + (showLauncherBtn ? 1 : 0);
         if (dockWindow.enableScrolling && totalCount > 0) {
             let vis = Math.min(totalCount, Math.max(1, dockWindow.dockVisibleElements));
             return vis * itemSize + Math.max(0, vis - 1) * itemSpacing;
@@ -350,6 +351,131 @@ Item {
                     delegate: DockRunningButton {
                         dockWindow: containerRoot.dockWindow
                         dockContainer: containerRoot
+                    }
+                }
+
+                Item {
+                    id: launcherDockButton
+                    visible: containerRoot.showLauncherBtn
+                    implicitWidth: visible ? containerRoot.itemSize : 0
+                    implicitHeight: visible ? containerRoot.itemSize : 0
+                    Layout.preferredWidth: visible ? containerRoot.itemSize : 0
+                    Layout.preferredHeight: visible ? containerRoot.itemSize : 0
+                    Layout.alignment: Qt.AlignCenter
+
+                    readonly property int runningCount: dockWindow.showRunningApps ? dockWindow.runningAppsModel.count : 0
+                    readonly property int itemIndex: dockWindow.dockAppsModel.count + (runningCount > 0 ? runningCount + 1 : 0)
+                    readonly property bool canHoverScale: !dockWindow.editMode && dockWindow.dragSourceIndex === -1
+                    readonly property real maxHoverScale: dockWindow.dockHoverScaleMultiplier
+                    readonly property real hoverScaleDelta: Math.max(0.0, maxHoverScale - 1.0)
+                    readonly property int btnSize: containerRoot.itemSize
+
+                    property real baseHoverScale: {
+                        if (!canHoverScale || containerRoot.hoveredItemIndex < 0) return 1.0;
+                        let diff = Math.abs(itemIndex - containerRoot.hoveredItemIndex);
+                        if (diff === 0) return maxHoverScale;
+                        if (dockWindow.dockCascadeScale) {
+                            if (diff === 1) return 1.0 + hoverScaleDelta * 0.45;
+                            if (diff === 2) return 1.0 + hoverScaleDelta * 0.15;
+                        }
+                        return 1.0;
+                    }
+
+                    property real targetScale: {
+                        let s = baseHoverScale;
+                        if (launcherBtnMa.pressed && canHoverScale) {
+                            return s > 1.0 ? (s * 1.04) : 1.06;
+                        }
+                        return s;
+                    }
+
+                    property real animSpread: {
+                        if (!canHoverScale || containerRoot.hoveredItemIndex < 0) return 0.0;
+                        let diff = itemIndex - containerRoot.hoveredItemIndex;
+                        if (diff === 0) return 0.0;
+                        let sign = diff > 0 ? 1.0 : -1.0;
+                        let d = Math.abs(diff);
+                        let maxAllowedShift = Math.min(dockWindow.s(10), btnSize * hoverScaleDelta * 0.65);
+                        if (dockWindow.dockCascadeScale) {
+                            let shift = (d === 1) ? (maxAllowedShift * 0.70) : maxAllowedShift;
+                            return sign * shift;
+                        }
+                        return (d === 1) ? (sign * maxAllowedShift * 0.45) : 0.0;
+                    }
+
+                    property real animLift: {
+                        if (!canHoverScale || targetScale <= 1.0) return 0.0;
+                        let liftPx = btnSize * (targetScale - 1.0) * 0.45;
+                        if (dockWindow.dockPosition === "bottom") return -liftPx;
+                        if (dockWindow.dockPosition === "top") return liftPx;
+                        if (dockWindow.dockPosition === "right") return -liftPx;
+                        if (dockWindow.dockPosition === "left") return liftPx;
+                        return 0.0;
+                    }
+
+                    z: Math.round(launcherIconWrap.scale * 100)
+
+                    Item {
+                        id: launcherIconWrap
+                        anchors.centerIn: parent
+                        width: parent.btnSize
+                        height: parent.btnSize
+                        scale: parent.targetScale
+
+                        transform: Translate {
+                            x: dockWindow.isVertical ? launcherDockButton.animLift : launcherDockButton.animSpread
+                            y: dockWindow.isVertical ? launcherDockButton.animSpread : launcherDockButton.animLift
+                            Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                            Behavior on y { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+
+                        Behavior on scale {
+                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                        }
+
+                        Grid {
+                            anchors.centerIn: parent
+                            columns: 3
+                            rows: 3
+                            readonly property real dotSize: Math.max(3, Math.round(launcherDockButton.btnSize * 0.135))
+                            readonly property real dotGap: Math.max(2, Math.round(launcherDockButton.btnSize * 0.095))
+                            spacing: dotGap
+
+                            Repeater {
+                                model: 9
+                                Rectangle {
+                                    width: parent.dotSize
+                                    height: parent.dotSize
+                                    radius: Math.max(1, Math.round(width * 0.35))
+                                    color: launcherBtnMa.containsMouse ? ThemeBackend.text : Qt.alpha(ThemeBackend.text, 0.86)
+                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                }
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: launcherBtnMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onEntered: {
+                            containerRoot.cancelHoverReset();
+                            containerRoot.hoveredItemIndex = launcherDockButton.itemIndex;
+                        }
+                        onExited: {
+                            if (containerRoot.hoveredItemIndex === launcherDockButton.itemIndex) {
+                                containerRoot.checkHoverReset();
+                            }
+                        }
+                        onClicked: {
+                            if (typeof DockAppMenuController !== "undefined" && DockAppMenuController.isVisible) {
+                                DockAppMenuController.hide();
+                            }
+                            if (typeof LauncherController !== "undefined") {
+                                LauncherController.toggle(dockWindow.screen);
+                            }
+                        }
                     }
                 }
             }

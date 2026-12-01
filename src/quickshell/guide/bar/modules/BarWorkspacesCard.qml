@@ -125,6 +125,28 @@ BarModuleCard {
     SettingsRow {
         rootObj: card.rootObj
         baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+        icon: "󰁨"
+        title: I18n.t("guide.bar.workspaces.auto_count.title", "Auto workspace count")
+        description: I18n.t("guide.bar.workspaces.auto_count.desc", "Automatically match the compositor's live workspaces (recommended for Niri)")
+
+        Toggle {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            checked: card.tab.autoWorkspaceCount
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface1
+            handleColor: ThemeBackend.crust
+            handleOffColor: ThemeBackend.text
+            onToggled: function(c) {
+                card.tab.setAutoWorkspaceCount(c);
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: card.rootObj
+        baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+        opacity: card.tab.autoWorkspaceCount ? 0.5 : 1.0
+        enabled: !card.tab.autoWorkspaceCount
         icon: "󰮯"
         title: I18n.t("guide.bar.workspaces.title")
         description: I18n.t("guide.bar.workspaces.desc")
@@ -135,7 +157,7 @@ BarModuleCard {
             implicitWidth: rootObj.s(140)
             implicitHeight: rootObj.s(32)
             from: 2
-            to: 10
+            to: 9
             stepSize: 1
             decimals: 0
             value: card.tab.workspaceCount

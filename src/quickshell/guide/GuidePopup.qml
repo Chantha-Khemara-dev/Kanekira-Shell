@@ -599,40 +599,28 @@ Item {
     property var tabsModel: [
         { id: "Welcome", key: "welcome", name: "Welcome", icon: "󰋜", file: "WelcomeTab.qml" },
         {
-            id: "General",
-            key: "general",
-            name: "General",
-            icon: "󰒓",
+            id: "Theme",
+            key: "theme",
+            name: "Theme",
+            icon: "󰏘",
             separatorBefore: true,
-            file: "general/GeneralTab.qml",
+            file: "theme/ThemeTab.qml",
             subtabs: [
-                { id: "GeneralMain", key: "general_main", name: "General", icon: "󰒓", file: "general/GeneralTab.qml" },
-                { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml" },
-                { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml" }
+                { id: "ThemeAppearance", key: "theme_appearance", name: "Appearance", icon: "󰏘", file: "theme/ThemeTab.qml" },
+                { id: "ThemeWallpapers", key: "theme_wallpapers", name: "Wallpapers", icon: "󰸉", file: "wallpaper/WallpaperTab.qml" },
+                { id: "ThemeApps", key: "theme_apps", name: "App theming", icon: "󰏗", file: "theme/ThemeAppsTab.qml" }
             ]
         },
         {
             id: "Display",
             key: "display",
             name: "Display",
-            icon: "󰃠",
+            icon: "󰍹",
             file: "display/DisplayMainTab.qml",
             subtabs: [
                 { id: "DisplayGeneral", key: "display_general", name: "Display", icon: "󰍹", file: "display/DisplayMainTab.qml" },
                 { id: "DisplayWidgets", key: "display_widgets", name: "Widgets", icon: "󰕰", file: "display/DisplayWidgetsTab.qml" },
                 { id: "DisplayLockscreen", key: "display_lockscreen", name: "Lock screen", icon: "󰌾", file: "display/DisplayLockscreenTab.qml" }
-            ]
-        },
-        {
-            id: "Theme",
-            key: "theme",
-            name: "Theme",
-            icon: "󰏘",
-            file: "theme/ThemeTab.qml",
-            subtabs: [
-                { id: "ThemeAppearance", key: "theme_appearance", name: "Appearance", icon: "󰏘", file: "theme/ThemeTab.qml" },
-                { id: "ThemeWallpapers", key: "theme_wallpapers", name: "Wallpapers", icon: "󰸉", file: "wallpaper/WallpaperTab.qml" },
-                { id: "ThemeApps", key: "theme_apps", name: "App theming", icon: "󰏗", file: "theme/ThemeAppsTab.qml" }
             ]
         },
         {
@@ -654,7 +642,7 @@ Item {
             icon: "󰕰",
             file: "DockTab.qml",
             subtabs: [
-                { id: "Dock", key: "dock", name: "Dock", icon: "󰮯", file: "DockTab.qml" },
+                { id: "Dock", key: "dock", name: "Dock", icon: "󰘔", file: "DockTab.qml" },
                 { id: "Launcher", key: "launcher", name: "Launcher", icon: "󰵆", file: "LauncherTab.qml" },
                 { id: "Sidebar", key: "sidebar", name: "Sidebar", icon: "󰕮", file: "SidebarTab.qml" },
                 { id: "Overlay", key: "overlay", name: "Overlay", icon: "󰕰", file: "OverlayTab.qml" }
@@ -665,22 +653,35 @@ Item {
             key: "system_tools",
             name: "Tools & Feed",
             icon: "󰂚",
+            separatorBefore: true,
             file: "notifications/NotificationsTab.qml",
             subtabs: [
                 { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml" },
                 { id: "OnScreenDisplay", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml" },
-                { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" }
+                { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" },
+                { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml" }
+            ]
+        },
+        {
+            id: "General",
+            key: "general",
+            name: "General",
+            icon: "󰒓",
+            separatorBefore: true,
+            file: "general/GeneralTab.qml",
+            subtabs: [
+                { id: "GeneralMain", key: "general_main", name: "General", icon: "󰘳", file: "general/GeneralTab.qml" },
+                { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml" }
             ]
         },
         {
             id: "System",
             key: "system",
             name: "System",
-            icon: "󰄉",
-            separatorBefore: true,
-            file: "wellbeing/DigitalWellbeingTab.qml",
+            icon: "󱂬",
+            file: "HyprlandTab.qml",
             subtabs: [
-                { id: "Hyprland", key: "hyprland", name: "Hyprland", icon: "󱂬", file: "HyprlandTab.qml" },
+                { id: "Hyprland", key: "hyprland", name: ((typeof Compositor !== "undefined" && Compositor.name === "niri") || Boolean(Quickshell.env("NIRI_SOCKET"))) ? "Niri" : "Hyprland", icon: "󱂬", file: "HyprlandTab.qml" },
                 { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", file: "wellbeing/DigitalWellbeingTab.qml" },
                 { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml" }
             ]

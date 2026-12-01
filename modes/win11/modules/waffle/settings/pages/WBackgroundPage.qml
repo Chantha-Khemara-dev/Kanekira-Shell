@@ -809,7 +809,7 @@ WSettingsPage {
                                     if (mon) {
                                         Config.setNestedValue("wallpaperSelector.selectionTarget", "main")
                                         Config.setNestedValue("wallpaperSelector.targetMonitor", mon)
-                                        Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-ui-cmd.sh", "wallpaper"])
+                                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-ui-cmd.sh", "wallpaper"])
                                     }
                                 }
                             }
@@ -845,7 +845,7 @@ WSettingsPage {
                                 colForeground: Looks.colors.accentFg
                                 onClicked: {
                                     Config.setNestedValue("wallpaperSelector.selectionTarget", "waffle-backdrop")
-                                    Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-ui-cmd.sh", "wallpaper"])
+                                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-ui-cmd.sh", "wallpaper"])
                                 }
                             }
                             WButton {
@@ -1143,6 +1143,7 @@ WSettingsPage {
                 : Translation.tr("Rendered by AWWW using the same effect for previews and final wallpaper changes")
             currentValue: root.wallpaperTransitionUiType
             options: [
+                { value: "serpantinum", displayName: Translation.tr("Serpantinum (Shared)") },
                 { value: "none", displayName: Translation.tr("None") },
                 { value: "simple", displayName: Translation.tr("Simple") },
                 { value: "fade", displayName: Translation.tr("Fade") },
@@ -1364,7 +1365,7 @@ WSettingsPage {
                     buttonText: Translation.tr("Change")
                     onButtonClicked: {
                         Config.setNestedValue("wallpaperSelector.selectionTarget", "waffle-backdrop")
-                        Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-ui-cmd.sh", "wallpaper"])
+                        Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-ui-cmd.sh", "wallpaper"])
                     }
                 }
 

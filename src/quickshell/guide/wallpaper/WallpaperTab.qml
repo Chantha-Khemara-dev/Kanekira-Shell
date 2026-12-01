@@ -11,6 +11,10 @@ WallpaperTabState {
 
     property alias wpDirDropdown: wallpaperDirRow.wpDirDropdown
 
+    property int _gridAnimIdx: 0
+    readonly property var _gridAnimIds: ["snake", "normal_v", "normal_h", "zflow", "spiral", "vertical", "diagonal", "cascade", "wave", "zoom"]
+    readonly property var _gridAnimLabels: ["Snake", "Normal V", "Normal H", "Z-Flow", "Spiral", "Columns", "Diagonal", "Cascade", "Bounce", "Zoom Pop"]
+
     onVisibleChanged: {
         if (!visible && wpDirDropdown.isOpen) wpDirDropdown.closePopup();
     }
@@ -123,10 +127,6 @@ WallpaperTabState {
                 }
             }
 
-            property int _gridAnimIdx: 0
-            readonly property var _gridAnimIds: ["snake", "normal_v", "normal_h", "zflow", "spiral", "vertical", "diagonal", "cascade", "wave", "zoom"]
-            readonly property var _gridAnimLabels: ["Snake", "Normal V", "Normal H", "Z-Flow", "Spiral", "Columns", "Diagonal", "Cascade", "Bounce", "Zoom Pop"]
-
             SettingsRow {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_picker_view_mode"
@@ -196,10 +196,14 @@ WallpaperTabState {
 
                 ClickButton {
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                    height: rootObj.s(30)
+                    implicitHeight: rootObj.s(30)
                     horizontalPadding: rootObj.s(14)
                     cornerRadius: ThemeBackend.borderRadius
-                    buttonText: wallpaperTabRoot._gridAnimLabels[wallpaperTabRoot._gridAnimIdx] + " (" + (wallpaperTabRoot._gridAnimIdx + 1) + "/10)"
+                    buttonIcon: "󰑮"
+                    iconFontSize: rootObj.s(13)
+                    buttonText: (wallpaperTabRoot._gridAnimLabels && wallpaperTabRoot._gridAnimIdx >= 0 && wallpaperTabRoot._gridAnimIdx < wallpaperTabRoot._gridAnimLabels.length)
+                        ? (wallpaperTabRoot._gridAnimLabels[wallpaperTabRoot._gridAnimIdx] + " (" + (wallpaperTabRoot._gridAnimIdx + 1) + "/10)")
+                        : "Snake (1/10)"
                     textFontSize: rootObj.s(11)
                     accentColor: ThemeBackend.surface1
                     bgOpacity: ThemeBackend.elementOpacity
@@ -208,6 +212,147 @@ WallpaperTabState {
                         let next = (wallpaperTabRoot._gridAnimIdx + 1) % wallpaperTabRoot._gridAnimIds.length;
                         wallpaperTabRoot._gridAnimIdx = next;
                         tabGridAnimStore.setText(wallpaperTabRoot._gridAnimIds[next] + "\n");
+                    }
+                }
+            }
+
+            SettingsRow {
+                id: pauseRow
+                rootObj: wallpaperTabRoot
+                settingId: "wallpaper_hide_fullscreen"
+                icon: "󰏤"
+                title: "Pause live wallpaper when app is open"
+                description: "Tap several buttons — wallpaper pauses when any selected condition matches"
+                searchKeywords: "wallpaper hide pause freeze live video fullscreen game performance app count"
+
+                component RuleButton: Button {
+                    id: rb
+                    property string rule: ""
+                    property string textLabel: ""
+                    property bool active: false
+                    property real fontPx: 10
+                    background: Rectangle {
+                        radius: ThemeBackend.borderRadius
+                        color: rb.active ? ThemeBackend.mauve : ThemeBackend.surface0
+                        border.color: ThemeBackend.surface1
+                        border.width: 1
+                    }
+                    contentItem: Text {
+                        text: rb.textLabel
+                        color: rb.active ? ThemeBackend.crust : ThemeBackend.subtext0
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: rb.fontPx
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                property var rules: {
+                    const saved = Config.getSetting("wallpaper.pauseRules", []);
+                    if (Array.isArray(saved) && saved.length > 0) return saved.slice();
+                    const mode = String(Config.getSetting("wallpaper.pauseMode", ""));
+                    if (mode === "fullscreen") return ["fullscreen"];
+                    if (mode === "covering") return ["covering"];
+                    if (mode === "appCount") return ["app:" + Number(Config.getSetting("wallpaper.pauseAppCount", 2))];
+                    if (mode === "fullscreenCount") return ["full:" + Number(Config.getSetting("wallpaper.pauseAppCount", 2))];
+                    return Config.getSetting("wallpaper.hideInFullscreen", false) ? ["fullscreen"] : [];
+                }
+
+                function hasRule(r) { return pauseRow.rules.indexOf(r) >= 0; }
+                function toggleRule(r) {
+                    const arr = pauseRow.rules.slice();
+                    const i = arr.indexOf(r);
+                    if (i >= 0) arr.splice(i, 1); else arr.push(r);
+                    pauseRow.rules = arr;
+                    Config.setSetting("wallpaper.pauseRules", arr);
+                    Config.setSetting("wallpaper.hideInFullscreen", arr.length > 0);
+                    if (arr.length === 0) Config.setSetting("wallpaper.pauseMode", "never");
+                }
+                function clearRules() {
+                    pauseRow.rules = [];
+                    Config.setSetting("wallpaper.pauseRules", []);
+                    Config.setSetting("wallpaper.hideInFullscreen", false);
+                    Config.setSetting("wallpaper.pauseMode", "never");
+                }
+
+                ColumnLayout {
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                    Layout.preferredWidth: pauseRow.s(360)
+                    spacing: pauseRow.s(5)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: pauseRow.s(5)
+                        RuleButton {
+                            textLabel: "Never"
+                            active: pauseRow.rules.length === 0
+                            fontPx: pauseRow.s(10)
+                            Layout.preferredWidth: pauseRow.s(76)
+                            Layout.preferredHeight: pauseRow.s(26)
+                            onClicked: pauseRow.clearRules()
+                        }
+                        RuleButton {
+                            rule: "fullscreen"
+                            textLabel: "Full"
+                            active: pauseRow.hasRule("fullscreen")
+                            fontPx: pauseRow.s(10)
+                            Layout.preferredWidth: pauseRow.s(76)
+                            Layout.preferredHeight: pauseRow.s(26)
+                            onClicked: pauseRow.toggleRule("fullscreen")
+                        }
+                        RuleButton {
+                            rule: "covering"
+                            textLabel: "Cover"
+                            active: pauseRow.hasRule("covering")
+                            fontPx: pauseRow.s(10)
+                            Layout.preferredWidth: pauseRow.s(76)
+                            Layout.preferredHeight: pauseRow.s(26)
+                            onClicked: pauseRow.toggleRule("covering")
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: pauseRow.s(5)
+                        Text {
+                            text: "Apps:"
+                            color: ThemeBackend.subtext0
+                            font.pixelSize: pauseRow.s(10)
+                        }
+                        Repeater {
+                            model: [1, 2, 3, 4, 5]
+                            delegate: RuleButton {
+                                rule: "app:" + modelData
+                                textLabel: String(modelData)
+                                active: pauseRow.hasRule(rule)
+                                fontPx: pauseRow.s(10)
+                                Layout.preferredWidth: pauseRow.s(34)
+                                Layout.preferredHeight: pauseRow.s(26)
+                                onClicked: pauseRow.toggleRule(rule)
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: pauseRow.s(5)
+                        Text {
+                            text: "Full:"
+                            color: ThemeBackend.subtext0
+                            font.pixelSize: pauseRow.s(10)
+                        }
+                        Repeater {
+                            model: [1, 2, 3, 4, 5]
+                            delegate: RuleButton {
+                                rule: "full:" + modelData
+                                textLabel: modelData + "F"
+                                active: pauseRow.hasRule(rule)
+                                fontPx: pauseRow.s(10)
+                                Layout.preferredWidth: pauseRow.s(34)
+                                Layout.preferredHeight: pauseRow.s(26)
+                                onClicked: pauseRow.toggleRule(rule)
+                            }
+                        }
                     }
                 }
             }

@@ -1,11 +1,17 @@
 <div align="center">
-  <a href="https://ko-fi.com/ilyamiro">
-    <img src="https://ko-fi.com/img/githubbutton_sm.svg" alt="ko-fi" />
-  </a>
+  <h1>Kanekira-Shell</h1>
+  <p>
+    A dual-mode Wayland desktop shell powered by <strong>Quickshell</strong> — combining the customized <strong>Serpantinum</strong> shell with a switchable <strong>Windows 11 (Waffle)</strong> UI, custom shaders, lockscreen intro animations, and a built-in display switcher.
+  </p>
+  <p>
+    <a href="https://github.com/Chantha-Khemara-dev/Kanekira-Shell/blob/main/LICENSE.md">
+      <img src="https://img.shields.io/badge/License-AGPLv3-blue.svg?style=for-the-badge" alt="AGPLv3 License" />
+    </a>
+  </p>
 </div>
 
 <div align="center">
-  <img src="docs/assets/banner.png" alt="Serpantinum" width="850" />
+  <img src="docs/assets/banner.png" alt="Kanekira-Shell" width="850" />
 </div>
 
 ## Previews
@@ -17,108 +23,66 @@
 
 ---
 
-> [!IMPORTANT]
-> **Hey, join our subreddit!** Share your setups, ask questions and follow updates at **[r/serpantinum](https://www.reddit.com/r/serpantinum)**.
->
-> [![Join r/serpantinum](https://img.shields.io/badge/Join-r%2Fserpantinum-FF4500?style=for-the-badge&logo=reddit&logoColor=white)](https://www.reddit.com/r/serpantinum)
+## Features
 
-## Installation
+- **Dual-Mode Shell (`Mod + Shift + W`)** — Seamlessly switch between **Mode 1 (Serpantinum)** and **Mode 2 (Windows 11 / Waffle UI)** behind a frosted transition overlay (`hypr-mode-toggle.sh`).
+- **Display Switcher (`Mod + P`)** — Quick Quickshell display & projector switcher (`display-switcher`).
+- **Lockscreen Intro Animations & Blur** — Selectable lockscreen intro effects (liquid drop, tile flip, glitch melt, shatter, page curl, ember burn, christmas blizzard) with adjustable backdrop blur.
+- **Custom Shaders & Festive Theme** — GlyphArt wallpaper shader, festive/Christmas bar faces and effects, and per-module bar accent colors.
+- **Multi-Compositor Support** — Works with **Hyprland**, **Niri**, **Sway**, and **Mango**, with compositor configs included in `compositors/`.
+- **Audio & Gamma Daemons** — Integrates `serpantinum-audio` (PipeWire EQ & dynamic audio), `serpantinum-gamma` (blue light filter & schedule), and `serpantinum-core`.
 
-> [!TIP]
-> Full installation and configuration instructions live at **[serpantinum.dev](https://serpantinum.dev)**.
+---
 
-> [!IMPORTANT]
-> **Migrating from v1:** All previous configuration will be backed up and unused. Configuration of compositor settings such as monitors, keybinds, and autostart is now up to you, as the project migrated from being dotfiles to being a shell.
+## Quick Installation
 
-### Arch Linux, Fedora, Void Linux and their derivatives
+Supports **Arch Linux** (and derivatives like CachyOS, EndeavourOS, Manjaro), **Fedora** (and derivatives), and **Void Linux**.
 
-For Arch-based distributions (including systemd, OpenRC, and other init systems), for Fedora-based distributions such as Nobara and Ultramarine, and for Void Linux (glibc and musl), run the automated installation script. It detects your distribution and uses `pacman`, `dnf` or `xbps`.
+### Option 1: One-Line Automated Installer (Recommended)
 
-Use this installer:
+Run the interactive installer (lets you choose compositor, SDDM theme, and wallpapers):
 
 ```bash
-curl -fsSL install.serpantinum.dev | bash
+curl -fsSL https://raw.githubusercontent.com/Chantha-Khemara-dev/Kanekira-Shell/main/install/get.sh | bash
 ```
 
-If this doesn't work, use:
+Or run non-interactively with detected compositor defaults:
 
 ```bash
-bash -c "$(curl -fsSL https://raw.githubusercontent.com/ilyamiro/serpantinum/master/install/install.sh)"
+curl -fsSL https://raw.githubusercontent.com/Chantha-Khemara-dev/Kanekira-Shell/main/install/get.sh | bash -s -- --yes
 ```
 
 > [!NOTE]
-> To update, run the script again and choose "update".
+> To update later, run the installer command again and choose **Update**.
+
+### Option 2: Manual Git Clone
+
+```bash
+git clone https://github.com/Chantha-Khemara-dev/Kanekira-Shell.git ~/.config/quickshell/serpantinum
+cd ~/.config/quickshell/serpantinum
+./install/install.sh
+```
+
+> [!TIP]
+> You can also run `./install/install.sh --help` to see CLI flags such as `-y`, `-c hyprland`, `--no-sddm`, and `--minimal-wallpapers`.
 
 ---
 
-### NixOS
+## Running & Keybinds
 
-See the [NixOS installation guide](https://serpantinum.dev/installation/nixos) for flake setup, the NixOS and Home Manager modules, and updating.
+The installer places `serpantinum`, `serpantinumd`, `hypr-shell-start.sh`, `hypr-mode-toggle.sh`, `hypr-ui-cmd.sh`, `display-switcher`, and `sync-lockscreen-wallpaper.py` into `~/.local/bin/`.
 
----
-
-## Audio engine
-
-The equalizer, balance, mono, channel swap, dynamic range modes and the dynamic EQ run on [serpantinum-audio](https://github.com/ilyamiro/serpantinum-audio), a small PipeWire processor that replaces EasyEffects. The installer and the packages install it, and on the first start after updating, Serpantinum hands your audio over from EasyEffects. See the [audio engine guide](https://serpantinum.dev/audio).
-
----
-
-## Blue light filter
-
-The blue light filter and its day and night schedule run on [serpantinum-gamma](https://github.com/ilyamiro/serpantinum-gamma), a small Wayland daemon that replaces wl-gammarelay-rs. The installer and the packages install it. Serpantinum starts it the first time a filter is turned on and stops it on exit.
+- **Start shell (mode-aware):** `hypr-shell-start.sh` (or `serpantinumd start` for Mode 1)
+- **Toggle Mode 1 ↔ Mode 2:** `hypr-mode-toggle.sh` (default bind: `Mod + Shift + W`)
+- **Display switcher:** `display-switcher` (default bind: `Mod + P`)
+- **Reload shell:** `serpantinum reload` (or `hypr-ui-cmd.sh reload`)
 
 ---
 
-## Supported compositors
+## Credits & License
 
-Hyprland, Niri, Sway and Mango. The installer detects the running compositor and deploys its configuration. On Fedora, Mango is installed from the Terra repository. On Void Linux, Hyprland is installed from the third-party black-hole.dev repository.
+Kanekira-Shell is a customized fork of [serpantinum](https://github.com/ilyamiro/serpantinum) by Illia Miroshnichenko.
 
----
+Copyright (C) 2026 Illia Miroshnichenko & Kanekira-Shell contributors.
 
-## Running
-
-To run the shell, launch `serpantinumd start`
-
-For configuration, see the [configuration guide](https://serpantinum.dev/configure).
-
-<br><br><br>
-
-<div align="center">
-  <h3>Thanks to all contributors</h3>
-  <br>
-
-  <a href="https://github.com/TheRinder2"><img src="https://avatars.githubusercontent.com/u/48689803?v=4&s=48" width="48" height="48" alt="TheRinder2"></a>
-  <a href="https://github.com/bizneskind-droid"><img src="https://avatars.githubusercontent.com/u/245046997?v=4&s=48" width="48" height="48" alt="bizneskind-droid"></a>
-  <a href="https://github.com/Pigeon78"><img src="https://avatars.githubusercontent.com/u/151051379?v=4&s=48" width="48" height="48" alt="Pigeon78"></a>
-  <a href="https://github.com/Eduarduar"><img src="https://avatars.githubusercontent.com/u/104547727?v=4&s=48" width="48" height="48" alt="Eduarduar"></a>
-  <a href="https://github.com/Spinty-dev"><img src="https://avatars.githubusercontent.com/u/123001216?v=4&s=48" width="48" height="48" alt="Spinty-dev"></a>
-  <a href="https://github.com/MrDexstor"><img src="https://avatars.githubusercontent.com/u/97257847?v=4&s=48" width="48" height="48" alt="MrDexstor"></a>
-  <a href="https://github.com/coloramamoe"><img src="https://avatars.githubusercontent.com/u/117035740?v=4&s=48" width="48" height="48" alt="coloramamoe"></a>
-  <a href="https://github.com/Zyxilon"><img src="https://avatars.githubusercontent.com/u/234867627?v=4&s=48" width="48" height="48" alt="Zyxilon"></a>
-  <a href="https://github.com/gouthamkrishnap"><img src="https://avatars.githubusercontent.com/u/224089015?v=4&s=48" width="48" height="48" alt="gouthamkrishnap"></a>
-  <a href="https://github.com/Stoltembergg"><img src="https://avatars.githubusercontent.com/u/312632452?v=4&s=48" width="48" height="48" alt="Stoltembergg"></a>
-  <a href="https://github.com/andckadir"><img src="https://avatars.githubusercontent.com/u/175446585?v=4&s=48" width="48" height="48" alt="andckadir"></a>
-  <a href="https://github.com/ArseniiTkachuk"><img src="https://avatars.githubusercontent.com/u/257102547?v=4&s=48" width="48" height="48" alt="ArseniiTkachuk"></a>
-  <a href="https://github.com/MCUxDaredevil"><img src="https://avatars.githubusercontent.com/u/59441946?v=4&s=48" width="48" height="48" alt="MCUxDaredevil"></a>
-  <a href="https://github.com/MILKv2"><img src="https://avatars.githubusercontent.com/u/142674287?v=4&s=48" width="48" height="48" alt="MILKv2"></a>
-  <a href="https://github.com/pedrolourencosilva"><img src="https://avatars.githubusercontent.com/u/184855780?v=4&s=48" width="48" height="48" alt="pedrolourencosilva"></a>
-  <a href="https://github.com/Vaspyyy"><img src="https://avatars.githubusercontent.com/u/197029450?v=4&s=48" width="48" height="48" alt="Vaspyyy"></a>
-  <a href="https://github.com/Sergi122"><img src="https://avatars.githubusercontent.com/u/171693999?v=4&s=48" width="48" height="48" alt="Sergi122"></a>
-  <a href="https://github.com/Syrup5845"><img src="https://avatars.githubusercontent.com/u/310795939?v=4&s=48" width="48" height="48" alt="Syrup5845"></a>
-  <a href="https://github.com/forteleaf"><img src="https://avatars.githubusercontent.com/u/14119264?v=4&s=48" width="48" height="48" alt="forteleaf"></a>
-  <a href="https://github.com/kranks-uga"><img src="https://avatars.githubusercontent.com/u/179175113?v=4&s=48" width="48" height="48" alt="kranks-uga"></a>
-  <a href="https://github.com/zynx-real"><img src="https://avatars.githubusercontent.com/u/320626542?v=4&s=48" width="48" height="48" alt="zynx-real"></a>
-</div>
-
-<br><br>
-
----
-
-## License
-
-Copyright (C) 2026 Illia Miroshnichenko
-
-This project is licensed under the GNU Affero General Public License version 3, or (at your option) any later version. See the [LICENSE.md](LICENSE.md) file for the full license text.
-
-# Kanekira-Shell
-# Kanekira-Shell
+This project is licensed under the GNU Affero General Public License version 3, or (at your option) any later version. See the [LICENSE.md](LICENSE.md) file for full details.

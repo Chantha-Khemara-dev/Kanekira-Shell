@@ -14,6 +14,7 @@ Singleton {
         { identifier: "recorder", materialSymbol: "screen_record", title: "Recorder", group: 0 },
         { identifier: "volumeMixer", materialSymbol: "volume_up", title: "Volume mixer", group: 0 },
         { identifier: "discord", materialSymbol: "forum", title: "Discord", group: 0 },
+        { identifier: "controllerTest", materialSymbol: "sports_esports", title: "Controller test", group: 0 },
         { identifier: "gamePerformance", materialSymbol: "monitor_heart", title: "Game performance", group: 1 },
         { identifier: "resources", materialSymbol: "browse_activity", title: "Resources", group: 1 },
         { identifier: "network", materialSymbol: "network_ping", title: "Network", group: 1 },

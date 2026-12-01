@@ -104,4 +104,6 @@ singleton OverlayLook 1.0 overlay/OverlayLook.qml
 singleton OverlayContext 1.0 overlay/OverlayContext.qml
 singleton OverlayResourceService 1.0 overlay/OverlayResourceService.qml
 singleton GamePerformanceService 1.0 overlay/GamePerformanceService.qml
+singleton Festive 1.0 singletons/theme/Festive.qml
+singleton FestiveClock 1.0 singletons/theme/FestiveClock.qml
 Overlay 1.0 overlay/Overlay.qml

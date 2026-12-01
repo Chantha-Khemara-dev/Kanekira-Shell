@@ -21,7 +21,19 @@ Item {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: overlay.closeRequested()
+        onPressed: overlay.closeRequested()
+    }
+
+    // Right-click anywhere outside the panel closes it, even right after a
+    // dropdown popup was opened (the popup can swallow the MouseArea event).
+    TapHandler {
+        acceptedButtons: Qt.RightButton
+        gesturePolicy: TapHandler.ReleaseWithinBounds
+        onTapped: (eventPoint) => {
+            const p = overlay.mapToItem(panel, eventPoint.position.x, eventPoint.position.y);
+            const inside = p.x >= 0 && p.x <= panel.width && p.y >= 0 && p.y <= panel.height;
+            if (!inside) overlay.closeRequested();
+        }
     }
 
     Rectangle {
@@ -48,10 +60,16 @@ Item {
         }
 
         radius: ThemeBackend.clampedBorderRadius > 0 ? Math.max(ThemeBackend.clampedBorderRadius, overlay.s(14)) : overlay.s(14)
-        color: Qt.alpha(ThemeBackend.base, Math.max(0.92, ThemeBackend.elementOpacity))
+        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.92, ThemeBackend.elementOpacity))
         border.width: 1
         border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
         clip: true
+
+        WallpaperBlur {
+            z: -1
+            anchors.fill: parent
+            radius: parent.radius
+        }
 
         MouseArea {
             anchors.fill: parent

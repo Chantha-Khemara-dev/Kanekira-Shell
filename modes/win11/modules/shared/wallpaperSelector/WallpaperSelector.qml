@@ -2,50 +2,79 @@ import qs
 import qs.services
 import qs.modules.common
 import qs.modules.common.widgets
-import qs.modules.common.functions
 import QtQuick
-import QtQuick.Controls
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import "."
 
 Scope {
     id: root
-    property bool _presentedOpen: false
-    Component.onCompleted: {
-        if (GlobalStates.wallpaperSelectorOpen)
-            Qt.callLater(() => { if (root) root._presentedOpen = GlobalStates.wallpaperSelectorOpen })
+
+    readonly property bool isOpen: GlobalStates.wallpaperSelectorOpen
+        || GlobalStates.coverflowSelectorOpen
+        || GlobalStates.wallpaperLauncherOpen
+
+    function closeAll() {
+        GlobalStates.wallpaperSelectorOpen = false
+        GlobalStates.coverflowSelectorOpen = false
+        GlobalStates.wallpaperLauncherOpen = false
     }
 
     Loader {
         id: wallpaperSelectorLoader
-        active: (GlobalStates.wallpaperSelectorOpen || _wsClosing) && Quickshell.screens.length > 0
+        active: (root.isOpen || _wsClosing || _hasOpened) && Quickshell.screens.length > 0
 
         property bool _wsClosing: false
+        property bool _hasOpened: false
+
+        Timer {
+            id: idlePreloadTimer
+            interval: 1800
+            running: true
+            repeat: false
+            onTriggered: {
+                if (!wallpaperSelectorLoader._hasOpened && Quickshell.screens.length > 0) {
+                    wallpaperSelectorLoader._hasOpened = true;
+                }
+            }
+        }
 
         Connections {
-            target: GlobalStates
-            function onWallpaperSelectorOpenChanged() {
-                if (GlobalStates.wallpaperSelectorOpen) {
-                    Qt.callLater(() => { if (root) root._presentedOpen = GlobalStates.wallpaperSelectorOpen })
-                } else {
-                    root._presentedOpen = false
+            target: root
+            function onIsOpenChanged() {
+                if (root.isOpen) {
+                    wallpaperSelectorLoader._hasOpened = true
+                    _wsCloseTimer.stop()
+                    wallpaperSelectorLoader._wsClosing = false
+                    if (wallpaperSelectorLoader.item && wallpaperSelectorLoader.item.picker) {
+                        wallpaperSelectorLoader.item.picker.isExiting = false
+                    }
+                } else if (wallpaperSelectorLoader.item) {
                     wallpaperSelectorLoader._wsClosing = true
-                    _wsCloseTimer.restart()
+                    if (wallpaperSelectorLoader.item.picker && typeof wallpaperSelectorLoader.item.picker.startExit === "function") {
+                        wallpaperSelectorLoader.item.picker.startExit(() => {
+                            wallpaperSelectorLoader._wsClosing = false
+                        })
+                        _wsCloseTimer.restart()
+                    } else {
+                        wallpaperSelectorLoader._wsClosing = false
+                    }
                 }
             }
         }
 
         Timer {
             id: _wsCloseTimer
-            interval: 200
+            interval: 320
             onTriggered: wallpaperSelectorLoader._wsClosing = false
         }
 
         sourceComponent: PanelWindow {
-            id: panelWindow
-            // Show on the target monitor so focus stays correct after close
+            id: masterWindow
+            property alias picker: pickerItem
+            visible: root.isOpen || wallpaperSelectorLoader._wsClosing
+
             screen: {
                 const targetMon = GlobalStates.wallpaperSelectorTargetMonitor
                 if (targetMon) {
@@ -54,15 +83,13 @@ Scope {
                 }
                 return GlobalStates.focusedScreen ?? GlobalStates.primaryScreen ?? Quickshell.screens[0]
             }
-            readonly property HyprlandMonitor monitor: CompositorService.isHyprland ? Hyprland.monitorFor(panelWindow.screen) : null
-            property bool monitorIsFocused: CompositorService.isHyprland 
-                ? (Hyprland.focusedMonitor?.id == monitor?.id)
-                : (CompositorService.isNiri ? (panelWindow.screen?.name === NiriService.currentOutput) : true)
 
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.namespace: "quickshell:wallpaperSelector"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: GlobalStates.wallpaperSelectorOpen && !GlobalStates.regionSelectorOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            WlrLayershell.keyboardFocus: root.isOpen && !GlobalStates.regionSelectorOpen
+                ? WlrKeyboardFocus.Exclusive
+                : WlrKeyboardFocus.None
             color: "transparent"
 
             anchors {
@@ -72,56 +99,30 @@ Scope {
                 bottom: true
             }
 
-            CompositorFocusGrab { // Click outside to close (Hyprland)
+            CompositorFocusGrab {
                 id: grab
-                windows: [ panelWindow ]
-                active: CompositorService.isHyprland && wallpaperSelectorLoader.active
+                windows: [ masterWindow ]
+                active: CompositorService.isHyprland && wallpaperSelectorLoader.active && root.isOpen
                 onCleared: () => {
-                    if (!active) GlobalStates.wallpaperSelectorOpen = false;
+                    if (!active) root.closeAll()
                 }
             }
 
-            // Click outside to close (all compositors)
-            MouseArea {
+            WallpaperPicker {
+                id: pickerItem
                 anchors.fill: parent
-                onClicked: mouse => {
-                    const localPos = mapToItem(content, mouse.x, mouse.y)
-                    if (localPos.x < 0 || localPos.x > content.width
-                            || localPos.y < 0 || localPos.y > content.height) {
-                        GlobalStates.wallpaperSelectorOpen = false;
-                    }
-                }
-            }
+                visible: root.isOpen || wallpaperSelectorLoader._wsClosing
+                onCloseRequested: root.closeAll()
 
-            WallpaperSelectorContent {
-                id: content
-                anchors {
-                    top: parent.top
-                    horizontalCenter: parent.horizontalCenter
-                    topMargin: ShellLayoutController.desktopInsets(String(panelWindow.screen?.name ?? "")).top + Appearance.sizes.hyprlandGapsOut
-                }
-                implicitHeight: Appearance.sizes.wallpaperSelectorHeight
-                implicitWidth: Appearance.sizes.wallpaperSelectorWidth
-                // Subtle scale + fade when opening/closing the wallpaper selector
-                transformOrigin: Item.Top
-                scale: root._presentedOpen ? 1.0 : 0.93
-                opacity: root._presentedOpen ? 1.0 : 0.0
-                Behavior on scale {
-                    enabled: Appearance.animationsEnabled
-                    NumberAnimation {
-                        duration: root._presentedOpen ? 250 : 180
-                        easing.type: Easing.OutCubic
+                Keys.onEscapePressed: (event) => {
+                    if (pickerItem.glyphPanelOpen) {
+                        pickerItem.glyphPanelOpen = false
+                    } else {
+                        root.closeAll()
                     }
-                }
-                Behavior on opacity {
-                    enabled: Appearance.animationsEnabled
-                    NumberAnimation {
-                        duration: root._presentedOpen ? 250 : 180
-                        easing.type: Easing.OutCubic
-                    }
+                    event.accepted = true
                 }
             }
         }
     }
-
 }

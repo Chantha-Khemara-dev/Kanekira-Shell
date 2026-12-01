@@ -43,23 +43,15 @@
     "wLock",
     "wPolkit",
     "wSessionScreen",
-    "iiBootGreeting",
-    "iiCheatsheet",
     "iiOnScreenKeyboard",
     "iiOverlay",
-    "iiOverview",
     "iiRegionSelector",
-    "iiScreenCorners",
-    "iiWallpaperSelector",
-    "iiWallpaperLauncher",
-    "iiCoverflowSelector",
-    "iiClipboard",
-    "iiShellUpdate",
-    "iiMascotCompanion"
+    "iiWallpaperSelector"
   ],
   "flags": {
     "verbs": true,
-    "taskbarSorting": true
+    "taskbarSorting": true,
+    "lazyServices": true
   },
   "settings": {
     "wallpaper": {

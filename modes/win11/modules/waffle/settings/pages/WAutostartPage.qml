@@ -65,7 +65,7 @@ WSettingsPage {
             description: "~/.config/hypr/config/autostart.lua"
             icon: "document"
             buttonText: Translation.tr("Open")
-            onButtonClicked: Quickshell.execDetached(["xdg-open", "/home/kanekira/.config/hypr/config/autostart.lua"])
+            onButtonClicked: Quickshell.execDetached(["xdg-open", (Quickshell.env("HOME") || "") + "/.config/hypr/config/autostart.lua"])
         }
     }
 

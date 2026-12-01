@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Toggle Quickshell Display & Project UI (Mod + P)
+
+resolve_shell_root() {
+    if [[ -n "${SERPANTINUM_ROOT:-}" && -d "$SERPANTINUM_ROOT/modes/display-switcher" ]]; then
+        printf '%s' "$SERPANTINUM_ROOT"
+        return 0
+    fi
+    local bin_path
+    if bin_path="$(command -v serpantinum 2>/dev/null)" && [[ -n "$bin_path" ]]; then
+        local resolved
+        resolved="$(dirname "$(dirname "$(realpath "$bin_path")")")"
+        if [[ -d "$resolved/modes/display-switcher" ]]; then
+            printf '%s' "$resolved"
+            return 0
+        fi
+    fi
+    for candidate in "$HOME/.local/share/serpantinum" "$HOME/.config/quickshell/serpantinum"; do
+        if [[ -d "$candidate/modes/display-switcher" ]]; then
+            printf '%s' "$candidate"
+            return 0
+        fi
+    done
+    printf '%s' "$HOME/.config/quickshell/serpantinum"
+}
+
+SHELL_ROOT="$(resolve_shell_root)"
+QS_PATH="$SHELL_ROOT/modes/display-switcher/shell.qml"
+QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
+
+# Toggle off if already open
+for p in $(pgrep -x quickshell 2>/dev/null); do
+    if tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null | grep -q "modes/display-switcher/shell.qml"; then
+        kill "$p" 2>/dev/null || true
+        exit 0
+    fi
+done
+
+# Clean up any legacy Rust/Python instances
+pkill -x "display-switcher-rs" 2>/dev/null || true
+pkill -f "display-switcher.py" 2>/dev/null || true
+
+export MALLOC_ARENA_MAX=2
+export QT_SCALE_FACTOR=1
+exec "$QS_BIN" -p "$QS_PATH" >/dev/null 2>&1

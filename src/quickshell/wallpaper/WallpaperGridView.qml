@@ -39,6 +39,21 @@ Item {
     readonly property int pageSize: cols * rows
     readonly property int maxScrollOffset: Math.max(0, activeItems.length - pageSize)
 
+    property bool imagesReady: false
+    Timer {
+        id: imageRenderDelay
+        interval: 60
+        running: true
+        repeat: false
+        onTriggered: root.imagesReady = true
+    }
+
+    onVisibleChanged: {
+        if (visible && !imagesReady) {
+            imageRenderDelay.restart();
+        }
+    }
+
     property int animIndex: 0
     readonly property var animStyles: [
         { id: "snake", label: "Snake", icon: "󰓡" },
@@ -281,6 +296,8 @@ Item {
         fetchOnline(1, false);
     }
 
+    property int _fetchSeq: 0
+
     function fetchOnline(pageNum, append) {
         let pg = pageNum || 1;
         onlinePage = pg;
@@ -304,9 +321,9 @@ Item {
             prov = "wallhaven";
         }
 
-        if (whProc.running) whProc.signal(15);
-        whProc.appendMode = !!append;
-        whProc.command = [
+        root._fetchSeq += 1;
+        const seq = root._fetchSeq;
+        const cmd = [
             "python3", root.whScript,
             "--provider", prov,
             "--page", String(pg),
@@ -318,54 +335,94 @@ Item {
             "--cache-dir", root.whCacheDir,
             "--thumb-dir", root.whThumbDir
         ];
+
+        if (whProc.running) {
+            whProc.pendingCmd = cmd;
+            whProc.pendingAppend = !!append;
+            whProc.pendingSeq = seq;
+            whProc.signal(15);
+            return;
+        }
+        whProc.pendingCmd = null;
+        whProc.appendMode = !!append;
+        whProc.activeSeq = seq;
+        whProc.command = cmd;
         whProc.running = true;
     }
 
     function downloadAndApplyOnline(item) {
-        if (!item || dlProc.running) return;
+        if (!item) return;
         let destDir = (pickerRoot && pickerRoot.srcDir)
             ? pickerRoot.srcDir
             : (Quickshell.env("HOME") + "/Pictures/Wallpapers");
         let safeId = String(item.id || "wp").replace(/[^a-zA-Z0-9_-]/g, "");
         let prefix = item.isVideo ? "live_" : "wh_";
         let isVid = item.isVideo ? "1" : "0";
+        let primaryUrl = String(item.fileUrl || "");
+        let ext = "jpg";
+        let lowerUrl = primaryUrl.toLowerCase();
+        if (lowerUrl.indexOf(".png") !== -1) ext = "png";
+        else if (lowerUrl.indexOf(".webp") !== -1) ext = "webp";
+
         onlineStatus = "Downloading " + safeId + "...";
-        dlProc.isVid = item.isVideo;
-        dlProc.destPath = "";
-        dlProc.command = [
+        const cmd = [
             "sh", "-c",
             "mkdir -p \"$1\"; " +
-            "destv=\"$1/$2.mp4\"; desti=\"$1/$2.jpg\"; " +
-            "if [ -s \"$destv\" ] && [ $(stat -c%s \"$destv\" 2>/dev/null || echo 0) -gt 45000 ]; then echo \"$destv\"; exit 0; fi; " +
-            "if [ -s \"$desti\" ] && [ $(stat -c%s \"$desti\" 2>/dev/null || echo 0) -gt 45000 ]; then echo \"$desti\"; exit 0; fi; " +
+            "destv=\"$1/$2.mp4\"; desti=\"$1/$2.$7\"; " +
+            "if [ \"$3\" = \"1\" ] && [ -s \"$destv\" ] && [ $(stat -c%s \"$destv\" 2>/dev/null || echo 0) -gt 45000 ]; then echo \"$destv\"; exit 0; fi; " +
+            "if [ \"$3\" != \"1\" ] && [ -s \"$desti\" ] && [ $(stat -c%s \"$desti\" 2>/dev/null || echo 0) -gt 20000 ]; then echo \"$desti\"; exit 0; fi; " +
             "tmp=\"$1/$2.tmp\"; rm -f \"$tmp\"; " +
             "ua='Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0'; " +
-            "fetch() { curl -fsSL -A \"$ua\" --max-time 90 -o \"$tmp\" \"$1\" 2>/dev/null; }; " +
+            "fetch() { curl -fsSL -4 --http1.1 -A \"$ua\" --max-time 90 -o \"$tmp\" \"$1\" 2>/dev/null || curl -fsSL -A \"$ua\" --max-time 90 -o \"$tmp\" \"$1\" 2>/dev/null; }; " +
             "if [ \"$3\" = \"1\" ]; then " +
             "  for u in \"$4\" \"$5\"; do " +
             "    [ -n \"$u\" ] || continue; fetch \"$u\"; " +
             "    if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 45000 ]; then mv -f \"$tmp\" \"$destv\"; echo \"$destv\"; exit 0; fi; " +
             "  done; " +
             "fi; " +
-            "for u in \"$4\" \"$5\"; do " +
+            "for u in \"$4\" \"$5\" \"$6\"; do " +
             "  [ -n \"$u\" ] || continue; fetch \"$u\"; " +
             "  if [ -s \"$tmp\" ] && [ $(stat -c%s \"$tmp\" 2>/dev/null || echo 0) -gt 20000 ]; then mv -f \"$tmp\" \"$desti\"; echo \"$desti\"; exit 0; fi; " +
             "done; " +
             "rm -f \"$tmp\"; exit 1",
-            "sh", destDir, prefix + safeId, isVid, String(item.fileUrl || ""), String(item.fallbackUrl || "")
+            "sh", destDir, prefix + safeId, isVid, primaryUrl, String(item.fallbackUrl || ""), String(item.posterUrl || ""), ext
         ];
+
+        if (dlProc.running) {
+            dlProc.pendingCmd = cmd;
+            dlProc.pendingIsVid = !!item.isVideo;
+            dlProc.signal(15);
+            return;
+        }
+        dlProc.pendingCmd = null;
+        dlProc.isVid = !!item.isVideo;
+        dlProc.destPath = "";
+        dlProc.hasExited = false;
+        dlProc.streamDone = false;
+        dlProc.exitCode = -1;
+        dlProc.command = cmd;
         dlProc.running = true;
     }
 
     Process {
         id: whProc
         property bool appendMode: false
+        property int activeSeq: 0
+        property var pendingCmd: null
+        property bool pendingAppend: false
+        property int pendingSeq: 0
         stdout: StdioCollector {
             onStreamFinished: {
+                if (whProc.activeSeq !== root._fetchSeq) return;
                 root.onlineLoading = false;
                 root.onlineStatus = "";
                 let raw = (text || "").trim();
-                if (!raw) return;
+                if (!raw) {
+                    if (!whProc.appendMode && root.onlineItems.length === 0) {
+                        root.onlineStatus = "No results";
+                    }
+                    return;
+                }
                 try {
                     let arr = JSON.parse(raw);
                     if (!Array.isArray(arr)) return;
@@ -412,6 +469,17 @@ Item {
             }
         }
         onExited: {
+            if (whProc.pendingCmd !== null) {
+                const cmd = whProc.pendingCmd;
+                const app = whProc.pendingAppend;
+                const seq = whProc.pendingSeq;
+                whProc.pendingCmd = null;
+                whProc.appendMode = app;
+                whProc.activeSeq = seq;
+                whProc.command = cmd;
+                whProc.running = true;
+                return;
+            }
             if (!whProc.running) root.onlineLoading = false;
         }
     }
@@ -420,20 +488,48 @@ Item {
         id: dlProc
         property string destPath: ""
         property bool isVid: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let p = (text || "").trim().split("\n").pop().trim();
-                if (p !== "") dlProc.destPath = p;
+        property bool hasExited: false
+        property bool streamDone: false
+        property int exitCode: -1
+        property var pendingCmd: null
+        property bool pendingIsVid: false
+
+        function tryFinish() {
+            if (!hasExited || !streamDone) return;
+            if (pendingCmd !== null) {
+                const cmd = pendingCmd;
+                const vid = pendingIsVid;
+                pendingCmd = null;
+                isVid = vid;
+                destPath = "";
+                hasExited = false;
+                streamDone = false;
+                exitCode = -1;
+                command = cmd;
+                running = true;
+                return;
             }
-        }
-        onExited: code => {
-            if (code === 0 && destPath !== "") {
+            if (exitCode === 0 && destPath !== "") {
                 root.onlineStatus = "Applied!";
                 if (typeof Wallpaper !== "undefined") Wallpaper.setWallpaper("all", destPath, "fade");
                 if (pickerRoot && typeof pickerRoot.triggerIndexer === "function") pickerRoot.triggerIndexer();
             } else {
                 root.onlineStatus = "Download failed";
             }
+        }
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let p = (text || "").trim().split("\n").pop().trim();
+                if (p !== "") dlProc.destPath = p;
+                dlProc.streamDone = true;
+                dlProc.tryFinish();
+            }
+        }
+        onExited: code => {
+            dlProc.exitCode = code;
+            dlProc.hasExited = true;
+            dlProc.tryFinish();
         }
     }
 
@@ -457,11 +553,16 @@ Item {
         wheel.accepted = true;
     }
 
-    // Background wheel to browse (do not close on misclick)
+    // Background wheel to browse; a click outside the grid container closes the picker
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.NoButton
+        acceptedButtons: Qt.LeftButton
         onWheel: (wheel) => root.handleWheel(wheel)
+        onClicked: (mouse) => {
+            const p = mapToItem(gridWindow, mouse.x, mouse.y);
+            const inside = p.x >= 0 && p.x <= gridWindow.width && p.y >= 0 && p.y <= gridWindow.height;
+            if (!inside && root.pickerRoot) root.pickerRoot.closePicker();
+        }
     }
 
     // Main Borderless Grid Container (no background, full width with 36px side margins)
@@ -906,9 +1007,9 @@ Item {
                             source: sidebarItem.previewSrc
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
-                            cache: true
-                            sourceSize.width: 480
-                            sourceSize.height: 270
+                            cache: false
+                            sourceSize.width: 360
+                            sourceSize.height: 203
                         }
 
                         VideoOutput {
@@ -1086,12 +1187,9 @@ Item {
                                 let localX = mouse.x - col * gridStage.cellWidth;
                                 let localY = mouse.y - row * gridStage.cellHeight;
                                 if (item.isOnline) {
-                                    if (localX >= gridStage.cellWidth - root.s(44) && localY >= gridStage.cellHeight - root.s(44)) {
-                                        root.currentIndex = idx;
-                                        root.downloadAndApplyOnline(item);
-                                        return;
-                                    }
+                                    // Any left click on an online card downloads & applies it (like local cards)
                                     root.currentIndex = idx;
+                                    root.downloadAndApplyOnline(item);
                                     return;
                                 }
                                 if (localX >= gridStage.cellWidth - root.s(44) && localY <= root.s(44)) {
@@ -1105,6 +1203,97 @@ Item {
                     }
 
                     onWheel: (wheel) => root.handleWheel(wheel)
+                }
+
+                Component {
+                    id: cardComponent
+                    Item {
+                        id: cardInner
+                        anchors.fill: parent
+                        anchors.margins: root.s(7)
+                        readonly property var cell: cardInner.parent ? cardInner.parent.cell : null
+
+                        Rectangle {
+                            id: cardFrame
+                            anchors.fill: parent
+                            radius: 0
+                            color: ThemeBackend.surface0
+                            border.width: (cell && cell.isSelected) ? root.s(2.5) : 1
+                            border.color: (cell && cell.isSelected)
+                                ? ThemeBackend.mauve
+                                : ((cell && cell.isHovered) ? Qt.alpha(ThemeBackend.text, 0.55) : Qt.alpha(ThemeBackend.text, 0.16))
+                            scale: (cell && cell.isHovered) ? 1.03 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
+                            Image {
+                                anchors.fill: parent
+                                anchors.margins: cardFrame.border.width
+                                source: (cell && cell.isNear && root.imagesReady) ? cell.imgSrc : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: false
+                                sourceSize.width: 360
+                                sourceSize.height: 220
+                            }
+
+                            // Video pill
+                            Rectangle {
+                                visible: !!(cell && cell.modelData && cell.modelData.isVideo)
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.margins: root.s(7)
+                                width: root.s(22)
+                                height: root.s(22)
+                                radius: width / 2
+                                color: Qt.alpha(ThemeBackend.base, 0.78)
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "󰐊"
+                                    color: ThemeBackend.mauve
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(11)
+                                }
+                            }
+
+                            // Favorite star (Local, top-right)
+                            Rectangle {
+                                visible: !!(cell && cell.modelData && !cell.modelData.isOnline && (cell.isFav || cell.isHovered))
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: root.s(7)
+                                width: root.s(26)
+                                height: root.s(26)
+                                radius: width / 2
+                                color: Qt.alpha(ThemeBackend.base, 0.78)
+                                z: 110
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: (cell && cell.isFav) ? "󰓎" : "󰓒"
+                                    color: (cell && cell.isFav) ? ThemeBackend.yellow : ThemeBackend.text
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(13)
+                                }
+                            }
+
+                            // Download icon (Online, bottom-right, no circle background/border)
+                            Text {
+                                visible: !!(cell && cell.modelData && cell.modelData.isOnline)
+                                anchors.bottom: parent.bottom
+                                anchors.right: parent.right
+                                anchors.margins: root.s(8)
+                                z: 110
+                                text: "󰇚"
+                                color: (cell && cell.isHovered) ? ThemeBackend.mauve : Qt.alpha("#ffffff", 0.9)
+                                style: Text.Outline
+                                styleColor: Qt.alpha("#000000", 0.75)
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: root.s(17)
+                                scale: (cell && cell.isHovered) ? 1.15 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                Behavior on color { ColorAnimation { duration: 150 } }
+                            }
+                        }
+                    }
                 }
 
                 Repeater {
@@ -1142,90 +1331,12 @@ Item {
                         Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
                         Behavior on scale { NumberAnimation { duration: 320; easing.type: cellDelegate.animEasing } }
 
-                        Item {
+                        Loader {
+                            id: cardLoader
                             anchors.fill: parent
-                            anchors.margins: root.s(7)
-
-                            Rectangle {
-                                id: cardFrame
-                                anchors.fill: parent
-                                radius: 0
-                                color: ThemeBackend.surface0
-                                border.width: cellDelegate.isSelected ? root.s(2.5) : 1
-                                border.color: cellDelegate.isSelected
-                                    ? ThemeBackend.mauve
-                                    : (cellDelegate.isHovered ? Qt.alpha(ThemeBackend.text, 0.55) : Qt.alpha(ThemeBackend.text, 0.16))
-                                scale: cellDelegate.isHovered ? 1.03 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-
-                                Image {
-                                    anchors.fill: parent
-                                    anchors.margins: cardFrame.border.width
-                                    source: cellDelegate.isNear ? cellDelegate.imgSrc : ""
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    cache: true
-                                    sourceSize.width: 360
-                                    sourceSize.height: 220
-                                }
-
-                                // Video pill
-                                Rectangle {
-                                    visible: cellDelegate.modelData.isVideo
-                                    anchors.top: parent.top
-                                    anchors.left: parent.left
-                                    anchors.margins: root.s(7)
-                                    width: root.s(22)
-                                    height: root.s(22)
-                                    radius: width / 2
-                                    color: Qt.alpha(ThemeBackend.base, 0.78)
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "󰐊"
-                                        color: ThemeBackend.mauve
-                                        font.family: ThemeBackend.fontFamily
-                                        font.pixelSize: root.s(11)
-                                    }
-                                }
-
-                                // Favorite star (Local, top-right)
-                                Rectangle {
-                                    visible: !cellDelegate.modelData.isOnline && (cellDelegate.isFav || cellDelegate.isHovered)
-                                    anchors.top: parent.top
-                                    anchors.right: parent.right
-                                    anchors.margins: root.s(7)
-                                    width: root.s(26)
-                                    height: root.s(26)
-                                    radius: width / 2
-                                    color: Qt.alpha(ThemeBackend.base, 0.78)
-                                    z: 110
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: cellDelegate.isFav ? "󰓎" : "󰓒"
-                                        color: cellDelegate.isFav ? ThemeBackend.yellow : ThemeBackend.text
-                                        font.family: ThemeBackend.fontFamily
-                                        font.pixelSize: root.s(13)
-                                    }
-                                }
-
-                                // Download icon (Online, bottom-right, no circle background/border)
-                                Text {
-                                    visible: !!cellDelegate.modelData.isOnline
-                                    anchors.bottom: parent.bottom
-                                    anchors.right: parent.right
-                                    anchors.margins: root.s(8)
-                                    z: 110
-                                    text: "󰇚"
-                                    color: cellDelegate.isHovered ? ThemeBackend.mauve : Qt.alpha("#ffffff", 0.9)
-                                    style: Text.Outline
-                                    styleColor: Qt.alpha("#000000", 0.75)
-                                    font.family: ThemeBackend.fontFamily
-                                    font.pixelSize: root.s(17)
-                                    scale: cellDelegate.isHovered ? 1.15 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                }
-                            }
+                            active: cellDelegate.isNear
+                            property var cell: cellDelegate
+                            sourceComponent: cardComponent
                         }
                     }
                 }
@@ -1296,19 +1407,23 @@ Item {
         // Low-res poster shown immediately while full-res loads
         Image {
             anchors.fill: parent
-            source: fullPreviewOverlay.thumbUrl
+            source: fullPreviewOverlay.visible ? fullPreviewOverlay.thumbUrl : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            cache: false
         }
 
         // High-res image
         Image {
             anchors.fill: parent
             visible: !fullPreviewOverlay.isVid
-            source: fullPreviewOverlay.isVid ? "" : fullPreviewOverlay.fullImgUrl
+            source: (fullPreviewOverlay.visible && !fullPreviewOverlay.isVid) ? fullPreviewOverlay.fullImgUrl : ""
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            cache: false
             smooth: true
+            sourceSize.width: width > 0 ? Math.ceil(width) : 1280
+            sourceSize.height: height > 0 ? Math.ceil(height) : 720
         }
 
         VideoOutput {

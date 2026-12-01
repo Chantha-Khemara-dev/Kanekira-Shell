@@ -86,6 +86,15 @@ function getLayout(name, mx, my, mw, mh, userScale, barPosition) {
                 "right": { anchor: "bottom-right", mr: 52, mb: 5 } 
             } 
         },
+        "brightness": { 
+            w: 410, h: 196, comp: "volume/BrightnessPopup.qml", 
+            pos: { 
+                "top": { anchor: "top-right", mt: 52, mr: 5 }, 
+                "bottom": { anchor: "bottom-right", mb: 52, mr: 5 }, 
+                "left": { anchor: "bottom-left", ml: 52, mb: 5 }, 
+                "right": { anchor: "bottom-right", mr: 52, mb: 5 } 
+            } 
+        },
         "guide": { 
             w: 1280, h: 780, comp: "guide/GuidePopup.qml", draggable: true,
             pos: { 

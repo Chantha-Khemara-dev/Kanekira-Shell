@@ -159,6 +159,19 @@ DockWindowState {
         id: runningAppsModel
     }
 
+    // Games such as Minecraft expose a versioned WM_CLASS ("Minecraft* 26.2") with
+    // no .desktop entry, so the raw id isn't a valid icon and the dock shows a broken image.
+    function appIconFor(appId) {
+        let id = String(appId || "").trim();
+        if (!id) return "";
+        if (/^minecraft(\s|\*|$)/i.test(id)) {
+            let p = (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function")
+                ? String(Quickshell.iconPath("com.mojang.Minecraft") || "") : "";
+            return p !== "" ? p : "com.mojang.Minecraft";
+        }
+        return id;
+    }
+
     function _syncRunningApps() {
         if (!dockWindow.showRunningApps || dockWindow.editMode) {
             if (runningAppsModel.count > 0) runningAppsModel.clear();
@@ -223,7 +236,7 @@ DockWindowState {
             let ent = (typeof AppMatcher !== "undefined" && dId !== "") ? AppMatcher.entry(dId) : null;
             if (!ent && typeof AppMatcher !== "undefined" && rawApp !== "") ent = AppMatcher.entry(rawApp);
             let appName = ent ? (ent.name || "") : (rawApp || "App");
-            let appIcon = ent ? (ent.icon || "") : (rawApp || "");
+            let appIcon = ent ? (ent.icon || "") : appIconFor(rawApp);
             let appComment = ent ? (ent.comment || "") : "";
 
             candidates.push({

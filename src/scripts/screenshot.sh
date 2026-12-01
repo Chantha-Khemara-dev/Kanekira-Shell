@@ -39,6 +39,21 @@ while [[ "$#" -gt 0 ]]; do
     esac
 done
 
+# In Windows 11 mode, route interactive screenshot / OCR to Win11's built-in region selector
+_SCRIPT_DIR="$(cd -- "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd -P)"
+_SHELL_ROOT="$(dirname "$(dirname "$_SCRIPT_DIR")")"
+_WIN11_QML="$_SHELL_ROOT/modes/win11/shell.qml"
+_ACTIVE_MODE="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
+if [ "$_ACTIVE_MODE" = "win11" ] || [[ "${MAIN_QML:-}" == */modes/win11/shell.qml ]]; then
+    if [ "$RECORD_MODE" = false ] && [ "$FULL_MODE" = false ] && [ "$SCAN_QR_MODE" = false ] && [ -z "$GEOMETRY" ]; then
+        if [ "$OCR_MODE" = true ]; then
+            exec quickshell -p "$_WIN11_QML" ipc call region ocr
+        else
+            exec quickshell -p "$_WIN11_QML" ipc call region screenshot
+        fi
+    fi
+fi
+
 is_zero_volume() {
     [[ "$1" =~ ^-?[0-9]*\.?[0-9]+$ ]] && awk -v v="$1" 'BEGIN { exit !(v + 0 <= 0) }'
 }

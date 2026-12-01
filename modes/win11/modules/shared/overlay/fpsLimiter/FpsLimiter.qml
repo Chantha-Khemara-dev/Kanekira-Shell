@@ -48,17 +48,15 @@ StyledOverlayWidget {
         }
         return null
     }
-    // A cap list (MangoHud's toggle cycles it) keeps its other values; the chosen one goes first.
+    // Write a single explicit limit so MangoHud's toggle cannot fall back to another cap.
     function compose(text: string, value: int): string {
         const found = root.parse(text)
         if (!found) {
             const base = text.length === 0 || text.endsWith("\n") ? text : text + "\n"
             return base + "fps_limit=" + value + "\n"
         }
-        const old = found.values
-        const list = old.includes(value) ? [value].concat(old.filter(v => v !== value)) : [value].concat(old.slice(1))
         const lines = text.split("\n")
-        lines[found.index] = "fps_limit=" + list.join(",")
+        lines[found.index] = "fps_limit=" + value
         return lines.join("\n")
     }
 

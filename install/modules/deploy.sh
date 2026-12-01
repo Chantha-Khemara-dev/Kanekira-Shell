@@ -393,7 +393,7 @@ deploy_package() {
 
     if [ "$do_full_deploy" = true ]; then
         rm -rf "$TARGET_BASE"
-        mkdir -p "$TARGET_BASE/bin" "$TARGET_BASE/src" "$BIN_DIR"
+        mkdir -p "$TARGET_BASE/bin" "$TARGET_BASE/src" "$TARGET_BASE/modes" "$TARGET_BASE/scripts" "$BIN_DIR"
 
         if [ -d "$REPO_ROOT/bin" ] && [ "$(ls -A "$REPO_ROOT/bin" 2>/dev/null)" ]; then
             cp -r "$REPO_ROOT/bin/." "$TARGET_BASE/bin/"
@@ -402,7 +402,17 @@ deploy_package() {
 
         if [ -d "$REPO_ROOT/src" ] && [ "$(ls -A "$REPO_ROOT/src" 2>/dev/null)" ]; then
             cp -r "$REPO_ROOT/src/." "$TARGET_BASE/src/"
-            find "$TARGET_BASE/src/scripts" -type f -name "*.sh" -exec chmod +x {} + 2>/dev/null || true
+            find "$TARGET_BASE/src/scripts" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
+        fi
+
+        if [ -d "$REPO_ROOT/modes" ] && [ "$(ls -A "$REPO_ROOT/modes" 2>/dev/null)" ]; then
+            cp -r "$REPO_ROOT/modes/." "$TARGET_BASE/modes/"
+            find "$TARGET_BASE/modes" -type f \( -name "*.sh" -o -name "*.py" -o -path "*/scripts/*" \) -exec chmod +x {} + 2>/dev/null || true
+        fi
+
+        if [ -d "$REPO_ROOT/scripts" ] && [ "$(ls -A "$REPO_ROOT/scripts" 2>/dev/null)" ]; then
+            cp -r "$REPO_ROOT/scripts/." "$TARGET_BASE/scripts/"
+            find "$TARGET_BASE/scripts" -type f -exec chmod +x {} + 2>/dev/null || true
         fi
 
         if [ "$is_update" != "true" ]; then
@@ -478,6 +488,10 @@ deploy_package() {
                     rm -f "$TARGET_BASE/$file"
                 elif [[ "$file" == src/* ]]; then
                     rm -f "$TARGET_BASE/$file"
+                elif [[ "$file" == modes/* ]]; then
+                    rm -f "$TARGET_BASE/$file"
+                elif [[ "$file" == scripts/* ]]; then
+                    rm -f "$TARGET_BASE/$file"
                 elif [[ "$file" == config/* ]]; then
                     if [ "$is_update" != "true" ]; then
                         local rel_cfg="${file#config/}"
@@ -520,9 +534,19 @@ deploy_package() {
                 elif [[ "$file" == src/* ]]; then
                     mkdir -p "$(dirname "$TARGET_BASE/$file")"
                     cp "$REPO_ROOT/$file" "$TARGET_BASE/$file"
-                    if [[ "$file" == *.sh ]]; then
+                    if [[ "$file" == *.sh || "$file" == *.py ]]; then
                         chmod +x "$TARGET_BASE/$file" 2>/dev/null || true
                     fi
+                elif [[ "$file" == modes/* ]]; then
+                    mkdir -p "$(dirname "$TARGET_BASE/$file")"
+                    cp "$REPO_ROOT/$file" "$TARGET_BASE/$file"
+                    if [[ "$file" == *.sh || "$file" == *.py || "$file" == */scripts/* ]]; then
+                        chmod +x "$TARGET_BASE/$file" 2>/dev/null || true
+                    fi
+                elif [[ "$file" == scripts/* ]]; then
+                    mkdir -p "$(dirname "$TARGET_BASE/$file")"
+                    cp "$REPO_ROOT/$file" "$TARGET_BASE/$file"
+                    chmod +x "$TARGET_BASE/$file" 2>/dev/null || true
                 elif [[ "$file" == config/* ]]; then
                     if [ "$is_update" != "true" ]; then
                         local rel_cfg="${file#config/}"
@@ -571,6 +595,28 @@ deploy_package() {
     if [ -f "$TARGET_BASE/bin/serpantinumd" ]; then
         ln -sf "$TARGET_BASE/bin/serpantinumd" "$BIN_DIR/serpantinumd"
         sudo ln -sf "$TARGET_BASE/bin/serpantinumd" /usr/local/bin/serpantinumd 2>/dev/null || true
+    fi
+
+    if [ -d "$TARGET_BASE/scripts/bin" ]; then
+        for helper in "$TARGET_BASE/scripts/bin/"*; do
+            [ -f "$helper" ] || continue
+            chmod +x "$helper" 2>/dev/null || true
+            local helper_name
+            helper_name="$(basename "$helper")"
+            ln -sf "$helper" "$BIN_DIR/$helper_name"
+            sudo ln -sf "$helper" "/usr/local/bin/$helper_name" 2>/dev/null || true
+        done
+    fi
+
+    local qs_link="$HOME/.config/quickshell/serpantinum"
+    if [ ! -e "$qs_link" ] && [ ! -L "$qs_link" ]; then
+        mkdir -p "$(dirname "$qs_link")"
+        ln -sf "$TARGET_BASE" "$qs_link"
+    fi
+
+    mkdir -p "$HOME/.config/serpantinum"
+    if [ ! -f "$HOME/.config/serpantinum/active-mode" ]; then
+        printf 'serpantinum\n' > "$HOME/.config/serpantinum/active-mode"
     fi
 
     remove_settings_desktop_entry

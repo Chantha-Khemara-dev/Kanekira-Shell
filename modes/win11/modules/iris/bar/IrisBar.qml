@@ -21,7 +21,6 @@ import qs.modules.iris.edit
 import qs.modules.iris.notificationPopup
 import qs.modules.iris.palette
 import qs.modules.iris.orbit
-import qs.modules.iris.wallpaper
 import qs.modules.iris.style
 import qs.modules.iris.components as IrisParts
 import qs.modules.iris.pieces
@@ -1437,15 +1436,10 @@ Scope {
                     sourceComponent: IrisPalette { screen: barWindow.screen }
                 }
 
-                // Resident like Spotlight: built on open it cost ~90 ms before the first frame and grew from outside the Island.
-                Loader {
+                // Replaced by unified Serpantinum WallpaperSelector
+                Item {
                     id: galleryLoader
-                    z: 2.5
-                    anchors.fill: parent
-                    anchors.margins: IrisFrame.band
-                    active: Config.ready && GlobalStates.deferredPanelsReady
-                    asynchronous: true
-                    sourceComponent: IrisWallpaperPicker { screen: barWindow.screen }
+                    readonly property var item: null
                 }
 
                 // A Place like Spotlight: resident, so it opens on a warm frame and grows from where the Island rests.

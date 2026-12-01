@@ -51,7 +51,7 @@ Item {
             width: barWindow ? barWindow.cs(root.isCompact ? 28 : 30) : (root.isCompact ? 28 : 30)
             height: barWindow ? barWindow.cs(root.isCompact ? 28 : 30) : (root.isCompact ? 28 : 30)
             cornerRadius: barWindow ? barWindow.cs(root.isCompact ? 9 : 10) : (root.isCompact ? 9 : 10)
-            buttonIcon: "✦"
+            buttonIcon: focusAppIcon.ready ? "" : (CurrentFocus.isDesktop ? "󰟀" : "✦")
             iconFontSize: barWindow ? barWindow.cs(root.isCompact ? 14 : 15) : (root.isCompact ? 14 : 15)
             accentColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ((root.isVertical && isSolid && !distinctPills) ? "transparent" : ThemeBackend.surface0)
             bgOpacity: root.barOpacity
@@ -59,6 +59,71 @@ Item {
             onClicked: {
                 if (Caching.serpantinumDir) {
                     Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle applauncher"])
+                }
+            }
+
+            // Game windows often put their version in WM_CLASS ("Minecraft* 26.2"),
+            // so they never match a .desktop entry. Map them to a real theme icon.
+            readonly property var iconAliases: [
+                { "pattern": /^minecraft(\s|\*|$)/i, "icon": "com.mojang.Minecraft" }
+            ]
+
+            function themeIconPath(name) {
+                if (typeof Quickshell === "undefined" || typeof Quickshell.iconPath !== "function") return "";
+                return String(Quickshell.iconPath(String(name)) || "");
+            }
+
+            readonly property string resolvedIconName: {
+                if (CurrentFocus.isDesktop) return "";
+                let cls = String(CurrentFocus.appClass || "").trim();
+                if (!cls || cls === "Unknown") return "";
+                let candidates = [];
+                if (typeof AppMatcher !== "undefined" && typeof AppMatcher.resolve === "function") {
+                    let resolved = String(AppMatcher.resolve(cls) || "").trim();
+                    if (resolved) candidates.push(resolved);
+                }
+                candidates.push(cls);
+                candidates.push(cls.toLowerCase());
+                if (typeof DesktopEntries !== "undefined") {
+                    for (let i = 0; i < candidates.length; i++) {
+                        let cid = candidates[i];
+                        let entry = DesktopEntries.byId(cid) || DesktopEntries.byId(cid.replace(/\.desktop$/, ""));
+                        if (entry && entry.icon) return String(entry.icon);
+                    }
+                }
+                for (let i = 0; i < iconAliases.length; i++) {
+                    if (iconAliases[i].pattern.test(cls)) {
+                        let aliasIcon = String(iconAliases[i].icon);
+                        let aliasPath = themeIconPath(aliasIcon);
+                        return aliasPath !== "" ? aliasPath : aliasIcon;
+                    }
+                }
+                // Last resort: strip a trailing version and look for that icon name.
+                let base = cls.toLowerCase().replace(/[\s*]+v?\d[\w.\- ]*$/, "").trim();
+                if (base !== "" && base !== cls.toLowerCase()) {
+                    let basePath = themeIconPath(base);
+                    if (basePath !== "") return basePath;
+                }
+                return cls.toLowerCase();
+            }
+
+            Image {
+                id: focusAppIcon
+                anchors.centerIn: parent
+                width: barWindow ? barWindow.cs(root.isCompact ? 16 : 18) : (root.isCompact ? 16 : 18)
+                height: width
+                sourceSize.width: Math.ceil(width * 2)
+                sourceSize.height: Math.ceil(height * 2)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
+                readonly property bool ready: source !== "" && status === Image.Ready
+                visible: ready
+                source: {
+                    let ic = focusIconButton.resolvedIconName;
+                    if (!ic) return "";
+                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
+                    return ic.startsWith("/") ? ("file://" + ic) : ("image://icon/" + ic);
                 }
             }
         }

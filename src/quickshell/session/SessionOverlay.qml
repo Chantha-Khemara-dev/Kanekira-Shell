@@ -54,7 +54,7 @@ Scope {
         } else if (actionId === "poweroff") {
             Quickshell.execDetached(["systemctl", "poweroff"]);
         } else if (actionId === "logout") {
-            Quickshell.execDetached(["bash", "-c", "export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || loginctl terminate-user \"$USER\""]);
+            Quickshell.execDetached(["bash", "-c", "if [ -n \"${NIRI_SOCKET:-}\" ] || pgrep -x niri >/dev/null 2>&1; then niri msg action quit --skip-confirmation; elif [ -n \"${HYPRLAND_INSTANCE_SIGNATURE:-}\" ] || pgrep -x Hyprland >/dev/null 2>&1; then export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; hyprctl dispatch 'hl.dsp.exit()' >/dev/null 2>&1 || hyprctl dispatch exit >/dev/null 2>&1; else loginctl terminate-session \"$XDG_SESSION_ID\"; fi"]);
         }
     }
 

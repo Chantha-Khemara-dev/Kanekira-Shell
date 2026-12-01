@@ -140,7 +140,36 @@ Item {
         return ws ? ws.id : -1;
     }
 
+    property bool autoWorkspaceCount: {
+        let dummy = configRevision;
+        if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
+                && Config.rawSettings.bar.autoWorkspaceCount !== undefined) {
+            return Boolean(Config.rawSettings.bar.autoWorkspaceCount);
+        }
+        return Compositor.name === "niri";
+    }
+
     property int workspaceCount: {
+        if (autoWorkspaceCount) {
+            if (Compositor.name === "niri") {
+                let nCount = Math.max(niriMaxWorkspaceIndex + 1, activeIndex + 1);
+                return Math.max(1, Math.min(9, nCount));
+            }
+            if (Compositor.name === "hyprland") {
+                let maxIdx = Math.max(0, activeIndex);
+                if (Hyprland.workspaces && Hyprland.workspaces.values) {
+                    for (let i = 0; i < Hyprland.workspaces.values.length; i++) {
+                        let w = Hyprland.workspaces.values[i];
+                        if (w && w.id > 0 && w.id <= 9) {
+                            let idx = w.id - 1 - hyprBase;
+                            if (idx > maxIdx && (blockSize <= 0 || idx < blockSize))
+                                maxIdx = idx;
+                        }
+                    }
+                }
+                return Math.max(2, Math.min(9, maxIdx + 1));
+            }
+        }
         let base = baseWorkspaceCount;
         let act = activeIndex;
         let count = base;
@@ -284,7 +313,11 @@ Item {
 
     Connections {
         target: Compositor
-        function onNameChanged() { root.syncSwaySubscription(); }
+        function onNameChanged() {
+            root.syncNiriSubscription();
+            root.syncMangoSubscription();
+            root.syncSwaySubscription();
+        }
     }
 
     property real targetLength: (moduleActive && workspaceCount > 0 && faceLoader.item) ? (isVertical ? faceLoader.item.implicitHeight : faceLoader.item.implicitWidth) + s(isCompact ? 18 : 22) : 0
@@ -313,6 +346,8 @@ Item {
             if (root.workspaceCount <= 1) return;
 
             if (Compositor.name === "niri") {
+                if (dir < 0 && root.activeIndex >= 8) return;
+                if (dir > 0 && root.activeIndex <= 0) return;
                 Quickshell.execDetached(["niri", "msg", "action",
                     dir > 0 ? "focus-workspace-up" : "focus-workspace-down"]);
                 return;

@@ -58,6 +58,12 @@ Item {
         color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
         antialiasing: true
 
+        WallpaperBlur {
+            z: -1
+            anchors.fill: parent
+            radius: parent.radius
+        }
+
         Item {
             anchors.fill: parent
             rotation: -45

@@ -36,6 +36,7 @@ GuideTab {
         "focusRunning": true,
         "showRunningIndicators": true,
         "showRunningApps": true,
+        "showLauncherButton": true,
         "runningScope": "auto"
     })
 
@@ -75,6 +76,7 @@ GuideTab {
     property bool currentFocusRunning: dockSettings && dockSettings.focusRunning !== undefined ? Boolean(dockSettings.focusRunning) : true
     property bool currentShowRunningIndicators: dockSettings && dockSettings.showRunningIndicators !== undefined ? Boolean(dockSettings.showRunningIndicators) : true
     property bool currentShowRunningApps: dockSettings && dockSettings.showRunningApps !== undefined ? Boolean(dockSettings.showRunningApps) : false
+    property bool currentShowLauncherButton: dockSettings && dockSettings.showLauncherButton !== undefined ? Boolean(dockSettings.showLauncherButton) : true
     property string currentRunningScope: (dockSettings && dockSettings.runningScope) ? dockSettings.runningScope : "auto"
 
     function syncSettings() {
@@ -104,6 +106,7 @@ GuideTab {
         dockTabRoot.currentFocusRunning = s.focusRunning !== undefined ? Boolean(s.focusRunning) : true;
         dockTabRoot.currentShowRunningIndicators = s.showRunningIndicators !== undefined ? Boolean(s.showRunningIndicators) : true;
         dockTabRoot.currentShowRunningApps = s.showRunningApps !== undefined ? Boolean(s.showRunningApps) : false;
+        dockTabRoot.currentShowLauncherButton = s.showLauncherButton !== undefined ? Boolean(s.showLauncherButton) : true;
         dockTabRoot.currentRunningScope = s.runningScope ? s.runningScope : "auto";
     }
 
@@ -169,18 +172,21 @@ GuideTab {
         anchors.topMargin: rootObj.s(8)
         anchors.leftMargin: rootObj.s(8)
         anchors.rightMargin: rootObj.s(8)
-        anchors.bottomMargin: rootObj.s(8)
-        contentHeight: settingsCol.implicitHeight + rootObj.s(16)
+        anchors.bottomMargin: rootObj.s(12)
+        contentHeight: settingsCol.implicitHeight + rootObj.s(28)
         contentWidth: width
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         ScrollBar.vertical: ScrollBar {
-            active: parent.moving || parent.movingVertically
-            width: rootObj.s(4)
-            policy: ScrollBar.AsNeeded
+            id: dockScrollBar
+            width: rootObj.s(5)
+            policy: mainFlickable.contentHeight > mainFlickable.height ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+            visible: mainFlickable.contentHeight > mainFlickable.height
+            opacity: (mainFlickable.moving || mainFlickable.movingVertically || dockScrollBar.hovered || dockScrollBar.pressed) ? 0.9 : 0.35
+            Behavior on opacity { NumberAnimation { duration: 150 } }
             contentItem: Rectangle {
-                implicitWidth: rootObj.s(4)
+                implicitWidth: rootObj.s(5)
                 radius: rootObj.s(2)
                 color: ThemeBackend.surface2
             }
@@ -427,12 +433,14 @@ GuideTab {
                         GridLayout {
                             id: appsGrid
                             Layout.fillWidth: true
-                            columns: 3
+                            // Fit 2 (or 1) columns when the inspector/sidebar
+                            // take space, instead of squeezing app names.
+                            columns: cardLayout.width >= dockTabRoot.rootObj.s(720) ? 3 : (cardLayout.width >= dockTabRoot.rootObj.s(420) ? 2 : 1)
                             rowSpacing: dockTabRoot.rootObj.s(8)
-                            columnSpacing: dockTabRoot.rootObj.s(8)
+                            columnSpacing: dockTabRoot.rootObj.s(10)
                             visible: dockTabRoot.currentAppsList.length > 0
 
-                            property real colWidth: Math.max(0, (cardLayout.width - appsGrid.columnSpacing * 2) / 3)
+                            property real colWidth: Math.max(0, (cardLayout.width - appsGrid.columnSpacing * Math.max(0, appsGrid.columns - 1)) / Math.max(1, appsGrid.columns))
 
                             Repeater {
                                 model: dockTabRoot.currentAppsList
@@ -444,9 +452,17 @@ GuideTab {
                                     Layout.preferredWidth: appsGrid.colWidth
                                     Layout.maximumWidth: appsGrid.colWidth
                                     Layout.fillWidth: false
-                                    Layout.preferredHeight: dockTabRoot.rootObj.s(48)
+                                    Layout.preferredHeight: dockTabRoot.rootObj.s(52)
                                     radius: ThemeBackend.borderRadius
-                                    color: appCardGlass1.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.3)
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                                    color: appCardGlass1.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, appCardHover.hovered ? 0.48 : 0.3)
+
+                                    HoverHandler { id: appCardHover }
+
+                                    ToolTip.visible: appCardHover.hovered && (nameTxt.truncated || subTxt.truncated)
+                                    ToolTip.delay: 450
+                                    ToolTip.text: (modelData.name || modelData.desktop_id || "App") + ((modelData.comment || modelData.desktop_id || "") !== "" ? ("\n" + (modelData.comment || modelData.desktop_id)) : "")
 
                                     GlassFill {
                                         id: appCardGlass1
@@ -516,10 +532,12 @@ GuideTab {
 
                                         ColumnLayout {
                                             Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
                                             Layout.alignment: Qt.AlignVCenter
                                             spacing: dockTabRoot.rootObj.s(1)
 
                                             Text {
+                                                id: nameTxt
                                                 text: modelData.name || modelData.desktop_id || "App"
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(12)
@@ -530,7 +548,12 @@ GuideTab {
                                             }
 
                                             Text {
-                                                text: modelData.comment || modelData.desktop_id || ""
+                                                id: subTxt
+                                                text: {
+                                                    let raw = modelData.comment || modelData.desktop_id || "";
+                                                    if (raw.startsWith("chrome-") && raw.endsWith("-Default")) return "Web App";
+                                                    return raw.replace(/\.desktop$/, "");
+                                                }
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(10)
                                                 color: ThemeBackend.subtext0
@@ -543,6 +566,8 @@ GuideTab {
                                             size: dockTabRoot.rootObj.s(28)
                                             cornerRadius: Math.min(ThemeBackend.borderRadius, dockTabRoot.rootObj.s(8))
                                             iconFontSize: dockTabRoot.rootObj.s(14)
+                                            opacity: appCardHover.hovered ? 1.0 : 0.6
+                                            Behavior on opacity { NumberAnimation { duration: 120 } }
                                             Layout.alignment: Qt.AlignVCenter
                                             onClicked: {
                                                 dockTabRoot.removeApp(index);
@@ -1302,6 +1327,38 @@ GuideTab {
                                 onToggled: function(val) {
                                     dockTabRoot.currentShowRunningApps = val;
                                     dockTabRoot.updateDockSetting("showRunningApps", val);
+                                }
+                            }
+                        }
+                    }
+
+                    CollapsibleSection {
+                        open: dockTabRoot.currentEnabled || showLauncherButtonRow.tempVisible
+                        row: showLauncherButtonRow
+
+                        SettingsRow {
+                            id: showLauncherButtonRow
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            settingId: "dock_show_launcher_button"
+                            rootObj: dockTabRoot.rootObj
+                            icon: "󰀻"
+                            title: I18n.t("guide.dock.show_launcher_button.title", "App launcher button")
+                            description: I18n.t("guide.dock.show_launcher_button.desc", "Show the 9-dot app launcher icon at the end of the dock")
+
+                            property bool tempVisible: false
+
+                            Toggle {
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                checked: dockTabRoot.currentShowLauncherButton
+                                accentColor: ThemeBackend.mauve
+                                baseColor: ThemeBackend.surface1
+                                handleColor: ThemeBackend.crust
+                                handleOffColor: ThemeBackend.text
+                                onToggled: function(val) {
+                                    dockTabRoot.currentShowLauncherButton = val;
+                                    dockTabRoot.updateDockSetting("showLauncherButton", val);
                                 }
                             }
                         }

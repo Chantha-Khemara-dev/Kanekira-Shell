@@ -476,7 +476,7 @@ Item {
 
     function detectOpenCodeModels() {
         ocModelsProc.running = false;
-        ocModelsProc.command = ["/home/kanekira/.opencode/bin/opencode", "models"];
+        ocModelsProc.command = ["bash", "-c", "exec \"$(command -v opencode || echo \"$HOME/.opencode/bin/opencode\")\" models"];
         ocModelsProc.running = true;
     }
 
@@ -601,7 +601,7 @@ Item {
             let body = JSON.stringify({ model: modelName, messages: history });
             aiProc.command = ["curl", "-sS", "--max-time", "60", "-H", "Content-Type: application/json", "-H", "Authorization: Bearer " + apiKey, "-d", body, endpoint];
         } else if (provider === "opencode") {
-            let cmd = "/home/kanekira/.opencode/bin/opencode run --format json";
+            let cmd = "\"$(command -v opencode || echo \"$HOME/.opencode/bin/opencode\")\" run --format json";
             if (root.ocSelectedModel !== "") {
                 let model = root.ocSelectedModel + (root.ocLevel === 1 ? "#high" : "");
                 cmd += " --model " + shq(model);

@@ -54,7 +54,6 @@ Item {
             forceActiveFocus();
             focusTimer.restart();
             resetAndPlayIntro();
-            bri = OsdController.sysBrightness;
         } else {
             introAnim.stop();
             exitAnim.stop();
@@ -130,8 +129,6 @@ Item {
 
     readonly property int activeVol: activeNode && activeNode.audio ? Math.round(activeNode.audio.volume * 100) : 0
 
-    // Brightness (hardware backlight, mirrored from OsdController watcher)
-    property int bri: OsdController.sysBrightness
     readonly property bool activeMute: activeNode && activeNode.audio ? activeNode.audio.muted : false
 
     readonly property string activeIcon: {
@@ -186,11 +183,26 @@ Item {
         }
     }
 
+    readonly property real desiredListHeight: contentList.count === 0 ? window.s(82) : Math.max(window.s(52), contentList.contentHeight)
+    readonly property real desiredCardHeight: {
+        let baseH = window.s(36) + window.s(110) + window.s(15) + window.s(38) + window.s(15) + desiredListHeight;
+        if (window.activeTab === "outputs") {
+            baseH += window.s(15) + window.s(88);
+        }
+        let maxH = window.height > 0 ? window.height : window.s(580);
+        return Math.min(maxH, baseH);
+    }
+
     Item {
-        anchors.fill: parent
-        scale: 0.95 + (0.05 * introMain)
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: window.desiredCardHeight
+        Behavior on height { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+        scale: 0.96 + (0.04 * introMain)
         opacity: introMain
-        transform: Translate { y: window.s(20) * (1 - introMain) }
+        transform: Translate { y: window.s(16) * (1 - introMain) }
 
         Rectangle {
             anchors.fill: parent
@@ -487,61 +499,6 @@ Item {
                             }
                         }
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: window.s(20)
-                            spacing: window.s(10)
-
-                            IconButton {
-                                Layout.alignment: Qt.AlignVCenter
-                                size: window.s(26)
-                                cornerRadius: window.s(8)
-                                buttonIcon: window.bri > 66 ? "󰃠" : (window.bri > 33 ? "󰃟" : "󰃞")
-                                iconFontSize: window.s(15)
-                                accentColor: ThemeBackend.surface1
-                                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
-                                onClicked: {
-                                    let target = window.bri > 0 ? 0 : 100;
-                                    window.bri = target;
-                                    Quickshell.execDetached(["serpantinum-core", "brightness", "set", target.toString()]);
-                                }
-                            }
-
-                            Draggable {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: window.s(16)
-                                Layout.alignment: Qt.AlignVCenter
-                                from: 0.0
-                                to: 100.0
-                                value: window.bri
-                                backgroundColor: ThemeBackend.surface1
-                                accentColor: ThemeBackend.mauve
-                                gradColor1: ThemeBackend.mauve
-                                gradColor2: Qt.lighter(ThemeBackend.mauve, 1.05)
-                                gradColor3: Qt.lighter(ThemeBackend.mauve, 1.10)
-                                cornerRadius: window.s(5)
-                                handleSize: window.s(18)
-                                handleColor: Qt.lighter(ThemeBackend.mauve, 1.15)
-                                handleHoverColor: Qt.lighter(ThemeBackend.mauve, 1.5)
-                                handleDragColor: Qt.lighter(ThemeBackend.mauve, 1.45)
-                                handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
-
-                                onMoved: (val) => {
-                                    let pct = Math.max(0, Math.min(100, Math.round(val)));
-                                    window.bri = pct;
-                                    Quickshell.execDetached(["serpantinum-core", "brightness", "set", pct.toString()]);
-                                }
-                            }
-
-                            Text {
-                                Layout.preferredWidth: window.s(32)
-                                Layout.alignment: Qt.AlignVCenter
-                                font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(11)
-                                color: ThemeBackend.subtext0
-                                text: window.bri + "%"
-                                horizontalAlignment: Text.AlignRight
-                            }
-                        }
                     }
                 }
 
@@ -776,6 +733,158 @@ Item {
                                         horizontalAlignment: Text.AlignRight
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    id: sfxCard
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: window.s(88)
+                    visible: window.activeTab === "outputs"
+                    radius: ThemeBackend.borderRadius
+                    color: sfxGlass.active ? "transparent" : ThemeBackend.surface0
+                    opacity: introContent
+                    transform: Translate { y: window.s(10) * (1.0 - introContent) }
+
+                    readonly property bool sfxMuted: (typeof Sounds !== "undefined") ? Sounds.isMuted : false
+                    readonly property int sfxVol: (typeof Sounds !== "undefined") ? Math.round(Sounds.masterVolume * 100) : 100
+
+                    function saveSfxSettings(muted, vol) {
+                        if (typeof Sounds !== "undefined") {
+                            Sounds.generalSettings = Object.assign({}, Sounds.generalSettings || {}, {
+                                "muteSfx": muted,
+                                "sfxVolume": vol
+                            });
+                        }
+                        if (typeof Config !== "undefined" && Config.dataReady) {
+                            let cur = Object.assign({}, Config.getSetting("general", {}));
+                            cur.muteSfx = muted;
+                            cur.sfxVolume = vol;
+                            Config.setSetting("general", cur);
+                        }
+                    }
+
+                    Timer {
+                        id: sfxSaveDebounce
+                        interval: 250
+                        repeat: false
+                        property int pendingVol: 100
+                        onTriggered: sfxCard.saveSfxSettings(sfxCard.sfxMuted, pendingVol)
+                    }
+
+                    GlassFill {
+                        id: sfxGlass
+                        anchors.fill: parent
+                        radius: parent.radius
+                        tintColor: ThemeBackend.surface0
+                        tintAmount: 0.3
+                    }
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: window.s(12)
+                        anchors.rightMargin: window.s(12)
+                        anchors.topMargin: window.s(10)
+                        anchors.bottomMargin: window.s(12)
+                        spacing: window.s(10)
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: window.s(10)
+
+                            Text {
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: window.s(18)
+                                color: sfxCard.sfxMuted ? ThemeBackend.overlay0 : ThemeBackend.text
+                                text: "󰂚"
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: window.s(2)
+                                Text {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    font.family: ThemeBackend.fontFamily
+                                    font.weight: Font.Bold
+                                    font.pixelSize: window.s(13)
+                                    color: ThemeBackend.text
+                                    text: "Serpantinum System Sounds"
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: window.s(10.5)
+                                    color: ThemeBackend.subtext0
+                                    text: sfxCard.sfxMuted ? "UI & system effects muted" : "UI & system effects only"
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: window.s(20)
+                            spacing: window.s(10)
+
+                            IconButton {
+                                Layout.alignment: Qt.AlignVCenter
+                                size: window.s(24)
+                                cornerRadius: window.s(8)
+                                buttonIcon: sfxCard.sfxMuted || sfxCard.sfxVol === 0 ? "󰖁" : (sfxCard.sfxVol > 50 ? "󰕾" : "󰖀")
+                                iconFontSize: window.s(14)
+                                accentColor: ThemeBackend.surface1
+                                textColor: isHoveredOrHighlighted ? ThemeBackend.text : (sfxCard.sfxMuted ? ThemeBackend.overlay0 : ThemeBackend.subtext0)
+                                onClicked: {
+                                    let nextMute = !sfxCard.sfxMuted;
+                                    sfxCard.saveSfxSettings(nextMute, sfxCard.sfxVol);
+                                }
+                            }
+
+                            Draggable {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: window.s(16)
+                                Layout.alignment: Qt.AlignVCenter
+                                from: 0.0
+                                to: 100.0
+                                value: sfxCard.sfxMuted ? 0 : sfxCard.sfxVol
+                                backgroundColor: ThemeBackend.surface1
+                                accentColor: sfxCard.sfxMuted ? ThemeBackend.surface2 : window.tabColor
+                                gradColor1: sfxCard.sfxMuted ? ThemeBackend.surface2 : window.tabColor
+                                gradColor2: sfxCard.sfxMuted ? ThemeBackend.surface2 : Qt.lighter(window.tabColor, 1.05)
+                                gradColor3: sfxCard.sfxMuted ? ThemeBackend.surface2 : Qt.lighter(window.tabColor, 1.10)
+                                cornerRadius: window.s(5)
+                                handleSize: window.s(18)
+                                handleColor: sfxCard.sfxMuted ? ThemeBackend.overlay0 : Qt.lighter(window.tabColor, 1.15)
+                                handleHoverColor: sfxCard.sfxMuted ? ThemeBackend.subtext0 : Qt.lighter(window.tabColor, 1.5)
+                                handleDragColor: sfxCard.sfxMuted ? ThemeBackend.text : Qt.lighter(window.tabColor, 1.45)
+                                handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
+
+                                onMoved: (val) => {
+                                    let pct = Math.max(0, Math.min(100, Math.round(val)));
+                                    let nextMute = pct === 0;
+                                    if (typeof Sounds !== "undefined") {
+                                        Sounds.generalSettings = Object.assign({}, Sounds.generalSettings || {}, {
+                                            "muteSfx": nextMute,
+                                            "sfxVolume": pct
+                                        });
+                                    }
+                                    sfxSaveDebounce.pendingVol = pct;
+                                    sfxSaveDebounce.restart();
+                                }
+                            }
+
+                            Text {
+                                Layout.preferredWidth: window.s(30)
+                                Layout.alignment: Qt.AlignVCenter
+                                font.family: ThemeBackend.fontFamily
+                                font.weight: Font.Bold
+                                font.pixelSize: window.s(11)
+                                color: ThemeBackend.subtext0
+                                text: (sfxCard.sfxMuted ? 0 : sfxCard.sfxVol) + "%"
+                                horizontalAlignment: Text.AlignRight
                             }
                         }
                     }

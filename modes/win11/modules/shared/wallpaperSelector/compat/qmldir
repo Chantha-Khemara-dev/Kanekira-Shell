@@ -1,0 +1,8 @@
+module qs.modules.shared.wallpaperSelector.compat
+singleton Caching 1.0 Caching.qml
+singleton Config 1.0 Config.qml
+singleton I18n 1.0 I18n.qml
+singleton Matugen 1.0 Matugen.qml
+singleton Scaler 1.0 Scaler.qml
+singleton ThemeBackend 1.0 ThemeBackend.qml
+singleton Wallpaper 1.0 Wallpaper.qml

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Qt.labs.qmlmodels
 import "clock"
+import "controllerTest"
 import "crosshair"
 import "discord"
 import "floatingImage"
@@ -32,4 +33,5 @@ DelegateChooser {
     DelegateChoice { roleValue: "clock"; Clock {} }
     DelegateChoice { roleValue: "timer"; TimerTool {} }
     DelegateChoice { roleValue: "network"; Network {} }
+    DelegateChoice { roleValue: "controllerTest"; ControllerTest {} }
 }

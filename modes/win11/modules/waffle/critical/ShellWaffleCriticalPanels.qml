@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs
+import qs.services
 import qs.modules.common
 import qs.modules.waffle.background as WaffleBackgroundModule
 import qs.modules.waffle.bar as WaffleBarModule
@@ -69,7 +70,8 @@ Item {
 
     CriticalPanelLoader {
         identifier: "wBackdrop"
-        extraCondition: Config.options?.waffles?.background?.backdrop?.enable ?? true
+        // Niri-only overview backdrop: on Hyprland it sits over awww-daemon and makes the desktop blurry + wastes ~80MB RAM.
+        extraCondition: CompositorService.isNiri && (Config.options?.waffles?.background?.backdrop?.enable ?? false)
         component: WaffleBackdropModule.WaffleBackdrop {}
     }
 }

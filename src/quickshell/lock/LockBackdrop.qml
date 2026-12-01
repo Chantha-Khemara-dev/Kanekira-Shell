@@ -209,12 +209,12 @@ Item {
             property vector2d itemSize: Qt.vector2d(width, height)
             property real reveal: screenRoot.panelReveal
             property real time: screenRoot.panelReveal * screenRoot.introDuration / 1000
-            property color snowColor: Festive.snow
-            property color shadeColor: Festive.snowShade
-            property color frostColor: Qt.lighter(Festive.blue, 1.35)
-            property color red: Festive.red
-            property color green: Festive.green
-            property color gold: Festive.gold
+            property color snowColor: (typeof Festive !== "undefined") ? Festive.snow : "#ffffff"
+            property color shadeColor: (typeof Festive !== "undefined") ? Festive.snowShade : "#dbe8f5"
+            property color frostColor: (typeof Festive !== "undefined") ? Qt.lighter(Festive.blue, 1.35) : "#b4d2ff"
+            property color red: (typeof Festive !== "undefined") ? Festive.red : "#f38ba8"
+            property color green: (typeof Festive !== "undefined") ? Festive.green : "#a6e3a1"
+            property color gold: (typeof Festive !== "undefined") ? Festive.gold : "#f9e2af"
             property var source: ShaderEffectSource {
                 sourceItem: freezeBackdropLayer
                 hideSource: false

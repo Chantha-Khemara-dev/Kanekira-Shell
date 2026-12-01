@@ -436,12 +436,19 @@ Variants {
                 "actions/DrawAction.qml",
                 "actions/SystemUsage.qml",
                 "actions/Timer.qml",
-                "actions/Notes.qml",
+                // Old Notes tab removed: Forest Book supersedes it (Tasks/Notes/Pins/Journal).
+                // Keep actions/Notes.qml on disk for upstream merges; just don't list it here.
                 "actions/Calculator.qml",
-                "actions/Translator.qml"
+                "actions/Translator.qml",
+                "actions/ForestBookTab.qml"
             ]
 
             property int tabCount: Math.max(1, tabModules.length)
+            readonly property bool isForestBook: activeIndex >= 0 && activeIndex < tabModules.length
+                && tabModules[activeIndex].indexOf("ForestBookTab") !== -1
+            readonly property bool isHorizontalEdge: activeEdge === "top" || activeEdge === "bottom"
+            readonly property int forestW: isHorizontalEdge ? 500 : 860
+            readonly property int forestH: isHorizontalEdge ? 860 : 500
 
             function getTabInfo(index) {
                 let mod = (index >= 0 && index < tabModules.length) ? tabModules[index] : "";
@@ -457,6 +464,8 @@ Variants {
                     return { name: I18n.t("quickactions.tabs.calculator"), icon: "󰃬" };
                 } else if (mod.indexOf("Translator") !== -1) {
                     return { name: I18n.t("quickactions.tabs.translator", "Translator"), icon: "󰗊" };
+                } else if (mod.indexOf("ForestBook") !== -1) {
+                    return { name: "Forest", icon: "󰂺" };
                 }
                 return { name: I18n.t("quickactions.tabs.tab"), icon: "󰍜" };
             }
@@ -632,8 +641,8 @@ Variants {
                 onActivated: floatingWidget.cycleTab(-1)
                 onActivatedAmbiguously: floatingWidget.cycleTab(-1)
             }
-            Shortcut { enabled: floatingWidget.isSidebarVisible && !floatingWidget.hasInputFocus && !floatingWidget.childIntercepts("Return"); sequence: "Return"; onActivated: { floatingWidget.isExpanded = !floatingWidget.isExpanded; floatingWidget.kickTimer(); } }
-            Shortcut { enabled: floatingWidget.isSidebarVisible && !floatingWidget.hasInputFocus && !floatingWidget.childIntercepts("Enter"); sequence: "Enter"; onActivated: { floatingWidget.isExpanded = !floatingWidget.isExpanded; floatingWidget.kickTimer(); } }
+            Shortcut { enabled: floatingWidget.isSidebarVisible && !floatingWidget.hasInputFocus && !floatingWidget.isForestBook && !floatingWidget.childIntercepts("Return"); sequence: "Return"; onActivated: { floatingWidget.isExpanded = !floatingWidget.isExpanded; floatingWidget.kickTimer(); } }
+            Shortcut { enabled: floatingWidget.isSidebarVisible && !floatingWidget.hasInputFocus && !floatingWidget.isForestBook && !floatingWidget.childIntercepts("Enter"); sequence: "Enter"; onActivated: { floatingWidget.isExpanded = !floatingWidget.isExpanded; floatingWidget.kickTimer(); } }
 
             Shortcut {
                 enabled: floatingWidget.isSidebarVisible && !floatingWidget.hasInputFocus && (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") && !floatingWidget.childIntercepts("Left")
@@ -1409,13 +1418,21 @@ Variants {
                 filletRadius: floatingWidget.outerCornerRadius > 0.5 ? floatingWidget.outerCornerRadius : 0
                 edges: [floatingWidget.activeEdge]
 
-                readonly property real cardW: floatingWidget.sidebarW + floatingWidget.currentExtraWidth + floatingWidget.edgeBleed
-                readonly property real cardH: floatingWidget.baseSidebarH + floatingWidget.currentExtraLength
                 readonly property real cardRelX: -sidebarContainer.width / 2 - floatingWidget.edgeBleed
                 readonly property real cardRelY: -cardH / 2
                 readonly property real cx: sidebarContainer.x + sidebarContainer.width / 2
                 readonly property real cy: sidebarContainer.y + sidebarContainer.height / 2
                 readonly property real cr: floatingWidget.containerRadius
+
+                // While Forest Book is open the original frosted/filleted background
+                // stays exactly as in Draw, but only behind the icon rail.
+                // rail thickness x rail length; rects() swaps w/h for top/bottom rotation.
+                readonly property real cardW: floatingWidget.isForestBook
+                    ? floatingWidget.sidebarW + floatingWidget.edgeBleed
+                    : (floatingWidget.sidebarW + floatingWidget.currentExtraWidth + floatingWidget.edgeBleed)
+                readonly property real cardH: floatingWidget.isForestBook
+                    ? floatingWidget.baseSidebarH
+                    : (floatingWidget.baseSidebarH + floatingWidget.currentExtraLength)
 
                 rects: {
                     const rot = floatingWidget.targetRotation;
@@ -1542,17 +1559,18 @@ Variants {
                         height: parent.height
                         width: floatingWidget.currentExtraWidth
                         opacity: floatingWidget.expandProgress
-                        clip: true
+                        clip: !floatingWidget.isForestBook
 
                         component EmptyBlock : Rectangle {
                             radius: Math.min(floatingWidget.s(10), Math.min(width, height) / 2)
-                            color: blockGlass.active ? "transparent" : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.05)
-                            clip: true
+                            color: (blockGlass.active || floatingWidget.isForestBook) ? "transparent" : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.05)
+                            clip: !floatingWidget.isForestBook
 
                             GlassFill {
                                 id: blockGlass
                                 anchors.fill: parent
                                 radius: parent.radius
+                                visible: !floatingWidget.isForestBook
                                 tintColor: ThemeBackend.surface0
                                 tintAmount: 0.25
                             }
@@ -1614,8 +1632,10 @@ Variants {
 
                                 property bool isCurrentTarget: index === floatingWidget.activeIndex
                                 property bool isExpandedState: floatingWidget.isExpanded
-                                property real modWidth: (status === Loader.Ready && item && item.preferredWidth !== undefined) ? item.preferredWidth : floatingWidget.baseExpandedWidth
-                                property real modExt: (status === Loader.Ready && item && item.preferredExtraLength !== undefined) ? item.preferredExtraLength : floatingWidget.baseExpandedExtraLength
+                                property real modWidth: floatingWidget.isForestBook ? floatingWidget.forestW
+                                    : ((status === Loader.Ready && item && item.preferredWidth !== undefined) ? item.preferredWidth : floatingWidget.baseExpandedWidth)
+                                property real modExt: floatingWidget.isForestBook ? floatingWidget.forestH
+                                    : ((status === Loader.Ready && item && item.preferredExtraLength !== undefined) ? item.preferredExtraLength : floatingWidget.baseExpandedExtraLength)
 
                                 property var modLayout: {
                                     if (status === Loader.Ready && item && item.requestedLayoutTemplate !== undefined) {

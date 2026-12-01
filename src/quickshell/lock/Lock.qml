@@ -374,7 +374,7 @@ Scope {
     function lock() {
         if (rootLock.locked) return;
         root.staticLock = false;
-        root.introAnimation = LockIntro.pick(Config.peekSetting("lockscreen", {}));
+        root.introAnimation = LockIntro.pick(Config.getSetting("lockscreen", {}));
         let ts = Date.now().toString();
         let mons = [];
         if (Quickshell.screens) {

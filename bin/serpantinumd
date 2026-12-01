@@ -100,6 +100,7 @@ show_help() {
     echo "$(t "daemon.cli.commands")"
     echo "  start                       $(t "daemon.cli.cmd_start")"
     echo "  stop                        $(t "daemon.cli.cmd_stop")"
+    echo "  restart                     Restart the daemon service (detached)"
     echo "  status                      $(t "daemon.cli.cmd_status")"
     echo ""
     echo "$(t "daemon.cli.options")"
@@ -130,7 +131,7 @@ while [ $# -gt 0 ]; do
             show_help
             exit 0
             ;;
-        start|stop|status)
+        start|stop|status|restart)
             if [ -z "$COMMAND" ]; then
                 COMMAND="$1"
             fi
@@ -146,6 +147,15 @@ done
 
 if [ -z "$COMMAND" ]; then
     COMMAND="start"
+fi
+
+if [ "$COMMAND" == "restart" ]; then
+    "$0" stop
+    _start_opts=()
+    [ "$VERBOSE" = true ] && _start_opts+=("--verbose")
+    [ "$USE_VULKAN" = true ] && _start_opts+=("--vulkan")
+    setsid -f "$0" start "${_start_opts[@]}" >/tmp/serpantinum.log 2>&1 < /dev/null
+    exit 0
 fi
 
 if [ "$COMMAND" == "stop" ]; then
@@ -223,7 +233,7 @@ configure_vulkan() {
     fi
 }
 if [ "$COMMAND" == "start" ]; then
-    ACTIVE_MODE="$(cat /home/kanekira/.config/serpantinum/active-mode 2>/dev/null | tr -d '[:space:]')"
+    ACTIVE_MODE="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null | tr -d '[:space:]')"
     if [ "$ACTIVE_MODE" = "win11" ]; then
         exit 0
     fi

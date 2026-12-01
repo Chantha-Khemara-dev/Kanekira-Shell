@@ -5,6 +5,7 @@ if [[ "${BASH_SOURCE[0]}" == */* ]]; then
 else
     SCRIPT_DIR="$(pwd -P)"
 fi
+SHELL_ROOT="$(cd -- "$SCRIPT_DIR/../.." 2>/dev/null && pwd -P)"
 
 source "$SCRIPT_DIR/caching.sh" 2>/dev/null || true
 source "$SCRIPT_DIR/config.sh" 2>/dev/null || true
@@ -32,38 +33,169 @@ if [[ "$ACTION" == "workspace-scroll" ]]; then
     # Hyprland 0.57 uses Lua-style dispatch.
     focus_ws() { hyprctl dispatch "hl.dsp.focus({ workspace = $1 })" >/dev/null 2>&1; }
 
-    maxocc=$count
-    if [[ "$dynamic" == "true" ]]; then
-        maxocc=$(hyprctl workspaces -j 2>/dev/null \
-            | jq -r --argjson c "$count" '[.[] | select(.windows > 0 and .id >= 1 and .id <= $c) | .id] | max // 1' 2>/dev/null)
-        [[ -z "$maxocc" || ! "$maxocc" =~ ^[0-9]+$ ]] && maxocc=1
-        (( maxocc > count )) && maxocc=$count
-    fi
+    maxocc=$(hyprctl workspaces -j 2>/dev/null \
+        | jq -r --argjson c "$count" '[.[] | select(.windows > 0 and .id >= 1 and .id <= $c) | .id] | max // 0' 2>/dev/null)
+    [[ -z "$maxocc" || ! "$maxocc" =~ ^[0-9]+$ ]] && maxocc=0
+    limit=$((maxocc + 1))
+    (( limit < 1 )) && limit=1
+    (( limit > count )) && limit=$count
 
     if [[ "$TARGET" == "prev" ]]; then
         n=$((cur - 1))
         (( n < 1 )) && {
             [[ "$wrap" != "true" ]] && exit 0
-            n=$count
+            n=$limit
         }
     else
         n=$((cur + 1))
-        (( n > count )) && {
+        (( n > limit )) && {
             [[ "$wrap" != "true" ]] && exit 0
             n=1
         }
-        if [[ "$dynamic" == "true" && $n -ne 1 && $n -gt $((maxocc + 1)) ]]; then exit 0; fi
     fi
     focus_ws "$n"
     exit 0
 fi
 
-send_qs_ipc() {
-    if [[ -n "$MAIN_QML" ]]; then
-        quickshell -p "$MAIN_QML" ipc call main handleCommand "$@" >/dev/null 2>&1
-    else
-        quickshell ipc call main handleCommand "$@" >/dev/null 2>&1
+_is_win11_mode() {
+    if [[ "$MAIN_QML" == */modes/win11/shell.qml ]]; then
+        return 0
     fi
+    local mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode"
+    local mode
+    mode="$(tr -d '[:space:]' < "$mode_file" 2>/dev/null)"
+    [[ "$mode" == "win11" ]]
+}
+
+_resolve_win11_target() {
+    local raw_target="$1"
+    local action="$2"
+    local win11_qml="$3"
+    local mapped=""
+
+    case "${raw_target,,}" in
+        launcher|start|app-launcher|search)
+            mapped="search"
+            ;;
+        wallpaper|wallpapers)
+            mapped="wallpaperSelector"
+            ;;
+        notifications|notification|notification-center)
+            mapped="notifications"
+            ;;
+        clipboard)
+            mapped="clipboard"
+            ;;
+        overlay)
+            mapped="overlay"
+            ;;
+        sidebar|control-center|controlcenter|quicksettings|quick-settings)
+            mapped="sidebar"
+            ;;
+        *)
+            mapped="$raw_target"
+            ;;
+    esac
+
+    local registry_file=""
+    for candidate in \
+        "$SHELL_ROOT/modes/win11/scripts/lib/ipc-registry.sh" \
+        "$SCRIPT_DIR/ipc-registry.sh" \
+        "$SHELL_ROOT/scripts/ipc-registry.sh"; do
+        if [[ -f "$candidate" ]]; then
+            registry_file="$candidate"
+            break
+        fi
+    done
+
+    if [[ -n "$registry_file" ]]; then
+        local reg_keys
+        reg_keys="$(grep -oE '\["[^":]+:[^"]+"\]' "$registry_file" 2>/dev/null | tr -d '[]"')"
+        if ! grep -Fxq "${mapped}:${action}" <<< "$reg_keys"; then
+            local ci_match
+            ci_match="$(awk -F: -v t="${mapped,,}" -v a="$action" 'tolower($1) == t && $2 == a { print $1; exit }' <<< "$reg_keys")"
+            if [[ -n "$ci_match" ]]; then
+                mapped="$ci_match"
+            else
+                local desc_match
+                desc_match="$(awk -F'"' -v t="${raw_target,,}" -v a="$action" '
+                    $2 ~ (":" a "$") && tolower($4) ~ t {
+                        split($2, k, ":");
+                        print k[1];
+                        exit
+                    }' "$registry_file" 2>/dev/null)"
+                [[ -n "$desc_match" ]] && mapped="$desc_match"
+            fi
+        fi
+    fi
+
+    local show_out
+    if show_out="$(quickshell -p "$win11_qml" ipc show 2>/dev/null)"; then
+        local live_targets
+        live_targets="$(awk '/^target / { print $2 }' <<< "$show_out")"
+        if [[ -n "$live_targets" ]]; then
+            if grep -Fxq "$mapped" <<< "$live_targets"; then
+                printf '%s' "$mapped"
+                return 0
+            fi
+            local live_ci
+            live_ci="$(awk -v t="${mapped,,}" 'tolower($0) == t { print $0; exit }' <<< "$live_targets")"
+            if [[ -n "$live_ci" ]]; then
+                printf '%s' "$live_ci"
+                return 0
+            fi
+            echo "qs_manager: IPC target '$raw_target' (mapped: '$mapped') not found in win11 shell (available: $(tr '\n' ' ' <<< "$live_targets"))" >&2
+            return 1
+        fi
+    fi
+
+    printf '%s' "$mapped"
+    return 0
+}
+
+send_qs_ipc() {
+    local action="$1"
+    local target="$2"
+    local subtarget="$3"
+    local out=""
+    local rc=0
+
+    if _is_win11_mode; then
+        local win11_qml="${MAIN_QML:-$SHELL_ROOT/modes/win11/shell.qml}"
+
+        if [[ "$action" == "close" && -z "$target" ]]; then
+            quickshell -p "$win11_qml" ipc call search close >/dev/null 2>&1 || true
+            return 0
+        fi
+
+        if [[ "$action" != "open" && "$action" != "close" && "$action" != "toggle" && -n "$target" ]]; then
+            local tmp="$action"
+            action="$target"
+            target="$tmp"
+        fi
+
+        local qs_target
+        qs_target="$(_resolve_win11_target "$target" "$action" "$win11_qml")" || return 1
+
+        if [[ -n "$subtarget" ]]; then
+            out="$(quickshell -p "$win11_qml" ipc call "$qs_target" "$action" "$subtarget" 2>&1)"
+        else
+            out="$(quickshell -p "$win11_qml" ipc call "$qs_target" "$action" 2>&1)"
+        fi
+        rc=$?
+    elif [[ -n "$MAIN_QML" ]]; then
+        out="$(quickshell -p "$MAIN_QML" ipc call main handleCommand "$@" 2>&1)"
+        rc=$?
+    else
+        out="$(quickshell ipc call main handleCommand "$@" 2>&1)"
+        rc=$?
+    fi
+
+    if (( rc != 0 )) || [[ "$out" == *"not found"* || "$out" == *"No running instances"* ]]; then
+        echo "qs_manager: IPC call failed for target '${target:-main}' action '${action}': ${out:-exit code $rc}" >&2
+        return $(( rc != 0 ? rc : 1 ))
+    fi
+    return 0
 }
 
 log_widget_launch() {
@@ -265,7 +397,7 @@ handle_wallpaper_prep() {
 
 if [[ "$ACTION" == "close" ]]; then
     send_qs_ipc "close" "" ""
-    exit 0
+    exit $?
 fi
 
 if [[ ( "$ACTION" == "open" || "$ACTION" == "toggle" ) && "$TARGET" == "autohide" ]]; then
@@ -276,7 +408,7 @@ fi
 case "$ACTION $TARGET" in
     "notifications clear"|"network airplane"|"bar autohide")
         send_qs_ipc "$ACTION" "$TARGET" ""
-        exit 0
+        exit $?
         ;;
 esac
 
@@ -306,5 +438,5 @@ if [[ "$ACTION" == "open" || "$ACTION" == "toggle" ]]; then
             ;;
     esac
     send_qs_ipc "$ACTION" "$TARGET" "$SUBTARGET"
-    exit 0
+    exit $?
 fi

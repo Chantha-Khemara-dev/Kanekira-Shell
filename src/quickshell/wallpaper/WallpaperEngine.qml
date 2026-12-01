@@ -27,7 +27,7 @@ ShellRoot {
 
                 focusable: false
                 exclusionMode: ExclusionMode.Ignore
-                color: "#0a0a0f"
+                color: "transparent"
 
                 anchors { top: true; bottom: true; left: true; right: true }
 
@@ -50,24 +50,200 @@ ShellRoot {
                 // doesn't steal frames from the game.
                 readonly property bool pausedByGameMode: typeof ThemeBackend !== "undefined" ? ThemeBackend.gameModeOverride : false
 
+                readonly property bool hideInFullscreen: typeof Config !== "undefined" ? Boolean(Config.getSetting("wallpaper.hideInFullscreen", false)) : false
+                readonly property bool wallpaperHiddenByApp: barWindow.hideInFullscreen && barWindow.hasFullscreenOrTiledApp
+
                 property int hyprWindowRev: 0
+
+                // Niri has no Quickshell.Hyprland singleton, so the fullscreen
+                // detection below needs a Niri-specific state source.
+                property int niriWindowRev: 0
+                property bool niriHasCoveringApp: false
+                property bool niriHasFullscreen: false
+                property int niriAppCount: 0
+                property int niriFullscreenCount: 0
+
+                readonly property var pauseRules: {
+                    if (typeof Config === "undefined") return [];
+                    let saved = Config.getSetting("wallpaper.pauseRules", []);
+                    if (typeof saved === "string") {
+                        try { saved = JSON.parse(saved); } catch (e) { saved = []; }
+                    }
+                    if (Array.isArray(saved) && saved.length > 0) return saved;
+                    // Backward compatibility with the old dropdown / On-Off toggle.
+                    const mode = String(Config.getSetting("wallpaper.pauseMode", ""));
+                    if (mode === "fullscreen") return ["fullscreen"];
+                    if (mode === "covering") return ["covering"];
+                    const n = Math.floor(Number(Config.getSetting("wallpaper.pauseAppCount", 2))) || 2;
+                    if (mode === "appCount") return ["app:" + n];
+                    if (mode === "fullscreenCount") return ["full:" + n];
+                    return Config.getSetting("wallpaper.hideInFullscreen", false) ? ["fullscreen"] : [];
+                }
+                readonly property bool niriPauseCondition: {
+                    const rev = barWindow.niriWindowRev;
+                    const rules = barWindow.pauseRules;
+                    for (const r of rules) {
+                        if (r === "fullscreen" && barWindow.niriHasFullscreen) return true;
+                        if (r === "covering" && barWindow.niriHasCoveringApp) return true;
+                        if (typeof r === "string" && r.indexOf("app:") === 0 &&
+                            barWindow.niriAppCount === Number(r.slice(4))) return true;
+                        if (typeof r === "string" && r.indexOf("full:") === 0 &&
+                            barWindow.niriFullscreenCount === Number(r.slice(5))) return true;
+                    }
+                    return false;
+                }
 
                 Connections {
                     target: typeof Hyprland !== "undefined" ? Hyprland : null
                     function onRawEvent(event) {
                         if (!event) return;
                         let n = event.name || "";
-                        if (n === "openwindow" || n === "closewindow" || n === "movewindow" || n === "movewindowv2" || n === "workspace" || n === "workspacev2" || n === "activewindowv2" || n === "focusedmon") {
+                        if (n === "fullscreen" || n === "changefloatingmode" || n === "openwindow" || n === "closewindow" || n === "movewindow" || n === "movewindowv2" || n === "workspace" || n === "workspacev2" || n === "activewindowv2" || n === "focusedmon") {
                             Hyprland.refreshToplevels();
+                            Hyprland.refreshMonitors();
                             barWindow.hyprWindowRev++;
                         }
                     }
                 }
 
-                // Pause the video only for fullscreen windows and game mode so the
-                // wallpaper actually animates while normal windows are open.
-                readonly property bool autoPausedByFullscreen: {
+                Connections {
+                    target: (typeof Hyprland !== "undefined" && Hyprland.toplevels) ? Hyprland.toplevels : null
+                    function onValuesChanged() {
+                        barWindow.hyprWindowRev++;
+                    }
+                }
+
+                Timer {
+                    id: niriRefreshDebounce
+                    interval: 180
+                    repeat: false
+                    onTriggered: {
+                        if (!niriStateProbe.running) niriStateProbe.running = true;
+                    }
+                }
+
+                Process {
+                    id: niriEventWatcher
+                    running: typeof Compositor !== "undefined" && Compositor.name === "niri"
+                    command: ["niri", "msg", "event-stream"]
+                    stdout: SplitParser {
+                        onRead: (line) => {
+                            if (line.indexOf("Window") !== -1 || line.indexOf("Workspace") !== -1)
+                                niriRefreshDebounce.restart();
+                        }
+                    }
+                }
+
+                Process {
+                    id: niriStateProbe
+                    running: false
+                    command: [
+                        "bash", "-c",
+                        "printf '{\"windows\":'; niri msg -j windows 2>/dev/null || printf '[]'; printf ',\"workspaces\":'; niri msg -j workspaces 2>/dev/null || printf '[]'; printf '}'"
+                    ]
+                    stdout: StdioCollector {
+                        onStreamFinished: {
+                            try {
+                                const data = JSON.parse(this.text);
+                                const windows = Array.isArray(data.windows) ? data.windows : [];
+                                const workspaces = Array.isArray(data.workspaces) ? data.workspaces : [];
+                                let activeWs = null;
+                                for (const w of workspaces) {
+                                    if (w.is_active && w.is_focused) { activeWs = w; break; }
+                                }
+                                if (!activeWs) {
+                                    for (const w of workspaces) { if (w.is_active) { activeWs = w; break; } }
+                                }
+                                let covering = false;
+                                let fullscreen = false;
+                                let appCount = 0;
+                                let fullscreenCount = 0;
+                                if (activeWs) {
+                                    const scrW = barWindow.width > 0 ? barWindow.width : 1920;
+                                    const scrH = barWindow.height > 0 ? barWindow.height : 1080;
+                                    for (const win of windows) {
+                                        if (win.workspace_id !== activeWs.id) continue;
+                                        if (win.is_floating) continue;
+                                        appCount++;
+                                        const size = win.layout && win.layout.window_size;
+                                        if (!size || size.length < 2) continue;
+                                        if (size[0] >= scrW * 0.85 && size[1] >= scrH * 0.80) covering = true;
+                                        if (size[0] >= scrW * 0.97 && size[1] >= scrH * 0.97) {
+                                            fullscreen = true;
+                                            fullscreenCount++;
+                                        }
+                                    }
+                                }
+                                barWindow.niriHasCoveringApp = covering;
+                                barWindow.niriHasFullscreen = fullscreen;
+                                barWindow.niriAppCount = appCount;
+                                barWindow.niriFullscreenCount = fullscreenCount;
+                                barWindow.niriWindowRev++;
+                            } catch (e) {
+                                // Keep the last known state if IPC output was partial.
+                            }
+                        }
+                    }
+                    Component.onCompleted: {
+                        if (typeof Compositor !== "undefined" && Compositor.name === "niri")
+                            niriStateProbe.running = true;
+                    }
+                }
+
+                readonly property bool hasFullscreenOrTiledApp: {
                     let rev = barWindow.hyprWindowRev;
+                    let niriRev = barWindow.niriWindowRev;
+                    if (typeof Compositor !== "undefined" && Compositor.name === "niri")
+                        return barWindow.niriPauseCondition;
+                    if (typeof Hyprland === "undefined") return false;
+                    let monName = barWindow.screen ? barWindow.screen.name : "";
+                    let activeWsId = -1;
+                    if (Hyprland.monitors && Hyprland.monitors.values) {
+                        for (let i = 0; i < Hyprland.monitors.values.length; i++) {
+                            let m = Hyprland.monitors.values[i];
+                            if (m && m.name === monName && m.activeWorkspace) {
+                                if (m.activeWorkspace.hasFullscreen) return true;
+                                activeWsId = m.activeWorkspace.id;
+                                break;
+                            }
+                        }
+                    }
+                    if (activeWsId < 0 && Hyprland.focusedWorkspace) {
+                        if (Hyprland.focusedWorkspace.hasFullscreen) return true;
+                        activeWsId = Hyprland.focusedWorkspace.id;
+                    }
+                    if (activeWsId < 0) return false;
+                    if (Hyprland.toplevels && Hyprland.toplevels.values) {
+                        let scrW = barWindow.width > 0 ? barWindow.width : 1920;
+                        let scrH = barWindow.height > 0 ? barWindow.height : 1080;
+                        for (let i = 0; i < Hyprland.toplevels.values.length; i++) {
+                            let t = Hyprland.toplevels.values[i];
+                            if (!t) continue;
+                            let ipc = t.lastIpcObject;
+                            let wsObj = t.workspace || (ipc ? ipc.workspace : null);
+                            let wsId = (wsObj && wsObj.id !== undefined) ? wsObj.id : -1;
+                            if (wsId !== activeWsId) continue;
+                            if (ipc) {
+                                if (ipc.hidden) continue;
+                                if (ipc.fullscreen || ipc.fullscreenClient) return true;
+                                if (!ipc.floating) return true;
+                                if (ipc.size && ipc.size.length >= 2 && ipc.size[0] >= scrW * 0.85 && ipc.size[1] >= scrH * 0.80)
+                                    return true;
+                            } else {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+
+                // Pause the video for true fullscreen windows, or whenever hidden by app.
+                readonly property bool autoPausedByFullscreen: {
+                    if (barWindow.wallpaperHiddenByApp) return true;
+                    let rev = barWindow.hyprWindowRev;
+                    let niriRev = barWindow.niriWindowRev;
+                    if (typeof Compositor !== "undefined" && Compositor.name === "niri")
+                        return barWindow.niriPauseCondition;
                     if (typeof Hyprland === "undefined") return false;
                     let monName = barWindow.screen ? barWindow.screen.name : "";
                     if (Hyprland.monitors && Hyprland.monitors.values) {
@@ -596,7 +772,10 @@ ShellRoot {
                     Quickshell.execDetached(["bash", "-c",
                         "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$3\" && printf '%s' \"$4\" > \"${3}_name\" && cp -f \"$2\" \"$5\"" +
                         " && if [ \"$9\" != 1 ]; then cp -f \"$2\" \"$6\" && cp -f \"$2\" \"$7\"; fi" +
-                        " && ( HIST=\"$8\"; if [ -f \"$HIST\" ]; then grep -v -F -x -- \"$4\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\\n' \"$4\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\\n' \"$4\" > \"$HIST\"; fi )",
+                        " && ( HIST=\"$8\"; if [ -f \"$HIST\" ]; then grep -v -F -x -- \"$4\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\\n' \"$4\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\\n' \"$4\" > \"$HIST\"; fi )" +
+                        " && if [ -n \"${NIRI_SOCKET:-}\" ] && pgrep -x awww-daemon >/dev/null 2>&1 && command -v awww >/dev/null 2>&1; then if [ \"$9\" != 1 ]; then awww img --transition-type none \"$2\" >/dev/null 2>&1 || true; fi; fi" +
+                        " && python3 -c 'import json,os,sys; p=os.path.expanduser(\"~/.config/serpantinum/win11-config.json\"); wp=sys.argv[1]; d=json.load(open(p)); d.setdefault(\"background\",{})[\"wallpaperPath\"]=wp; wb=d.setdefault(\"waffles\",{}).setdefault(\"background\",{}); wb[\"useMainWallpaper\"]=True; wb[\"wallpaperPath\"]=wp; open(p,\"w\").write(json.dumps(d,indent=2,ensure_ascii=False))' \"$2\" 2>/dev/null || true" +
+                        " && (\"$HOME/.local/bin/sync-lockscreen-wallpaper.py\" --once >/dev/null 2>&1 || true)",
                         "_", wpCopyDir, cleanPath, wpStatePath, origName, dest, snapshotPath, monSnapshotPath, histFile, vid ? "1" : "0"
                     ]);
 
@@ -812,7 +991,7 @@ ShellRoot {
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             visible: barWindow.pathA !== ""
-                            cache: true
+                            cache: false
                             sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
                             sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
                         }
@@ -882,7 +1061,7 @@ ShellRoot {
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             visible: barWindow.pathB !== ""
-                            cache: true
+                            cache: false
                             sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
                             sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
                         }
@@ -991,13 +1170,57 @@ ShellRoot {
                         acceptedButtons: Qt.RightButton | Qt.LeftButton
                         onClicked: mouse => {
                             if (mouse.button === Qt.RightButton) {
-                                if (Wallpaper.glyphsMode) {
+                                if (Wallpaper.glyphsMode && (mouse.modifiers & Qt.ShiftModifier)) {
                                     Wallpaper.glyphPanelToggleRequested();
                                 } else {
                                     DesktopMenuController.toggle(barWindow.screen, mouse.x, mouse.y, "desktop");
                                 }
                             } else {
                                 DesktopMenuController.hide();
+                            }
+                        }
+                    }
+                }
+
+                // Dedicated Niri overview backdrop surface (place-within-backdrop true in 80-layer-rules.kdl).
+                // Keeps wallpaper-bg clickable for desktop right-click while auto-updating Overview on every wallpaper change.
+                Loader {
+                    id: niriBackdropLoader
+                    active: Compositor.name === "niri"
+                    sourceComponent: Component {
+                        PanelWindow {
+                            id: backdropWin
+                            screen: barWindow.screen
+                            WlrLayershell.namespace: "wallpaper-backdrop"
+                            WlrLayershell.layer: WlrLayer.Background
+                            focusable: false
+                            exclusionMode: ExclusionMode.Ignore
+                            color: "#0a0a0f"
+                            anchors { top: true; bottom: true; left: true; right: true }
+
+                            readonly property string activePath: barWindow.activeLayer === 0 ? barWindow.pathA : barWindow.pathB
+                            readonly property bool activeIsVideo: barWindow.activeLayer === 0 ? barWindow.isVideoA : barWindow.isVideoB
+                            readonly property bool activeSnapReady: barWindow.activeLayer === 0 ? barWindow.snapReadyA : barWindow.snapReadyB
+                            readonly property int activeSnapRev: barWindow.activeLayer === 0 ? barWindow.snapRevA : barWindow.snapRevB
+                            readonly property string activeSnapPath: barWindow.activeLayer === 0 ? barWindow.layerSnapshotPathA : barWindow.layerSnapshotPathB
+
+                            Image {
+                                id: backdropImg
+                                anchors.fill: parent
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: false
+                                smooth: true
+                                sourceSize.width: parent.width > 0 ? Math.max(1, Math.round(parent.width / 12)) : 0
+                                sourceSize.height: parent.height > 0 ? Math.max(1, Math.round(parent.height / 12)) : 0
+                                source: backdropWin.activeIsVideo
+                                    ? (backdropWin.activeSnapReady ? ("file://" + backdropWin.activeSnapPath + "?rev=" + backdropWin.activeSnapRev) : ("file://" + barWindow.wpMonitorSnapshotPath))
+                                    : (backdropWin.activePath ? ("file://" + backdropWin.activePath) : "")
+                            }
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Qt.rgba(0, 0, 0, 0.30)
                             }
                         }
                     }

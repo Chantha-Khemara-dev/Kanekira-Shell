@@ -22,7 +22,7 @@ Item {
     property real rim: 0.45
     property Item maskItem: null
     property Item field: null
-    property real bezelSize: Math.max(5, Math.min(26, Math.min(width, height) * 0.36))
+    property real bezelSize: Math.max(4, Math.min(13, Math.min(width, height) * 0.22))
 
     readonly property bool liquid: ThemeBackend.liquidGlass
     readonly property real blurPad: liquid ? 0 : 32
@@ -115,7 +115,7 @@ Item {
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
     // Lower-resolution backdrop texture: blur/frost hides fine detail anyway,
     // and 1/8 resolution cuts FBO memory and GPU cost by 4x.
-    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / 8)), Math.max(1, Math.round(screenHeight / 8)))
+    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / 4)), Math.max(1, Math.round(screenHeight / 4)))
 
     visible: active
     clip: false
@@ -200,9 +200,9 @@ Item {
     on_HostMarginBottomChanged: if (root.active) root.refreshGeometry()
 
     Timer {
-        // Low-frequency fallback poll while GlassFill consumers are active;
-        // actual window/item moves already trigger refreshGeometry() immediately.
-        interval: 120
+        // 60 FPS sync while GlassFill consumers are open so Liquid Glass
+        // refraction glides smoothly during open/close animations (stops when closed).
+        interval: 16
         repeat: true
         running: root.active && root.consumers > 0
         onTriggered: {
@@ -395,9 +395,11 @@ Item {
                         bottomLeftRadius: root.bottomLeftRadius
                         bottomRightRadius: root.bottomRightRadius
                         tintColor: ThemeBackend.base
-                        tintAmount: Math.max(root.tint, 0.12) * (1 - 0.5 * root.nest)
-                        frost: Math.max(0.5, root.blurStrength * 2.5) * 1.08 * (1 - 0.5 * root.nest)
-                        rim: root.rim * (1 - 0.35 * root.nest)
+                        tintAmount: Math.max(root.tint, 0.24) * (1 - 0.45 * root.nest)
+                        frost: root.blurStrength > 0.001 ? Math.max(2.0, root.blurStrength * 4.2) * (1 - 0.4 * root.nest) : 0.0
+                        rim: root.rim * 0.85 * (1 - 0.30 * root.nest)
+                        saturation: 1.40
+                        dispersion: 0.04
                         nest: root.nest
                         bezel: root.bezelSize
                         field: root.field

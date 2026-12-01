@@ -91,45 +91,19 @@ PanelWindow {
     }
 
     function getItemProgress(idx) {
-        if (introItems >= 1.0) return 1.0;
-        if (introItems <= 0.0) return 0.0;
-        let start = Math.min(idx, 10) * 0.04;
-        let p = Math.min(1.0, Math.max(0.0, (introItems - start) / 0.42));
-        if (p <= 0.0) return 0.0;
-        if (p >= 1.0) return 1.0;
-        let c1 = 0.85;
-        let c3 = c1 + 1;
-        return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2);
+        return 1.0;
     }
 
     function getItemOpacity(idx) {
-        if (introItems >= 1.0) return 1.0;
-        if (introItems <= 0.0) return 0.0;
-        let start = Math.min(idx, 10) * 0.04;
-        let p = Math.min(1.0, Math.max(0.0, (introItems - start) / 0.28));
-        return p;
+        return 1.0;
     }
 
     function restartItemsIntro() {
-        introItems = 0.0;
-        itemsIntroSequence.restart();
-    }
-
-    SequentialAnimation {
-        id: itemsIntroSequence
-        running: false
-        PauseAnimation { duration: 60 }
-        NumberAnimation {
-            target: launcherWindow
-            property: "introItems"
-            from: 0.0
-            to: 1.0
-            duration: 520
-            easing.type: Easing.Linear
-        }
+        introItems = 1.0;
     }
 
     Component.onCompleted: {
+        introItems = 1.0;
         if (smartRanking) {
             rankFetcher.running = true;
         }
@@ -141,6 +115,10 @@ PanelWindow {
             executeFileSearch("");
         } else {
             executeEmojiFilter("");
+        }
+        if (isVisible) {
+            Qt.callLater(grabInputFocus);
+            focusTimer.restart();
         }
     }
 
@@ -324,28 +302,29 @@ PanelWindow {
     property real outerCornerRadius: cornerRadius
 
     property real baseLauncherWidth: s(customWidth)
-    property real collapsedCenterHeight: s(110)
+    property real collapsedCenterHeight: s(124)
 
     property real targetLauncherHeight: {
-        let headerH = s(36) + s(28) + s(8) + s(28);
+        // outer margins (16*2) + searchInput (40) + gap (8) + tabSwitch (32) + divider gap (10)
+        let headerH = s(32) + s(40) + s(8) + s(32);
         if (currentTabIndex === 2) {
             let totalRows = Math.ceil(emojiModel.count / 5);
             if (totalRows <= 0) {
-                return headerH;
+                return headerH + s(80);
             }
-            return headerH + s(8) + (Math.min(totalRows, customItemCount) * s(60));
+            return headerH + s(12) + (Math.min(totalRows, customItemCount) * s(60));
         }
         let count = Math.min(appModel.count, customItemCount);
         if (count <= 0) {
-            return headerH;
+            return headerH + s(80);
         }
-        return headerH + s(8) + (count * s(48));
+        return headerH + s(12) + (count * s(54)) - s(6);
     }
 
     property real animatedLauncherHeight: targetLauncherHeight
     Behavior on animatedLauncherHeight {
         NumberAnimation {
-            duration: 250
+            duration: 200
             easing.type: Easing.OutCubic
         }
     }
@@ -447,28 +426,12 @@ PanelWindow {
 
     Timer {
         id: focusTimer
-        interval: 30
+        interval: 40
         repeat: false
         onTriggered: {
-            launcherWindow.grabInputFocus();
-        }
-    }
-
-    Timer {
-        id: focusRetryTimer
-        interval: 120
-        repeat: false
-        onTriggered: {
-            launcherWindow.grabInputFocus();
-        }
-    }
-
-    Timer {
-        id: focusFinalTimer
-        interval: 250
-        repeat: false
-        onTriggered: {
-            launcherWindow.grabInputFocus();
+            if (launcherWindow.isVisible) {
+                launcherWindow.grabInputFocus();
+            }
         }
     }
 
@@ -483,7 +446,7 @@ PanelWindow {
 
     Timer {
         id: filterDebounceTimer
-        interval: 80
+        interval: 60
         repeat: false
         onTriggered: {
             executeFilter(launcherWindow.pendingQuery);
@@ -501,7 +464,7 @@ PanelWindow {
 
     Timer {
         id: emojiDebounceTimer
-        interval: 60
+        interval: 50
         repeat: false
         onTriggered: {
             executeEmojiFilter(launcherWindow.pendingQuery);
@@ -511,54 +474,48 @@ PanelWindow {
     onIsVisibleChanged: {
         if (isVisible) {
             tabSwitch.currentIndex = launcherWindow.currentTabIndex;
-            restartItemsIntro();
+            introItems = 1.0;
             if (!launcherWindow.appsLoaded) {
                 launcherWindow.loadApps();
                 launcherWindow.appsLoaded = true;
             }
-            if (searchInput.text !== "") {
+            let hadText = searchInput.text !== "";
+            if (hadText) {
                 searchInput.clear();
-                filterDebounceTimer.stop();
-                fileDebounceTimer.stop();
-                emojiDebounceTimer.stop();
-            } else {
-                filterDebounceTimer.stop();
-                fileDebounceTimer.stop();
-                emojiDebounceTimer.stop();
             }
+            filterDebounceTimer.stop();
+            fileDebounceTimer.stop();
+            emojiDebounceTimer.stop();
             if (launcherWindow.currentTabIndex === 0) {
-                executeFilter("");
+                if (hadText || appModel.count === 0) {
+                    executeFilter("");
+                } else {
+                    appList.resetScroll();
+                    appList.currentIndex = 0;
+                }
             } else if (launcherWindow.currentTabIndex === 1) {
                 executeFileSearch("");
             } else {
-                executeEmojiFilter("");
+                if (hadText || emojiModel.count === 0) {
+                    executeEmojiFilter("");
+                } else {
+                    emojiGrid.resetScroll();
+                    emojiGrid.currentIndex = 0;
+                }
             }
             if (launcherWindow.smartRanking && !rankFetcher.running) {
                 rankFetcher.running = true;
             }
-            launcherWindow.grabInputFocus();
+            Qt.callLater(launcherWindow.grabInputFocus);
             focusTimer.restart();
-            focusRetryTimer.restart();
-            focusFinalTimer.restart();
         } else {
-            itemsIntroSequence.stop();
-            introItems = 0.0;
-            launcherWindow.appsLoaded = false;
-            appList.resetScroll();
-            emojiGrid.resetScroll();
             filterDebounceTimer.stop();
             fileDebounceTimer.stop();
             emojiDebounceTimer.stop();
             focusTimer.stop();
-            focusRetryTimer.stop();
-            focusFinalTimer.stop();
             keyboardNavTimer.stop();
             if (fileSearchProcess.running) {
                 fileSearchProcess.running = false;
-            }
-            if (launcherWindow.smartRanking) {
-                loadApps();
-                executeFilter("");
             }
         }
     }
@@ -1213,8 +1170,8 @@ PanelWindow {
         SpringProgress {
             id: launcherReveal
             open: launcherWindow.isVisible
-            openDuration: 520
-            closeDuration: launcherWindow.isCentered ? 200 : 150
+            openDuration: 280
+            closeDuration: launcherWindow.isCentered ? 170 : 140
         }
 
         readonly property real animProgress: launcherReveal.value
@@ -1275,13 +1232,16 @@ PanelWindow {
             bottomLeftRadius: (flatCorners && (launcherWindow.attachEdge === "bottom" || launcherWindow.attachEdge === "left")) ? 0 : container.dynamicCornerRadius
             bottomRightRadius: (flatCorners && (launcherWindow.attachEdge === "bottom" || launcherWindow.attachEdge === "right")) ? 0 : container.dynamicCornerRadius
             color: "transparent"
+            border.width: launcherWindow.isCentered ? 1 : 0
+            border.color: Qt.alpha(ThemeBackend.text, 0.11)
             clip: true
 
             Item {
                 id: contentContainer
                 anchors.fill: parent
-                anchors.margins: launcherWindow.s(14)
+                anchors.margins: launcherWindow.s(16)
                 visible: width > 0 && height > 0
+                opacity: Math.max(0.0, Math.min(1.0, (container.animProgress - 0.15) / 0.85))
                 clip: true
 
                 readonly property bool isSearchAtBottom: launcherWindow.attachEdge === "bottom"
@@ -1290,20 +1250,23 @@ PanelWindow {
                     id: searchInput
                     z: 10
                     focus: true
+                    unfocusOnOutsideClick: false
                     Keys.priority: Keys.BeforeItem
                     anchors.left: parent.left
                     anchors.right: parent.right
                     y: contentContainer.isSearchAtBottom ? Math.max(0, parent.height - height) : 0
-                    height: launcherWindow.s(36)
+                    height: launcherWindow.s(40)
 
+                    leadingIcon: "󰍉"
                     baseColor: ThemeBackend.surface0
-                    bgOpacity: ThemeBackend.glassActive ? 0.0 : 1.0
+                    bgOpacity: ThemeBackend.glassActive ? 0.32 : 0.85
                     accentColor: ThemeBackend.mauve
                     textColor: ThemeBackend.text
                     subTextColor: ThemeBackend.subtext0
-                    borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                    cornerRadius: ThemeBackend.borderRadius
-                    fontPixelSize: launcherWindow.s(12)
+                    borderColor: Qt.alpha(ThemeBackend.surface2, 0.45)
+                    cornerRadius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
+                    horizontalPadding: launcherWindow.s(12)
+                    fontPixelSize: launcherWindow.s(13)
                     charSpacing: 1
 
                     placeholderText: {
@@ -1427,11 +1390,11 @@ PanelWindow {
                     y: contentContainer.isSearchAtBottom
                        ? (searchInput.y - height - launcherWindow.s(8))
                        : (searchInput.y + searchInput.height + launcherWindow.s(8))
-                    height: launcherWindow.s(28)
-                    cornerRadius: ThemeBackend.borderRadius
+                    height: launcherWindow.s(32)
+                    cornerRadius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
                     fontPixelSize: launcherWindow.s(11)
                     baseColor: ThemeBackend.surface0
-                    bgOpacity: ThemeBackend.glassActive ? 0.0 : 1.0
+                    bgOpacity: ThemeBackend.glassActive ? 0.28 : 0.85
                     accentColor: ThemeBackend.mauve
                     textColor: ThemeBackend.text
                     activeTextColor: ThemeBackend.crust
@@ -1445,26 +1408,36 @@ PanelWindow {
                     }
                 }
 
+                Rectangle {
+                    id: sectionDivider
+                    z: 5
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.leftMargin: launcherWindow.s(4)
+                    anchors.rightMargin: launcherWindow.s(4)
+                    height: 1
+                    y: contentContainer.isSearchAtBottom
+                       ? (tabSwitch.y - launcherWindow.s(6))
+                       : (tabSwitch.y + tabSwitch.height + launcherWindow.s(6))
+                    color: Qt.alpha(ThemeBackend.text, 0.08)
+                }
+
                 Item {
                     id: listContainer
                     z: 1
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    y: contentContainer.isSearchAtBottom ? 0 : (tabSwitch.y + tabSwitch.height + launcherWindow.s(8))
+                    y: contentContainer.isSearchAtBottom ? 0 : (tabSwitch.y + tabSwitch.height + launcherWindow.s(12))
                     height: contentContainer.isSearchAtBottom
-                            ? Math.max(0, tabSwitch.y - launcherWindow.s(8))
+                            ? Math.max(0, tabSwitch.y - launcherWindow.s(12))
                             : Math.max(0, parent.height - y)
                     clip: true
-
-                    opacity: launcherWindow.isCentered
-                             ? Math.max(0.0, Math.min(1.0, (container.animProgress - 0.2) / 0.8))
-                             : 1.0
 
                     NumberAnimation {
                         id: scrollAnim
                         target: appList
                         property: "contentY"
-                        duration: 250
+                        duration: 180
                         easing.type: Easing.OutCubic
                     }
 
@@ -1473,18 +1446,18 @@ PanelWindow {
                         visible: ThemeBackend.liquidGlass && appList.visible && morphHighlight.visible
                         width: appList.width
                         height: morphHighlight.height
-                        x: morphHighlight.x + launcherWindow.s(-20) * (1.0 - launcherWindow.getItemProgress(appList.currentIndex))
+                        x: morphHighlight.x
                         y: morphHighlight.y - appList.contentY
                         opacity: morphHighlight.opacity
 
                         readonly property bool isMoving: Math.abs(morphHighlight.y - morphHighlight.targetY) > 0.5
                         property real lift: (highlightLayerGlass.active && isMoving) ? 1.0 : 0.0
-                        Behavior on lift { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                        Behavior on lift { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         transform: Scale {
                             origin.x: highlightGlassLayer.width / 2
                             origin.y: highlightGlassLayer.height / 2
-                            xScale: 1.0 + 0.015 * highlightGlassLayer.lift
-                            yScale: 1.0 + 0.1 * highlightGlassLayer.lift
+                            xScale: 1.0 + 0.012 * highlightGlassLayer.lift
+                            yScale: 1.0 + 0.06 * highlightGlassLayer.lift
                         }
 
                         GlassFill {
@@ -1510,10 +1483,12 @@ PanelWindow {
                         visible: launcherWindow.currentTabIndex !== 2
                         clip: true
                         model: appModel
-                        spacing: launcherWindow.s(4)
+                        spacing: launcherWindow.s(6)
                         currentIndex: 0
+                        pressDelay: 0
+                        interactive: contentHeight > height
                         boundsBehavior: Flickable.StopAtBounds
-                        cacheBuffer: launcherWindow.s(500)
+                        cacheBuffer: launcherWindow.s(600)
                         highlightFollowsCurrentItem: false
 
                         Keys.forwardTo: [searchInput]
@@ -1527,7 +1502,7 @@ PanelWindow {
                         }
 
                         function getItemY(idx) {
-                            return idx * (launcherWindow.s(44) + spacing);
+                            return idx * (launcherWindow.s(48) + spacing);
                         }
 
                         function resetScroll() {
@@ -1539,7 +1514,7 @@ PanelWindow {
 
                         Timer {
                             id: scrollSettleTimer
-                            interval: 200
+                            interval: 150
                             onTriggered: appList.scrolling = false
                         }
 
@@ -1575,7 +1550,7 @@ PanelWindow {
 
                         function ensureVisible(idx, animated) {
                             if (idx < 0 || appModel.count === 0) return;
-                            let itemH = launcherWindow.s(44);
+                            let itemH = launcherWindow.s(48);
                             let step = itemH + spacing;
                             let itemTop = idx * step;
                             let itemBottom = itemTop + itemH;
@@ -1624,7 +1599,7 @@ PanelWindow {
                             targetY: appList.hoverItem ? appList.hoverItem.y : 0
                             targetWidth: appList.hoverItem ? appList.hoverItem.width : 0
                             targetHeight: appList.hoverItem ? appList.hoverItem.height : 0
-                            radius: ThemeBackend.borderRadius
+                            radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
                             tintColor: ThemeBackend.surface0
                             tintAmount: 0.3
                             shadow: 0
@@ -1638,20 +1613,17 @@ PanelWindow {
                             parent: appList.contentItem
                             z: 0
                             visible: opacity > 0.001
-                            opacity: (appList.count > 0 && appList.currentIndex >= 0)
-                                     ? launcherWindow.getItemOpacity(appList.currentIndex)
-                                     : 0.0
+                            opacity: (appList.count > 0 && appList.currentIndex >= 0) ? 1.0 : 0.0
                             Behavior on opacity {
-                                enabled: !itemsIntroSequence.running
                                 NumberAnimation {
-                                    duration: 170
+                                    duration: 140
                                     easing.type: Easing.OutCubic
                                 }
                             }
                             x: 0
                             width: appList.width
-                            height: launcherWindow.s(44)
-                            radius: ThemeBackend.borderRadius
+                            height: launcherWindow.s(48)
+                            radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
                             color: ThemeBackend.liquidGlass ? "transparent" : ThemeBackend.mauve
 
                             property real targetY: (appList.currentIndex >= 0 && appModel.count > 0)
@@ -1659,14 +1631,9 @@ PanelWindow {
                                                    : 0
                             y: targetY
 
-                            transform: Translate {
-                                x: launcherWindow.s(-20) * (1.0 - launcherWindow.getItemProgress(appList.currentIndex))
-                            }
-
                             Behavior on y {
-                                enabled: launcherWindow.isKeyboardNav
                                 NumberAnimation {
-                                    duration: 250
+                                    duration: 170
                                     easing.type: Easing.OutCubic
                                 }
                             }
@@ -1675,7 +1642,7 @@ PanelWindow {
                         delegate: Item {
                             id: delegateRoot
                             width: ListView.view ? ListView.view.width : 0
-                            height: launcherWindow.s(44)
+                            height: launcherWindow.s(48)
                             clip: false
                             z: 1
 
@@ -1685,23 +1652,18 @@ PanelWindow {
                                 if (appList.hoverItem === delegateRoot) appList.hoverItem = null;
                             }
 
-                            opacity: launcherWindow.getItemOpacity(index)
-                            transform: Translate {
-                                x: launcherWindow.s(-20) * (1.0 - launcherWindow.getItemProgress(index))
-                            }
-
                             Item {
                                 id: delegateContent
                                 anchors.fill: parent
 
-                                scale: ma.pressed ? 0.98 : 1.0
-                                Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+                                scale: ma.pressed ? 0.985 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: ThemeBackend.borderRadius
+                                    radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
                                     color: (ThemeBackend.liquidGlass || rowHoverGlass.active) ? "transparent" : ThemeBackend.surface0
-                                    opacity: ma.containsMouse && !delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? 1.0 : 0.45) : 0
+                                    opacity: ma.containsMouse && !delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? 1.0 : 0.55) : 0
 
                                     GlassFill {
                                         id: rowHoverGlass
@@ -1712,46 +1674,46 @@ PanelWindow {
                                         tintAmount: 0.3
                                         press: ma.pressed ? 0.8 : 0.2
                                     }
-                                    Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutSine } }
+                                    Behavior on opacity { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
                                 }
 
                                 RowLayout {
                                     layoutDirection: I18n.layoutDirection
                                     anchors.fill: parent
-                                    anchors.margins: launcherWindow.s(6)
-                                    anchors.leftMargin: I18n.rtl ? launcherWindow.s(10) : (launcherWindow.s(10) + (delegateRoot.isSelected ? launcherWindow.s(2) : 0))
-                                    anchors.rightMargin: I18n.rtl ? (launcherWindow.s(10) + (delegateRoot.isSelected ? launcherWindow.s(2) : 0)) : launcherWindow.s(10)
-                                    spacing: launcherWindow.s(10)
+                                    anchors.topMargin: launcherWindow.s(6)
+                                    anchors.bottomMargin: launcherWindow.s(6)
+                                    anchors.leftMargin: launcherWindow.s(10)
+                                    anchors.rightMargin: launcherWindow.s(10)
+                                    spacing: launcherWindow.s(12)
 
-                                    Behavior on anchors.leftMargin {
-                                        NumberAnimation { duration: 250; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
-                                    }
-                                    Behavior on anchors.rightMargin {
-                                        NumberAnimation { duration: 250; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
+                                    transform: Translate {
+                                        x: delegateRoot.isSelected ? (I18n.rtl ? -launcherWindow.s(3) : launcherWindow.s(3)) : 0
+                                        Behavior on x {
+                                            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                                        }
                                     }
 
                                     Item {
                                         id: delegateIconArea
-                                        Layout.preferredWidth: launcherWindow.s(32)
-                                        Layout.preferredHeight: launcherWindow.s(32)
+                                        Layout.preferredWidth: launcherWindow.s(34)
+                                        Layout.preferredHeight: launcherWindow.s(34)
                                         Layout.alignment: Qt.AlignVCenter
 
-                                        readonly property real boxRadius: launcherWindow.s(8)
-                                        readonly property real boxPadding: launcherWindow.s(4)
-
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            anchors.topMargin: launcherWindow.s(1.5)
-                                            anchors.bottomMargin: -launcherWindow.s(1.5)
-                                            radius: parent.boxRadius
-                                            color: Qt.rgba(0, 0, 0, 0.12)
-                                            visible: !iconBoxGlass.active
-                                        }
+                                        readonly property real boxRadius: launcherWindow.s(9)
+                                        readonly property real boxPadding: launcherWindow.s(5)
 
                                         Rectangle {
                                             anchors.fill: parent
                                             radius: parent.boxRadius
-                                            color: iconBoxGlass.active ? "transparent" : (delegateRoot.isSelected ? Qt.tint(ThemeBackend.surface2, Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)) : ThemeBackend.surface2)
+                                            color: iconBoxGlass.active
+                                                   ? "transparent"
+                                                   : (delegateRoot.isSelected
+                                                      ? Qt.alpha(ThemeBackend.crust, 0.22)
+                                                      : Qt.alpha(ThemeBackend.surface1, 0.65))
+                                            border.width: 1
+                                            border.color: delegateRoot.isSelected
+                                                          ? Qt.alpha(ThemeBackend.crust, 0.14)
+                                                          : Qt.alpha(ThemeBackend.text, 0.06)
 
                                             GlassFill {
                                                 id: iconBoxGlass
@@ -1762,7 +1724,7 @@ PanelWindow {
                                                 tintAmount: delegateRoot.isSelected ? 0.1 : 0.3
                                             }
 
-                                            Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                            Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
                                         }
 
                                         Rectangle {
@@ -1777,7 +1739,7 @@ PanelWindow {
                                                 id: delegateIcon
                                                 anchors.fill: parent
                                                 property bool failedLoad: false
-                                                cache: false
+                                                cache: true
 
                                                 visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
 
@@ -1822,13 +1784,13 @@ PanelWindow {
                                                     if (model.isCommand) return "󰆍";
                                                     return "󰵆";
                                                 }
-                                                font.family: ThemeBackend.fontFamily
+                                                font.family: ThemeBackend.iconFont
                                                 font.pixelSize: launcherWindow.s(16)
-                                                color: delegateRoot.isSelected ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                                color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.subtext0
                                                 verticalAlignment: Text.AlignVCenter
                                                 horizontalAlignment: Text.AlignHCenter
 
-                                                Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                                Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
                                             }
                                         }
                                     }
@@ -1836,21 +1798,21 @@ PanelWindow {
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         Layout.alignment: Qt.AlignVCenter
-                                        spacing: launcherWindow.s(1)
+                                        spacing: launcherWindow.s(2)
 
                                         Text {
                                             id: delegateText
                                             Layout.fillWidth: true
                                             text: model.name
                                             font.family: ThemeBackend.fontFamily
-                                            font.pixelSize: launcherWindow.s(12)
+                                            font.pixelSize: launcherWindow.s(13)
                                             font.weight: delegateRoot.isSelected ? Font.Bold : Font.Medium
                                             color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.text
                                             horizontalAlignment: I18n.textAlignment
                                             elide: Text.ElideRight
                                             verticalAlignment: Text.AlignVCenter
 
-                                            Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                            Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
                                         }
 
                                         Text {
@@ -1863,11 +1825,34 @@ PanelWindow {
                                             font.weight: Font.Normal
                                             color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.subtext0
                                             horizontalAlignment: I18n.textAlignment
-                                            opacity: delegateRoot.isSelected ? 0.9 : 0.85
+                                            opacity: delegateRoot.isSelected ? 0.85 : 0.72
                                             elide: Text.ElideRight
                                             verticalAlignment: Text.AlignVCenter
 
-                                            Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                            Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        id: enterHintBadge
+                                        Layout.alignment: Qt.AlignVCenter
+                                        Layout.rightMargin: launcherWindow.s(2)
+                                        implicitWidth: launcherWindow.s(24)
+                                        implicitHeight: launcherWindow.s(22)
+                                        radius: launcherWindow.s(6)
+                                        color: ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.text, 0.16) : Qt.alpha(ThemeBackend.crust, 0.18)
+                                        opacity: delegateRoot.isSelected ? 1.0 : 0.0
+                                        visible: opacity > 0.01
+
+                                        Behavior on opacity { NumberAnimation { duration: 130; easing.type: Easing.OutCubic } }
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "↵"
+                                            font.family: ThemeBackend.fontFamily
+                                            font.pixelSize: launcherWindow.s(11)
+                                            font.weight: Font.Bold
+                                            color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust
                                         }
                                     }
                                 }
@@ -1887,6 +1872,36 @@ PanelWindow {
                         }
                     }
 
+                    Item {
+                        anchors.centerIn: parent
+                        visible: launcherWindow.currentTabIndex !== 2 && appModel.count === 0
+                        width: parent.width
+                        height: launcherWindow.s(64)
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: launcherWindow.s(4)
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: "󰍉"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: launcherWindow.s(22)
+                                color: ThemeBackend.subtext0
+                                opacity: 0.65
+                            }
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: launcherWindow.currentTabIndex === 1
+                                      ? (typeof I18n !== "undefined" ? I18n.t("applauncher.no_files_found", "No matching files") : "No matching files")
+                                      : (typeof I18n !== "undefined" ? I18n.t("applauncher.no_results", "No results found") : "No results found")
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: launcherWindow.s(12)
+                                color: ThemeBackend.subtext0
+                                opacity: 0.8
+                            }
+                        }
+                    }
+
                     GridView {
                         id: emojiGrid
                         anchors.fill: parent
@@ -1896,6 +1911,8 @@ PanelWindow {
                         cellWidth: width / 5
                         cellHeight: launcherWindow.s(60)
                         currentIndex: 0
+                        pressDelay: 0
+                        interactive: contentHeight > height
                         boundsBehavior: Flickable.StopAtBounds
                         cacheBuffer: launcherWindow.s(400)
                         highlightFollowsCurrentItem: false
@@ -1997,11 +2014,6 @@ PanelWindow {
 
                             readonly property bool isSelected: index === emojiGrid.currentIndex
                             readonly property bool lensHandled: isSelected && emojiLens.glassActive
-
-                            opacity: launcherWindow.getItemOpacity(Math.floor(index / 5))
-                            transform: Translate {
-                                y: launcherWindow.s(15) * (1.0 - launcherWindow.getItemProgress(Math.floor(index / 5)))
-                            }
 
                             Item {
                                 id: emojiDelegateContent

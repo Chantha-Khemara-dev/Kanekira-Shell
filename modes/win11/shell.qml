@@ -1348,7 +1348,7 @@ ShellRoot {
     /// ```
     IpcHandler {
         target: "panelFamily"
-        function cycle(): void { Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-mode-toggle.sh"]) }
+        function cycle(): void { Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"]) }
         function set(family: string): void {
             if (family === "waffle") root.setPanelFamily("waffle")
         }

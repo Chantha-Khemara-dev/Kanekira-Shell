@@ -19,7 +19,10 @@ Rectangle {
     readonly property real gap: popup.s(3)
     readonly property real subIndent: popup.compact ? 0 : popup.s(22)
     readonly property real iconBox: popup.s(26)
-    readonly property color activeColor: ThemeBackend.mauve
+    property color activeColor: (popup && popup.currentTabModel)
+        ? tabAccent(popup.currentTabModel.key || popup.currentTabModel.id)
+        : ThemeBackend.mauve
+    Behavior on activeColor { ColorAnimation { duration: 160 } }
     readonly property color idleColor: ThemeBackend.subtext1
     readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.055)
 
@@ -43,9 +46,10 @@ Rectangle {
 
     function sectionLabelFor(key) {
         let k = (key || "").toLowerCase();
-        if (k === "general") return "Preferences";
-        if (k === "bar") return "Desktop Interface";
-        if (k === "system") return "Core & System";
+        if (k === "theme") return "Appearance";
+        if (k === "bar") return "Desktop & Shell";
+        if (k === "system_tools") return "Tools & Feed";
+        if (k === "general") return "System & Core";
         if (k === "about") return "Information";
         return "";
     }
@@ -394,12 +398,14 @@ Rectangle {
 
                                 Text {
                                     visible: tabDelegate.secLabel !== ""
+                                    Layout.maximumWidth: parent.width - popup.s(24)
                                     text: tabDelegate.secLabel.toUpperCase()
                                     font.family: ThemeBackend.fontFamily
-                                    font.pixelSize: popup.s(10)
+                                    font.pixelSize: popup.s(9.5)
                                     font.bold: true
-                                    font.letterSpacing: 1.2
-                                    color: ThemeBackend.subtext1
+                                    font.letterSpacing: 1.1
+                                    elide: Text.ElideRight
+                                    color: ThemeBackend.subtext0
                                 }
 
                                 Rectangle {
@@ -454,9 +460,15 @@ Rectangle {
 
                                     Text {
                                         anchors.centerIn: parent
+                                        width: popup.s(16)
+                                        height: popup.s(16)
+                                        horizontalAlignment: Text.AlignHCenter
+                                        verticalAlignment: Text.AlignVCenter
                                         text: tabDelegate.modelData.icon || "󰒓"
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: popup.s(14)
+                                        fontSizeMode: Text.Fit
+                                        minimumPixelSize: popup.s(10)
                                         color: (header.active || header.branchActive || headerMa.containsMouse) ? tabDelegate.tabColor : Qt.alpha(tabDelegate.tabColor, 0.85)
                                         Behavior on color { ColorAnimation { duration: 120 } }
                                     }
@@ -587,15 +599,30 @@ Rectangle {
                                             anchors.rightMargin: popup.compact ? (sub.width - sidebar.iconBox) / 2 : popup.s(10)
                                             spacing: popup.s(9)
 
-                                            Text {
-                                                Layout.preferredWidth: popup.s(18)
-                                                Layout.alignment: Qt.AlignVCenter
-                                                horizontalAlignment: Text.AlignHCenter
-                                                text: sub.modelData.icon || "󰒓"
-                                                font.family: ThemeBackend.iconFont
-                                                font.pixelSize: popup.s(14)
-                                                color: sub.fg
-                                                Behavior on color { ColorAnimation { duration: 100 } }
+                                            Rectangle {
+                                                Layout.preferredWidth: popup.s(20)
+                                                Layout.preferredHeight: popup.s(20)
+                                                Layout.alignment: Qt.AlignVCenter | (popup.compact ? Qt.AlignHCenter : Qt.AlignLeft)
+                                                radius: popup.s(6)
+                                                color: sub.isCurrent
+                                                    ? Qt.alpha(tabDelegate.tabColor, 0.22)
+                                                    : (subMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03))
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    width: popup.s(14)
+                                                    height: popup.s(14)
+                                                    horizontalAlignment: Text.AlignHCenter
+                                                    verticalAlignment: Text.AlignVCenter
+                                                    text: sub.modelData.icon || "󰒓"
+                                                    font.family: ThemeBackend.iconFont
+                                                    font.pixelSize: popup.s(12)
+                                                    fontSizeMode: Text.Fit
+                                                    minimumPixelSize: popup.s(9)
+                                                    color: sub.isCurrent ? tabDelegate.tabColor : sub.fg
+                                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                                }
                                             }
 
                                             Text {

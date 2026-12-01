@@ -42,10 +42,11 @@ StyledOverlayWidget {
             const base = text.length === 0 || text.endsWith("\n") ? text : text + "\n";
             return base + "fps_limit=" + value + "\n";
         }
-        const old = found.values;
-        const list = old.includes(value) ? [value].concat(old.filter(v => v !== value)) : [value].concat(old.slice(1));
         const lines = text.split("\n");
-        lines[found.index] = "fps_limit=" + list.join(",");
+        // Use one explicit limit. Keeping the old extra values means MangoHud's
+        // toggle key can switch back to a different cap, so the chosen value
+        // appears to have no effect.
+        lines[found.index] = "fps_limit=" + value;
         return lines.join("\n");
     }
 

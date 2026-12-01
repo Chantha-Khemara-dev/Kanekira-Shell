@@ -66,13 +66,13 @@ PanelWindow {
         if (st && typeof st === "object") return Boolean(st.fill || st.mode === "fill");
         return false;
     }
-    // Mirrors Bar.qml: a filled bar occupies barHeight + corner radius, while
-    // other styles are offset s(4) from the screen edge.
+    // Mirrors Bar.qml: a filled bar is flush with the screen edge (height h),
+    // while floating styles are offset s(4) from the screen edge.
     readonly property real barThickness: {
         let h = Number(barCfg.height) || 40;
         if (isNaN(h)) h = 40;
         h = Math.max(28, Math.min(48, h));
-        return Math.round(s(h) + s(barIsFill ? 12 : 4));
+        return Math.round(s(h) + s(barIsFill ? 0 : 4));
     }
     readonly property bool isFullscreenActive: {
         try {
@@ -115,9 +115,8 @@ PanelWindow {
     readonly property real panelX: onRight
         ? (width - panelWidth - edgeGap - (besideRightBar ? barThickness : 0))
         : (edgeGap + (besideLeftBar ? barThickness : 0))
-    // Match the right sidebar: reserve the bar's thickness plus a small gap so
-    // both panels float below the bar, and stay flush with the edge otherwise.
-    readonly property real panelTopMargin: belowTopBar ? barThickness + panelBarGap : 0
+    // Keep uniform edgeGap on top and bottom, and reserve barThickness + panelBarGap when bar is on top/bottom.
+    readonly property real panelTopMargin: belowTopBar ? barThickness + panelBarGap : edgeGap
     readonly property real panelBottomMargin: aboveBottomBar ? barThickness + panelBarGap : edgeGap
 
     readonly property var allTabs: [
@@ -400,7 +399,7 @@ PanelWindow {
         bottomLeftRadius: radius
         topRightRadius: radius
         bottomRightRadius: radius
-        color: Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
+        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
         border.width: 0 // no hard line along the edge
         clip: true
 

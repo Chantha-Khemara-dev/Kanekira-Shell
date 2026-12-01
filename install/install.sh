@@ -5,11 +5,64 @@ set -e
 setterm -blank 0 -powerdown 0 2>/dev/null || true
 printf '\033[9;0]' 2>/dev/null || true
 
-RAW_SLUG="${REPO_SLUG:-ilyamiro/serpantinum}"
+RAW_SLUG="${REPO_SLUG:-Chantha-Khemara-dev/Kanekira-Shell}"
 REPO_SLUG="$(printf '%s' "$RAW_SLUG" | tr -d '\r\n\t ' | sed 's/[^a-zA-Z0-9_\/-]//g')"
 CACHE_BASE="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum-installer"
 export REPO_SLUG
 export SERPANTINUM_INSTALLER=1
+
+AUTO_YES=false
+CLI_COMPOSITORS=()
+CLI_OPT_SDDM=""
+CLI_FULL_WALLPAPERS=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -y|--yes)
+            AUTO_YES=true
+            shift
+            ;;
+        --no-sddm)
+            CLI_OPT_SDDM=false
+            shift
+            ;;
+        --sddm)
+            CLI_OPT_SDDM=true
+            shift
+            ;;
+        --minimal-wallpapers)
+            CLI_FULL_WALLPAPERS=false
+            shift
+            ;;
+        -c|--compositor)
+            if [[ -n "${2:-}" ]]; then
+                CLI_COMPOSITORS+=("$2")
+                shift 2
+            else
+                shift
+            fi
+            ;;
+        -h|--help)
+            cat << 'HELP'
+Kanekira-Shell Installer
+
+Usage:
+  ./install/install.sh [options]
+
+Options:
+  -y, --yes                  Non-interactive install using detected compositor & defaults
+  -c, --compositor <name>    Select compositor (hyprland, niri, sway, mango); repeatable
+  --sddm / --no-sddm         Enable or skip SDDM theme setup
+  --minimal-wallpapers       Install 3 sample wallpapers instead of the full pack
+  -h, --help                 Show this help message
+HELP
+            exit 0
+            ;;
+        *)
+            shift
+            ;;
+    esac
+done
 
 if [ -n "${BASH_SOURCE[0]}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
     INSTALL_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
@@ -86,7 +139,21 @@ TARGET_COMMIT=$(get_target_commit "$PROJECT_ROOT" "$REPO_SLUG")
 OLD_COMMIT=$(get_installed_commit)
 
 init_compositor_detection
-run_installer_ui
+if [[ ${#CLI_COMPOSITORS[@]} -gt 0 ]]; then
+    SELECTED_COMPOSITORS=("${CLI_COMPOSITORS[@]}")
+fi
+[[ -n "$CLI_OPT_SDDM" ]] && OPT_SDDM="$CLI_OPT_SDDM"
+[[ -n "$CLI_FULL_WALLPAPERS" ]] && INSTALL_FULL_WALLPAPERS="$CLI_FULL_WALLPAPERS"
+
+if [[ "$AUTO_YES" == true ]]; then
+    if [[ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]]; then
+        echo "[ ERROR ] No compositor detected. Re-run with -c hyprland (or niri/sway/mango) or without --yes." >&2
+        exit 1
+    fi
+    IS_REINSTALL=false
+else
+    run_installer_ui
+fi
 
 TARGET_VERSION=$(get_target_version "$PROJECT_ROOT" "$REPO_SLUG")
 TARGET_COMMIT=$(get_target_commit "$PROJECT_ROOT" "$REPO_SLUG")

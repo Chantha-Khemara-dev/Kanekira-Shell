@@ -53,6 +53,7 @@ PanelWindow {
         "focusRunning": true,
         "showRunningIndicators": true,
         "showRunningApps": false,
+        "showLauncherButton": true,
         "runningScope": "auto"
     })
 
@@ -333,6 +334,16 @@ PanelWindow {
         let val = undefined;
         if (rawDockSettings && rawDockSettings.showRunningApps !== undefined) val = rawDockSettings.showRunningApps;
         else if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings["dock.showRunningApps"] !== undefined) val = Config.rawSettings["dock.showRunningApps"];
+        if (val === undefined || val === null) return true;
+        if (typeof val === "boolean") return val;
+        if (typeof val === "string") return val.toLowerCase() === "true" || val === "1";
+        return Boolean(val);
+    }
+
+    property bool showLauncherButton: {
+        let val = undefined;
+        if (rawDockSettings && rawDockSettings.showLauncherButton !== undefined) val = rawDockSettings.showLauncherButton;
+        else if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings["dock.showLauncherButton"] !== undefined) val = Config.rawSettings["dock.showLauncherButton"];
         if (val === undefined || val === null) return true;
         if (typeof val === "boolean") return val;
         if (typeof val === "string") return val.toLowerCase() === "true" || val === "1";

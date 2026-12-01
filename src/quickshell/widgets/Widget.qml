@@ -206,7 +206,7 @@ PanelWindow {
             }
         }
 
-        // 🌟 Glassmorphism Background Effect (only the widget that asks for it)
+        // 🌟 Glassmorphism Background Effect (independent blur and glass controls)
         Rectangle {
             id: glassBg
             anchors.fill: parent
@@ -215,19 +215,42 @@ PanelWindow {
             clip: true
             visible: root.glassBgVisible
 
+            // 1. Wallpaper Blur layer (active and blurring strictly when wBlur > 0)
             WallpaperBlur {
                 anchors.fill: parent
                 radius: parent.radius
-                surfaceEnabled: root.glassBgVisible
+                visible: root.wBlurEnabled
+                surfaceEnabled: root.wBlurEnabled
                 forceEnabled: true
                 blurStrength: root.wBlur / 100
-                fillAlpha: root.glassFillAlpha
+                fillAlpha: 0.0
                 tint: root.wGlassEnabled ? Math.max(0.0, 0.25 * (1 - root.wGlass / 100)) : 0
                 standalone: true
             }
 
+            // 2. Tinted Glass / Frosted Surface layer (independent of theme opacity)
+            Rectangle {
+                anchors.fill: parent
+                radius: parent.radius
+                color: {
+                    if (!root.glassBgVisible) return "transparent";
+                    let c = ThemeBackend.base;
+                    if (root.wGlassEnabled) {
+                        // Glass mode: transparency scales with wGlass
+                        let alpha = Math.max(0.06, 0.52 * (1.0 - (root.wGlass / 100) * 0.85));
+                        return Qt.rgba(c.r, c.g, c.b, alpha);
+                    } else {
+                        // Blur only: solid frosted container tint
+                        return Qt.rgba(c.r, c.g, c.b, 0.55);
+                    }
+                }
+            }
+
+            // 3. Glass / hover border highlight
             border.width: 1
-            border.color: Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)
+            border.color: root.wGlassEnabled
+                ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (root.wGlass / 100) * 0.22))
+                : Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)
             Behavior on border.color {
                 ColorAnimation { duration: 200 }
             }

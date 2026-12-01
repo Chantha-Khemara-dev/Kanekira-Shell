@@ -2026,27 +2026,117 @@ Item {
             readonly property real targetWidth: isVisuallyEnlarged ? (window.itemWidth * 1.5) : (window.itemWidth * 0.48 * sideScale)
             readonly property real targetHeight: isVisuallyEnlarged ? (window.itemHeight + window.s(30)) : (window.itemHeight * Math.max(0.62, Math.pow(0.90, Math.max(0, dist - 1))))
             property bool isPlayingVideo: false
+            property bool userPausedVideo: false
 
-            function toggleVideoPlay() {
-                if (isPlayingVideo) {
-                    window.resetPreviewPlayer();
-                    isPlayingVideo = false;
-                } else {
-                    window.resetPreviewPlayer();
-                    let player = window.ensurePreviewPlayer();
-                    isPlayingVideo = true;
+            function startVideoPlay() {
+                if (!delegateRoot.isVideo || !delegateRoot.isVisuallyEnlarged || !window.visible || window.pickerView !== "ribbon") return;
+                window.resetPreviewPlayer();
+                let player = window.ensurePreviewPlayer();
+                isPlayingVideo = true;
+                if (previewOutputLoader.item) {
                     player.videoOutput = previewOutputLoader.item;
                     player.source = delegateRoot.itemFileUrl !== "" ? delegateRoot.itemFileUrl : ("file://" + window.srcDir + "/" + window.getOriginalFileName(delegateRoot.safeFileName));
                     player.play();
                 }
             }
 
+            function scheduleAutoVideoPlay() {
+                if (delegateRoot.isVisuallyEnlarged && delegateRoot.isVideo && !delegateRoot.userPausedVideo
+                        && window.visible && window.pickerView === "ribbon" && !view.moving && !scrollThrottle.running) {
+                    autoVideoTimer.restart();
+                } else {
+                    autoVideoTimer.stop();
+                }
+            }
+
+            Timer {
+                id: autoVideoTimer
+                interval: 260
+                repeat: false
+                onTriggered: {
+                    if (delegateRoot.isVisuallyEnlarged && delegateRoot.isVideo && !delegateRoot.userPausedVideo
+                            && !delegateRoot.isPlayingVideo && window.visible && window.pickerView === "ribbon" && !view.moving) {
+                        delegateRoot.startVideoPlay();
+                    }
+                }
+            }
+
+            function toggleVideoPlay() {
+                autoVideoTimer.stop();
+                if (isPlayingVideo) {
+                    userPausedVideo = true;
+                    window.resetPreviewPlayer();
+                    isPlayingVideo = false;
+                } else {
+                    userPausedVideo = false;
+                    delegateRoot.startVideoPlay();
+                }
+            }
+
             onIsVisuallyEnlargedChanged: {
                 if (!isVisuallyEnlarged) {
+                    autoVideoTimer.stop();
+                    userPausedVideo = false;
                     if (window.globalPreviewPlayer && previewOutputLoader.item && window.globalPreviewPlayer.videoOutput === previewOutputLoader.item) {
                         window.resetPreviewPlayer();
                     }
                     isPlayingVideo = false;
+                } else {
+                    delegateRoot.scheduleAutoVideoPlay();
+                }
+            }
+
+            Component.onCompleted: {
+                if (delegateRoot.isVisuallyEnlarged && delegateRoot.isVideo) {
+                    delegateRoot.scheduleAutoVideoPlay();
+                }
+            }
+
+            Connections {
+                target: view
+                function onMovingChanged() {
+                    if (view.moving) {
+                        autoVideoTimer.stop();
+                        if (delegateRoot.isPlayingVideo) {
+                            window.resetPreviewPlayer();
+                            delegateRoot.isPlayingVideo = false;
+                        }
+                    } else {
+                        delegateRoot.scheduleAutoVideoPlay();
+                    }
+                }
+            }
+
+            Connections {
+                target: scrollThrottle
+                function onRunningChanged() {
+                    if (!scrollThrottle.running) delegateRoot.scheduleAutoVideoPlay();
+                }
+            }
+
+            Connections {
+                target: window
+                function onVisibleChanged() {
+                    if (!window.visible) {
+                        autoVideoTimer.stop();
+                        if (delegateRoot.isPlayingVideo) {
+                            window.resetPreviewPlayer();
+                            delegateRoot.isPlayingVideo = false;
+                        }
+                    } else {
+                        delegateRoot.scheduleAutoVideoPlay();
+                    }
+                }
+                function onPickerViewChanged() {
+                    if (window.pickerView !== "ribbon") {
+                        autoVideoTimer.stop();
+                        if (delegateRoot.isPlayingVideo) {
+                            window.resetPreviewPlayer();
+                            delegateRoot.isPlayingVideo = false;
+                        }
+                    } else {
+                        delegateRoot.scheduleAutoVideoPlay();
+                    }
                 }
             }
 
@@ -2120,9 +2210,9 @@ Item {
                             width: (window.itemWidth * 1.5) + ((window.itemHeight + window.s(30)) * Math.abs(window.skewFactor)) + window.s(50)
                             height: window.itemHeight + window.s(30)
                             fillMode: Image.PreserveAspectCrop
-                            source: delegateRoot.isVideo ? (delegateRoot.itemPosterUrl !== "" ? delegateRoot.itemPosterUrl : "") : delegateRoot.itemFileUrl
+                            source: (window.visible && window.pickerView === "ribbon") ? (delegateRoot.isVideo ? (delegateRoot.itemPosterUrl !== "" ? delegateRoot.itemPosterUrl : "") : delegateRoot.itemFileUrl) : ""
                             asynchronous: true
-                            cache: true
+                            cache: false
                             opacity: (status === Image.Ready && source.toString() !== "") ? 1.0 : 0.0
                             Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                             sourceSize.width: Math.round((window.itemWidth * 1.5) + ((window.itemHeight + window.s(30)) * 0.35) + window.s(50))
@@ -2169,24 +2259,15 @@ Item {
                                     fillMode: VideoOutput.PreserveAspectCrop
                                 }
                             }
-                        }
-
-                        IconButton {
-                            glassShadow: 0
-                            id: videoActionButton
-                            visible: delegateRoot.isVideo
-                            anchors.centerIn: parent ? parent : undefined
-                            size: window.s(50)
-                            cornerRadius: window.s(16)
-                            iconFontSize: window.s(20)
-                            buttonIcon: delegateRoot.isPlayingVideo && window.previewPlaying ? "󰏤" : "󰐊"
-                            accentColor: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65)
-                            textColor: ThemeBackend.text
-                            opacity: (delegateRoot.isPlayingVideo && window.previewPlaying) ? (isHoveredOrHighlighted ? 0.9 : 0.18) : 0.88
-                            Behavior on opacity { NumberAnimation { duration: 250 } }
-                            enabled: !window.isApplying
-                            onClicked: delegateRoot.toggleVideoPlay()
-                            transform: Matrix4x4 { property real s: -window.skewFactor; matrix: Qt.matrix4x4(1, s, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
+                            onLoaded: {
+                                if (delegateRoot.isPlayingVideo && item) {
+                                    let player = window.ensurePreviewPlayer();
+                                    player.videoOutput = item;
+                                    let src = delegateRoot.itemFileUrl !== "" ? delegateRoot.itemFileUrl : ("file://" + window.srcDir + "/" + window.getOriginalFileName(delegateRoot.safeFileName));
+                                    if (player.source.toString() !== src) player.source = src;
+                                    player.play();
+                                }
+                            }
                         }
                     }
 
@@ -2239,6 +2320,7 @@ Item {
         anchors.fill: parent
         z: 10
         active: window.visible && window.pickerView === "skew"
+        visible: window.visible
         sourceComponent: WallpaperSkewDeckView {
             pickerRoot: window
             wallModel: displayModel
@@ -2251,6 +2333,7 @@ Item {
         anchors.fill: parent
         z: 10
         active: window.visible && window.pickerView === "gallery"
+        visible: window.visible
         sourceComponent: WallpaperGalleryView {
             pickerRoot: window
             wallModel: displayModel
@@ -2263,6 +2346,7 @@ Item {
         anchors.fill: parent
         z: 10
         active: window.visible && window.pickerView === "grid"
+        visible: window.visible
         sourceComponent: WallpaperGridView {
             pickerRoot: window
             wallModel: displayModel

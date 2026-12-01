@@ -2,10 +2,11 @@
 # Standalone internal dispatcher for Serpantinum Mode 2 (Windows 11 UI)
 # 100% isolated inside ~/.config/quickshell/serpantinum/modes/win11 — zero link to Niri / iNiR.
 
-WIN11_DIR="/home/kanekira/.config/quickshell/serpantinum/modes/win11"
+WIN11_DIR="$(cd -- "$(dirname "$(realpath "${BASH_SOURCE[0]}")")/.." && pwd -P)"
 WIN11_QML="$WIN11_DIR/shell.qml"
 SETTINGS_QML="$WIN11_DIR/settings.qml"
-QS_BIN="/usr/bin/quickshell"
+QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
+BIN_HELPER_DIR="$HOME/.local/bin"
 
 cmd="${1:-}"
 shift || true
@@ -34,7 +35,7 @@ case "$cmd" in
         open_or_toggle_settings "open"
         ;;
     panelFamily|panel-family)
-        exec /home/kanekira/.local/bin/hypr-mode-toggle.sh
+        exec "$BIN_HELPER_DIR/hypr-mode-toggle.sh"
         ;;
     wallpaper-selector|wallpaperSelector)
         "$QS_BIN" -p "$WIN11_QML" ipc call wallpaperSelector "${1:-toggle}" >/dev/null 2>&1 || true
@@ -44,7 +45,7 @@ case "$cmd" in
         ;;
     service)
         if [[ "${1:-}" == "restart" ]]; then
-            exec /home/kanekira/.local/bin/hypr-ui-cmd.sh reload
+            exec "$BIN_HELPER_DIR/hypr-ui-cmd.sh" reload
         fi
         ;;
     ipc)

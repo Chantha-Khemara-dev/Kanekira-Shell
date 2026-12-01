@@ -12,6 +12,9 @@ Scope {
     id: root
     
     readonly property bool isBottom: Config.options?.waffles?.bar?.bottom ?? false
+    readonly property bool _hiddenByWallpaper: GlobalStates.wallpaperSelectorOpen
+        || GlobalStates.coverflowSelectorOpen
+        || GlobalStates.wallpaperLauncherOpen
     
     // Variants cannot incubate asynchronously in Quickshell 0.3. Keep the
     // cheap per-screen loader delegates synchronous and incubate each heavy
@@ -47,7 +50,7 @@ Scope {
                 // Region re-reads its item on x, y and size only, never on a transform: it follows
                 // the content's resting box, not the sliding content (#317).
                 mask: Region {
-                    item: contentRest
+                    item: root._hiddenByWallpaper ? null : contentRest
                 }
 
                 anchors {
@@ -63,7 +66,7 @@ Scope {
                 implicitWidth: content.implicitWidth
 
                 property Region nativeBlurRegion: Region {
-                    item: content.nativeBlurActive ? contentRest : null
+                    item: (!root._hiddenByWallpaper && content.nativeBlurActive) ? contentRest : null
                 }
 
                 Item {
@@ -75,6 +78,7 @@ Scope {
 
                 WaffleBarContent {
                     id: content
+                    visible: !root._hiddenByWallpaper
 
                     nativeBlurAllowed: true
 
@@ -82,7 +86,7 @@ Scope {
                     property real _quakeY: 0
                     property real _quakeScale: 1
                     // Arrives with the shell: the taskbar rises out of its edge on Fluent's decelerate.
-                    property real _entry: GlobalStates.shellEntryReady ? 1 : 0
+                    property real _entry: (GlobalStates.shellEntryReady && !root._hiddenByWallpaper) ? 1 : 0
                     Behavior on _entry {
                         NumberAnimation {
                             duration: Looks.transition.enabled ? Looks.transition.duration.panel : 0

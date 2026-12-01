@@ -289,13 +289,8 @@ Item {
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;
         root.blurStyle = themeConfig.blurStyle === "liquid" ? "liquid" : "blur";
 
-        // Without blur there is nothing to make the glass readable, so force
-        // fully opaque surfaces — otherwise text fades into the wallpaper.
-        if (!root.blurBackground) {
-            root.elementOpacity = 1.0;
-            return;
-        }
-        root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : (isNaN(pct) ? 1.0 : Math.max(0, Math.min(1.0, pct / 100.0)));
+        const userAlpha = isNaN(pct) ? 1.0 : Math.max(0, Math.min(1.0, pct / 100.0));
+        root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : userAlpha;
     }
 
     function updateColors() {

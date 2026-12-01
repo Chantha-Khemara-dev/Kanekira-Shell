@@ -89,6 +89,24 @@ GuideTab {
         return 0;
     }
 
+    readonly property bool isNiri: (typeof Compositor !== "undefined" && Compositor.name === "niri") || Boolean(Quickshell.env("NIRI_SOCKET"))
+    readonly property string compositorName: isNiri ? "Niri" : "Hyprland"
+    readonly property string niriHelper: Qt.resolvedUrl("../../scripts/niri_settings.py").toString().replace("file://", "")
+
+    function applyNiriPatch(patchObj) {
+        Quickshell.execDetached(["python3", hyprTab.niriHelper, "set", JSON.stringify(patchObj)]);
+    }
+
+    function applySetting(key, val, hyprLua) {
+        if (hyprTab.isNiri) {
+            let patch = {};
+            patch[key] = val;
+            hyprTab.applyNiriPatch(patch);
+        } else {
+            hyprTab.runEval(hyprLua);
+        }
+    }
+
     function saveAndApplyAnimations() {
         if (typeof Config !== "undefined") {
             Config.setSetting("hyprlandAnim", {
@@ -99,6 +117,18 @@ GuideTab {
                 curveId: hyprTab.curveId,
                 speed: hyprTab.animSpeed
             });
+        }
+        if (hyprTab.isNiri) {
+            hyprTab.applyNiriPatch({
+                animEnabled: hyprTab.animEnabled,
+                winOpenStyle: hyprTab.winOpenStyle,
+                winCloseStyle: hyprTab.winCloseStyle,
+                winMoveStyle: hyprTab.winMoveStyle,
+                wsStyle: hyprTab.wsStyle,
+                curveId: hyprTab.curveId,
+                animSpeed: hyprTab.animSpeed
+            });
+            return;
         }
         let c = bezierCurves[optIndex(bezierCurves, hyprTab.curveId)];
         let sp = hyprTab.animSpeed;
@@ -126,11 +156,14 @@ GuideTab {
             winOpenStyle = "slide bottom"; winCloseStyle = "slide bottom"; winMoveStyle = "slide"; wsStyle = "slidevert"; curveId = "expo"; animSpeed = 5;
         }
         animEnabled = true;
-        runEval("hl.config({ animations = { enabled = true } })");
+        if (!hyprTab.isNiri) {
+            runEval("hl.config({ animations = { enabled = true } })");
+        }
         saveAndApplyAnimations();
     }
 
     function runEval(luaCode) {
+        if (hyprTab.isNiri) return;
         Quickshell.execDetached(["hyprctl", "eval", luaCode]);
     }
 
@@ -141,6 +174,38 @@ GuideTab {
             try {
                 let obj = JSON.parse(p.stdout.text);
                 cb(obj);
+            } catch (e) {}
+            p.destroy();
+        });
+    }
+
+    function syncFromNiri() {
+        let p = Qt.createQmlObject('import Quickshell.Io; Process { running: true; stdout: StdioCollector {} }', hyprTab);
+        p.command = ["python3", hyprTab.niriHelper, "get"];
+        p.stdout.onStreamFinished.connect(function() {
+            try {
+                let o = JSON.parse(p.stdout.text);
+                if (o.animEnabled !== undefined) hyprTab.animEnabled = Boolean(o.animEnabled);
+                if (o.winOpenStyle) hyprTab.winOpenStyle = o.winOpenStyle;
+                if (o.winCloseStyle) hyprTab.winCloseStyle = o.winCloseStyle;
+                if (o.winMoveStyle) hyprTab.winMoveStyle = o.winMoveStyle;
+                if (o.wsStyle) hyprTab.wsStyle = o.wsStyle;
+                if (o.curveId) hyprTab.curveId = o.curveId;
+                if (o.animSpeed !== undefined) hyprTab.animSpeed = Math.round(Number(o.animSpeed));
+                if (o.gapsIn !== undefined) hyprTab.gapsIn = Math.round(Number(o.gapsIn));
+                if (o.gapsOut !== undefined) hyprTab.gapsOut = Math.round(Number(o.gapsOut));
+                if (o.borderSize !== undefined) hyprTab.borderSize = Math.round(Number(o.borderSize));
+                if (o.rounding !== undefined) hyprTab.rounding = Math.round(Number(o.rounding));
+                if (o.blurEnabled !== undefined) hyprTab.blurEnabled = Boolean(o.blurEnabled);
+                if (o.blurSize !== undefined) hyprTab.blurSize = Math.round(Number(o.blurSize));
+                if (o.blurPasses !== undefined) hyprTab.blurPasses = Math.round(Number(o.blurPasses));
+                if (o.shadowEnabled !== undefined) hyprTab.shadowEnabled = Boolean(o.shadowEnabled);
+                if (o.activeOpacity !== undefined) hyprTab.activeOpacity = Math.round(Number(o.activeOpacity) * 100) / 100;
+                if (o.inactiveOpacity !== undefined) hyprTab.inactiveOpacity = Math.round(Number(o.inactiveOpacity) * 100) / 100;
+                if (o.dimInactive !== undefined) hyprTab.dimInactive = Boolean(o.dimInactive);
+                if (o.naturalScroll !== undefined) hyprTab.naturalScroll = Boolean(o.naturalScroll);
+                if (o.followMouse !== undefined) hyprTab.followMouse = Boolean(o.followMouse);
+                if (o.accelProfile) hyprTab.accelProfile = o.accelProfile === "adaptive" ? "adaptive" : "flat";
             } catch (e) {}
             p.destroy();
         });
@@ -164,7 +229,12 @@ GuideTab {
         readOption("input:accel_profile", o => { if (o.str) hyprTab.accelProfile = o.str === "adaptive" ? "adaptive" : "flat"; });
     }
 
-    Component.onCompleted: syncFromHyprland()
+    function syncFromCompositor() {
+        if (hyprTab.isNiri) syncFromNiri();
+        else syncFromHyprland();
+    }
+
+    Component.onCompleted: syncFromCompositor()
 
     component SectionHeader: RowLayout {
         property string icon: ""
@@ -215,16 +285,16 @@ GuideTab {
             width: parent.width
             spacing: rootObj.s(8)
 
-    SectionHeader { icon: "󰑐"; title: "Hyprland Session"; Layout.topMargin: rootObj.s(6) }
+    SectionHeader { icon: "󰑐"; title: hyprTab.compositorName + " Session"; Layout.topMargin: rootObj.s(6) }
 
     SettingsBlob {
         SettingsRow {
             rootObj: hyprTab.rootObj
             settingId: "hypr_reload"
             icon: "󰑐"
-            title: "Reload Hyprland Config"
-            description: "Restore all settings from ~/.config/hypr/"
-            searchKeywords: "hyprland reload reset defaults"
+            title: "Reload " + hyprTab.compositorName + " Config"
+            description: hyprTab.isNiri ? "Reset live overrides & reload ~/.config/niri/" : "Restore all settings from ~/.config/hypr/"
+            searchKeywords: "hyprland niri compositor reload reset defaults"
 
             ClickButton {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -238,7 +308,11 @@ GuideTab {
                 accentColor: ThemeBackend.surface0
                 textColor: ThemeBackend.text
                 onClicked: {
-                    Quickshell.execDetached(["hyprctl", "reload"]);
+                    if (hyprTab.isNiri) {
+                        Quickshell.execDetached(["python3", hyprTab.niriHelper, "reset"]);
+                    } else {
+                        Quickshell.execDetached(["hyprctl", "reload"]);
+                    }
                     reloadDelay.restart();
                 }
             }
@@ -246,7 +320,7 @@ GuideTab {
             Timer {
                 id: reloadDelay
                 interval: 400
-                onTriggered: hyprTab.syncFromHyprland()
+                onTriggered: hyprTab.syncFromCompositor()
             }
         }
     }
@@ -260,8 +334,8 @@ GuideTab {
             settingId: "hypr_animations"
             icon: "󰚗"
             title: "Enable Window & Layer Animations"
-            description: "Master toggle for all Hyprland open, close, and workspace motion"
-            searchKeywords: "hyprland animations enable disable smooth app open close"
+            description: "Master toggle for all " + hyprTab.compositorName + " open, close, and workspace motion"
+            searchKeywords: "hyprland niri animations enable disable smooth app open close"
 
             Toggle {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -272,7 +346,7 @@ GuideTab {
                 handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     hyprTab.animEnabled = val;
-                    hyprTab.runEval("hl.config({ animations = { enabled = " + (val ? "true" : "false") + " } })");
+                    hyprTab.applySetting("animEnabled", val, "hl.config({ animations = { enabled = " + (val ? "true" : "false") + " } })");
                 }
             }
         }
@@ -513,7 +587,7 @@ GuideTab {
                 handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     hyprTab.blurEnabled = val;
-                    hyprTab.runEval("hl.config({ decoration = { blur = { enabled = " + (val ? "true" : "false") + " } } })");
+                    hyprTab.applySetting("blurEnabled", val, "hl.config({ decoration = { blur = { enabled = " + (val ? "true" : "false") + " } } })");
                 }
             }
         }
@@ -524,7 +598,7 @@ GuideTab {
             icon: "󰖲"
             title: "Blur Radius"
             description: "Blur kernel distance (higher = softer, more frosted)"
-            searchKeywords: "hyprland blur size radius strength"
+            searchKeywords: "hyprland niri blur size radius strength"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -539,7 +613,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value);
                     hyprTab.blurSize = v;
-                    hyprTab.runEval("hl.config({ decoration = { blur = { size = " + v + " } } })");
+                    hyprTab.applySetting("blurSize", v, "hl.config({ decoration = { blur = { size = " + v + " } } })");
                 }
             }
         }
@@ -550,7 +624,7 @@ GuideTab {
             icon: "󰌨"
             title: "Blur Passes"
             description: "Number of blur passes (2–4 recommended for smooth glass)"
-            searchKeywords: "hyprland blur passes quality"
+            searchKeywords: "hyprland niri blur passes quality"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -565,7 +639,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value);
                     hyprTab.blurPasses = v;
-                    hyprTab.runEval("hl.config({ decoration = { blur = { passes = " + v + " } } })");
+                    hyprTab.applySetting("blurPasses", v, "hl.config({ decoration = { blur = { passes = " + v + " } } })");
                 }
             }
         }
@@ -576,7 +650,7 @@ GuideTab {
             icon: "󰂷"
             title: "Active Window Opacity"
             description: "Transparency of the currently focused window"
-            searchKeywords: "hyprland active opacity transparency"
+            searchKeywords: "hyprland niri active opacity transparency"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -591,7 +665,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value * 100) / 100;
                     hyprTab.activeOpacity = v;
-                    hyprTab.runEval("hl.config({ decoration = { active_opacity = " + v + " } })");
+                    hyprTab.applySetting("activeOpacity", v, "hl.config({ decoration = { active_opacity = " + v + " } })");
                 }
             }
         }
@@ -602,7 +676,7 @@ GuideTab {
             icon: "󰂸"
             title: "Inactive Window Opacity"
             description: "Transparency of unfocused background windows"
-            searchKeywords: "hyprland inactive opacity transparency"
+            searchKeywords: "hyprland niri inactive opacity transparency"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -617,7 +691,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value * 100) / 100;
                     hyprTab.inactiveOpacity = v;
-                    hyprTab.runEval("hl.config({ decoration = { inactive_opacity = " + v + " } })");
+                    hyprTab.applySetting("inactiveOpacity", v, "hl.config({ decoration = { inactive_opacity = " + v + " } })");
                 }
             }
         }
@@ -628,7 +702,7 @@ GuideTab {
             icon: "󰃞"
             title: "Dim Inactive Windows"
             description: "Slightly darken unfocused windows to highlight the active app"
-            searchKeywords: "hyprland dim inactive focus"
+            searchKeywords: "hyprland niri dim inactive focus"
 
             Toggle {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -639,7 +713,7 @@ GuideTab {
                 handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     hyprTab.dimInactive = val;
-                    hyprTab.runEval("hl.config({ decoration = { dim_inactive = " + (val ? "true" : "false") + " } })");
+                    hyprTab.applySetting("dimInactive", val, "hl.config({ decoration = { dim_inactive = " + (val ? "true" : "false") + " } })");
                 }
             }
         }
@@ -650,7 +724,7 @@ GuideTab {
             icon: "󰗘"
             title: "Window Shadows"
             description: "Drop shadow around floating and tiled windows"
-            searchKeywords: "hyprland shadow decoration"
+            searchKeywords: "hyprland niri shadow decoration"
 
             Toggle {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -661,7 +735,7 @@ GuideTab {
                 handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     hyprTab.shadowEnabled = val;
-                    hyprTab.runEval("hl.config({ decoration = { shadow = { enabled = " + (val ? "true" : "false") + " } } })");
+                    hyprTab.applySetting("shadowEnabled", val, "hl.config({ decoration = { shadow = { enabled = " + (val ? "true" : "false") + " } } })");
                 }
             }
         }
@@ -676,7 +750,7 @@ GuideTab {
             icon: "󰕰"
             title: "Inner Gaps"
             description: "Space between tiled windows"
-            searchKeywords: "hyprland gaps_in inner spacing"
+            searchKeywords: "hyprland niri gaps_in inner spacing"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -691,7 +765,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value);
                     hyprTab.gapsIn = v;
-                    hyprTab.runEval("hl.config({ general = { gaps_in = " + v + " } })");
+                    hyprTab.applySetting("gapsIn", v, "hl.config({ general = { gaps_in = " + v + " } })");
                 }
             }
         }
@@ -702,7 +776,7 @@ GuideTab {
             icon: "󰩭"
             title: "Outer Gaps"
             description: "Space between windows and screen edges"
-            searchKeywords: "hyprland gaps_out outer margin"
+            searchKeywords: "hyprland niri gaps_out outer margin struts"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -717,7 +791,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value);
                     hyprTab.gapsOut = v;
-                    hyprTab.runEval("hl.config({ general = { gaps_out = " + v + ", float_gaps = " + v + " } })");
+                    hyprTab.applySetting("gapsOut", v, "hl.config({ general = { gaps_out = " + v + ", float_gaps = " + v + " } })");
                 }
             }
         }
@@ -727,8 +801,8 @@ GuideTab {
             settingId: "hypr_rounding"
             icon: "󰞁"
             title: "Window Corner Rounding"
-            description: "Roundness of Hyprland window corners"
-            searchKeywords: "hyprland rounding corner radius"
+            description: "Roundness of " + hyprTab.compositorName + " window corners"
+            searchKeywords: "hyprland niri rounding corner radius"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -743,7 +817,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value);
                     hyprTab.rounding = v;
-                    hyprTab.runEval("hl.config({ decoration = { rounding = " + v + " } })");
+                    hyprTab.applySetting("rounding", v, "hl.config({ decoration = { rounding = " + v + " } })");
                 }
             }
         }
@@ -754,7 +828,7 @@ GuideTab {
             icon: "󰘖"
             title: "Window Border Width"
             description: "Thickness of window borders"
-            searchKeywords: "hyprland border_size width"
+            searchKeywords: "hyprland niri border_size width"
 
             NumberSelector {
                 implicitWidth: rootObj.s(130)
@@ -769,7 +843,7 @@ GuideTab {
                 onTriggered: {
                     let v = Math.round(value);
                     hyprTab.borderSize = v;
-                    hyprTab.runEval("hl.config({ general = { border_size = " + v + " } })");
+                    hyprTab.applySetting("borderSize", v, "hl.config({ general = { border_size = " + v + " } })");
                 }
             }
         }
@@ -784,7 +858,7 @@ GuideTab {
             icon: "󰟸"
             title: "Touchpad Natural Scroll"
             description: "Reverse scroll direction on laptop touchpad"
-            searchKeywords: "hyprland touchpad natural scroll"
+            searchKeywords: "hyprland niri touchpad natural scroll"
 
             Toggle {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -795,7 +869,7 @@ GuideTab {
                 handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     hyprTab.naturalScroll = val;
-                    hyprTab.runEval("hl.config({ input = { touchpad = { natural_scroll = " + (val ? "true" : "false") + " } } })");
+                    hyprTab.applySetting("naturalScroll", val, "hl.config({ input = { touchpad = { natural_scroll = " + (val ? "true" : "false") + " } } })");
                 }
             }
         }
@@ -806,7 +880,7 @@ GuideTab {
             icon: "󰇀"
             title: "Focus Follows Mouse"
             description: "Automatically focus window under cursor"
-            searchKeywords: "hyprland focus follow_mouse cursor"
+            searchKeywords: "hyprland niri focus follow_mouse cursor"
 
             Toggle {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -817,7 +891,7 @@ GuideTab {
                 handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     hyprTab.followMouse = val;
-                    hyprTab.runEval("hl.config({ input = { follow_mouse = " + (val ? "1" : "0") + " } })");
+                    hyprTab.applySetting("followMouse", val, "hl.config({ input = { follow_mouse = " + (val ? "1" : "0") + " } })");
                 }
             }
         }
@@ -828,7 +902,7 @@ GuideTab {
             icon: "󰍽"
             title: "Pointer Acceleration"
             description: "Flat (raw) or adaptive mouse curve"
-            searchKeywords: "hyprland mouse accel_profile flat adaptive"
+            searchKeywords: "hyprland niri mouse accel_profile flat adaptive"
 
             Switch {
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -845,7 +919,7 @@ GuideTab {
                 onValueChanged: function(index, value) {
                     let prof = index === 1 ? "adaptive" : "flat";
                     hyprTab.accelProfile = prof;
-                    hyprTab.runEval("hl.config({ input = { accel_profile = '" + prof + "' } })");
+                    hyprTab.applySetting("accelProfile", prof, "hl.config({ input = { accel_profile = '" + prof + "' } })");
                 }
             }
         }

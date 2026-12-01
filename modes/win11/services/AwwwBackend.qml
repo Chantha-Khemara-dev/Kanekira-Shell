@@ -260,6 +260,7 @@ Singleton {
 
     function isInternalShaderTransitionType(type): bool {
         return [
+            "serpantinum",
             "circlePit", "circleSelect", "magic", "Doom", "Peel", "transition",
             "pixelate", "stripes", "crt", "dissolve", "glitch", "ripple",
             "shatter", "inirMelt", "inirVeil", "inirFracture", "inirInk",

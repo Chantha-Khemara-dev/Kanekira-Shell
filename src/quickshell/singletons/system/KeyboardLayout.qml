@@ -83,9 +83,7 @@ Singleton {
 
     function applyNiriLayout() {
         if (!NiriState.keyboardReady) return;
-        let txt = NiriState.shortKeyboardLayout;
-        if (txt !== "") root.layout = txt;
-        root.ready = true;
+        root.applyLayoutName(NiriState.shortKeyboardLayout);
     }
 
     Connections {
@@ -97,8 +95,7 @@ Singleton {
 
     function applySwayLayout() {
         if (!SwayState.keyboardReady) return;
-        root.layout = SwayState.shortKeyboardLayout;
-        root.ready = true;
+        root.applyLayoutName(SwayState.shortKeyboardLayout);
     }
 
     Connections {

@@ -280,6 +280,7 @@ Item {
                 morph: 0
                 dispersion: 0.02
                 clear: root.forceOpaque ? 0 : ((root.forceClear || root.nestLevel >= 1) ? 1 : 0)
+                unpremul: 1
                 energy: Math.min(1, root.press + root.pulse)
                 motion: root.motion
                 src: root.backdrop ? root.backdrop.texture : null

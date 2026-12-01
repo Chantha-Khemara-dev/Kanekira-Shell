@@ -70,6 +70,14 @@ Item {
             contentWrapper.suppressAnimation = true;
             snapTimer.restart();
         }
+        function onVisibleChanged() {
+            contentWrapper.suppressAnimation = true;
+            snapTimer.restart();
+        }
+        function onHeightChanged() {
+            contentWrapper.suppressAnimation = true;
+            snapTimer.restart();
+        }
     }
 
     property var defaultModuleSettings: {
@@ -354,7 +362,12 @@ Item {
         if (absMinC <= absMaxC) {
             return Math.max(absMinC, Math.min(absMaxC, rawCNaturalY));
         }
-        return Math.max(screenMinTop, Math.min(screenMaxBottom - cHeightTarget, rawCNaturalY));
+        let minAfterTop = (tHeightTarget > 0) ? (screenMinTop + tHeightTarget + tcGap) : screenMinTop;
+        let maxBeforeBottom = (bHeightTarget > 0) ? (screenMaxBottom - bHeightTarget - cbGap - cHeightTarget) : (screenMaxBottom - cHeightTarget);
+        if (minAfterTop <= maxBeforeBottom) {
+            return Math.max(minAfterTop, Math.min(maxBeforeBottom, rawCNaturalY));
+        }
+        return Math.max(minAfterTop, Math.min(screenMaxBottom - cHeightTarget, rawCNaturalY));
     }
 
     property real cFinalY: cResolvedY
@@ -505,7 +518,7 @@ Item {
 
     Behavior on opacity {
         enabled: barWindow ? (!barWindow.positionChanging && barWindow.startupCascadeFinished) : true
-        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
     }
 
     Rectangle {

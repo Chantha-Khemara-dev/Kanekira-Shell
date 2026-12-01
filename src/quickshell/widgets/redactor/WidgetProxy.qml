@@ -451,31 +451,50 @@ Item {
             intervalMs: (Number(model.randomInterval) > 0 ? Number(model.randomInterval) : (model.wProps && Number(model.wProps.randomInterval) > 0 ? Number(model.wProps.randomInterval) : 300)) * 1000
         }
 
-        // While the widget is chosen, its face sits on the frost it will wear on the desktop: the blur amount reads here.
+        // While the widget is edited, its face sits on the frost/glass it will wear on the desktop
         Rectangle {
             anchors.fill: parent
             radius: ThemeBackend.borderRadius
             color: "transparent"
             clip: true
-            visible: widgetProxy.isSelected && widgetProxy.glassBgVisible
+            visible: widgetProxy.glassBgVisible
 
+            // 1. Wallpaper Blur layer (active and blurring strictly when wBlur > 0)
             WallpaperBlur {
                 anchors.fill: parent
                 radius: parent.radius
-                surfaceEnabled: true
+                visible: widgetProxy.wBlur > 0
+                surfaceEnabled: widgetProxy.wBlur > 0
                 forceEnabled: true
                 blurStrength: widgetProxy.wBlur / 100
-                fillAlpha: widgetProxy.glassFillAlpha
+                fillAlpha: 0.0
                 tint: widgetProxy.wGlass > 0 ? Math.max(0.0, 0.25 * (1 - widgetProxy.wGlass / 100)) : 0
                 standalone: true
             }
 
-            GlassFill {
+            // 2. Tinted Glass / Frosted Surface layer (independent of theme opacity)
+            Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                tintColor: ThemeBackend.base
-                tintAmount: widgetProxy.wGlass > 0 ? Math.max(0.02, 0.6 * (1 - widgetProxy.wGlass / 100)) : 0.35
+                color: {
+                    if (!widgetProxy.glassBgVisible) return "transparent";
+                    let c = ThemeBackend.base;
+                    if (widgetProxy.wGlass > 0) {
+                        // Glass mode: transparency scales with wGlass
+                        let alpha = Math.max(0.06, 0.52 * (1.0 - (widgetProxy.wGlass / 100) * 0.85));
+                        return Qt.rgba(c.r, c.g, c.b, alpha);
+                    } else {
+                        // Blur only: solid frosted container tint
+                        return Qt.rgba(c.r, c.g, c.b, 0.55);
+                    }
+                }
             }
+
+            // 3. Glass / border highlight
+            border.width: 1
+            border.color: widgetProxy.wGlass > 0
+                ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (widgetProxy.wGlass / 100) * 0.22))
+                : Qt.alpha(ThemeBackend.mauve, 0.25)
         }
 
         Loader {

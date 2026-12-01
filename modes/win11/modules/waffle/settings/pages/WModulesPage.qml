@@ -97,7 +97,7 @@ WSettingsPage {
             ]
             onSelected: newValue => {
                 if (newValue === "serpantinum") {
-                    Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-mode-toggle.sh"])
+                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"])
                 }
             }
         }

@@ -144,9 +144,9 @@ Item {
             Layout.fillWidth: true
             implicitHeight: root.s(54)
             radius: root.s(12)
-            color: ThemeBackend.surface0
+            color: ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface0, 0.28) : ThemeBackend.surface0
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.06)
+            border.color: Qt.rgba(1, 1, 1, ThemeBackend.liquidGlass ? 0.14 : 0.06)
 
             RowLayout {
                 anchors.fill: parent
@@ -220,9 +220,9 @@ Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.s(42)
                 radius: root.s(11)
-                color: srcMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
+                color: ThemeBackend.liquidGlass ? Qt.alpha(srcMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0, srcMa.containsMouse ? 0.42 : 0.28) : (srcMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0)
                 border.width: 1
-                border.color: root.pickerTarget === "src" ? ThemeBackend.blue : Qt.rgba(1, 1, 1, 0.07)
+                border.color: root.pickerTarget === "src" ? ThemeBackend.blue : Qt.rgba(1, 1, 1, ThemeBackend.liquidGlass ? 0.14 : 0.07)
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 

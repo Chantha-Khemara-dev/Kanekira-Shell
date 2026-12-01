@@ -21,7 +21,9 @@ Item {
     Text {
         anchors.fill: parent
         anchors.margins: Math.min(parent.width, parent.height) * 0.06
-        text: DateTime.hour + DateTime.minute
+        text: (typeof DateTime !== "undefined" && DateTime.is12Hour)
+            ? (DateTime.timeShort || (DateTime.hour + ":" + DateTime.minute + " " + DateTime.amPm))
+            : (DateTime.hour + DateTime.minute)
         font.family: ThemeBackend.fontFamily
         font.pixelSize: height
         fontSizeMode: Text.Fit

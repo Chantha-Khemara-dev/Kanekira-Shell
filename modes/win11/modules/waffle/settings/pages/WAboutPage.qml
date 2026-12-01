@@ -125,7 +125,7 @@ WSettingsPage {
             description: Translation.tr("Shortcut: Win + Shift + W — Toggle between Windows 11 UI and Serpantinum")
             icon: "arrow-sync"
             buttonText: Translation.tr("Switch")
-            onButtonClicked: Quickshell.execDetached(["/home/kanekira/.local/bin/hypr-mode-toggle.sh"])
+            onButtonClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"])
         }
     }
 
@@ -198,13 +198,13 @@ WSettingsPage {
         
         WSettingsRow {
             label: Translation.tr("Config path")
-            description: "/home/kanekira/.config/serpantinum/"
+            description: (Quickshell.env("HOME") || "~") + "/.config/serpantinum/"
             icon: "settings"
         }
         
         WSettingsRow {
             label: Translation.tr("Shell path")
-            description: "/home/kanekira/.config/quickshell/serpantinum/"
+            description: Qt.resolvedUrl("../../../..").toString().replace("file://", "")
             icon: "folder"
         }
         

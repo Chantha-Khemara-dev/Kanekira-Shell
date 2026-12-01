@@ -44,6 +44,48 @@ Item {
     property string brightnessBackend: ""
     property bool kbInitialized: false
     property bool isInitialized: false
+    property bool sinkInitialized: false
+    property bool sourceInitialized: false
+
+    // Device switches (headset plugged in / Bluetooth connect + reconnect) make
+    // PipeWire recreate the sink/source and restore its volume. That used to
+    // flash the volume/mic OSD on every reconnect. Suppress OSD for a short
+    // window around device changes instead.
+    property bool deviceOsdSuppressed: false
+
+    function syncAudioBaseline() {
+        if (controller.activeSink && controller.activeSink.audio) {
+            controller.lastVolume = controller.sysVolume;
+            controller.lastMuted = controller.sysMuted;
+            controller.sinkInitialized = true;
+        }
+        if (controller.activeSource && controller.activeSource.audio) {
+            controller.lastMicVolume = controller.sysMicVolume;
+            controller.lastMicMuted = controller.sysMicMuted;
+            controller.sourceInitialized = true;
+        }
+    }
+
+    function beginDeviceSwitch() {
+        controller.deviceOsdSuppressed = true;
+        deviceOsdGuard.restart();
+        controller.syncAudioBaseline();
+        // If a device reconnect is already showing the volume/mic OSD, drop it
+        // instead of leaving it stuck on screen while the link flaps.
+        if (controller.isVisible && (controller.kind === "volume" || controller.kind === "mic")) {
+            controller.hide();
+        }
+    }
+
+    Timer {
+        id: deviceOsdGuard
+        interval: 5000
+        repeat: false
+        onTriggered: {
+            controller.deviceOsdSuppressed = false;
+            controller.syncAudioBaseline();
+        }
+    }
 
     function getDurationMs() {
         let osd = (typeof Config !== "undefined")
@@ -66,22 +108,62 @@ Item {
 
     Timer {
         id: initTimer
-        interval: 800
+        interval: 2000
         running: true
         repeat: false
         onTriggered: {
-            controller.lastVolume = controller.sysVolume;
-            controller.lastMuted = controller.sysMuted;
-            controller.lastMicVolume = controller.sysMicVolume;
-            controller.lastMicMuted = controller.sysMicMuted;
+            if (controller.activeSink && controller.activeSink.audio) {
+                controller.lastVolume = controller.sysVolume;
+                controller.lastMuted = controller.sysMuted;
+                controller.sinkInitialized = true;
+            }
+            if (controller.activeSource && controller.activeSource.audio) {
+                controller.lastMicVolume = controller.sysMicVolume;
+                controller.lastMicMuted = controller.sysMicMuted;
+                controller.sourceInitialized = true;
+            }
             controller.lastAirplane = controller.sysAirplane;
             controller.lastBrightness = controller.sysBrightness;
             controller.isInitialized = true;
         }
     }
 
+    onActiveSinkChanged: {
+        controller.beginDeviceSwitch();
+        if (!(controller.activeSink && controller.activeSink.audio)) {
+            controller.sinkInitialized = false;
+        }
+    }
+
+    onActiveSourceChanged: {
+        controller.beginDeviceSwitch();
+        if (!(controller.activeSource && controller.activeSource.audio)) {
+            controller.sourceInitialized = false;
+        }
+    }
+
+    // Catch devices that are added/removed without the default node wrapper
+    // changing (e.g. Bluetooth transport re-negotiation). Audio.outputs/inputs
+    // only change when the device list changes, not on volume changes.
+    readonly property var deviceOutputs: Audio.outputs
+    readonly property var deviceInputs: Audio.inputs
+
+    onDeviceOutputsChanged: controller.beginDeviceSwitch()
+    onDeviceInputsChanged: controller.beginDeviceSwitch()
+
     onSysVolumeChanged: {
         if (!controller.isInitialized) return;
+        if (controller.deviceOsdSuppressed) {
+            controller.syncAudioBaseline();
+            return;
+        }
+        if (!controller.activeSink || !controller.activeSink.audio) return;
+        if (!controller.sinkInitialized) {
+            controller.lastVolume = controller.sysVolume;
+            controller.lastMuted = controller.sysMuted;
+            controller.sinkInitialized = true;
+            return;
+        }
         if (controller.lastVolume !== controller.sysVolume) {
             controller.lastVolume = controller.sysVolume;
             controller.show("volume");
@@ -90,6 +172,17 @@ Item {
 
     onSysMutedChanged: {
         if (!controller.isInitialized) return;
+        if (controller.deviceOsdSuppressed) {
+            controller.syncAudioBaseline();
+            return;
+        }
+        if (!controller.activeSink || !controller.activeSink.audio) return;
+        if (!controller.sinkInitialized) {
+            controller.lastVolume = controller.sysVolume;
+            controller.lastMuted = controller.sysMuted;
+            controller.sinkInitialized = true;
+            return;
+        }
         if (controller.lastMuted !== controller.sysMuted) {
             controller.lastMuted = controller.sysMuted;
             controller.show("volume");
@@ -98,6 +191,17 @@ Item {
 
     onSysMicVolumeChanged: {
         if (!controller.isInitialized) return;
+        if (controller.deviceOsdSuppressed) {
+            controller.syncAudioBaseline();
+            return;
+        }
+        if (!controller.activeSource || !controller.activeSource.audio) return;
+        if (!controller.sourceInitialized) {
+            controller.lastMicVolume = controller.sysMicVolume;
+            controller.lastMicMuted = controller.sysMicMuted;
+            controller.sourceInitialized = true;
+            return;
+        }
         if (controller.lastMicVolume !== controller.sysMicVolume) {
             controller.lastMicVolume = controller.sysMicVolume;
             controller.show("mic");
@@ -106,6 +210,17 @@ Item {
 
     onSysMicMutedChanged: {
         if (!controller.isInitialized) return;
+        if (controller.deviceOsdSuppressed) {
+            controller.syncAudioBaseline();
+            return;
+        }
+        if (!controller.activeSource || !controller.activeSource.audio) return;
+        if (!controller.sourceInitialized) {
+            controller.lastMicVolume = controller.sysMicVolume;
+            controller.lastMicMuted = controller.sysMicMuted;
+            controller.sourceInitialized = true;
+            return;
+        }
         if (controller.lastMicMuted !== controller.sysMicMuted) {
             controller.lastMicMuted = controller.sysMicMuted;
             controller.show("mic");
@@ -186,6 +301,10 @@ Item {
     }
 
     function show(k, v, scr) {
+        // Never pop the volume/mic OSD while an audio device is (re)connecting.
+        if (controller.deviceOsdSuppressed && (k === "volume" || k === "mic")) {
+            return;
+        }
         controller.kind = k || "volume";
         if (controller.kind === "brightness" && v !== undefined) {
             controller.briVal = parseInt(v) || 0;

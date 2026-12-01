@@ -89,7 +89,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: pickerRoot ? pickerRoot.pickerUiOffsetY : 0
         radius: Math.max(root.s(22), ThemeBackend.borderRadius)
-        color: Qt.alpha(ThemeBackend.base, Math.max(0.84, ThemeBackend.elementOpacity))
+        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.84, ThemeBackend.elementOpacity))
         border.width: 1
         border.color: Qt.alpha(ThemeBackend.text, 0.14)
         clip: true
@@ -259,7 +259,7 @@ Item {
                                             source: cItem.imgSrc
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
-                                            cache: true
+                                            cache: false
                                             sourceSize.width: 360
                                             sourceSize.height: 220
                                         }

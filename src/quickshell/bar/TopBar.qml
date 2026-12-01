@@ -70,6 +70,14 @@ Item {
             contentWrapper.suppressAnimation = true;
             snapTimer.restart();
         }
+        function onVisibleChanged() {
+            contentWrapper.suppressAnimation = true;
+            snapTimer.restart();
+        }
+        function onWidthChanged() {
+            contentWrapper.suppressAnimation = true;
+            snapTimer.restart();
+        }
     }
 
     property var defaultModuleSettings: {
@@ -552,13 +560,13 @@ Item {
         y: contentWrapper.hideOffsetY
         Behavior on y {
             enabled: barWindow ? !barWindow.positionChanging : true
-            NumberAnimation { duration: 250; easing.type: Easing.OutQuint }
+            NumberAnimation { duration: 340; easing.type: Easing.OutExpo }
         }
     }
 
     Behavior on opacity {
         enabled: barWindow ? (!barWindow.positionChanging && barWindow.startupCascadeFinished) : true
-        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
     }
 
     Rectangle {
