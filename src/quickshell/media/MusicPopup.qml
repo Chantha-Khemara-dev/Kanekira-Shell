@@ -351,7 +351,13 @@ MusicEqualizerState {
             }
         }
         ScriptAction {
-            script: popupRoot.finishExit()
+            script: {
+                if (popupRoot.exitCallback) {
+                    let cb = popupRoot.exitCallback;
+                    popupRoot.exitCallback = null;
+                    cb();
+                }
+            }
         }
     }
 
