@@ -91,7 +91,7 @@ GuideTab {
 
     readonly property bool isNiri: (typeof Compositor !== "undefined" && Compositor.name === "niri") || Boolean(Quickshell.env("NIRI_SOCKET"))
     readonly property string compositorName: isNiri ? "Niri" : "Hyprland"
-    readonly property string niriHelper: Qt.resolvedUrl("../../scripts/niri_settings.py").toString().replace("file://", "")
+    readonly property string niriHelper: Caching.serpantinumDir + "/scripts/niri_settings.py"
 
     function applyNiriPatch(patchObj) {
         Quickshell.execDetached(["python3", hyprTab.niriHelper, "set", JSON.stringify(patchObj)]);
