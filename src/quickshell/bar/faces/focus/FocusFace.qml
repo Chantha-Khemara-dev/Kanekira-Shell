@@ -57,9 +57,7 @@ Item {
             bgOpacity: root.barOpacity
             textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
             onClicked: {
-                if (Caching.serpantinumDir) {
-                    Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle applauncher"])
-                }
+                Caching.dispatchCommand("toggle", "launcher", "");
             }
 
             // Game windows often put their version in WM_CLASS ("Minecraft* 26.2"),
@@ -186,9 +184,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         z: -1
         onClicked: {
-            if (Caching.serpantinumDir) {
-                Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle applauncher"])
-            }
+            Caching.dispatchCommand("toggle", "launcher", "");
         }
     }
 }

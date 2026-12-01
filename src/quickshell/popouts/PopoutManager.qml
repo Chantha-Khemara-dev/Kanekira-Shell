@@ -9,30 +9,17 @@ Item {
         id: holder
         property bool requested: false
         property string sourceUrl: ""
+        property bool loadedOnce: false
 
         onRequestedChanged: {
-            if (requested) {
-                unloadTimer.stop();
-                ldr.source = holder.sourceUrl;
-            } else if (ldr.source != "") {
-                unloadTimer.restart();
-            }
-        }
-
-        Timer {
-            id: unloadTimer
-            interval: 4000
-            repeat: false
-            onTriggered: {
-                if (!holder.requested) {
-                    ldr.source = "";
-                    Qt.callLater(gc);
-                }
+            if (requested && !loadedOnce) {
+                loadedOnce = true;
             }
         }
 
         Loader {
             id: ldr
+            source: holder.loadedOnce ? holder.sourceUrl : ""
         }
     }
 

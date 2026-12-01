@@ -34,8 +34,7 @@ Item {
             return;
         }
         let targetId = id === "applauncher" ? "launcher" : id;
-        let cmd = Caching.serpantinumDir + "/scripts/qs_manager.sh toggle " + targetId + (arg ? " " + arg : "");
-        Quickshell.execDetached(["bash", "-c", cmd]);
+        Caching.dispatchCommand("toggle", targetId, arg || "");
     }
 
     function anchorPointFor(item) {

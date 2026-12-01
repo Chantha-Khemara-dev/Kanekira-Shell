@@ -117,7 +117,7 @@ BarFaceBase {
         cursorShape: Qt.PointingHandCursor
         enabled: root.briStyle === "text" && !root.isPreview
         acceptedButtons: Qt.LeftButton
-        onClicked: if (!root.isPreview) Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle brightness"])
+        onClicked: root.togglePanel("brightness")
 
         property real wheelAccumulator: 0
         Timer {
@@ -214,7 +214,7 @@ BarFaceBase {
             transform: Translate { y: briPill.initAnimTrigger ? 0 : s(15); Behavior on y { NumberAnimation { duration: 620; easing.type: Easing.OutQuint } } }
             Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
-            onClicked: if (!root.isPreview) Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle brightness"])
+            onClicked: root.togglePanel("brightness")
 
             Loader {
                 anchors.fill: parent
@@ -265,7 +265,7 @@ BarFaceBase {
             iconFontSize: s(root.isCompact ? 14 : 15)
             accentColor: root.festiveFill(root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), root.isActive)
             textColor: root.isActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
-            onClicked: if (!root.isPreview) Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle brightness"])
+            onClicked: root.togglePanel("brightness")
 
             Loader {
                 anchors.fill: parent

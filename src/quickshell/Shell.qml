@@ -80,59 +80,34 @@ ShellRoot {
         id: holder
         property bool requested: false
         property string sourceUrl: ""
+        property bool loadedOnce: false
 
         onRequestedChanged: {
-            if (requested) {
-                unloadTimer.stop();
-                ldr.source = holder.sourceUrl;
-            } else if (ldr.source != "") {
-                unloadTimer.restart();
-            }
-        }
-
-        Timer {
-            id: unloadTimer
-            interval: 5000
-            repeat: false
-            onTriggered: {
-                if (!holder.requested) {
-                    ldr.source = "";
-                    Qt.callLater(gc);
-                }
+            if (requested && !loadedOnce) {
+                loadedOnce = true;
             }
         }
 
         Loader {
             id: ldr
+            source: holder.loadedOnce ? holder.sourceUrl : ""
         }
     }
 
     Item {
         id: launcherHolder
+        property bool loadedOnce: false
         Connections {
             target: LauncherController
             function onIsVisibleChanged() {
-                if (LauncherController.isVisible) {
-                    launcherUnloadTimer.stop();
-                    if (launcherLoader.source == "") launcherLoader.source = "launcher/Launcher.qml";
-                } else if (launcherLoader.source != "") {
-                    launcherUnloadTimer.restart();
-                }
-            }
-        }
-        Timer {
-            id: launcherUnloadTimer
-            interval: 10000
-            repeat: false
-            onTriggered: {
-                if (!LauncherController.isVisible) {
-                    launcherLoader.source = "";
-                    Qt.callLater(gc);
+                if (LauncherController.isVisible && !launcherHolder.loadedOnce) {
+                    launcherHolder.loadedOnce = true;
                 }
             }
         }
         Loader {
             id: launcherLoader
+            source: launcherHolder.loadedOnce ? "launcher/Launcher.qml" : ""
         }
     }
     DeferredOverlay {
@@ -189,20 +164,6 @@ ShellRoot {
     Loader {
         active: !performanceMode && quickactionsEnabled
         source: "quickactions/Floating.qml"
-    }
-
-    Timer {
-        interval: 2500
-        running: true
-        repeat: false
-        onTriggered: gc()
-    }
-
-    Timer {
-        interval: 45000
-        running: true
-        repeat: true
-        onTriggered: gc()
     }
 
     Component.onCompleted: {

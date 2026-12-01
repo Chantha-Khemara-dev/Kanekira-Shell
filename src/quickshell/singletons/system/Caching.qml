@@ -5,6 +5,12 @@ import Quickshell
 QtObject {
     id: root
 
+    signal panelCommand(string cmd, string target, string arg)
+
+    function dispatchCommand(cmd, target, arg) {
+        root.panelCommand(cmd || "toggle", target || "", arg || "");
+    }
+
     // Fallback so shaders/assets still resolve when the shell is launched
     // directly (without serpantinumd exporting SERPANTINUM_DIR).
     readonly property string serpantinumDir: Quickshell.env("SERPANTINUM_DIR")

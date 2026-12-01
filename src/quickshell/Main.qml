@@ -74,6 +74,9 @@ PanelWindow {
         function onRunDirChanged() {
             masterWindow.reportWidgetState();
         }
+        function onPanelCommand(cmd, target, arg) {
+            masterWindow.handleCommand(cmd, target, arg);
+        }
     }
 
     IpcHandler {
