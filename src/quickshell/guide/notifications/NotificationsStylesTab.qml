@@ -71,25 +71,42 @@ GuideTab {
         return top + item.height > stylesFlick.contentY - margin && top < stylesFlick.contentY + stylesFlick.height + margin;
     }
 
-    ConfigSection {
-        id: notifCfg
-        section: "notifications"
-        defaults: ({
+    property var notifValues: ({
+        "defaultStyle": "classic",
+        "screenshotStyle": "classic",
+        "weatherStyle": "classic",
+        "batteryStyle": "classic",
+        "updateStyle": "classic"
+    })
+
+    function syncNotifStyles() {
+        let cur = (typeof Config !== "undefined") ? Config.getSetting("notifications", {}) : {};
+        notifValues = Object.assign({
             "defaultStyle": "classic",
             "screenshotStyle": "classic",
             "weatherStyle": "classic",
             "batteryStyle": "classic",
             "updateStyle": "classic"
-        })
+        }, cur || {});
     }
 
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        function onSettingsLoaded() { stylesTabRoot.syncNotifStyles(); }
+    }
+
+    Component.onCompleted: syncNotifStyles()
+
     function styleOf(typeId) {
-        let v = notifCfg.values[typeId + "Style"];
+        let v = notifValues[typeId + "Style"];
         return v ? String(v) : "classic";
     }
 
     function setStyle(typeId, styleId) {
-        notifCfg.set(typeId + "Style", styleId);
+        let cur = Object.assign({}, Config.getSetting("notifications", {}));
+        cur[typeId + "Style"] = styleId;
+        notifValues = Object.assign({}, notifValues, cur);
+        Config.setSetting("notifications", cur);
     }
 
     readonly property string sampleImage: {
@@ -101,7 +118,7 @@ GuideTab {
         return Caching.serpantinumDir ? Caching.serpantinumDir + "/assets/logo-pixel.png" : "";
     }
 
-    onVisibleChanged: if (!visible) notifCfg.flush()
+    onVisibleChanged: if (visible) stylesTabRoot.syncNotifStyles()
 
     Rectangle {
         id: typeHeader
