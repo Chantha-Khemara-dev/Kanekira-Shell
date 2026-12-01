@@ -35,6 +35,7 @@ Item {
     readonly property bool isCompact: module ? module.isCompact : false
     readonly property var barWindow: module ? module.barWindow : null
     readonly property bool moduleActive: module ? module.moduleActive : true
+    readonly property bool isRightBar: (module && module.isRightBar !== undefined) ? Boolean(module.isRightBar) : (barWindow ? (barWindow.barPosition === "right") : false)
 
     readonly property string myOutput: (barWindow && barWindow.screen && barWindow.screen.name) ? barWindow.screen.name : ""
     readonly property int niriActiveIndex: NiriState.activeIndexFor(myOutput)
@@ -196,6 +197,13 @@ Item {
         id: workspaceListModel
     }
 
+    readonly property ListModel slotModel: ListModel {}
+
+    function syncSlots() {
+        while (slotModel.count < workspaceCount) slotModel.append({ slot: slotModel.count });
+        while (slotModel.count > workspaceCount) slotModel.remove(slotModel.count - 1);
+    }
+
     function syncModel() {
         let target = workspaceCount;
         while (workspaceListModel.count < target) {
@@ -204,9 +212,26 @@ Item {
         while (workspaceListModel.count > target) {
             workspaceListModel.remove(workspaceListModel.count - 1);
         }
+        syncSlots();
     }
 
     onWorkspaceCountChanged: syncModel()
+
+    readonly property var shownIndices: {
+        let _c = workspaceCount;
+        let _a = activeIndex;
+        let _h = hideEmptyWorkspaces;
+        let _no = niriOccupiedMap;
+        let _ne = niriExistingMap;
+        let _mo = mangoOccupiedMap;
+        let _so = swayOccupiedMap;
+        let ids = [];
+        for (let i = 0; i < _c; i++) {
+            if (isShown(i)) ids.push(i);
+        }
+        return ids;
+    }
+    readonly property int shownCount: shownIndices.length
 
     function findRepeater(obj) {
         if (!obj) return null;
@@ -231,6 +256,7 @@ Item {
     function attachModel() {
         if (faceLoader.item) {
             faceLoader.item.widget = root;
+            if (root.workspacesStyle === "christmas" || root.workspacesStyle === "christmas-2") return;
             let rep = findRepeater(faceLoader.item);
             if (rep && rep.model !== workspaceListModel && !faceLoader.item.ownsModel) {
                 rep.model = workspaceListModel;
