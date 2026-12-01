@@ -358,6 +358,22 @@ setup_pam_service() {
     sudo chmod 644 "$target" 2>/dev/null || true
 }
 
+setup_default_fish_shell() {
+    local fish_bin=""
+    fish_bin="$(command -v fish 2>/dev/null || true)"
+    [ -n "$fish_bin" ] && [ -x "$fish_bin" ] || return 0
+
+    if [ -f /etc/shells ] && ! grep -Fxq "$fish_bin" /etc/shells 2>/dev/null; then
+        printf '%s\n' "$fish_bin" | sudo tee -a /etc/shells >/dev/null 2>&1 || true
+    fi
+
+    local current_shell=""
+    current_shell="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || true)"
+    if [ "$current_shell" != "$fish_bin" ]; then
+        sudo chsh -s "$fish_bin" "$USER" >/dev/null 2>&1 || sudo usermod -s "$fish_bin" "$USER" >/dev/null 2>&1 || true
+    fi
+}
+
 remove_settings_desktop_entry() {
     local data_home="${XDG_DATA_HOME:-$HOME/.local/share}"
     local apps_dir="$data_home/applications"
@@ -643,7 +659,23 @@ deploy_package() {
         printf 'serpantinum\n' > "$HOME/.config/serpantinum/active-mode"
     fi
 
-    remove_settings_desktop_entry
+    setup_default_fish_shell() {
+    local fish_bin=""
+    fish_bin="$(command -v fish 2>/dev/null || true)"
+    [ -n "$fish_bin" ] && [ -x "$fish_bin" ] || return 0
+
+    if [ -f /etc/shells ] && ! grep -Fxq "$fish_bin" /etc/shells 2>/dev/null; then
+        printf '%s\n' "$fish_bin" | sudo tee -a /etc/shells >/dev/null 2>&1 || true
+    fi
+
+    local current_shell=""
+    current_shell="$(getent passwd "$USER" 2>/dev/null | cut -d: -f7 || true)"
+    if [ "$current_shell" != "$fish_bin" ]; then
+        sudo chsh -s "$fish_bin" "$USER" >/dev/null 2>&1 || sudo usermod -s "$fish_bin" "$USER" >/dev/null 2>&1 || true
+    fi
+}
+
+remove_settings_desktop_entry
 
     setup_pam_service
 }
