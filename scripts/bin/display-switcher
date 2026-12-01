@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
 # Toggle Quickshell Display & Project UI (Mod + P)
 
 resolve_shell_root() {

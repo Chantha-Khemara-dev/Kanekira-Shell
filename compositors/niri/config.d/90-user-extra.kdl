@@ -45,7 +45,7 @@ binds {
     Super+Shift+F23 { spawn "codium"; }
 
     // Direct Ctrl + Win + Arrow Down/Up without requiring Fn key
-    Mod+Ctrl+Down { spawn "niri-ws-step.sh" "move-down"; }
+    Mod+Ctrl+Down { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" move-down"; }
     Mod+Ctrl+Up   { move-column-to-workspace-up; }
 
     // Column Window Stacking & Expelling (ជាន់គ្នា និងញែកចេញមកវិញ - ដូរខាង [ ] ឲ្យត្រូវ)
@@ -98,7 +98,7 @@ binds {
     Mod+Alt+S { spawn "sleep-timer"; }
 
     // Win + P            : បើកផ្ទាំង UI គ្រប់គ្រងអេក្រង់ & Project (Display & Project Switcher UI)
-    Mod+P { spawn "display-switcher"; }
+    Mod+P { spawn "bash" "-c" "exec \"$HOME/.local/bin/display-switcher\""; }
 
     // Win + O            : ផ្លាស់ប្ដូរ Focus រវាង Laptop និង Monitor (Switch focus between monitors)
     Mod+O { focus-monitor-next; }

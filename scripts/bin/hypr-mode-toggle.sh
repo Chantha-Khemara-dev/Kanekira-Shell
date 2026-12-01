@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
 # Unified 2-Mode UI Toggle for Hyprland / Niri
 # Mode 1: Serpantinum UI ($SHELL_ROOT/src/quickshell/Shell.qml)
 # Mode 2: Windows 11 UI  ($SHELL_ROOT/modes/win11/shell.qml)

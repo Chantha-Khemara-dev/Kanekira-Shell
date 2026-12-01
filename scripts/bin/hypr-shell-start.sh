@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
 # Unified startup launcher for Kanekira-Shell 2-Mode UI
 # Reads $XDG_CONFIG_HOME/serpantinum/active-mode ("serpantinum" or "win11")
 

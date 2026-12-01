@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
 # Unified UI command router for Mode 1 (Serpantinum) & Mode 2 (Windows 11 UI)
 
 resolve_shell_root() {

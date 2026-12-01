@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
 # Toggle the Serpantinum app launcher / Start menu for the active shell mode.
 
 resolve_shell_root() {

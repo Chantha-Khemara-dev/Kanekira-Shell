@@ -39,7 +39,7 @@ binds {
     // App launcher.
     // Use the mode-aware helper: in win11 mode the legacy `serpantinum msg
     // toggle launcher` target does not exist, so it silently does nothing.
-    Mod+Space repeat=false { spawn "toggle-launcher"; }
+    Mod+Space repeat=false { spawn "bash" "-c" "exec \"$HOME/.local/bin/toggle-launcher\""; }
 
     // Sidebar & System Panel & Notifications.
     Mod+B { spawn "serpantinum" "msg" "toggle" "sidebar"; }
@@ -61,7 +61,7 @@ binds {
     Ctrl+Alt+T { spawn "serpantinum" "msg" "toggle" "wallpaper"; }
     Mod+Comma { spawn "serpantinum" "settings"; }
     Mod+Slash { spawn "serpantinum" "settings"; }
-    Mod+Shift+W { spawn "hypr-mode-toggle.sh"; }
+    Mod+Shift+W { spawn "bash" "-c" "exec \"$HOME/.local/bin/hypr-mode-toggle.sh\""; }
 
     // Session / power dialog & reload.
     Mod+Shift+Q { spawn "serpantinum" "exit"; }
@@ -69,7 +69,7 @@ binds {
 
     // Lenovo LOQ Power profile toggle (Performance ⚡ / Balanced ⚖️ / Quiet 🔋)
     // Keep Mod+P free for the display switcher in 90-user-extra.kdl.
-    Mod+Shift+Y { spawn "lenovo-power-toggle.sh"; }
+    Mod+Shift+Y { spawn "bash" "-c" "exec \"$HOME/.local/bin/lenovo-power-toggle.sh\""; }
 
     // ═══════════════════════════════════════════════════════════════════════
     // App launchers
@@ -146,7 +146,7 @@ binds {
     Mod+Left  { focus-column-left; }
     Mod+Right { focus-column-right; }
     Mod+Up    { focus-workspace-up; }
-    Mod+Down  { spawn "niri-ws-step.sh" "down"; }
+    Mod+Down  { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" down"; }
     Mod+H     { focus-column-left; }
     Mod+J     { focus-window-down; }
     Mod+K     { focus-window-up; }
@@ -163,7 +163,7 @@ binds {
     Mod+Shift+Left  { move-column-left; }
     Mod+Shift+Right { move-column-right; }
     Mod+Shift+Up    { move-column-to-workspace-up; }
-    Mod+Shift+Down  { spawn "niri-ws-step.sh" "move-down"; }
+    Mod+Shift+Down  { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" move-down"; }
     Mod+Shift+H     { move-column-left; }
     Mod+Shift+J     { move-window-down; }
     Mod+Shift+K     { move-window-up; }
@@ -218,9 +218,9 @@ binds {
     Mod+Ctrl+9 { move-column-to-workspace 9; }
 
     // Navigate workspaces sequentially (useful with dynamic workspaces).
-    Mod+Page_Down { spawn "niri-ws-step.sh" "down"; }
+    Mod+Page_Down { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" down"; }
     Mod+Page_Up   { focus-workspace-up; }
-    Mod+Ctrl+Page_Down { spawn "niri-ws-step.sh" "move-down"; }
+    Mod+Ctrl+Page_Down { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" move-down"; }
     Mod+Ctrl+Page_Up   { move-column-to-workspace-up; }
 
     // Reorder workspaces.
@@ -228,9 +228,9 @@ binds {
     // Mod+Shift+Page_Up   { move-workspace-up; }
 
     // Mouse wheel workspace navigation (rate-limited to avoid flying through).
-    Mod+WheelScrollDown      cooldown-ms=150 { spawn "niri-ws-step.sh" "down"; }
+    Mod+WheelScrollDown      cooldown-ms=150 { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" down"; }
     Mod+WheelScrollUp        cooldown-ms=150 { focus-workspace-up; }
-    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { spawn "niri-ws-step.sh" "move-down"; }
+    Mod+Ctrl+WheelScrollDown cooldown-ms=150 { spawn "bash" "-c" "exec \"$HOME/.local/bin/niri-ws-step.sh\" move-down"; }
     Mod+Ctrl+WheelScrollUp   cooldown-ms=150 { move-column-to-workspace-up; }
 
     // Mouse wheel column navigation.
