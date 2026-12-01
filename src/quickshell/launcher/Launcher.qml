@@ -51,6 +51,18 @@ PanelWindow {
     property bool appsLoaded: false
     property real introItems: 0.0
     property int currentTabIndex: 0
+    property string appViewMode: (typeof Config !== "undefined" && Config.getSetting("launcher", {}).viewMode === "list") ? "list" : "grid"
+    readonly property bool isGridApps: launcherWindow.currentTabIndex === 0 && launcherWindow.appViewMode === "grid"
+
+    function toggleAppViewMode() {
+        let next = launcherWindow.appViewMode === "grid" ? "list" : "grid";
+        launcherWindow.appViewMode = next;
+        if (typeof Config !== "undefined") {
+            let cur = Object.assign({}, Config.getSetting("launcher", {}));
+            cur.viewMode = next;
+            Config.setSetting("launcher", cur);
+        }
+    }
 
     property string tabAppsTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_applications", "Applications") : "Applications"
     property string tabFilesTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_files", "Files") : "Files"
@@ -1483,6 +1495,7 @@ PanelWindow {
                     z: 10
                     anchors.left: parent.left
                     anchors.right: parent.right
+                    anchors.rightMargin: launcherWindow.currentTabIndex === 0 ? launcherWindow.s(40) : 0
                     y: contentContainer.isSearchAtBottom
                        ? (searchInput.y - height - launcherWindow.s(8))
                        : (searchInput.y + searchInput.height + launcherWindow.s(8))
@@ -1501,6 +1514,40 @@ PanelWindow {
                     }
                     onToggled: function(index) {
                         launcherWindow.currentTabIndex = index;
+                    }
+                }
+
+                Rectangle {
+                    id: viewModeBtn
+                    z: 10
+                    visible: launcherWindow.currentTabIndex === 0
+                    anchors.right: parent.right
+                    y: tabSwitch.y
+                    width: launcherWindow.s(34)
+                    height: tabSwitch.height
+                    radius: tabSwitch.cornerRadius
+                    color: viewModeMa.containsMouse
+                        ? Qt.alpha(ThemeBackend.mauve, 0.24)
+                        : Qt.alpha(ThemeBackend.surface0, ThemeBackend.glassActive ? 0.28 : 0.85)
+                    border.width: 1
+                    border.color: viewModeMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.6) : Qt.alpha(ThemeBackend.text, 0.08)
+
+                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: launcherWindow.appViewMode === "grid" ? "󰕲" : "󰕰"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: launcherWindow.s(16)
+                        color: viewModeMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.text
+                    }
+
+                    MouseArea {
+                        id: viewModeMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: launcherWindow.toggleAppViewMode()
                     }
                 }
 
@@ -1576,7 +1623,7 @@ PanelWindow {
                     ListView {
                         id: appList
                         anchors.fill: parent
-                        visible: launcherWindow.currentTabIndex !== 2
+                        visible: launcherWindow.currentTabIndex !== 2 && !launcherWindow.isGridApps
                         clip: true
                         model: appModel
                         spacing: launcherWindow.s(6)
@@ -1975,6 +2022,152 @@ PanelWindow {
                                         appList.currentIndex = index;
                                         activateIndex(index);
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    GridView {
+                        id: appGrid
+                        anchors.fill: parent
+                        anchors.margins: launcherWindow.s(4)
+                        visible: launcherWindow.isGridApps
+                        clip: true
+                        model: appModel
+                        readonly property int cols: Math.max(4, Math.floor(width / launcherWindow.s(104)))
+                        cellWidth: Math.max(launcherWindow.s(84), Math.floor(width / cols))
+                        cellHeight: launcherWindow.s(96)
+                        currentIndex: appList.currentIndex
+                        pressDelay: 0
+                        interactive: contentHeight > height
+                        boundsBehavior: Flickable.StopAtBounds
+                        cacheBuffer: launcherWindow.s(400)
+                        highlightFollowsCurrentItem: false
+
+                        Keys.forwardTo: [searchInput]
+
+                        Connections {
+                            target: appList
+                            function onCurrentIndexChanged() {
+                                if (launcherWindow.isGridApps && appList.currentIndex >= 0 && launcherWindow.isKeyboardNav) {
+                                    appGrid.positionViewAtIndex(appList.currentIndex, GridView.Contain);
+                                }
+                            }
+                        }
+
+                        delegate: Item {
+                            id: gridItem
+                            width: appGrid.cellWidth
+                            height: appGrid.cellHeight
+                            readonly property bool isSelected: appList.currentIndex === index
+                            readonly property bool showLabel: gridMa.containsMouse || isSelected
+
+                            Column {
+                                anchors.centerIn: parent
+                                spacing: launcherWindow.s(6)
+                                width: parent.width - launcherWindow.s(8)
+
+                                Rectangle {
+                                    id: gridIconBox
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: launcherWindow.s(54)
+                                    height: launcherWindow.s(54)
+                                    radius: launcherWindow.s(15)
+                                    color: gridItem.isSelected
+                                        ? Qt.alpha(ThemeBackend.mauve, 0.24)
+                                        : (gridMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.85) : Qt.alpha(ThemeBackend.surface0, 0.55))
+                                    border.width: gridItem.isSelected ? 1.5 : 1
+                                    border.color: gridItem.isSelected
+                                        ? ThemeBackend.mauve
+                                        : (gridMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.alpha(ThemeBackend.text, 0.08))
+
+                                    scale: gridMa.pressed ? 0.92 : (gridItem.showLabel ? 1.08 : 1.0)
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on border.color { ColorAnimation { duration: 140 } }
+
+                                    Image {
+                                        id: gridImg
+                                        anchors.centerIn: parent
+                                        width: launcherWindow.s(34)
+                                        height: launcherWindow.s(34)
+                                        property bool failedLoad: false
+                                        cache: true
+                                        visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
+                                        source: {
+                                            if (model.fontIcon && model.fontIcon !== "") return "";
+                                            let ic = model.icon || "";
+                                            if (!ic) return "";
+                                            if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
+                                            if (ic.startsWith("/")) return "file://" + ic;
+                                            let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
+                                            if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
+                                                let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
+                                                if (resolved && resolved.length > 0) {
+                                                    return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
+                                                }
+                                            }
+                                            return "image://icon/" + baseName;
+                                        }
+                                        sourceSize: Qt.size(72, 72)
+                                        fillMode: Image.PreserveAspectFit
+                                        asynchronous: true
+                                        smooth: true
+                                        mipmap: true
+                                        onStatusChanged: if (status === Image.Error) failedLoad = true
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: !gridImg.visible
+                                        text: {
+                                            if (model.fontIcon && model.fontIcon !== "") return model.fontIcon;
+                                            if (model.isCalc) return "󰃬";
+                                            if (model.isCommand) return "󰆍";
+                                            return "󰵆";
+                                        }
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: launcherWindow.s(24)
+                                        color: gridItem.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                        verticalAlignment: Text.AlignVCenter
+                                        horizontalAlignment: Text.AlignHCenter
+                                    }
+                                }
+
+                                Text {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: model.name || ""
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: launcherWindow.s(11)
+                                    font.bold: gridItem.isSelected
+                                    color: gridItem.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                    elide: Text.ElideRight
+                                    maximumLineCount: 1
+                                    opacity: gridItem.showLabel ? 1.0 : 0.0
+                                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                                    transform: Translate {
+                                        y: gridItem.showLabel ? 0 : launcherWindow.s(4)
+                                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutQuint } }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: gridMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: {
+                                    launcherWindow.isKeyboardNav = false;
+                                    appList.currentIndex = index;
+                                }
+                                onClicked: {
+                                    launcherWindow.isKeyboardNav = false;
+                                    appList.currentIndex = index;
+                                    activateIndex(index);
                                 }
                             }
                         }
