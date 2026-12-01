@@ -20,10 +20,21 @@ GuideTab {
         return (typeof Config !== "undefined" ? Config.getSetting("sidebar", {}) : {}) || {};
     }
 
+    readonly property var spCfg: {
+        let _d = cfgRev;
+        return (typeof Config !== "undefined" ? Config.getSetting("syspanel", {}) : {}) || {};
+    }
+
     function updateField(key, val) {
         let next = Object.assign({}, Config.getSetting("sidebar", {}));
         next[key] = val;
         Config.setSetting("sidebar", next);
+    }
+
+    function updateSyspanelField(key, val) {
+        let next = Object.assign({}, Config.getSetting("syspanel", {}) || {});
+        next[key] = val;
+        Config.setSetting("syspanel", next);
     }
 
     function isTabEnabled(tabId) {
@@ -379,6 +390,93 @@ GuideTab {
                 handleColor: ThemeBackend.crust
                 handleOffColor: ThemeBackend.text
                 onToggled: val => sbTab.updateField("animStagger", val)
+            }
+        }
+    }
+
+    // ── Control Center Layout & Editable Sections ──
+    SectionHeader { icon: "󰕮"; title: "Control Center (System Panel)" }
+    SettingsBlob {
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "syspanel_layout_mode"
+            icon: "󰕮"
+            title: "Control Center Layout"
+            description: "Choose 2-column Bento (Sliders + Song side-by-side) or Stacked rows"
+            searchKeywords: "syspanel control center layout bento stacked columns"
+
+            Switch {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: rootObj.s(180)
+                implicitHeight: rootObj.s(32)
+                cornerRadius: ThemeBackend.borderRadius
+                fontPixelSize: rootObj.s(11)
+                options: ["2-Col Bento", "Stacked"]
+                currentIndex: sbTab.spCfg.layoutMode === "stacked" ? 1 : 0
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface1
+                textColor: ThemeBackend.text
+                activeTextColor: ThemeBackend.crust
+                onValueChanged: function(index, value) {
+                    sbTab.updateSyspanelField("layoutMode", index === 1 ? "stacked" : "bento");
+                }
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "syspanel_bento_flip"
+            icon: "󰓡"
+            title: "Flip Left & Right Columns"
+            description: "Swap Sliders/Buttons column with Media/Song column"
+            searchKeywords: "syspanel flip swap columns left right media song"
+
+            Toggle {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                checked: Boolean(sbTab.spCfg.bentoFlipped)
+                accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text
+                onToggled: val => sbTab.updateSyspanelField("bentoFlipped", val)
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "syspanel_always_media"
+            icon: "󰎈"
+            title: "Always Show Song Card"
+            description: "Keep the Song card visible in 2-column mode even when nothing is playing"
+            searchKeywords: "syspanel song media always show card"
+
+            Toggle {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                checked: sbTab.spCfg.alwaysShowMedia !== false
+                accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text
+                onToggled: val => sbTab.updateSyspanelField("alwaysShowMedia", val)
+            }
+        }
+
+        SettingsRow {
+            rootObj: sbTab.rootObj
+            settingId: "syspanel_left_split"
+            icon: "󰝖"
+            title: "Left Grid Button Count"
+            description: "How many Quick Action buttons stay in the Left box (rest go under Song)"
+            searchKeywords: "syspanel quick toggles buttons count split"
+
+            NumberSelector {
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                implicitWidth: rootObj.s(110)
+                implicitHeight: rootObj.s(32)
+                from: 4; to: 16; stepSize: 2; decimals: 0; suffix: ""
+                value: Number(sbTab.spCfg.leftButtonCount) || 8
+                fontFamily: ThemeBackend.fontFamily
+                accentColor: ThemeBackend.mauve
+                baseColor: ThemeBackend.surface0
+                buttonColor: ThemeBackend.surface1
+                textColor: ThemeBackend.text
+                buttonTextColor: ThemeBackend.subtext1
+                cornerRadius: ThemeBackend.borderRadius
+                onTriggered: sbTab.updateSyspanelField("leftButtonCount", Math.round(value))
             }
         }
     }

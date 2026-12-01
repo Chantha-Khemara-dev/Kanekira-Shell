@@ -16,7 +16,13 @@ Rectangle {
 
     readonly property var player: MprisController.activePlayer
     readonly property bool isMediaActive: player !== null && (MprisController.trackTitle !== "" || MprisController.isPlaying)
-    readonly property bool cardExpanded: isMediaActive || panel.showMediaCard
+    readonly property bool bentoMode: panel.layoutMode === "bento"
+    readonly property bool cardExpanded: panel.showMedia && (isMediaActive || panel.showMediaCard || (bentoMode && panel.alwaysShowMediaCard))
+    readonly property string resolvedArtUrl: (isMediaActive && MprisController.artUrl)
+        ? (MprisController.artUrl.startsWith("file://") || MprisController.artUrl.startsWith("http")
+            ? MprisController.artUrl
+            : "file://" + MprisController.artUrl)
+        : ""
 
     function formatTime(sec) {
         sec = Math.floor(sec || 0);
@@ -26,9 +32,11 @@ Rectangle {
     }
 
     Layout.fillWidth: true
-    Layout.preferredHeight: cardExpanded ? panel.s(94) : 0
-    Layout.maximumHeight: cardExpanded ? panel.s(94) : 0
-    visible: Layout.preferredHeight > 0
+    Layout.fillHeight: bentoMode && cardExpanded
+    Layout.preferredHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(116) : panel.s(94))
+    Layout.minimumHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(106) : panel.s(94))
+    Layout.maximumHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(260) : panel.s(94))
+    visible: cardExpanded
     clip: true
     radius: panel.boxRadius
     color: mediaGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
@@ -38,9 +46,6 @@ Rectangle {
         x: (panel.isLeftAnchored ? -panel.rowSlideDistance : panel.rowSlideDistance) * (1.0 - panel.introSliders)
     }
 
-    Behavior on Layout.preferredHeight {
-        NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
-    }
     Behavior on opacity {
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
@@ -53,72 +58,129 @@ Rectangle {
         tintAmount: 0.3
     }
 
+    // Soft blurred artwork tint behind Bento song card
+    Image {
+        anchors.fill: parent
+        source: mediaCard.resolvedArtUrl
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
+        opacity: 0.18
+    }
+
     Item {
         anchors.fill: parent
         anchors.margins: panel.s(10)
 
-        RowLayout {
+        GridLayout {
             anchors.fill: parent
-            spacing: panel.s(10)
+            columns: mediaCard.bentoMode ? 1 : 2
+            columnSpacing: panel.s(10)
+            rowSpacing: panel.s(6)
 
-            // Album Artwork with rounded corners
-            Rectangle {
-                id: artBox
-                Layout.preferredWidth: panel.s(74)
-                Layout.preferredHeight: panel.s(74)
-                Layout.alignment: Qt.AlignVCenter
-                radius: panel.cardRadius
-                color: ThemeBackend.surface1
-                clip: true
-
-                Text {
-                    anchors.centerIn: parent
-                    text: (player && player.identity && player.identity.toLowerCase().indexOf("spotify") !== -1) ? "󰓇" : "󰎈"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: panel.s(28)
-                    color: ThemeBackend.mauve
-                    visible: !mediaCard.isMediaActive || !MprisController.artUrl || artImg.status !== Image.Ready
-                }
+            // Artwork (+ Track title inline when Bento compact mode)
+            RowLayout {
+                Layout.fillWidth: !mediaCard.bentoMode ? false : true
+                Layout.alignment: mediaCard.bentoMode ? Qt.AlignTop : Qt.AlignVCenter
+                spacing: panel.s(8)
 
                 Rectangle {
-                    id: artMask
-                    anchors.fill: parent
-                    radius: parent.radius
-                    visible: false
-                    layer.enabled: true
-                }
+                    id: artBox
+                    Layout.preferredWidth: mediaCard.bentoMode ? panel.s(42) : panel.s(74)
+                    Layout.preferredHeight: mediaCard.bentoMode ? panel.s(42) : panel.s(74)
+                    Layout.alignment: Qt.AlignVCenter
+                    radius: mediaCard.bentoMode ? panel.s(9) : panel.cardRadius
+                    color: ThemeBackend.surface1
+                    clip: true
 
-                Item {
-                    anchors.fill: parent
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        maskEnabled: true
-                        maskSource: artMask
+                    Text {
+                        anchors.centerIn: parent
+                        text: (player && player.identity && player.identity.toLowerCase().indexOf("spotify") !== -1) ? "󰓇" : "󰎈"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: mediaCard.bentoMode ? panel.s(18) : panel.s(28)
+                        color: ThemeBackend.mauve
+                        visible: !mediaCard.isMediaActive || !MprisController.artUrl || artImg.status !== Image.Ready
                     }
 
-                    BoundedImage {
-                        id: artImg
+                    Rectangle {
+                        id: artMask
                         anchors.fill: parent
-                        source: (mediaCard.isMediaActive && MprisController.artUrl)
-                            ? (MprisController.artUrl.startsWith("file://") || MprisController.artUrl.startsWith("http")
-                                ? MprisController.artUrl
-                                : "file://" + MprisController.artUrl)
-                            : ""
-                        fillMode: Image.PreserveAspectCrop
-                        opacity: (mediaCard.isMediaActive && status === Image.Ready && MprisController.artUrl !== "") ? 1.0 : 0.0
-                        Behavior on opacity { NumberAnimation { duration: 250 } }
+                        radius: parent.radius
+                        visible: false
+                        layer.enabled: true
+                    }
+
+                    Item {
+                        anchors.fill: parent
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            maskEnabled: true
+                            maskSource: artMask
+                        }
+
+                        BoundedImage {
+                            id: artImg
+                            anchors.fill: parent
+                            source: mediaCard.resolvedArtUrl
+                            fillMode: Image.PreserveAspectCrop
+                            opacity: (mediaCard.isMediaActive && status === Image.Ready && MprisController.artUrl !== "") ? 1.0 : 0.0
+                            Behavior on opacity { NumberAnimation { duration: 250 } }
+                        }
+                    }
+                }
+
+                // Track info shown beside small artwork in Bento mode
+                ColumnLayout {
+                    visible: mediaCard.bentoMode
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: panel.s(1)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: panel.s(4)
+
+                        MarqueeText {
+                            Layout.fillWidth: true
+                            text: mediaCard.isMediaActive ? (MprisController.trackTitle || "Unknown Track") : "Nothing Playing"
+                            color: ThemeBackend.text
+                            font.family: ThemeBackend.fontFamily
+                            font.weight: Font.Bold
+                            font.pixelSize: panel.s(11)
+                            marqueeSpacing: panel.s(20)
+                            active: mediaCard.isMediaActive
+                        }
+
+                        Text {
+                            text: (player && player.identity) ? player.identity : ""
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: panel.s(8)
+                            font.weight: Font.DemiBold
+                            color: ThemeBackend.overlay1
+                            visible: text !== ""
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: mediaCard.isMediaActive ? (MprisController.trackArtist || "Unknown Artist") : "Tap play or open music"
+                        font.family: ThemeBackend.fontFamily
+                        font.weight: Font.Medium
+                        font.pixelSize: panel.s(9)
+                        color: ThemeBackend.subtext0
+                        elide: Text.ElideRight
                     }
                 }
             }
 
-            // Track details, seek bar, and playback buttons
+            // Track details (hidden in Bento because already beside artBox), seek bar, and playback buttons
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: panel.s(2)
+                spacing: panel.s(4)
 
-                // Track title & artist
                 RowLayout {
+                    visible: !mediaCard.bentoMode
                     Layout.fillWidth: true
                     spacing: panel.s(6)
 
@@ -149,7 +211,6 @@ Rectangle {
                         }
                     }
 
-                    // MPRIS player source badge
                     Text {
                         text: (player && player.identity) ? player.identity : ""
                         font.family: ThemeBackend.fontFamily
@@ -159,6 +220,11 @@ Rectangle {
                         Layout.alignment: Qt.AlignRight | Qt.AlignTop
                         visible: text !== ""
                     }
+                }
+
+                Item {
+                    visible: mediaCard.bentoMode && !(mediaCard.isMediaActive && player && player.length > 0)
+                    Layout.fillHeight: true
                 }
 
                 // Progress SeekBar

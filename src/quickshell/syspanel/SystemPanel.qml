@@ -168,6 +168,44 @@ Item {
     property bool btStateBeforeAirplane: false
     property bool wifiStateBeforeAirplane: true
 
+    readonly property var syspanelCfg: {
+        let _d = cfgRev;
+        return (typeof Config !== "undefined" ? Config.getSetting("syspanel", {}) : {}) || {};
+    }
+    readonly property string layoutMode: syspanelCfg.layoutMode === "stacked" ? "stacked" : "bento"
+    readonly property bool bentoFlipped: Boolean(syspanelCfg.bentoFlipped)
+    readonly property bool showSliders: syspanelCfg.showSliders !== false
+    readonly property bool showQuickActions: syspanelCfg.showQuickActions !== false
+    readonly property bool showMedia: syspanelCfg.showMedia !== false
+    readonly property bool showExtraButtons: syspanelCfg.showExtraButtons !== false
+    readonly property bool alwaysShowMediaCard: syspanelCfg.alwaysShowMedia !== false
+    readonly property bool showNotifs: syspanelCfg.showNotifs !== false
+    readonly property bool showBottomWidgets: syspanelCfg.showBottomWidgets !== false
+    readonly property int leftButtonCount: Math.max(4, Math.min(16, Number(syspanelCfg.leftButtonCount) || 8))
+
+    function updateSyspanelSetting(key, val) {
+        if (typeof Config === "undefined") return;
+        let sp = Object.assign({}, Config.getSetting("syspanel", {}) || {});
+        sp[key] = val;
+        Config.setSetting("syspanel", sp);
+    }
+
+    function resetSyspanelLayout() {
+        if (typeof Config === "undefined") return;
+        let sp = Object.assign({}, Config.getSetting("syspanel", {}) || {});
+        delete sp.layoutMode;
+        delete sp.bentoFlipped;
+        delete sp.showSliders;
+        delete sp.showQuickActions;
+        delete sp.showMedia;
+        delete sp.showExtraButtons;
+        delete sp.alwaysShowMedia;
+        delete sp.showNotifs;
+        delete sp.showBottomWidgets;
+        delete sp.leftButtonCount;
+        Config.setSetting("syspanel", sp);
+    }
+
     property bool canHibernate: false
     property bool showMediaCard: false
     property bool editMode: false
@@ -462,27 +500,78 @@ Item {
                     panel: root
                 }
 
-                // 2. 3-Column Horizontal Sliders (Brightness, Volume, Mic)
-                SystemPanelSliders {
-                    id: slidersBox
+                // Editable Layout Controls (shown when Pencil button is clicked)
+                SystemPanelEditBar {
+                    id: editBar
                     panel: root
+                    quickController: quickActionsBox
                 }
 
-                // 3. 2x8 Quick Toggles Pill Grid
-                SystemPanelQuickActions {
-                    id: quickActionsBox
-                    panel: root
+                // 2. Top Controls Grid: 2-Column Bento (Left: Sliders + Buttons, Right: Song + Buttons) or Stacked
+                GridLayout {
+                    id: topControlsGrid
+                    Layout.fillWidth: true
+                    columns: root.layoutMode === "bento" ? 2 : 1
+                    columnSpacing: root.s(8)
+                    rowSpacing: root.s(8)
+                    layoutDirection: (root.layoutMode === "bento" && root.bentoFlipped) ? Qt.RightToLeft : Qt.LeftToRight
+                    visible: root.showSliders || root.showQuickActions || mediaBox.visible || extraButtonsBox.visible
+
+                    ColumnLayout {
+                        id: primaryControlsCol
+                        layoutDirection: Qt.LeftToRight
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.layoutMode === "bento" ? 1 : -1
+                        Layout.alignment: Qt.AlignTop
+                        spacing: root.s(8)
+                        visible: root.showSliders || root.showQuickActions
+
+                        SystemPanelSliders {
+                            id: slidersBox
+                            panel: root
+                            visible: root.showSliders
+                        }
+
+                        SystemPanelQuickActions {
+                            id: quickActionsBox
+                            panel: root
+                            visible: root.showQuickActions
+                        }
+                    }
+
+                    ColumnLayout {
+                        id: secondaryControlsCol
+                        layoutDirection: Qt.LeftToRight
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.layoutMode === "bento" ? 1 : -1
+                        Layout.preferredHeight: root.layoutMode === "bento"
+                            ? Math.max(implicitHeight, primaryControlsCol.visible ? primaryControlsCol.implicitHeight : 0)
+                            : implicitHeight
+                        Layout.alignment: Qt.AlignTop
+                        spacing: root.s(8)
+                        visible: mediaBox.visible || extraButtonsBox.visible
+
+                        SystemPanelMedia {
+                            id: mediaBox
+                            panel: root
+                        }
+
+                        SystemPanelQuickGridCard {
+                            id: extraButtonsBox
+                            controller: quickActionsBox
+                            panel: root
+                            itemsModel: quickActionsBox.secondaryDisplayList
+                            gridColumns: 4
+                            tileHeight: 34
+                            visible: root.layoutMode === "bento" && root.showExtraButtons && quickActionsBox.secondaryDisplayList.length > 0
+                        }
+                    }
                 }
 
-                // 4. Collapsible Media Player Card (auto-shows when playing or toggled)
-                SystemPanelMedia {
-                    id: mediaBox
-                    panel: root
-                }
-
-                // 5. Notification Center with bottom footer (Bell, Count, Trash)
+                // 3. Notification Center with bottom footer (Bell, Count, Trash)
                 NotificationBox {
                     id: notifsBox
+                    visible: root.showNotifs
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.minimumHeight: root.s(100)
@@ -496,9 +585,10 @@ Item {
                     transform: Translate { x: (root.isLeftAnchored ? -root.rowSlideDistance : root.rowSlideDistance) * (1.0 - root.introNotifs) }
                 }
 
-                // 6. Collapsible Bottom Widget Dock (Date • Battery • Tasks / Calendar, To Do, Power, SysMon)
+                // 4. Collapsible Bottom Widget Dock (Date • Battery • Tasks / Calendar, To Do, Power, SysMon)
                 SystemPanelBottomWidgets {
                     id: bottomWidgets
+                    visible: root.showBottomWidgets
                     panel: root
                 }
             }

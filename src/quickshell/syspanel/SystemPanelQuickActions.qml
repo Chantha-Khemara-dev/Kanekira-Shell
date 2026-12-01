@@ -53,6 +53,21 @@ Item {
         return out;
     }
 
+    readonly property bool splitTwoCards: panel.layoutMode === "bento" && panel.showExtraButtons
+    readonly property int splitCount: Math.max(1, Number(panel.leftButtonCount) || 8)
+
+    readonly property var primaryDisplayList: {
+        let list = activeDisplayList;
+        if (!splitTwoCards) return list;
+        return list.slice(0, splitCount);
+    }
+
+    readonly property var secondaryDisplayList: {
+        let list = activeDisplayList;
+        if (!splitTwoCards) return [];
+        return list.slice(splitCount);
+    }
+
     readonly property string togglesFilePath: (typeof Caching !== "undefined" && Caching.getCacheDir)
         ? (Caching.getCacheDir("syspanel") + "/toggles.json")
         : ((Quickshell.env("HOME") || "") + "/.cache/serpantinum/syspanel/toggles.json")
@@ -712,330 +727,20 @@ Item {
 
     z: 5
     Layout.fillWidth: true
-    Layout.preferredHeight: outerCol.implicitHeight + view.panel.s(14)
-    Layout.maximumHeight: outerCol.implicitHeight + view.panel.s(14)
+    Layout.preferredHeight: primaryGridCard.implicitHeight
+    Layout.maximumHeight: primaryGridCard.implicitHeight
     opacity: view.panel.introQuickActions
     transform: Translate {
         x: (view.panel.isLeftAnchored ? -view.panel.rowSlideDistance : view.panel.rowSlideDistance) * (1.0 - view.panel.introQuickActions)
     }
 
-    Rectangle {
+    SystemPanelQuickGridCard {
+        id: primaryGridCard
         anchors.fill: parent
-        radius: view.panel.boxRadius
-        color: qaBgGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
-        border.width: view.panel.editMode ? 1 : 0
-        border.color: view.panel.editMode ? ThemeBackend.blue : "transparent"
-
-        GlassFill {
-            id: qaBgGlass
-            anchors.fill: parent
-            radius: parent.radius
-            tintColor: ThemeBackend.surface0
-            tintAmount: 0.3
-        }
-    }
-
-    ColumnLayout {
-        id: outerCol
-        anchors.fill: parent
-        anchors.margins: view.panel.s(7)
-        spacing: view.panel.s(6)
-
-        // Edit/Arrange Toolbar (shown when Pencil icon is active)
-        RowLayout {
-            visible: view.panel.editMode
-            Layout.fillWidth: true
-            Layout.leftMargin: view.panel.s(4)
-            Layout.rightMargin: view.panel.s(4)
-            spacing: view.panel.s(6)
-
-            Text {
-                Layout.fillWidth: true
-                text: view.dragSourceIndex >= 0
-                    ? "Dragging toggle... drop on slot"
-                    : (view.selectedEditIndex >= 0
-                        ? "Tap slot to swap"
-                        : "Drag or Tap: Reorder · R-Click: Hide")
-                font.family: ThemeBackend.fontFamily
-                font.weight: Font.Bold
-                font.pixelSize: view.panel.s(9)
-                color: ThemeBackend.blue
-                elide: Text.ElideRight
-            }
-
-            ClickButton {
-                Layout.preferredHeight: view.panel.s(26)
-                horizontalPadding: view.panel.s(9)
-                cornerRadius: view.panel.s(8)
-                buttonIcon: "󰸉"
-                buttonText: "Wall"
-                textFontSize: view.panel.s(10)
-                iconFontSize: view.panel.s(12)
-                accentColor: ThemeBackend.surface1
-                textColor: ThemeBackend.text
-                onTriggered: {
-                    view.panel.editMode = false;
-                    view.panel.switchAppWidget("wallpaper", "");
-                }
-            }
-
-            ClickButton {
-                Layout.preferredHeight: view.panel.s(26)
-                horizontalPadding: view.panel.s(9)
-                cornerRadius: view.panel.s(8)
-                buttonIcon: "󰑓"
-                buttonText: "Reset"
-                textFontSize: view.panel.s(10)
-                iconFontSize: view.panel.s(12)
-                accentColor: ThemeBackend.surface1
-                textColor: ThemeBackend.text
-                onTriggered: view.resetToggleLayout()
-            }
-
-            ClickButton {
-                Layout.preferredHeight: view.panel.s(26)
-                horizontalPadding: view.panel.s(9)
-                cornerRadius: view.panel.s(8)
-                buttonIcon: "󰄬"
-                buttonText: "Done"
-                textFontSize: view.panel.s(10)
-                iconFontSize: view.panel.s(12)
-                accentColor: ThemeBackend.blue
-                textColor: ThemeBackend.crust
-                onTriggered: view.panel.editMode = false
-            }
-        }
-
-        GridLayout {
-            id: quickGrid
-            Layout.fillWidth: true
-            columns: 8
-            columnSpacing: view.panel.s(6)
-            rowSpacing: view.panel.s(6)
-
-            Repeater {
-                model: view.activeDisplayList
-
-                delegate: Rectangle {
-                    id: qaBtn
-                    required property var modelData
-                    readonly property var meta: view.toggleMeta(modelData.id)
-                    readonly property bool isActive: meta.active
-                    readonly property bool isSelectedForSwap: view.panel.editMode && view.selectedEditIndex === modelData.layoutIdx
-                    readonly property bool isDragSource: view.panel.editMode && view.dragSourceIndex === modelData.layoutIdx
-                    readonly property bool isDragTarget: view.panel.editMode && view.dragTargetIndex === modelData.layoutIdx && !isDragSource
-                    readonly property bool isHiddenItem: Boolean(modelData.hidden)
-
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: view.panel.s(38)
-                    Layout.maximumHeight: view.panel.s(38)
-                    radius: height / 2
-                    z: isDragSource ? 100 : (qaMa.containsMouse ? 50 : 1)
-                    opacity: isHiddenItem ? 0.35 : (isDragSource ? 0.85 : 1.0)
-                    border.width: (isSelectedForSwap || isDragTarget) ? 2 : (view.panel.editMode ? 1 : 0)
-                    border.color: (isSelectedForSwap || isDragTarget) ? ThemeBackend.text : (view.panel.editMode ? Qt.alpha(ThemeBackend.blue, 0.45) : "transparent")
-
-                    property real dragX: 0
-                    property real dragY: 0
-                    transform: Translate {
-                        x: qaBtn.dragX
-                        y: qaBtn.dragY
-                    }
-
-                    property real togglePulse: 0.0
-                    onIsActiveChanged: {
-                        if (qaGlass.active) togglePulseAnim.restart();
-                    }
-
-                    SequentialAnimation {
-                        id: togglePulseAnim
-                        NumberAnimation { target: qaBtn; property: "togglePulse"; to: 1.0; duration: 90; easing.type: Easing.OutQuad }
-                        NumberAnimation { target: qaBtn; property: "togglePulse"; to: 0.0; duration: 480; easing.type: Easing.OutCubic }
-                    }
-
-                    color: qaGlass.active ? "transparent"
-                        : (isActive ? meta.accent
-                        : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.surface1 : Qt.darker(ThemeBackend.surface0, 1.04)))
-
-                    GlassFill {
-                        id: qaGlass
-                        anchors.fill: parent
-                        radius: parent.radius
-                        tintColor: qaBtn.isActive ? qaBtn.meta.accent : (qaMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0)
-                        tintAmount: qaBtn.isActive ? 0.65 : 0.35
-                        shadow: 1
-                        press: (qaMa.pressed || qaBtn.isDragSource) ? 1 : (qaMa.containsMouse ? 0.25 : 0)
-                        pulse: qaBtn.togglePulse
-                        Behavior on press { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                        Behavior on tintAmount { NumberAnimation { duration: 150 } }
-                    }
-
-                    Behavior on color {
-                        enabled: view.panel.visible
-                        ColorAnimation { duration: 150 }
-                    }
-
-                    scale: qaBtn.isDragSource ? 1.12 : (qaMa.pressed ? 0.92 : (qaMa.containsMouse ? 1.03 : 1.0))
-                    Behavior on scale {
-                        enabled: view.panel.visible
-                        NumberAnimation { duration: 200; easing.type: Easing.OutQuart }
-                    }
-
-                    Loader {
-                        z: 3
-                        anchors.fill: parent
-                        active: Festive.decorations
-                        sourceComponent: Component {
-                            SystemPanelQuickActionChristmasDecor {
-                                panel: view.panel
-                                actionId: qaBtn.meta && qaBtn.meta.id ? String(qaBtn.meta.id) : ""
-                                isActive: qaBtn.isActive
-                                isHovered: qaMa.containsMouse
-                                cornerRadius: qaBtn.radius
-                                bulbColor: qaBtn.meta && qaBtn.meta.accent ? qaBtn.meta.accent : Festive.gold
-                                seed: qaBtn.tileIdx + 1
-                                showHat: qaBtn.tileIdx === 0
-                                showHolly: qaBtn.tileIdx === 3
-                            }
-                        }
-                    }
-
-                    Text {
-                        anchors.centerIn: parent
-                        font.family: ThemeBackend.iconFont
-                        font.pixelSize: view.panel.s(17)
-                        color: (qaBtn.isActive && !qaGlass.active) ? ThemeBackend.crust
-                            : ((qaBtn.isActive || qaMa.containsMouse) ? ThemeBackend.text : ThemeBackend.subtext1)
-                        text: qaBtn.meta.icon
-                        Behavior on color {
-                            enabled: view.panel.visible
-                            ColorAnimation { duration: 150 }
-                        }
-                    }
-
-                    Rectangle {
-                        visible: qaMa.containsMouse && qaBtn.meta.tip !== "" && view.dragSourceIndex < 0
-                        anchors.bottom: parent.top
-                        anchors.bottomMargin: view.panel.s(4)
-                        x: Math.max(-qaBtn.x, Math.min(quickGrid.width - qaBtn.x - width, (qaBtn.width - width) / 2))
-                        width: Math.min(quickGrid.width, tipText.implicitWidth + view.panel.s(12))
-                        height: tipText.implicitHeight + view.panel.s(6)
-                        radius: view.panel.s(6)
-                        color: ThemeBackend.crust
-                        border.width: 1
-                        border.color: ThemeBackend.surface2
-                        z: 50
-
-                        Text {
-                            id: tipText
-                            anchors.centerIn: parent
-                            text: view.panel.editMode
-                                ? (qaBtn.isHiddenItem ? "Hidden (R-Click to show)" : "Drag to move · Tap to swap · R-Click: Hide")
-                                : qaBtn.meta.tip
-                            font.family: ThemeBackend.fontFamily
-                            font.weight: Font.Medium
-                            font.pixelSize: view.panel.s(9)
-                            color: ThemeBackend.text
-                        }
-                    }
-
-                    MouseArea {
-                        id: qaMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: view.panel.editMode ? Qt.OpenHandCursor : Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                        property real pressStartX: 0
-                        property real pressStartY: 0
-                        property bool isDraggingThis: false
-
-                        onPressed: (mouse) => {
-                            if (view.panel.editMode && mouse.button === Qt.LeftButton) {
-                                pressStartX = mouse.x;
-                                pressStartY = mouse.y;
-                                isDraggingThis = false;
-                            }
-                        }
-
-                        onPositionChanged: (mouse) => {
-                            if (!view.panel.editMode || !(mouse.buttons & Qt.LeftButton)) return;
-                            let dx = mouse.x - pressStartX;
-                            let dy = mouse.y - pressStartY;
-                            let dist = Math.sqrt(dx * dx + dy * dy);
-                            if (!isDraggingThis && dist > 6) {
-                                isDraggingThis = true;
-                                view.dragSourceIndex = qaBtn.modelData.layoutIdx;
-                                cursorShape = Qt.ClosedHandCursor;
-                            }
-                            if (isDraggingThis) {
-                                qaBtn.dragX = dx;
-                                qaBtn.dragY = dy;
-
-                                // Find hover target child in quickGrid (skip qaBtn itself since it is translated on top)
-                                let ptInGrid = qaBtn.mapToItem(quickGrid, mouse.x, mouse.y);
-                                let foundIdx = -1;
-                                for (let ci = 0; ci < quickGrid.children.length; ci++) {
-                                    let child = quickGrid.children[ci];
-                                    if (!child || child === qaBtn || child.modelData === undefined) continue;
-                                    if (ptInGrid.x >= child.x && ptInGrid.x <= child.x + child.width
-                                            && ptInGrid.y >= child.y && ptInGrid.y <= child.y + child.height) {
-                                        foundIdx = child.modelData.layoutIdx;
-                                        break;
-                                    }
-                                }
-                                view.dragTargetIndex = foundIdx;
-                            }
-                        }
-
-                        onReleased: (mouse) => {
-                            if (isDraggingThis) {
-                                qaBtn.dragX = 0;
-                                qaBtn.dragY = 0;
-                                isDraggingThis = false;
-                                cursorShape = Qt.OpenHandCursor;
-                                let src = view.dragSourceIndex;
-                                let tgt = view.dragTargetIndex;
-                                view.dragSourceIndex = -1;
-                                view.dragTargetIndex = -1;
-                                if (src >= 0 && tgt >= 0 && src !== tgt) {
-                                    Sounds.playSfx("system/quick_click.wav");
-                                    view.moveToggle(src, tgt);
-                                }
-                                return;
-                            }
-                            if (view.panel.editMode) {
-                                if (mouse.button === Qt.RightButton) {
-                                    view.toggleHiddenAt(qaBtn.modelData.layoutIdx);
-                                } else if (mouse.button === Qt.LeftButton) {
-                                    if (view.selectedEditIndex < 0) {
-                                        view.selectedEditIndex = qaBtn.modelData.layoutIdx;
-                                    } else {
-                                        Sounds.playSfx("system/quick_click.wav");
-                                        view.swapToggles(view.selectedEditIndex, qaBtn.modelData.layoutIdx);
-                                        view.selectedEditIndex = -1;
-                                    }
-                                }
-                                return;
-                            }
-                            if (mouse.button === Qt.LeftButton || mouse.button === Qt.RightButton) {
-                                view.triggerToggle(qaBtn.modelData.id, mouse.button === Qt.RightButton);
-                            }
-                        }
-
-                        onCanceled: {
-                            if (isDraggingThis) {
-                                qaBtn.dragX = 0;
-                                qaBtn.dragY = 0;
-                                isDraggingThis = false;
-                                cursorShape = Qt.OpenHandCursor;
-                                view.dragSourceIndex = -1;
-                                view.dragTargetIndex = -1;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        controller: view
+        panel: view.panel
+        itemsModel: view.primaryDisplayList
+        gridColumns: view.panel.layoutMode === "bento" ? 4 : 8
+        tileHeight: view.panel.layoutMode === "bento" ? 34 : 38
     }
 }
