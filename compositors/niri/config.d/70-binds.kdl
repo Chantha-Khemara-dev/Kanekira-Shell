@@ -65,7 +65,7 @@ binds {
 
     // Session / power dialog & reload.
     Mod+Shift+Q { spawn "serpantinum" "exit"; }
-    Mod+Ctrl+Shift+R { spawn "serpantinum" "reload"; }
+    Mod+Ctrl+Shift+R { spawn "bash" "-c" "exec \"$HOME/.local/bin/hypr-ui-cmd.sh\" restart"; }
 
     // Lenovo LOQ Power profile toggle (Performance ⚡ / Balanced ⚖️ / Quiet 🔋)
     // Keep Mod+P free for the display switcher in 90-user-extra.kdl.

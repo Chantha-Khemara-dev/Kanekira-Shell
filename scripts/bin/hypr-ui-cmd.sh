@@ -154,7 +154,8 @@ case "$action" in
         fi
         ;;
     reload)
-        if is_win11; then
+        _mode="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null || true)"
+        if is_win11 || [[ "$_mode" == "win11" ]]; then
             pkill -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1 || true
             sleep 0.3
             export QT_SCALE_FACTOR=1
@@ -163,9 +164,19 @@ case "$action" in
             export QT_FFMPEG_DECODING_HW_DEVICE_TYPES=none
             nohup "$QS_BIN" -p "$WIN11_QML" >/tmp/hypr-win11.log 2>&1 &
             disown
-        else
+        elif pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1; then
             serpantinum reload
+        else
+            serpantinumd restart
         fi
+        ;;
+    restart)
+        pkill -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1 || true
+        pkill -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 || true
+        serpantinumd stop >/dev/null 2>&1 || true
+        sleep 0.3
+        nohup "$HOME/.local/bin/hypr-shell-start.sh" >/dev/null 2>&1 &
+        disown
         ;;
     altSwitcher)
         if is_win11; then
