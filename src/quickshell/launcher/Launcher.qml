@@ -53,15 +53,18 @@ PanelWindow {
     property int currentTabIndex: 0
     property string appViewMode: (typeof Config !== "undefined" && Config.getSetting("launcher", {}).viewMode === "list") ? "list" : "grid"
     readonly property bool isGridApps: launcherWindow.currentTabIndex === 0 && launcherWindow.appViewMode === "grid"
+    property bool _suppressHideOnSave: false
 
     function toggleAppViewMode() {
         let next = launcherWindow.appViewMode === "grid" ? "list" : "grid";
         launcherWindow.appViewMode = next;
         if (typeof Config !== "undefined") {
+            launcherWindow._suppressHideOnSave = true;
             let cur = Object.assign({}, Config.getSetting("launcher", {}));
             cur.viewMode = next;
             Config.setSetting("launcher", cur);
         }
+        launcherWindow.grabInputFocus();
     }
 
     property string tabAppsTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_applications", "Applications") : "Applications"
@@ -143,6 +146,10 @@ PanelWindow {
     Connections {
         target: (typeof Config !== "undefined") ? Config : null
         function onSettingsLoaded() {
+            if (launcherWindow._suppressHideOnSave) {
+                launcherWindow._suppressHideOnSave = false;
+                return;
+            }
             LauncherController.hide();
             launcherWindow.configRevision++;
         }
@@ -331,6 +338,13 @@ PanelWindow {
                 return headerH + s(80);
             }
             return headerH + s(12) + (Math.min(totalRows, customItemCount) * s(60));
+        }
+        if (launcherWindow.isGridApps) {
+            if (appModel.count <= 0) return headerH + s(80);
+            let gridCols = (typeof appGrid !== "undefined" && appGrid.cols > 0) ? appGrid.cols : 6;
+            let totalRows = Math.ceil(appModel.count / gridCols);
+            let maxRows = Math.max(1, Math.min(totalRows, Math.max(4, Math.floor((customItemCount * 54) / 78))));
+            return headerH + s(20) + (maxRows * s(78));
         }
         let count = Math.min(appModel.count, customItemCount);
         if (count <= 0) {
