@@ -2034,9 +2034,9 @@ PanelWindow {
                         visible: launcherWindow.isGridApps
                         clip: true
                         model: appModel
-                        readonly property int cols: Math.max(4, Math.floor(width / launcherWindow.s(104)))
-                        cellWidth: Math.max(launcherWindow.s(84), Math.floor(width / cols))
-                        cellHeight: launcherWindow.s(96)
+                        readonly property int cols: Math.max(6, Math.floor(width / launcherWindow.s(82)))
+                        cellWidth: Math.max(launcherWindow.s(74), Math.floor(width / cols))
+                        cellHeight: launcherWindow.s(78)
                         currentIndex: appList.currentIndex
                         pressDelay: 0
                         interactive: contentHeight > height
@@ -2064,15 +2064,15 @@ PanelWindow {
 
                             Column {
                                 anchors.centerIn: parent
-                                spacing: launcherWindow.s(6)
-                                width: parent.width - launcherWindow.s(8)
+                                spacing: launcherWindow.s(4)
+                                width: parent.width - launcherWindow.s(6)
 
                                 Rectangle {
                                     id: gridIconBox
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    width: launcherWindow.s(54)
-                                    height: launcherWindow.s(54)
-                                    radius: launcherWindow.s(15)
+                                    width: launcherWindow.s(44)
+                                    height: launcherWindow.s(44)
+                                    radius: launcherWindow.s(12)
                                     color: gridItem.isSelected
                                         ? Qt.alpha(ThemeBackend.mauve, 0.24)
                                         : (gridMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.85) : Qt.alpha(ThemeBackend.surface0, 0.55))
@@ -2081,7 +2081,7 @@ PanelWindow {
                                         ? ThemeBackend.mauve
                                         : (gridMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.alpha(ThemeBackend.text, 0.08))
 
-                                    scale: gridMa.pressed ? 0.92 : (gridItem.showLabel ? 1.08 : 1.0)
+                                    scale: gridMa.pressed ? 0.92 : (gridItem.showLabel ? 1.07 : 1.0)
                                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
                                     Behavior on color { ColorAnimation { duration: 140 } }
                                     Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -2089,8 +2089,8 @@ PanelWindow {
                                     Image {
                                         id: gridImg
                                         anchors.centerIn: parent
-                                        width: launcherWindow.s(34)
-                                        height: launcherWindow.s(34)
+                                        width: launcherWindow.s(26)
+                                        height: launcherWindow.s(26)
                                         property bool failedLoad: false
                                         cache: true
                                         visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
@@ -2109,7 +2109,7 @@ PanelWindow {
                                             }
                                             return "image://icon/" + baseName;
                                         }
-                                        sourceSize: Qt.size(72, 72)
+                                        sourceSize: Qt.size(64, 64)
                                         fillMode: Image.PreserveAspectFit
                                         asynchronous: true
                                         smooth: true
@@ -2127,7 +2127,7 @@ PanelWindow {
                                             return "󰵆";
                                         }
                                         font.family: ThemeBackend.iconFont
-                                        font.pixelSize: launcherWindow.s(24)
+                                        font.pixelSize: launcherWindow.s(20)
                                         color: gridItem.isSelected ? ThemeBackend.mauve : ThemeBackend.text
                                         verticalAlignment: Text.AlignVCenter
                                         horizontalAlignment: Text.AlignHCenter
@@ -2140,18 +2140,13 @@ PanelWindow {
                                     horizontalAlignment: Text.AlignHCenter
                                     text: model.name || ""
                                     font.family: ThemeBackend.fontFamily
-                                    font.pixelSize: launcherWindow.s(11)
+                                    font.pixelSize: launcherWindow.s(10)
                                     font.bold: gridItem.isSelected
-                                    color: gridItem.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                    color: gridItem.isSelected ? ThemeBackend.mauve : (gridMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext1)
                                     elide: Text.ElideRight
                                     maximumLineCount: 1
-                                    opacity: gridItem.showLabel ? 1.0 : 0.0
+                                    opacity: gridItem.showLabel ? 1.0 : 0.85
                                     Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-                                    transform: Translate {
-                                        y: gridItem.showLabel ? 0 : launcherWindow.s(4)
-                                        Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutQuint } }
-                                    }
                                 }
                             }
 
