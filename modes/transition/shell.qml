@@ -19,9 +19,12 @@ ShellRoot {
     readonly property color snapBg0: "#11131a"
     readonly property color snapAccent: isWin11 ? "#60cdff" : "#cba6f7"
 
+    readonly property string repoDir: Quickshell.env("HOME") + "/.config/quickshell/serpantinum"
     readonly property string iconSource: isWin11
-        ? Qt.resolvedUrl("../win11/modules/waffle/assets/icons/fluent/start-here.svg")
-        : Qt.resolvedUrl("../../src/assets/logo.svg")
+        ? ("file://" + repoDir + "/modes/win11/modules/waffle/assets/icons/fluent/start-here.svg")
+        : ("file://" + repoDir + "/src/assets/logo.svg")
+    readonly property string modeTitle: isWin11 ? "Windows 11 UI" : "Serpantinum UI"
+    readonly property string modeSubtitle: isWin11 ? "Switching to Mode 2..." : "Switching to Mode 1..."
 
     // The Serpantinum logo has more padding inside its SVG, so it gets a bigger box
     readonly property int iconSize: isWin11 ? 88 : 108
@@ -163,49 +166,77 @@ ShellRoot {
                     color: Qt.rgba(0.05, 0.06, 0.09, 0.42 * root._tint)
                 }
 
-                // ── Icon only ──
-                Item {
-                    id: iconStage
+                // ── Logo + Target Mode Indicator ──
+                Column {
+                    id: centerStage
                     anchors.centerIn: parent
-                    width: root.iconSize + 52
-                    height: root.iconSize + 52
+                    spacing: 14
                     opacity: root._iconOpacity
                     scale: root._iconScale
 
-                    // Glow that follows the icon's own shape (blurred, accent-coloured copy)
-                    Image {
-                        id: glowIcon
-                        anchors.centerIn: parent
-                        width: root.iconSize
-                        height: root.iconSize
-                        source: root.iconSource
-                        sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
-                        smooth: true
-                        scale: 1.06 + 0.04 * root._glowPulse
-                        opacity: 0.3 + 0.3 * root._glowPulse
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: root.snapAccent
-                            blurEnabled: true
-                            blur: 1.0
-                            blurMax: 32
-                            brightness: 0.1
+                    Item {
+                        id: iconStage
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: root.iconSize + 52
+                        height: root.iconSize + 52
+
+                        // Glow that follows the icon's own shape (blurred, accent-coloured copy)
+                        Image {
+                            id: glowIcon
+                            anchors.centerIn: parent
+                            width: root.iconSize
+                            height: root.iconSize
+                            source: root.iconSource
+                            sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
+                            smooth: true
+                            scale: 1.06 + 0.04 * root._glowPulse
+                            opacity: 0.3 + 0.3 * root._glowPulse
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: root.snapAccent
+                                blurEnabled: true
+                                blur: 1.0
+                                blurMax: 32
+                                brightness: 0.1
+                            }
+                        }
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: root.iconSize
+                            height: root.iconSize
+                            source: root.iconSource
+                            sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
+                            smooth: true
+                            mipmap: true
+                            layer.enabled: root.isWin11
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: root.snapAccent
+                            }
                         }
                     }
 
-                    Image {
-                        anchors.centerIn: parent
-                        width: root.iconSize
-                        height: root.iconSize
-                        source: root.iconSource
-                        sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
-                        smooth: true
-                        mipmap: true
-                        layer.enabled: root.isWin11
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: root.snapAccent
+                    Column {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 4
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.modeTitle
+                            color: "#f5f7ff"
+                            font.pixelSize: 20
+                            font.weight: Font.DemiBold
+                            renderType: Text.NativeRendering
+                        }
+
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.modeSubtitle
+                            color: "#b8c0d4"
+                            font.pixelSize: 13
+                            renderType: Text.NativeRendering
                         }
                     }
                 }
