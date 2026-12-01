@@ -657,6 +657,7 @@ Item {
             file: "notifications/NotificationsTab.qml",
             subtabs: [
                 { id: "Notifications", key: "notifications", name: "Notifications", icon: "󰂚", file: "notifications/NotificationsTab.qml" },
+                { id: "NotificationsStyles", key: "notifications_styles", name: "Styles", icon: "󰏘", file: "notifications/NotificationsStylesTab.qml" },
                 { id: "OnScreenDisplay", key: "osd", name: "On-Screen Display", icon: "󰕾", file: "OnScreenDisplayTab.qml" },
                 { id: "Screenshot", key: "screenshot", name: "Screenshot", icon: "󰹑", file: "screenshot/ScreenshotTab.qml" },
                 { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml" }

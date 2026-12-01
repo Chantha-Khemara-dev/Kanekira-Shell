@@ -1,4 +1,6 @@
+ImageFaceBase 1.0 ImageFaceBase.qml
 ImageFaceMasked 1.0 ImageFaceMasked.qml
+ImageChristmasDecor 1.0 ImageChristmasDecor.qml
 ImageFaceRect 1.0 ImageFaceRect.qml
 ImageFaceRounded 1.0 ImageFaceRounded.qml
 ImageFaceRound 1.0 ImageFaceRound.qml

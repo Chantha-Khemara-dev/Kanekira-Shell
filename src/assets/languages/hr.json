@@ -48,7 +48,11 @@
       "theme_wallpapers": "Pozadine",
       "general_main": "Općenito",
       "general_presets": "Predlošci",
-      "general_weather": "Vrijeme"
+      "general_weather": "Vrijeme",
+      "general_presets_personal": "Osobno",
+      "general_presets_community": "Zajednica",
+      "notifications_main": "Obavijesti",
+      "notifications_styles": "Stilovi"
     },
     "launcher": {
       "position": {
@@ -109,14 +113,76 @@
       },
       "empty_graphic": {
         "title": "Animacija praznog centra",
-        "desc": "Prikaži grafiku mačke koja spava u centru obavijesti kada je prazan"
+        "desc": "Prikaži grafiku mačke koja spava u centru obavijesti kada je prazan",
+        "custom": {
+          "title": "Prilagođena slika",
+          "desc": "Odaberi sliku za prazan centar obavijesti",
+          "reset": "Koristi zadano"
+        }
       },
       "right_click_close": {
         "title": "Zatvaranje desnim klikom",
         "desc": "Odbaci obavijest desnim klikom"
       },
       "test": "Probna obavijest",
-      "test_desc": "Ovo je probna obavijest"
+      "test_desc": "Ovo je probna obavijest",
+      "timeout_low": {
+        "title": "Vrijeme za nisku hitnost",
+        "desc": "Koliko dugo obavijesti niske hitnosti ostaju na zaslonu"
+      },
+      "timeout_normal": {
+        "title": "Normalno vrijeme",
+        "desc": "Koliko dugo obične obavijesti ostaju na zaslonu"
+      },
+      "timeout_critical": {
+        "title": "Vrijeme za hitne",
+        "desc": "Koliko dugo hitne obavijesti ostaju na zaslonu"
+      },
+      "override_timeouts": {
+        "title": "Zamijeni vremena aplikacija",
+        "desc": "Prema zadanim postavkama vrijednosti iznad koriste se samo kada aplikacija ne postavi vlastito vrijeme. Uključite za uvijek korištenje"
+      },
+      "timeout_never": "Nikad",
+      "style": {
+        "classic": "Klasičan",
+        "material": "Material",
+        "christmas": "Božić",
+        "preview_summary": "Nova poruka",
+        "preview_body": "Idemo na kavu kasnije danas",
+        "default": {
+          "title": "Obične obavijesti",
+          "desc": "Odaberite izgled običnih obavijesti aplikacija"
+        },
+        "screenshot": {
+          "title": "Obavijesti o snimkama zaslona",
+          "desc": "Odaberite izgled obavijesti o spremljenim snimkama"
+        },
+        "weather": {
+          "title": "Vremenske obavijesti",
+          "desc": "Odaberite izgled vremenskih upozorenja i prognoza"
+        },
+        "battery": {
+          "title": "Obavijesti o bateriji",
+          "desc": "Odaberite izgled upozorenja o bateriji"
+        },
+        "update": {
+          "title": "Obavijesti o ažuriranjima",
+          "desc": "Odaberite izgled obavijesti o ažuriranjima Serpantinuma"
+        },
+        "preview_weather_summary": "Uskoro jaka kiša",
+        "preview_weather_body": "Kiša počinje za oko 20 minuta",
+        "preview_battery_summary": "Baterija pri kraju",
+        "preview_battery_body": "Preostalo 15%",
+        "preview_update_summary": "Dostupno ažuriranje",
+        "preview_update_body": "Nova verzija Serpantinuma je spremna",
+        "tab": {
+          "default": "Obične",
+          "screenshot": "Snimka zaslona",
+          "weather": "Vrijeme",
+          "battery": "Baterija",
+          "update": "Ažuriranje"
+        }
+      }
     },
     "idle": {
       "enabled": {
@@ -271,7 +337,43 @@
           "title": "Izvezi predložak",
           "button": "Izvezi",
           "dialog": "Izvezi predložak"
+        },
+        "system": {
+          "christmas": "Božić"
+        },
+        "share": {
+          "done": "Predložak izvezen",
+          "saved": "Spremljeno u {path}",
+          "failed": "Izvoz predloška nije uspio",
+          "button": "Podijeli"
+        },
+        "community": {
+          "installed": "Instalirano",
+          "installed_empty": "Još nema instaliranih predložaka zajednice",
+          "browse_button": "Pregledaj predloške",
+          "by": "autor: {author}",
+          "downloads": "Preuzimanja: {count}",
+          "installing": "Instaliranje",
+          "loading": "Učitavanje",
+          "offline": "Nije moguće doći do trgovine predložaka. Provjerite vezu",
+          "notfound": "Ovaj predložak više ne postoji",
+          "error": "Trgovina predložaka vratila je pogrešku",
+          "verify_failed": "Preuzete datoteke nisu prošle provjeru",
+          "install_failed": "Instalacija predloška nije uspjela",
+          "install": {
+            "title": "Instalirati ovaj predložak?",
+            "button": "Instaliraj",
+            "apply": "Instaliraj i primijeni",
+            "applying": "Primjena predloška"
+          },
+          "from_file": "Iz datoteke",
+          "file_invalid": "Ova datoteka nije valjana unaprijed postavka",
+          "file_toolarge": "Ova datoteka unaprijed postavke je prevelika"
         }
+      },
+      "daily_ping": {
+        "title": "Dnevni ping",
+        "desc": "Šalje jedan prazan zahtjev dnevno radi brojanja aktivnih korisnika. Ne prilažu se nikakvi podaci"
       }
     },
     "display": {
@@ -405,8 +507,16 @@
             "name": {
               "pills": "Oblačići",
               "numbers": "Brojevi",
-              "pacman": "Pac-Man"
-            }
+              "pacman": "Pac-Man",
+              "morph": "Morf",
+              "trace": "Trag",
+              "christmas": "Božić",
+              "christmas_2": "Božićni pokloni"
+            },
+            "morph": "Izražajni oblici koji se mijenjaju",
+            "trace": "Povezani čvorovi s putujućim impulsom",
+            "christmas": "Girlanda svjetlećih božićnih žaruljica",
+            "christmas_2": "Zamotani pokloni koji se otvaraju na aktivnom radnom prostoru"
           },
           "name": "Radni prostori"
         },
@@ -425,8 +535,11 @@
             "name": {
               "classic": "Klasično",
               "material": "Material",
-              "badge": "Točkasta matrica"
-            }
+              "badge": "Točkasta matrica",
+              "pill": "Kapsula",
+              "christmas": "Božić"
+            },
+            "christmas": "Blagdanski sat s božikovinom i snijegom"
           }
         },
         "info": "Snimanje/mjerač vremena",
@@ -546,7 +659,13 @@
           "title": "Stil kruga",
           "desc": "Vizualni izgled prstenova napretka",
           "wave": "Val",
-          "circle": "Krug"
+          "circle": "Krug",
+          "name": {
+            "wave": "Val",
+            "circle": "Krug",
+            "christmas": "Božić"
+          },
+          "christmas": "Prstenovi kuglice s napretkom poput slatkog štapića"
         },
         "items": {
           "title": "Statistika",
@@ -573,12 +692,14 @@
             "classic": "Klasično",
             "minimal": "Minimalno",
             "text": "Tekst",
-            "button": "Gumb"
+            "button": "Gumb",
+            "christmas": "Božić"
           },
           "classic": "Oblačić s valnim gradijentnim ispunom",
           "minimal": "Kapsula u stilu iOS-a/Androida s rubom",
           "text": "Jednostavan tekst i ikona bez pozadine",
-          "button": "Interaktivni gumb u obliku oblačića s pozadinom"
+          "button": "Interaktivni gumb u obliku oblačića s pozadinom",
+          "christmas": "Baterija poput slatkog štapića sa snježnom kapom"
         }
       },
       "wifi": {
@@ -595,10 +716,12 @@
           "desc": "Odaberite vizualni izgled modula mreže",
           "name": {
             "button": "Gumb",
-            "text": "Tekst"
+            "text": "Tekst",
+            "christmas": "Božić"
           },
           "button": "Interaktivni gumb u obliku oblačića s pozadinom",
-          "text": "Jednostavan tekst i ikona bez pozadine"
+          "text": "Jednostavan tekst i ikona bez pozadine",
+          "christmas": "Blagdanska kapsula sa snježnom kapom i božikovinom"
         }
       },
       "bt": {
@@ -615,10 +738,12 @@
           "desc": "Odaberite vizualni izgled Bluetooth modula",
           "name": {
             "button": "Gumb",
-            "text": "Tekst"
+            "text": "Tekst",
+            "christmas": "Božić"
           },
           "button": "Interaktivni gumb u obliku oblačića s pozadinom",
-          "text": "Jednostavan tekst i ikona bez pozadine"
+          "text": "Jednostavan tekst i ikona bez pozadine",
+          "christmas": "Blagdanska kapsula sa snježnom kapom i božikovinom"
         }
       },
       "vol": {
@@ -635,10 +760,12 @@
           "desc": "Odaberite vizualni izgled modula glasnoće",
           "name": {
             "button": "Gumb",
-            "text": "Tekst"
+            "text": "Tekst",
+            "christmas": "Božić"
           },
           "button": "Interaktivni gumb u obliku oblačića s pozadinom",
-          "text": "Jednostavan tekst i ikona bez pozadine"
+          "text": "Jednostavan tekst i ikona bez pozadine",
+          "christmas": "Blagdanska kapsula sa snježnom kapom i božikovinom"
         }
       },
       "kb": {
@@ -651,10 +778,12 @@
           "desc": "Odaberite vizualni izgled modula tipkovnice",
           "name": {
             "button": "Gumb",
-            "text": "Tekst"
+            "text": "Tekst",
+            "christmas": "Božić"
           },
           "button": "Interaktivni gumb u obliku oblačića s pozadinom",
-          "text": "Jednostavan tekst i ikona bez pozadine"
+          "text": "Jednostavan tekst i ikona bez pozadine",
+          "christmas": "Blagdanska kapsula sa snježnom kapom i božikovinom"
         }
       },
       "media": {
@@ -683,6 +812,18 @@
         "preview": {
           "title": "Naslov pjesme",
           "author": "Izvođač pjesme"
+        },
+        "style": {
+          "title": "Stil medija",
+          "desc": "Odaberite vizualni izgled medijskog modula",
+          "name": {
+            "classic": "Klasično",
+            "ambient": "Ambijentalno",
+            "christmas": "Božić"
+          },
+          "classic": "Minijatura albuma na običnoj pozadini",
+          "ambient": "Zamućeni omot albuma iza kontrola",
+          "christmas": "Snježni player s girlandom i padajućim snijegom"
         }
       },
       "thickness": {
@@ -697,17 +838,55 @@
           "launcher": "Pokretač",
           "night_light": "Noćno svjetlo",
           "caffeine": "Održavanje budnosti",
-          "shuffle": "Nasumično promijeni pozadinu"
+          "shuffle": "Nasumično promijeni pozadinu",
+          "color_picker": "Birač boja",
+          "clipboard": "Međuspremnik"
         },
         "style": {
           "title": "Stil",
           "desc": "Odaberite vizualni izgled modula izbornika",
           "name": {
             "button": "Gumb",
-            "icon": "Ikona"
+            "icon": "Ikona",
+            "christmas": "Božić"
           },
           "button": "Interaktivni gumbi s ikonama i pozadinom",
-          "icon": "Jednostavne ikone bez pozadine"
+          "icon": "Jednostavne ikone bez pozadine",
+          "christmas": "Gumbi kuglice s kapom Djeda Božićnjaka"
+        }
+      },
+      "monitors": {
+        "title": "Monitori",
+        "desc": "Odaberite na kojim se monitorima prikazuje traka"
+      },
+      "weather": {
+        "style": {
+          "title": "Stil vremena",
+          "desc": "Odaberite izgled modula vremenske prognoze",
+          "name": {
+            "default": "Zadano",
+            "christmas": "Božić"
+          },
+          "default": "Ikona vremena s trenutnom temperaturom",
+          "christmas": "Ledena temperatura sa snijegom i kapom Djeda Božićnjaka"
+        },
+        "show_icon": {
+          "title": "Prikaži ikonu",
+          "desc": "Prikaži ikonu vremena pokraj temperature"
+        }
+      },
+      "tray": {
+        "style": {
+          "title": "Stil programske trake",
+          "desc": "Odaberite izgled sistemske trake",
+          "name": {
+            "default": "Zadano",
+            "christmas": "Božić",
+            "halloween": "Noć vještica"
+          },
+          "default": "Obične ikone trake",
+          "christmas": "Svaka aplikacija dobiva vlastiti blagdanski ukras",
+          "halloween": "Bundeve, šišmiši, pauci i duhovi opsjedaju tvoje aplikacije"
         }
       }
     },
@@ -736,7 +915,8 @@
       "colors": {
         "title": "Teme boja",
         "desc": "Odaberite unaprijed definiranu paletu boja ili izradite vlastitu temu.",
-        "search": "Pretraži teme..."
+        "search": "Pretraži teme...",
+        "create": "Stvori"
       },
       "wallpaper": {
         "title": "Direktorij pozadina",
@@ -797,7 +977,53 @@
             "top_right": "Iz gornjeg desnog kuta",
             "bottom_left": "Iz donjeg lijevog kuta",
             "bottom_right": "Iz donjeg desnog kuta"
+          },
+          "wave": {
+            "name": "Fluidni val",
+            "desc": "Prelazi preko zaslona zakrivljenim tekućim valom",
+            "direction_desc": "Rub ili kut iz kojeg val kreće"
+          },
+          "blinds": {
+            "name": "Venecijaneri",
+            "desc": "Otvara paralelne letvice preko zaslona u stupnjevitom valu",
+            "orientation_desc": "Os duž koje se venecijaneri otvaraju"
+          },
+          "clock": {
+            "name": "Satni zamah",
+            "desc": "Kruži u smjeru kazaljke na satu oko točke poput radara",
+            "origin_desc": "Točka oko koje se zamah okreće"
+          },
+          "hex": {
+            "name": "Šesterokutna mreža",
+            "desc": "Otkriva novu pozadinu kroz valovito saće šesterokuta",
+            "size_title": "Veličina šesterokuta",
+            "size_desc": "Veličina svake šesterokutne pločice u mreži"
+          },
+          "ink": {
+            "name": "Razlijevanje tinte",
+            "desc": "Organski se širi po zaslonu poput akvarelne tinte"
           }
+        },
+        "carousel": {
+          "title": "Vrtuljak pozadina",
+          "desc": "Prikazuj nasumičnu pozadinu iz mape prema rasporedu, prolazeći kroz sve prije ponavljanja",
+          "interval": {
+            "title": "Interval promjene",
+            "desc": "Sekunde između promjena pozadine, od 10 sekundi do tjedan dana"
+          }
+        },
+        "search_provider": {
+          "title": "Izvor pretraživanja pozadina",
+          "desc": "Gdje birač pozadina traži pozadine na internetu",
+          "ddg": "DuckDuckGo",
+          "wallhaven": "Wallhaven"
+        },
+        "picker_style": {
+          "title": "Stil birača",
+          "desc": "Kako su pozadine raspoređene u biraču pozadina",
+          "classic": "Klasičan",
+          "grid": "Mreža",
+          "gallery": "Galerija"
         }
       },
       "apps": {
@@ -843,6 +1069,17 @@
         "light": "Svijetlo",
         "dark": "Tamno",
         "fixed": "Određeno odabranom temom boja. Odaberite Matugen za promjenu načina rada."
+      },
+      "christmas_decorations": {
+        "title": "Uključi božićne ukrase",
+        "desc": "Ukrašava skočni prozor mreže, nadzornu ploču, sustavnu ploču i ostale prozore ljuske za blagdane"
+      },
+      "community_banner": {
+        "title": "Isprobajte predloške zajednice",
+        "desc": "Pronađite teme koje su izradili drugi i instalirajte ih jednim klikom",
+        "open": "Otvori u postavkama",
+        "website": "Posjetite web-stranicu",
+        "new": "Novo"
       }
     },
     "file_picker": {
@@ -858,7 +1095,8 @@
         "music": "Glazba",
         "documents": "Dokumenti"
       },
-      "done": "Gotovo"
+      "done": "Gotovo",
+      "default": "Zadano"
     },
     "font_picker": {
       "title": "Odaberi font",
@@ -1014,6 +1252,9 @@
       "orientation": {
         "horizontal": "Vodoravno",
         "vertical": "Okomito"
+      },
+      "keyboard_layout": {
+        "title": "Prikaži pri promjeni rasporeda tipkovnice"
       }
     },
     "common": {
@@ -1135,6 +1376,10 @@
         "pin": "Prikvači na dock",
         "unpin": "Ukloni s docka",
         "untitled": "Bez naslova"
+      },
+      "icons_only": {
+        "title": "Samo ikone",
+        "desc": "Sakrij okvir iza svake aplikacije i prikaži samo njezinu ikonu"
       }
     },
     "lyrics_picker": {
@@ -1295,7 +1540,10 @@
     "tab_emojis": "Emotikoni",
     "placeholder_emojis": "Pretraži emotikone prema nazivu ili ključnoj riječi...",
     "search_run": "Pretraži {provider}",
-    "search_hint": "Upišite za pretraživanje pomoću {provider}"
+    "search_hint": "Upišite za pretraživanje pomoću {provider}",
+    "tab_windows": "Prozori",
+    "placeholder_windows": "Pretraži otvorene prozore...",
+    "window_workspace": "Radni prostor {ws}"
   },
   "calendar": {
     "loading": "Učitavanje...",
@@ -1643,7 +1891,11 @@
       "ocr_missing_body": "Otvorite postavke snimki zaslona da biste instalirali jezik.",
       "ocr_uncertain_title": "Tekst je kopiran, ali možda nije točan",
       "ocr_language_hint": "Tekst je možda na jeziku koji nije instaliran. Dodajte jezike u postavkama snimki zaslona.",
-      "ocr_open_settings": "Otvori postavke"
+      "ocr_open_settings": "Otvori postavke",
+      "color_copied_title": "Boja je kopirana"
+    },
+    "color_picker": {
+      "copied": "Kopirano"
     }
   },
   "start": {
@@ -1652,7 +1904,8 @@
     "welcome": "Dobro došli",
     "tagline": "Ljuska radne površine stvorena za",
     "you": "vas",
-    "start_preview": "Pokreni pretpregled"
+    "start_preview": "Pokreni pretpregled",
+    "hold_to_start": "Držite za početak"
   },
   "syspanel": {
     "user": {
@@ -1710,7 +1963,10 @@
       "videos": "Videozapisi",
       "history": "Nedavno primijenjeno",
       "favorites": "Favoriti",
-      "recently_added": "Nedavno dodano"
+      "recently_added": "Nedavno dodano",
+      "download_failed": "Preuzimanje nije uspjelo",
+      "search_rate_limited": "Ograničenje pretraživanja, pokušajte uskoro ponovno",
+      "search_failed": "Pretraživanje nije uspjelo"
     },
     "filters": {
       "all": "Sve",
@@ -1830,7 +2086,8 @@
       "github": "GitHub",
       "time": "Vrijeme",
       "notes": "Bilješke",
-      "text": "Tekst"
+      "text": "Tekst",
+      "snake": "Zmija"
     },
     "variants": {
       "digital": "Digitalni",
@@ -1851,7 +2108,8 @@
       "lumen": "Lumen",
       "lyrics": "Tekst pjesme",
       "simpleLyrics": "Jednostavni tekstovi pjesama",
-      "circle": "Krug"
+      "circle": "Krug",
+      "graph": "Grafikon"
     },
     "presets": {
       "minimal": {
@@ -1888,7 +2146,11 @@
       "lineThickness": "Debljina",
       "visualizerStyle": "Stil vizualizatora",
       "hideText": "Sakrij tekst",
-      "textContent": "Tekst"
+      "textContent": "Tekst",
+      "snakeLength": "Duljina",
+      "snakeSpeed": "Brzina",
+      "updateRate": "Osvježavanja u minuti",
+      "perMinute": "/min"
     },
     "align": {
       "left": "Lijevo",
@@ -1904,6 +2166,14 @@
     },
     "text": {
       "placeholder": "Unesite tekst"
+    },
+    "usageGraph": {
+      "average": "Prosj.",
+      "peak": "Vrh"
+    },
+    "user": {
+      "lock": "Zaključaj",
+      "uptime": "Radi · {time}"
     }
   },
   "cli": {
@@ -1966,7 +2236,8 @@
       "reboot": "Ponovno pokreni sustav",
       "poweroff": "Isključi sustav",
       "redactor": "Otvori ili uključi/isključi uređivač rasporeda widgeta radne površine",
-      "lock_redactor": "Uključi, otvori ili zatvori uređivač rasporeda zaključanog zaslona"
+      "lock_redactor": "Uključi, otvori ili zatvori uređivač rasporeda zaključanog zaslona",
+      "colorpicker": "Odaberite boju sa zaslona i kopirajte je u međuspremnik"
     },
     "usage_label": "Upotreba:",
     "config_desc": "Čitaj i mijenjaj postavke (get, set, dump, path, edit)",
@@ -2013,7 +2284,11 @@
   },
   "installer": {
     "auth": {
-      "error_failed": "Autentifikacija nije uspjela."
+      "error_failed": "Autentifikacija nije uspjela.",
+      "title": "Potrebne su administratorske ovlasti",
+      "prompt": "Unesite sudo lozinku za nastavak",
+      "verifying": "Provjera vjerodajnica...",
+      "hint": "Pritisnite Enter za autentifikaciju ili Esc za povratak"
     },
     "os": {
       "error_root": "Pogreška: nemojte izravno pokretati ovu skriptu s root/sudo ovlastima. Pokrenite je kao običan korisnik.",
@@ -2070,7 +2345,92 @@
       "installed_success": "✔ Serpantinum {ver} ({commit}) uspješno je instaliran.",
       "failed_packages": "Došlo je do pogrešaka pri instalaciji sljedećih paketa:",
       "restart_prompt": "Ponovno pokrenite upravitelj kompozicije ili pokrenite 'serpantinumd start' da biste započeli.",
-      "ask_reboot": "Želite li ponovno pokrenuti sustav? [y/n] "
+      "ask_reboot": "Želite li ponovno pokrenuti sustav? [y/n] ",
+      "menu_uninstall": "Deinstaliraj",
+      "uninstall_title": "Jeste li sigurni da želite deinstalirati Serpantinum?",
+      "uninstall_removes": "Bit će uklonjeni ljuska, serpantinum-core, serpantinum-audio, serpantinum-gamma, SDDM tema te postavke, stanje i predmemorija Serpantinuma, a izgled aplikacija, Qt-a i SDDM-a bit će vraćen na zadane postavke sustava.",
+      "uninstall_keeps": "Ski, kompozitori, njihove konfiguracije, pozadine i sistemski paketi ostaju netaknuti.",
+      "uninstall_cancel": "Ne, natrag",
+      "uninstall_confirm": "Da, deinstaliraj Serpantinum",
+      "section_system": "Sustav",
+      "section_links": "Poveznice",
+      "section_config": "Konfiguracija",
+      "section_actions": "Radnje",
+      "mode_fresh": "Čista instalacija",
+      "mode_current": "Ažuriranje",
+      "mode_legacy": "Migracija stare verzije",
+      "status_enabled": "Omogućeno",
+      "status_disabled": "Onemogućeno",
+      "status_yes": "Da",
+      "status_no": "Ne",
+      "status_wayland": "Wayland",
+      "status_x11": "X11 / zadano",
+      "status_full_pack": "Cijeli paket",
+      "status_random_pack": "3 nasumične",
+      "status_none_selected": "Ništa nije odabrano",
+      "status_missing_count": "{missing} nedostaje",
+      "status_all_installed": "Sve je instalirano",
+      "action_inspect": "Pregledaj",
+      "action_configure": "Konfiguriraj",
+      "action_toggle": "Prebaci",
+      "pkg_title": "Pregled instalacije paketa",
+      "pkg_tab_all": "Svi",
+      "pkg_tab_missing": "Nedostaju",
+      "pkg_tab_installed": "Instalirani",
+      "pkg_search_placeholder": "Pritisnite / za filtriranje paketa",
+      "pkg_search_empty": "Nijedan paket ne odgovara filtru",
+      "pkg_badge_installed": "Instalirano",
+      "pkg_badge_missing": "Bit će instalirano",
+      "pkg_summary": "Ukupno {total} · {installed} instalirano · {missing} za instalaciju",
+      "compositors_subtitle": "Odabrano: {count}",
+      "compositors_hint": "Razmaknica ili Enter za prebacivanje · Esc kada završite",
+      "sddm_hint": "Lijevo/Desno ili Enter za prebacivanje · Esc kada završite",
+      "preview_badge": "Pregled · bez promjena",
+      "preview_state_hint": "Promijeni način",
+      "preview_reboot_notice": "Način pregleda: ponovno pokretanje sustava je preskočeno.",
+      "hint_navigate": "Navigacija",
+      "hint_switch": "Prebaci / uključi",
+      "hint_select": "Odaberi",
+      "hint_quit": "Izlaz",
+      "hint_back": "Natrag",
+      "hint_search": "Pretraži",
+      "hint_filter": "Filtriraj",
+      "hint_toggle_log": "Prikaži/sakrij zapisnik",
+      "hint_scroll": "Pomicanje",
+      "progress_installing": "Instaliranje Serpantinuma",
+      "progress_updating": "Ažuriranje Serpantinuma",
+      "progress_reinstalling": "Ponovna instalacija Serpantinuma",
+      "progress_uninstalling": "Deinstalacija Serpantinuma",
+      "progress_step_of": "Korak {current} od {total}",
+      "progress_steps_title": "Koraci instalacije",
+      "progress_output_title": "Izlaz uživo",
+      "progress_waiting_input": "Potreban je unos — upišite odgovor i pritisnite Enter",
+      "progress_skipped": "Preskočeno",
+      "progress_failed_title": "Korak nije uspio",
+      "progress_retry": "Ponovi korak",
+      "progress_continue": "Ipak nastavi",
+      "progress_abort": "Izađi iz instalatora",
+      "progress_log_saved": "Cijeli zapisnik spremljen je u {path}",
+      "complete_title_install": "Instalacija dovršena",
+      "complete_title_update": "Ažuriranje dovršeno",
+      "complete_title_reinstall": "Ponovna instalacija dovršena",
+      "complete_title_uninstall": "Deinstalacija dovršena",
+      "complete_summary": "Sažetak",
+      "complete_version": "Verzija",
+      "complete_compositors": "Kompozitori",
+      "complete_sddm": "SDDM",
+      "complete_wallpapers": "Pozadine",
+      "complete_duration": "Proteklo vrijeme",
+      "btn_restart": "Ponovno pokreni sada",
+      "btn_exit": "Izađi u ljusku",
+      "btn_return_menu": "Natrag na izbornik",
+      "terminal_too_small": "Prozor terminala je premalen. Promijenite veličinu na najmanje {cols}×{rows}.",
+      "social": "Društvene mreže:",
+      "compositors_row": "Ciljani kompozitori",
+      "packages_row": "Pregled paketa",
+      "pkg_count_short": "{count} pak.",
+      "hint_fast_forward": "Premotaj naprijed",
+      "preview_mode_switched": "Način pregleda: {mode}"
     },
     "deps": {
       "syncing": "Sinkronizacija i ažuriranje sistemskih paketa (pacman -syyu)...",
@@ -2130,6 +2490,30 @@
       "download_failed": "Nije moguće preuzeti osnovne servise Serpantinum; preskače se. Možete ih naknadno instalirati s github.com/ilyamiro/serpantinum-core.",
       "checksum_failed": "Provjera kontrolnog zbroja preuzimanja osnovnih servisa nije uspjela.",
       "unsupported_arch": "Unaprijed izgrađeni osnovni servisi dostupni su samo za x86_64; preskače se."
+    },
+    "uninstall": {
+      "stopping": "Zaustavljanje Serpantinuma i njegovih servisa...",
+      "resetting": "Vraćanje tema aplikacija na zadane postavke sustava...",
+      "removing": "Uklanjanje datoteka Serpantinuma...",
+      "done": "Serpantinum je deinstaliran. Uklonite redak za automatsko pokretanje iz konfiguracije kompozitora ako vam više nije potreban."
+    },
+    "steps": {
+      "prepare": "Pripremi telemetriju i okruženje",
+      "migrate": "Migriraj staru konfiguraciju",
+      "backup": "Izradi sigurnosnu kopiju postojećih konfiguracija kompozitora",
+      "deps": "Instaliraj sistemske pakete i fontove",
+      "ski": "Instaliraj upravitelj datoteka Ski",
+      "audio": "Instaliraj audiopogon Serpantinum",
+      "gamma": "Instaliraj filtar plavog svjetla Serpantinum",
+      "core": "Instaliraj osnovne servise Serpantinum",
+      "deploy": "Postavi ljusku i konfiguracije kompozitora",
+      "sddm": "Konfiguriraj upravitelj prijave SDDM",
+      "wallpapers": "Instaliraj paket pozadina",
+      "config": "Inicijaliziraj postavke i servise",
+      "finalize": "Spremi stanje verzije i završi",
+      "uninstall_stop": "Zaustavi Serpantinum i pozadinske servise",
+      "uninstall_reset": "Vrati teme aplikacija i zadane postavke Qt-a",
+      "uninstall_remove": "Ukloni datoteke i konfiguracije Serpantinuma"
     }
   },
   "datetime": {
@@ -2274,6 +2658,21 @@
       "title": "Magla",
       "today": "Danas magla. Najviša {max}, najniža {min}.",
       "tomorrow": "Sutra magla. Najviša {max}, najniža {min}."
+    }
+  },
+  "osd": {
+    "keyboard_layout": "Raspored tipkovnice"
+  },
+  "whatsnew": {
+    "title": "Što je novo",
+    "exit": "Izlaz",
+    "notes": {
+      "wallpaper_picker": "Novi stilovi birača pozadina: mreža i galerija",
+      "user_widget": "Nova material varijanta korisničkog widgeta s okvirom od mutnog stakla",
+      "theme_presets": "Redizajnirani predlošci tema s karticama pregleda i gumbom za izradu u uređivaču tema",
+      "community_presets": "Predlošci zajednice u kartici teme: primjena jednim klikom, filtar po sviđanjima i popularne oznake",
+      "preset_display": "Stranice predložaka prikazuju za koji je zaslon predložak napravljen",
+      "christmas_bars": "Stilovi trake prelaze na božićne varijante dok su božićni ukrasi uključeni"
     }
   }
 }

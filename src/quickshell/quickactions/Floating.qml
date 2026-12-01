@@ -31,6 +31,12 @@ Variants {
                 || pendingMode !== "" || edgeTransitionTimer.running || teleportTimer.running
             readonly property bool surfaceNeeded: surfaceActive || surfaceLingerTimer.running
 
+            readonly property bool christmasRunning: Festive.decorations && floatingWidget.visible && (isSidebarVisible || visibleProgress > 0.001)
+            readonly property real christmasCornerTL: (activeEdge === "right" || activeEdge === "bottom") ? containerRadius : 0
+            readonly property real christmasCornerTR: (activeEdge === "left" || activeEdge === "bottom") ? containerRadius : 0
+            readonly property real christmasCornerBR: (activeEdge === "left" || activeEdge === "top") ? containerRadius : 0
+            readonly property real christmasCornerBL: (activeEdge === "right" || activeEdge === "top") ? containerRadius : 0
+
             onSurfaceActiveChanged: {
                 if (!surfaceActive) surfaceLingerTimer.restart();
             }
@@ -1306,6 +1312,18 @@ Variants {
                     radius: parent.radius
                 }
 
+                Loader {
+                    anchors.fill: parent
+                    active: Festive.decorations
+                    sourceComponent: Component {
+                        FloatingPeekChristmasDecor {
+                            host: floatingWidget
+                            horizontal: floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top"
+                            running: Festive.decorations && floatingWidget.visible && floatingWidget.isPeekVisible
+                        }
+                    }
+                }
+
                 opacity: 1.0
                 scale: floatingWidget.isPeekVisible ? 1.0 : 0.6
 
@@ -1547,6 +1565,26 @@ Variants {
 
                                 if (step !== 0) {
                                     floatingWidget.activeIndex = Math.max(0, Math.min(floatingWidget.tabCount - 1, floatingWidget.activeIndex + step));
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: christmasUnderHolder
+                        anchors.centerIn: parent
+                        width: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.height : parent.width
+                        height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.width : parent.height
+                        rotation: floatingWidget.activeEdge === "right" ? 180 : (floatingWidget.activeEdge === "bottom" ? 90 : (floatingWidget.activeEdge === "top" ? -90 : 0))
+                        enabled: false
+
+                        Loader {
+                            id: christmasUnderLoader
+                            anchors.fill: parent
+                            active: Festive.decorations
+                            sourceComponent: Component {
+                                FloatingChristmasUnder {
+                                    host: floatingWidget
                                 }
                             }
                         }
@@ -2003,6 +2041,27 @@ Variants {
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        id: christmasOverHolder
+                        z: 25
+                        anchors.centerIn: parent
+                        width: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.height : parent.width
+                        height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? parent.width : parent.height
+                        rotation: floatingWidget.activeEdge === "right" ? 180 : (floatingWidget.activeEdge === "bottom" ? 90 : (floatingWidget.activeEdge === "top" ? -90 : 0))
+                        enabled: false
+
+                        Loader {
+                            id: christmasOverLoader
+                            anchors.fill: parent
+                            active: Festive.decorations
+                            sourceComponent: Component {
+                                FloatingChristmasOver {
+                                    host: floatingWidget
                                 }
                             }
                         }

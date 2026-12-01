@@ -41,6 +41,12 @@ PanelWindow {
     }
 
     property bool isVisible: LauncherController.isVisible
+    readonly property bool christmasRunning: Festive.decorations && launcherWindow.visible && container.animProgress > 0.01
+    readonly property real panelRadius: container.dynamicCornerRadius
+    readonly property real cornerTopLeft: bgCard.topLeftRadius
+    readonly property real cornerTopRight: bgCard.topRightRadius
+    readonly property real cornerBottomLeft: bgCard.bottomLeftRadius
+    readonly property real cornerBottomRight: bgCard.bottomRightRadius
     property int configRevision: 0
     property bool appsLoaded: false
     property real introItems: 0.0
@@ -1236,8 +1242,98 @@ PanelWindow {
             border.color: Qt.alpha(ThemeBackend.text, 0.11)
             clip: true
 
+            readonly property var activeTabSegment: {
+                let opts = tabSwitch.options;
+                let count = opts ? opts.length : 0;
+                let idx = tabSwitch.currentIndex;
+                let totalW = tabSwitch.width;
+                if (count <= 0 || idx < 0 || idx >= count || totalW <= 0) {
+                    return { x: 0, w: 0 };
+                }
+                let alloc = tabSwitch.allocatedWidths;
+                let hasAlloc = alloc && alloc.length === count;
+                let segW = hasAlloc ? alloc[idx] : (totalW / count);
+                let before = 0;
+                for (let i = 0; i < idx; i++) {
+                    before += hasAlloc ? alloc[i] : (totalW / count);
+                }
+                let segX = I18n.rtl ? Math.max(0, totalW - before - segW) : before;
+                return { x: segX, w: segW };
+            }
+
+            Loader {
+                id: christmasUnderLoader
+                anchors.fill: parent
+                z: 0
+                active: Festive.decorations
+                sourceComponent: Component {
+                    LauncherChristmasUnder {
+                        host: launcherWindow
+                    }
+                }
+            }
+
+            Loader {
+                id: searchGlowLoader
+                z: 1
+                active: Festive.decorations
+                visible: contentContainer.visible && searchInput.visible && contentContainer.height >= searchInput.height
+                readonly property real cu: Math.max(0.5, searchInput.height / 36)
+                width: searchInput.width + 48 * cu
+                height: searchInput.height + 32 * cu
+                x: contentContainer.x + searchInput.x + (searchInput.width - width) / 2
+                y: contentContainer.y + searchInput.y + (searchInput.height - height) / 2
+                sourceComponent: Component {
+                    LauncherControlGlow {
+                        anchors.fill: parent
+                        targetWidth: searchInput.width
+                        targetHeight: searchInput.height
+                        padX: 48 * searchGlowLoader.cu
+                        padY: 32 * searchGlowLoader.cu
+                        tintColor: searchInput.hasFocus
+                            ? Qt.tint(Festive.gold, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.22))
+                            : Festive.green
+                        active: searchInput.hasFocus
+                        running: launcherWindow.christmasRunning
+                        peakAlpha: 0.38
+                        midAlpha: 0.17
+                    }
+                }
+            }
+
+            Loader {
+                id: switchGlowLoader
+                z: 1
+                active: Festive.decorations
+                visible: contentContainer.visible && tabSwitch.visible && contentContainer.height >= (searchInput.height + tabSwitch.height + launcherWindow.s(8))
+                readonly property real cu: Math.max(0.5, tabSwitch.height / 28)
+                property real glideX: bgCard.activeTabSegment.x
+                property real glideW: bgCard.activeTabSegment.w
+                Behavior on glideX { NumberAnimation { duration: 250; easing.type: Easing.OutExpo } }
+                Behavior on glideW { NumberAnimation { duration: 250; easing.type: Easing.OutExpo } }
+                width: glideW + 44 * cu
+                height: tabSwitch.height + 28 * cu
+                x: contentContainer.x + tabSwitch.x + glideX - 22 * cu
+                y: contentContainer.y + tabSwitch.y - 14 * cu
+                sourceComponent: Component {
+                    LauncherControlGlow {
+                        anchors.fill: parent
+                        targetWidth: switchGlowLoader.glideW
+                        targetHeight: tabSwitch.height
+                        padX: 44 * switchGlowLoader.cu
+                        padY: 28 * switchGlowLoader.cu
+                        tintColor: Qt.tint(Festive.green, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.28))
+                        active: true
+                        running: launcherWindow.christmasRunning
+                        peakAlpha: 0.4
+                        midAlpha: 0.18
+                    }
+                }
+            }
+
             Item {
                 id: contentContainer
+                z: 2
                 anchors.fill: parent
                 anchors.margins: launcherWindow.s(16)
                 visible: width > 0 && height > 0
@@ -1624,7 +1720,19 @@ PanelWindow {
                             width: appList.width
                             height: launcherWindow.s(48)
                             radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
-                            color: ThemeBackend.liquidGlass ? "transparent" : ThemeBackend.mauve
+                            color: ThemeBackend.liquidGlass ? "transparent" : (Festive.decorations ? Festive.green : ThemeBackend.mauve)
+
+                            Loader {
+                                anchors.fill: parent
+                                active: Festive.decorations
+                                sourceComponent: Component {
+                                    LauncherHighlightDecor {
+                                        u: launcherWindow.s(1)
+                                        radius: morphHighlight.radius
+                                        running: launcherWindow.christmasRunning
+                                    }
+                                }
+                            }
 
                             property real targetY: (appList.currentIndex >= 0 && appModel.count > 0)
                                                    ? appList.getItemY(appList.currentIndex)
@@ -2123,6 +2231,58 @@ PanelWindow {
                                 color: ThemeBackend.subtext0
                             }
                         }
+                    }
+                }
+            }
+
+            Loader {
+                id: searchOverLoader
+                z: 15
+                active: Festive.decorations
+                visible: contentContainer.visible && searchInput.visible && contentContainer.height >= searchInput.height
+                x: contentContainer.x + searchInput.x
+                y: contentContainer.y + searchInput.y
+                width: searchInput.width
+                height: searchInput.height
+                sourceComponent: Component {
+                    LauncherInputChristmasDecor {
+                        anchors.fill: parent
+                        focused: searchInput.hasFocus
+                        hasText: searchInput.text.length > 0
+                        running: launcherWindow.christmasRunning
+                        cornerRadius: searchInput.cornerRadius
+                    }
+                }
+            }
+
+            Loader {
+                id: switchOverLoader
+                z: 15
+                active: Festive.decorations
+                visible: contentContainer.visible && tabSwitch.visible && contentContainer.height >= (searchInput.height + tabSwitch.height + launcherWindow.s(8))
+                x: contentContainer.x + tabSwitch.x
+                y: contentContainer.y + tabSwitch.y
+                width: tabSwitch.width
+                height: tabSwitch.height
+                sourceComponent: Component {
+                    LauncherSwitchChristmasDecor {
+                        anchors.fill: parent
+                        segX: bgCard.activeTabSegment.x
+                        segW: bgCard.activeTabSegment.w
+                        running: launcherWindow.christmasRunning
+                        cornerRadius: tabSwitch.cornerRadius
+                    }
+                }
+            }
+
+            Loader {
+                id: christmasOverLoader
+                anchors.fill: parent
+                z: 20
+                active: Festive.decorations
+                sourceComponent: Component {
+                    LauncherChristmasOver {
+                        host: launcherWindow
                     }
                 }
             }

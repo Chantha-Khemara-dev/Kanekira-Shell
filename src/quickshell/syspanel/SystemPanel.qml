@@ -431,6 +431,18 @@ Item {
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
         }
+
+        Loader {
+            z: 0
+            anchors.fill: parent
+            active: Festive.decorations
+            sourceComponent: Component {
+                SystemPanelChristmasUnder {
+                    panel: root
+                    sidebar: sidebarPanel
+                }
+            }
+        }
         transform: Translate {
             x: root.panelTranslateX
             y: root.panelTranslateY
@@ -495,6 +507,18 @@ Item {
             SystemPanelDialogs {
                 id: dialogsOverlay
                 panel: root
+            }
+        }
+
+        Loader {
+            z: 200
+            anchors.fill: parent
+            active: Festive.decorations
+            sourceComponent: Component {
+                SystemPanelChristmasOver {
+                    panel: root
+                    sidebar: sidebarPanel
+                }
             }
         }
     }

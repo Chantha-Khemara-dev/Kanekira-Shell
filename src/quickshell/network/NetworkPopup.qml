@@ -1482,6 +1482,16 @@ Item {
                 bottomLeftRadius: parent.bottomLeftRadius
                 bottomRightRadius: parent.bottomRightRadius
             }
+
+            Loader {
+                anchors.fill: parent
+                active: Festive.decorations
+                sourceComponent: Component {
+                    NetworkChristmasUnder {
+                        window: popupWindowRoot
+                    }
+                }
+            }
             layer.enabled: popupWindowRoot.visible && popupWindowRoot.introState > 0.001 && popupWindowRoot.introState < 0.999
             layer.smooth: true
             layer.effect: MultiEffect {
@@ -1660,6 +1670,16 @@ Item {
 
             NetworkControls {
                 window: popupWindowRoot
+            }
+        }
+
+        Loader {
+            anchors.fill: parent
+            active: Festive.decorations
+            sourceComponent: Component {
+                NetworkChristmasOver {
+                    window: popupWindowRoot
+                }
             }
         }
     }

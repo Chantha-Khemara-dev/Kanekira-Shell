@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Services.Pipewire
 import "../"
 import "../reusables"
+import "../bar/faces/christmas"
 
 Item {
     id: window
@@ -97,6 +98,16 @@ Item {
         if (activeTab === "inputs") return ThemeBackend.mauve;
         return ThemeBackend.green;
     }
+
+    readonly property color festiveTabColor: {
+        if (activeTab === "outputs") return Festive.green;
+        if (activeTab === "inputs") return Festive.blue;
+        return Festive.gold;
+    }
+
+    readonly property color displayTabColor: Festive.decorations ? festiveTabColor : tabColor
+    readonly property color festiveTabInk: activeTab === "outputs" ? Festive.cream : Qt.darker(festiveTabColor, 3.8)
+    readonly property color displayMuteColor: Festive.decorations ? Festive.red : ThemeBackend.red
 
     readonly property string activeOutputName: Audio.activeOutputName
 
@@ -219,6 +230,17 @@ Item {
                 bottomRightRadius: parent.bottomRightRadius
             }
 
+            Loader {
+                z: 0
+                anchors.fill: parent
+                active: Festive.decorations
+                sourceComponent: Component {
+                    VolumeChristmasUnder {
+                        popup: window
+                    }
+                }
+            }
+
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: window.s(18)
@@ -294,9 +316,9 @@ Item {
                             id: centralCore
                             anchors.fill: parent
                             radius: ThemeBackend.borderRadius
-                            color: coreGlass.active ? "transparent" : ThemeBackend.base
-                            border.color: window.activeMute ? ThemeBackend.red : Qt.lighter(window.tabColor, 1.1)
-                            border.width: coreGlass.active ? 0 : 2
+                            color: coreGlass.active ? "transparent" : (Festive.decorations ? Qt.tint(ThemeBackend.base, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.10)) : ThemeBackend.base)
+                            border.color: window.activeMute ? window.displayMuteColor : Qt.lighter(window.displayTabColor, 1.1)
+                            border.width: (coreGlass.active || Festive.decorations) ? 0 : 2
                             clip: !coreGlass.active
                             Behavior on border.color { ColorAnimation { duration: 250 } }
 
@@ -332,8 +354,8 @@ Item {
                                 waveAmp: fillLevel < 0.99 ? (window.s(6) * Math.sin(fillLevel * Math.PI)) : 0
                                 phase: wavePhase
                                 vertical: 1.0
-                                color1: window.activeMute ? Qt.lighter(ThemeBackend.red, 1.15) : Qt.lighter(window.tabColor, 1.15)
-                                color2: window.activeMute ? ThemeBackend.red : window.tabColor
+                                color1: window.activeMute ? Qt.lighter(window.displayMuteColor, 1.15) : Qt.lighter(window.displayTabColor, 1.15)
+                                color2: window.activeMute ? window.displayMuteColor : window.displayTabColor
                                 visible: window.activeVol > 0 && !coreGlass.active
                             }
 
@@ -398,8 +420,22 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Black
                                     font.pixelSize: window.s(26)
-                                    color: coreGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                                    color: coreGlass.active ? ThemeBackend.text : (Festive.decorations ? (window.activeMute ? Festive.cream : window.festiveTabInk) : ThemeBackend.crust)
                                     text: window.activeMute ? I18n.t("volumepopup.mute") : window.activeVol + "%"
+                                }
+                            }
+
+                            Loader {
+                                z: 5
+                                anchors.fill: parent
+                                active: Festive.decorations
+                                sourceComponent: Component {
+                                    VolumeCoreChristmasDecor {
+                                        popup: window
+                                        muted: window.activeMute
+                                        hovered: coreMa.containsMouse
+                                        volume: window.activeVol
+                                    }
                                 }
                             }
 
@@ -463,6 +499,7 @@ Item {
                             }
 
                             Draggable {
+                                id: mainSlider
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: window.s(16)
                                 Layout.alignment: Qt.AlignVCenter
@@ -470,17 +507,30 @@ Item {
                                 to: 100.0
                                 value: window.activeVol
                                 backgroundColor: ThemeBackend.surface1
-                                accentColor: window.activeMute ? ThemeBackend.surface2 : window.tabColor
-                                gradColor1: window.activeMute ? ThemeBackend.surface2 : window.tabColor
-                                gradColor2: window.activeMute ? ThemeBackend.surface2 : Qt.lighter(window.tabColor, 1.05)
-                                gradColor3: window.activeMute ? ThemeBackend.surface2 : Qt.lighter(window.tabColor, 1.10)
+                                accentColor: window.activeMute ? ThemeBackend.surface2 : window.displayTabColor
+                                gradColor1: window.activeMute ? ThemeBackend.surface2 : window.displayTabColor
+                                gradColor2: window.activeMute ? ThemeBackend.surface2 : Qt.lighter(window.displayTabColor, 1.05)
+                                gradColor3: window.activeMute ? ThemeBackend.surface2 : Qt.lighter(window.displayTabColor, 1.10)
                                 cornerRadius: window.s(5)
                                 handleSize: window.s(18)
 
-                                handleColor: window.activeMute ? ThemeBackend.overlay0 : Qt.lighter(window.tabColor, 1.15)
-                                handleHoverColor: window.activeMute ? ThemeBackend.subtext0 : Qt.lighter(window.tabColor, 1.5)
-                                handleDragColor: window.activeMute ? ThemeBackend.text : Qt.lighter(window.tabColor, 1.45)
+                                handleColor: window.activeMute ? ThemeBackend.overlay0 : Qt.lighter(window.displayTabColor, 1.15)
+                                handleHoverColor: window.activeMute ? ThemeBackend.subtext0 : Qt.lighter(window.displayTabColor, 1.5)
+                                handleDragColor: window.activeMute ? ThemeBackend.text : Qt.lighter(window.displayTabColor, 1.45)
                                 handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
+
+                                Loader {
+                                    z: 4
+                                    anchors.fill: parent
+                                    active: Festive.decorations
+                                    sourceComponent: Component {
+                                        VolumeSliderChristmasDecor {
+                                            popup: window
+                                            muted: window.activeMute
+                                            fillLevel: mainSlider.value / 100.0
+                                        }
+                                    }
+                                }
 
                                 onMoved: (val) => {
                                     let pct = Math.max(0, Math.min(100, Math.round(val)));
@@ -509,10 +559,12 @@ Item {
                     options: [I18n.t("volumepopup.tabs.outputs"), I18n.t("volumepopup.tabs.inputs"), I18n.t("volumepopup.tabs.streams")]
                     currentIndex: 0
                     cornerRadius: ThemeBackend.borderRadius
-                    baseColor: ThemeBackend.surface0
-                    accentColor: window.tabColor
+                    baseColor: Festive.decorations
+                        ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14))
+                        : ThemeBackend.surface0
+                    accentColor: window.displayTabColor
                     textColor: ThemeBackend.subtext0
-                    activeTextColor: ThemeBackend.crust
+                    activeTextColor: Festive.decorations ? window.festiveTabInk : ThemeBackend.crust
                     fontPixelSize: window.s(12)
                     opacity: introHeader
                     transform: Translate { y: window.s(15) * (1.0 - introHeader) }
@@ -521,6 +573,30 @@ Item {
                         if (index === 0) window.activeTab = "outputs";
                         else if (index === 1) window.activeTab = "inputs";
                         else window.activeTab = "apps";
+                    }
+
+                    Loader {
+                        anchors.fill: parent
+                        active: Festive.decorations
+                        sourceComponent: Component {
+                            FestivePillDecor {
+                                radius: tabSwitch.cornerRadius
+                                u: tabSwitch.height / 36
+                                compact: false
+                                active: true
+                                running: window.visible
+                                mirrored: I18n.rtl
+                                seed: 37
+                                bulbColor: window.festiveTabColor
+                                bulbPeriod: 1250
+                                idleRing: 0.42
+                                activeRing: 0.68
+                                showHolly: true
+                                showGarland: false
+                                showHat: false
+                                showSparkle: false
+                            }
+                        }
                     }
                 }
 
@@ -888,6 +964,17 @@ Item {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Loader {
+            z: 20
+            anchors.fill: parent
+            active: Festive.decorations
+            sourceComponent: Component {
+                VolumeChristmasOver {
+                    popup: window
                 }
             }
         }

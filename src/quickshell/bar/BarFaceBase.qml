@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../"
 
 Item {
@@ -10,16 +11,40 @@ Item {
     property string orientation: (activeTarget && activeTarget.orientation !== undefined) ? activeTarget.orientation : "horizontal"
     readonly property bool isVertical: orientation === "vertical"
 
-    readonly property var activeTarget: widget || module
-    readonly property bool isCompact: activeTarget ? activeTarget.isCompact : false
+    readonly property var activeTarget: (widget && widget !== root) ? widget : ((module && module !== root) ? module : null)
+    readonly property bool isCompact: activeTarget ? Boolean(activeTarget.isCompact) : false
     readonly property var barWindow: activeTarget ? activeTarget.barWindow : null
     readonly property bool isPreview: activeTarget ? Boolean(activeTarget.isPreview) : false
+    readonly property bool moduleActive: activeTarget ? (activeTarget.moduleActive !== undefined ? Boolean(activeTarget.moduleActive) : true) : true
+    readonly property bool isRightBar: (module && module.isRightBar !== undefined) ? Boolean(module.isRightBar) : (barWindow ? (barWindow.barPosition === "right") : false)
+    readonly property real barOpacity: ThemeBackend.elementOpacity
 
     function s(val) {
-        if (barWindow && typeof barWindow.s === "function") return barWindow.cs(val);
-        if (activeTarget && typeof activeTarget.s === "function") return activeTarget.s(val);
+        if (barWindow && typeof barWindow.cs === "function") return barWindow.cs(val);
+        if (barWindow && typeof barWindow.s === "function") return barWindow.s(val);
+        if (activeTarget && activeTarget !== root && typeof activeTarget.s === "function") return activeTarget.s(val);
         if (typeof Scaler !== "undefined" && typeof Scaler.s === "function") return Math.round(Scaler.s(val));
         return val;
+    }
+
+    function togglePanel(id, arg) {
+        if (root.isPreview) return;
+        if (id === "sidebar") {
+            if (typeof SidebarLeftController !== "undefined") SidebarLeftController.toggle();
+            return;
+        }
+        let targetId = id === "applauncher" ? "launcher" : id;
+        let cmd = Caching.serpantinumDir + "/scripts/qs_manager.sh toggle " + targetId + (arg ? " " + arg : "");
+        Quickshell.execDetached(["bash", "-c", cmd]);
+    }
+
+    function anchorPointFor(item) {
+        let target = item || root;
+        let pt = target.mapToItem(null, 0, 0);
+        let pos = barWindow ? barWindow.barPosition : "top";
+        let globX = isVertical ? (pos === "right" ? pt.x : (pt.x + target.width)) : (pt.x + target.width / 2);
+        let globY = isVertical ? (pt.y + target.height / 2) : (pos === "bottom" ? pt.y : (pt.y + target.height));
+        return Qt.point(globX, globY);
     }
 
     function readSetting(key, nestedKey, fallback) {

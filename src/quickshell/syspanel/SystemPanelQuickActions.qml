@@ -881,6 +881,25 @@ Item {
                         NumberAnimation { duration: 200; easing.type: Easing.OutQuart }
                     }
 
+                    Loader {
+                        z: 3
+                        anchors.fill: parent
+                        active: Festive.decorations
+                        sourceComponent: Component {
+                            SystemPanelQuickActionChristmasDecor {
+                                panel: view.panel
+                                actionId: qaBtn.meta.id
+                                isActive: qaBtn.isActive
+                                isHovered: qaMa.containsMouse
+                                cornerRadius: qaBtn.radius
+                                bulbColor: qaBtn.meta.accent
+                                seed: qaBtn.tileIdx + 1
+                                showHat: qaBtn.tileIdx === 0
+                                showHolly: qaBtn.tileIdx === 3
+                            }
+                        }
+                    }
+
                     Text {
                         anchors.centerIn: parent
                         font.family: ThemeBackend.iconFont

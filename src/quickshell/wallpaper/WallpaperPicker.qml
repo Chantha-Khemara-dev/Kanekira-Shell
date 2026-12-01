@@ -206,6 +206,7 @@ Item {
     property bool isStartup: srcModel.status === FolderListModel.Loading && localProxyModel.count === 0 && videoProxyModel.count === 0
     property bool isExiting: false
     property bool isReady: visible && !isExiting
+    readonly property bool christmasRunning: Festive.decorations && window.visible && !window.isExiting
 
     property var exitCallback: null
 
@@ -1936,6 +1937,20 @@ Item {
         onClicked: window.closePicker()
     }
 
+    Loader {
+        id: ambientSnowLoader
+        anchors.fill: parent
+        z: -1
+        active: Festive.decorations
+        opacity: window.isReady ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        sourceComponent: Component {
+            WallpaperAmbientSnow {
+                host: window
+            }
+        }
+    }
+
     ListView {
         id: view
         visible: window.pickerView === "ribbon"
@@ -2457,8 +2472,21 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter; z: 200; height: window.s(48); width: filterRow.width + window.s(20); radius: 0
         color: "transparent"
 
+        Loader {
+            id: barChristmasUnderLoader
+            anchors.fill: parent
+            z: 0
+            active: Festive.decorations
+            sourceComponent: Component {
+                WallpaperBarChristmasUnder {
+                    host: window
+                    barRadius: filterBarBackground.radius
+                }
+            }
+        }
+
         Row {
-            id: filterRow; anchors.centerIn: parent ? parent : undefined; spacing: window.s(8)
+            id: filterRow; z: 2; anchors.centerIn: parent ? parent : undefined; spacing: window.s(8)
 
             // Inline expandable folder picker (stays in 1 single row)
             Item {
@@ -3313,6 +3341,19 @@ Item {
                             Wallpaper.toggleGlyphsMode();
                         }
                     }
+                }
+            }
+        }
+
+        Loader {
+            id: barChristmasOverLoader
+            anchors.fill: parent
+            z: 5
+            active: Festive.decorations
+            sourceComponent: Component {
+                WallpaperBarChristmasOver {
+                    host: window
+                    barRadius: filterBarBackground.radius
                 }
             }
         }

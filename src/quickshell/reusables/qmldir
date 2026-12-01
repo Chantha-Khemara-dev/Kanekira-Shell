@@ -2,6 +2,7 @@ ScreenPositionSelector 1.0 behavior/ScreenPositionSelector.qml
 Draggable 1.0 behavior/Draggable.qml
 SubscriptionGate 1.0 behavior/SubscriptionGate.qml
 SpringProgress 1.0 behavior/SpringProgress.qml
+FestiveTimeline 1.0 behavior/FestiveTimeline.qml
 
 CanvasIconButton 1.0 buttons/CanvasIconButton.qml
 ClickButton 1.0 buttons/ClickButton.qml
@@ -13,6 +14,7 @@ IconButton 1.0 buttons/IconButton.qml
 FlipIcon 1.0 display/FlipIcon.qml
 ImageBox 1.0 display/ImageBox.qml
 BoundedImage 1.0 display/BoundedImage.qml
+SettledCanvas 1.0 display/SettledCanvas.qml
 LoaderIcon 1.0 display/LoaderIcon.qml
 NotificationBox 1.0 display/NotificationBox.qml
 SystemUsageCard 1.0 display/SystemUsageCard.qml
@@ -33,6 +35,9 @@ AttachedSurface 1.0 display/AttachedSurface.qml
 GlassFill 1.0 display/GlassFill.qml
 MaterialDigitGrid 1.0 display/MaterialDigitGrid.qml
 GlassLens 1.0 display/GlassLens.qml
+FestiveGlow 1.0 display/FestiveGlow.qml
+FestiveCandyRing 1.0 display/FestiveCandyRing.qml
+FestiveCandyFrame 1.0 display/FestiveCandyFrame.qml
 
 LyricsView 1.0 media/LyricsView.qml
 WavySeekBar 1.0 media/WavySeekBar.qml
@@ -56,6 +61,7 @@ Toggle 1.0 inputs/Toggle.qml
 Checkbox 1.0 inputs/Checkbox.qml
 
 SettingsRow 1.0 guide/SettingsRow.qml
+GuideScrollView 1.0 guide/GuideScrollView.qml
 SettingsGroup 1.0 guide/SettingsGroup.qml
 SettingsBlob 1.0 guide/SettingsBlob.qml
 CollapsibleSection 1.0 guide/CollapsibleSection.qml

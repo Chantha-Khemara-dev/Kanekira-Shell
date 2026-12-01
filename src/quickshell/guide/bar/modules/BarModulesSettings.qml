@@ -142,6 +142,25 @@ GuideTab {
     readonly property var volStyles: BarModuleRegistry.variantList("vol")
     readonly property var briStyles: BarModuleRegistry.variantList("bri")
     readonly property var kbStyles: BarModuleRegistry.variantList("kb")
+    readonly property var mediaStyles: BarModuleRegistry.variantList("media")
+    readonly property var sysmonStyles: BarModuleRegistry.variantList("sysmon")
+    readonly property var weatherStyles: BarModuleRegistry.variantList("weather")
+    readonly property var trayStyles: BarModuleRegistry.variantList("tray")
+
+    property string mediaStyle: {
+        let bs = Config.getSetting("bar", {});
+        return (bs && bs.mediaStyle) ? bs.mediaStyle : "default";
+    }
+
+    property string weatherStyle: {
+        let bs = Config.getSetting("bar", {});
+        return (bs && bs.weatherStyle) ? bs.weatherStyle : "default";
+    }
+
+    property string trayStyle: {
+        let bs = Config.getSetting("bar", {});
+        return (bs && bs.trayStyle) ? bs.trayStyle : "default";
+    }
 
     property string menuStyle: {
         let bs = Config.getSetting("bar", {});
@@ -472,6 +491,10 @@ GuideTab {
             barModulesRoot.kbShowIcon = true;
         }
 
+        barModulesRoot.mediaStyle = (bs && bs.mediaStyle) ? bs.mediaStyle : "default";
+        barModulesRoot.weatherStyle = (bs && bs.weatherStyle) ? bs.weatherStyle : "default";
+        barModulesRoot.trayStyle = (bs && bs.trayStyle) ? bs.trayStyle : "default";
+
         barModulesRoot.mediaInfoMode = (bs && bs.mediaInfoMode) ? bs.mediaInfoMode : "duration";
         barModulesRoot.mediaWidth = (bs && bs.mediaWidth !== undefined) ? Math.round(Number(bs.mediaWidth)) : 120;
 
@@ -776,6 +799,27 @@ GuideTab {
         barModulesRoot.kbShowIcon = val;
         let current = Config.getSetting("bar", {});
         current.kbShowIcon = val;
+        Config.setSetting("bar", current);
+    }
+
+    function setMediaStyle(styleName) {
+        barModulesRoot.mediaStyle = styleName;
+        let current = Config.getSetting("bar", {});
+        current.mediaStyle = styleName;
+        Config.setSetting("bar", current);
+    }
+
+    function setWeatherStyle(styleName) {
+        barModulesRoot.weatherStyle = styleName;
+        let current = Config.getSetting("bar", {});
+        current.weatherStyle = styleName;
+        Config.setSetting("bar", current);
+    }
+
+    function setTrayStyle(styleName) {
+        barModulesRoot.trayStyle = styleName;
+        let current = Config.getSetting("bar", {});
+        current.trayStyle = styleName;
         Config.setSetting("bar", current);
     }
 

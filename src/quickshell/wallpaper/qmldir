@@ -5,3 +5,12 @@ WallpaperGalleryView 1.0 WallpaperGalleryView.qml
 WallpaperGridView 1.0 WallpaperGridView.qml
 WallpaperCarouselView 1.0 WallpaperCarouselView.qml
 GlyphArtPickerPanel 1.0 GlyphArtPickerPanel.qml
+WallpaperControlGlow 1.0 WallpaperControlGlow.qml
+WallpaperAmbientSnow 1.0 WallpaperAmbientSnow.qml
+WallpaperCardChristmasDecor 1.0 WallpaperCardChristmasDecor.qml
+WallpaperBarChristmasUnder 1.0 WallpaperBarChristmasUnder.qml
+WallpaperBarChristmasOver 1.0 WallpaperBarChristmasOver.qml
+WallpaperInputChristmasDecor 1.0 WallpaperInputChristmasDecor.qml
+WallpaperSwitchChristmasDecor 1.0 WallpaperSwitchChristmasDecor.qml
+WallpaperButtonChristmasDecor 1.0 WallpaperButtonChristmasDecor.qml
+WallpaperLightString 1.0 WallpaperLightString.qml

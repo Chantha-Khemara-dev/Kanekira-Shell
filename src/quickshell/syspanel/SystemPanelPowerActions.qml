@@ -164,6 +164,22 @@ RowLayout {
                 scale: 1.0 + 0.06 * lift
             }
 
+            Loader {
+                anchors.fill: parent
+                active: Festive.decorations
+                sourceComponent: Component {
+                    SystemPanelPowerChristmasDecor {
+                        panel: powerRow.panel
+                        cornerRadius: actionCapsule.radius
+                        hovered: actionMa.containsMouse
+                        disabled: actionCapsule.isDisabled
+                        danger: tone === "red"
+                        fillLevel: actionCapsule.fillLevel
+                        glassActive: capsuleGlass.active
+                    }
+                }
+            }
+
             Rectangle {
                 anchors.fill: parent
                 radius: actionCapsule.radius
