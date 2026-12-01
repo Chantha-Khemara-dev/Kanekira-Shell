@@ -319,8 +319,8 @@ Rectangle {
                         accentColor: ThemeBackend.mauve
                         textColor: ThemeBackend.crust
                         onClicked: {
-                            if (player && player.canTogglePlaying) player.togglePlaying();
-                            else if (!player) Quickshell.execDetached(["spotify"]);
+                            if (player) MprisController.safeTogglePlaying(player);
+                            else Quickshell.execDetached(["spotify"]);
                         }
                     }
 

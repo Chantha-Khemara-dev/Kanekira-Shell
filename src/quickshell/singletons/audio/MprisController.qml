@@ -21,6 +21,23 @@ Singleton {
 
     property string lastPlayingBus: ""
 
+    function isBrowserPlayer(p) {
+        if (!p) return false;
+        let id = ((p.busName || "") + " " + (p.identity || "")).toLowerCase();
+        return /chromium|chrome|firefox|brave|zen|edge|vivaldi|opera/.test(id);
+    }
+
+    function safeTogglePlaying(p) {
+        let target = p || root.activePlayer;
+        if (!target) return;
+        try {
+            if (target.canTogglePlaying) target.togglePlaying();
+            else if (target.isPlaying && target.canPause) target.pause();
+            else if (!target.isPlaying && target.canPlay) target.play();
+            else target.togglePlaying();
+        } catch (e) {}
+    }
+
     readonly property MprisPlayer activePlayer: {
         let _ = _playerWatch;
         try {
@@ -29,6 +46,10 @@ Singleton {
             if (playing) return playing;
             let last = root.lastPlayingBus !== "" ? players.find(p => p.busName === root.lastPlayingBus) : null;
             if (last) return last;
+            let nativeLoaded = players.find(p => p.playbackState !== MprisPlaybackState.Stopped && p.trackTitle !== "" && !root.isBrowserPlayer(p));
+            if (nativeLoaded) return nativeLoaded;
+            let richLoaded = players.find(p => p.playbackState !== MprisPlaybackState.Stopped && p.trackTitle !== "" && (p.trackArtUrl !== "" || p.trackArtist !== ""));
+            if (richLoaded) return richLoaded;
             let loaded = players.find(p => p.playbackState !== MprisPlaybackState.Stopped && p.trackTitle !== "");
             if (loaded) return loaded;
             let controllable = players.find(p => p.canControl);

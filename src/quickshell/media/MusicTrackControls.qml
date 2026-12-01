@@ -270,7 +270,7 @@ ColumnLayout {
                         ? (isHoveredOrHighlighted ? Festive.gold : ThemeBackend.text)
                         : (isHoveredOrHighlighted ? Festive.gold : Festive.cream))
                     : (isHoveredOrHighlighted ? (ThemeBackend.mauve || "#cba6f7") : (ThemeBackend.text || "#cdd6f4"))
-                onClicked: if (root.targetPlayer && root.targetPlayer.canTogglePlaying) root.targetPlayer.togglePlaying()
+                onClicked: MprisController.safeTogglePlaying(root.targetPlayer)
             }
 
             Loader {
