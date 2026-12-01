@@ -154,7 +154,7 @@ GuideTab {
         } else if (presetId === "snappy") {
             winOpenStyle = "popin 90%"; winCloseStyle = "popin 90%"; winMoveStyle = "default"; wsStyle = "slidefade 20%"; curveId = "snappy"; animSpeed = 3;
         } else if (presetId === "macos") {
-            winOpenStyle = "gnomed"; winCloseStyle = "gnomed"; winMoveStyle = "slide"; wsStyle = "slidefade 20%"; curveId = "quint"; animSpeed = 5;
+            winOpenStyle = "popin 90%"; winCloseStyle = "popin 90%"; winMoveStyle = "slide"; wsStyle = "slidefade 20%"; curveId = "quint"; animSpeed = 6;
         } else if (presetId === "slide") {
             winOpenStyle = "slide bottom"; winCloseStyle = "slide bottom"; winMoveStyle = "slide"; wsStyle = "slidevert"; curveId = "expo"; animSpeed = 5;
         }

@@ -293,41 +293,41 @@ MusicEqualizerState {
         id: introAnim
         running: false
 
-        NumberAnimation { target: popupRoot; property: "introMain"; to: 1.0; duration: 250; easing.type: Easing.OutQuint }
+        NumberAnimation { target: popupRoot; property: "introMain"; to: 1.0; duration: 360; easing.type: Easing.OutQuint }
 
         SequentialAnimation {
-            PauseAnimation { duration: 15 }
-            NumberAnimation { target: popupRoot; property: "introCover"; to: 1.0; duration: 250; easing.type: Easing.OutQuint }
-        }
-
-        SequentialAnimation {
-            PauseAnimation { duration: 25 }
-            NumberAnimation { target: popupRoot; property: "introText"; to: 1.0; duration: 240; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 20 }
+            NumberAnimation { target: popupRoot; property: "introCover"; to: 1.0; duration: 360; easing.type: Easing.OutQuint }
         }
 
         SequentialAnimation {
             PauseAnimation { duration: 35 }
-            NumberAnimation { target: popupRoot; property: "introControls"; to: 1.0; duration: 250; easing.type: Easing.OutQuint }
+            NumberAnimation { target: popupRoot; property: "introText"; to: 1.0; duration: 350; easing.type: Easing.OutQuint }
         }
 
         SequentialAnimation {
-            PauseAnimation { duration: 45 }
-            NumberAnimation { target: popupRoot; property: "introSeparator"; to: 1.0; duration: 230; easing.type: Easing.OutQuint }
-        }
-
-        SequentialAnimation {
-            PauseAnimation { duration: 55 }
-            NumberAnimation { target: popupRoot; property: "introEqHeader"; to: 1.0; duration: 240; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 50 }
+            NumberAnimation { target: popupRoot; property: "introControls"; to: 1.0; duration: 360; easing.type: Easing.OutQuint }
         }
 
         SequentialAnimation {
             PauseAnimation { duration: 65 }
-            NumberAnimation { target: popupRoot; property: "introEqSliders"; to: 1.0; duration: 260; easing.type: Easing.OutQuint }
+            NumberAnimation { target: popupRoot; property: "introSeparator"; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
         }
 
         SequentialAnimation {
             PauseAnimation { duration: 80 }
-            NumberAnimation { target: popupRoot; property: "introPresets"; to: 1.0; duration: 260; easing.type: Easing.OutQuint }
+            NumberAnimation { target: popupRoot; property: "introEqHeader"; to: 1.0; duration: 350; easing.type: Easing.OutQuint }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 95 }
+            NumberAnimation { target: popupRoot; property: "introEqSliders"; to: 1.0; duration: 380; easing.type: Easing.OutQuint }
+        }
+
+        SequentialAnimation {
+            PauseAnimation { duration: 110 }
+            NumberAnimation { target: popupRoot; property: "introPresets"; to: 1.0; duration: 380; easing.type: Easing.OutQuint }
         }
     }
 
@@ -335,14 +335,14 @@ MusicEqualizerState {
         id: exitAnim
         running: false
         ParallelAnimation {
-            NumberAnimation { target: popupRoot; property: "introPresets"; to: 0.0; duration: 100; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introEqSliders"; to: 0.0; duration: 105; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introEqHeader"; to: 0.0; duration: 105; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introSeparator"; to: 0.0; duration: 105; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introControls"; to: 0.0; duration: 110; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introText"; to: 0.0; duration: 110; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introCover"; to: 0.0; duration: 110; easing.type: Easing.InCubic }
-            NumberAnimation { target: popupRoot; property: "introMain"; to: 0.0; duration: 115; easing.type: Easing.InCubic }
+            NumberAnimation { target: popupRoot; property: "introPresets"; to: 0.0; duration: 190; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introEqSliders"; to: 0.0; duration: 195; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introEqHeader"; to: 0.0; duration: 195; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introSeparator"; to: 0.0; duration: 195; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introControls"; to: 0.0; duration: 205; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introText"; to: 0.0; duration: 205; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introCover"; to: 0.0; duration: 205; easing.type: Easing.InOutCubic }
+            NumberAnimation { target: popupRoot; property: "introMain"; to: 0.0; duration: 215; easing.type: Easing.InOutCubic }
         }
         ScriptAction {
             script: {

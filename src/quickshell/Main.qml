@@ -534,9 +534,9 @@ PanelWindow {
     property int switchGeneration: 0
     property bool userMoved: false
 
-    property int morphDuration:       220
-    property int morphDurationSwitch: 220
-    property int exitDuration:        115
+    property int morphDuration:       360
+    property int morphDurationSwitch: 340
+    property int exitDuration:        220
 
     property real _animW: 1
     property real _animH: 1
@@ -838,8 +838,8 @@ PanelWindow {
             scale: (masterWindow.isVisible || isSideEdgePanel) ? masterWindow._stageK : 0.94 * masterWindow._stageK
             Behavior on scale {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 230 : 115
-                    easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.InCubic
+                    duration: masterWindow.isVisible ? 360 : 210
+                    easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.InOutCubic
                 }
             }
 
@@ -847,8 +847,8 @@ PanelWindow {
             visible: masterWindow.isVisible || opacity > 0
             Behavior on opacity {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 180 : 110
-                    easing.type: Easing.OutQuint
+                    duration: masterWindow.isVisible ? 260 : 190
+                    easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.OutCubic
                 }
             }
 
@@ -1055,7 +1055,7 @@ PanelWindow {
 
     Timer {
         id: exitSafetyTimer
-        interval: 240
+        interval: 420
         property int scheduledGeneration: -1
         onTriggered: {
             if (scheduledGeneration === masterWindow.switchGeneration && masterWindow.isClosing) {
@@ -1075,7 +1075,7 @@ PanelWindow {
 
     Timer {
         id: delayedClear
-        interval: 130
+        interval: 260
         property int scheduledGeneration: -1
         onTriggered: {
             if (masterWindow.currentActive === "hidden" && scheduledGeneration === masterWindow.switchGeneration) {

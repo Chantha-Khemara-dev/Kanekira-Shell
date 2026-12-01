@@ -23,8 +23,8 @@ CURVES = {
     "fluent": (0.05, 0.90, 0.10, 1.05, 0.85, 760),
     "bouncy": (0.18, 1.22, 0.22, 1.00, 0.62, 820),
     "snappy": (0.15, 0.00, 0.10, 1.00, 0.96, 1150),
-    "quint":  (0.23, 1.00, 0.32, 1.00, 0.92, 720),
-    "expo":   (0.16, 1.00, 0.30, 1.00, 0.94, 800),
+    "quint":  (0.22, 1.00, 0.36, 1.00, 0.90, 560),
+    "expo":   (0.16, 1.00, 0.30, 1.00, 0.92, 620),
     "linear": (0.00, 0.00, 1.00, 1.00, 1.00, 650),
 }
 
@@ -233,9 +233,9 @@ def render_kdl(cfg):
     curve_id = str(cfg.get("curveId", "fluent"))
     p1x, p1y, p2x, p2y, damp, stiff = CURVES.get(curve_id, CURVES["fluent"])
     slowdown = round(max(0.35, min(2.4, speed / 5.0)), 2)
-    open_ms = int(round(110 + speed * 22))
-    close_ms = int(round(90 + speed * 18))
-    ws_ms = int(round(140 + speed * 24))
+    open_ms = int(round(160 + speed * 30))
+    close_ms = int(round(130 + speed * 22))
+    ws_ms = int(round(180 + speed * 28))
 
     win_open_style = str(cfg.get("winOpenStyle", "popin 80%"))
     win_close_style = str(cfg.get("winCloseStyle", "popin 80%"))

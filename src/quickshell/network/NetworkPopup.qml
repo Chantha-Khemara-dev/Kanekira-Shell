@@ -93,7 +93,7 @@ Item {
     property real introState: 0.0
     Behavior on introState {
         enabled: popupWindowRoot.visible
-        NumberAnimation { duration: 260; easing.type: Easing.OutQuint }
+        NumberAnimation { duration: 380; easing.type: Easing.OutQuint }
     }
 
     property int cardIntroDelay: 0
@@ -114,8 +114,8 @@ Item {
             target: popupWindowRoot
             property: "exitOpacity"
             to: 0.0
-            duration: 85
-            easing.type: Easing.OutQuad
+            duration: 200
+            easing.type: Easing.InOutCubic
         }
         ScriptAction {
             script: {

@@ -213,15 +213,15 @@ PanelWindow {
         if (isNaN(d) || d < 80 || d > 800) d = 240;
         return animStyle === "none" ? 1 : Math.round(d);
     }
-    readonly property int effectiveAnimDuration: animStyle === "none" ? 1 : Math.min(240, animDuration)
-    readonly property int closeDuration: animStyle === "none" ? 1 : 120
+    readonly property int effectiveAnimDuration: animStyle === "none" ? 1 : Math.max(320, Math.min(480, animDuration))
+    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(190, Math.round(effectiveAnimDuration * 0.65))
     readonly property bool animStagger: cfg.animStagger !== false
     readonly property int openEasingType: {
         if (animStyle === "spring") return Easing.OutBack;
         if (animStyle === "elastic") return Easing.OutElastic;
         return Easing.OutQuint;
     }
-    readonly property int closeEasingType: Easing.InCubic
+    readonly property int closeEasingType: Easing.InOutCubic
 
     readonly property real slideDistance: panel.width > 0 ? panel.width : root.s(500)
     readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(26) : 0
@@ -329,10 +329,10 @@ PanelWindow {
             easing.type: Easing.OutQuint
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 15 : 0 }
+            PauseAnimation { duration: root.animStagger ? 24 : 0 }
             NumberAnimation {
                 target: root; property: "introContentCard"; to: 1.0
-                duration: root.effectiveAnimDuration + (root.animStagger ? 12 : 0)
+                duration: root.effectiveAnimDuration + (root.animStagger ? 20 : 0)
                 easing.type: Easing.OutQuint
             }
         }

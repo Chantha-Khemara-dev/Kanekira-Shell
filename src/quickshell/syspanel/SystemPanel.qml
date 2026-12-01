@@ -53,8 +53,8 @@ Item {
         if (isNaN(d) || d < 80 || d > 800) d = 240;
         return animStyle === "none" ? 1 : Math.round(d);
     }
-    readonly property int effectiveAnimDuration: animStyle === "none" ? 1 : Math.min(260, animDuration)
-    readonly property int closeDuration: animStyle === "none" ? 1 : 120
+    readonly property int effectiveAnimDuration: animStyle === "none" ? 1 : Math.max(320, Math.min(480, animDuration))
+    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(190, Math.round(effectiveAnimDuration * 0.65))
     readonly property bool animStagger: animCfg.animStagger !== false
     readonly property int openEasingType: {
         if (animStyle === "spring") return Easing.OutBack;
@@ -62,10 +62,7 @@ Item {
         if (animStyle === "scale" || animStyle === "glide" || animStyle === "slideScale") return Easing.OutQuint;
         return Easing.OutQuint;
     }
-    readonly property int closeEasingType: {
-        if (animStyle === "glide") return Easing.InCubic;
-        return Easing.InCubic;
-    }
+    readonly property int closeEasingType: Easing.InOutCubic
 
     readonly property string panelSide: {
         let rs = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings : {};
@@ -384,24 +381,24 @@ Item {
         NumberAnimation { target: root; property: "introTop"; to: 1.0; duration: root.effectiveAnimDuration; easing.type: Easing.OutQuint }
 
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 12 : 0 }
+            PauseAnimation { duration: root.animStagger ? 18 : 0 }
             NumberAnimation { target: root; property: "introSliders"; to: 1.0; duration: root.effectiveAnimDuration; easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 24 : 0 }
+            PauseAnimation { duration: root.animStagger ? 36 : 0 }
             NumberAnimation { target: root; property: "introQuickActions"; to: 1.0; duration: root.effectiveAnimDuration; easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 36 : 0 }
-            NumberAnimation { target: root; property: "introNotifs"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 20 : 0); easing.type: Easing.OutQuint }
+            PauseAnimation { duration: root.animStagger ? 54 : 0 }
+            NumberAnimation { target: root; property: "introNotifs"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 25 : 0); easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 48 : 0 }
-            NumberAnimation { target: root; property: "introActions"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 20 : 0); easing.type: Easing.OutQuint }
+            PauseAnimation { duration: root.animStagger ? 70 : 0 }
+            NumberAnimation { target: root; property: "introActions"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 30 : 0); easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 56 : 0 }
-            NumberAnimation { target: root; property: "introCore"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 25 : 0); easing.type: Easing.OutQuint }
+            PauseAnimation { duration: root.animStagger ? 84 : 0 }
+            NumberAnimation { target: root; property: "introCore"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 35 : 0); easing.type: Easing.OutQuint }
         }
     }
 
