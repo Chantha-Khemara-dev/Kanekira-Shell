@@ -36,6 +36,7 @@ Popup {
     property var places: []
     property Component previewComponent: null
     property bool showPreview: false
+    property bool gridMode: false
     property real previewWidth: Scaler.s(360)
 
     property real crLarge: ThemeBackend.borderRadius
@@ -550,6 +551,33 @@ Popup {
                     }
 
                     Rectangle {
+                        Layout.preferredWidth: Scaler.s(34)
+                        Layout.preferredHeight: pickerRoot.toolbarHeight
+                        Layout.minimumWidth: Scaler.s(34)
+                        Layout.maximumWidth: Scaler.s(34)
+                        radius: pickerRoot.crSmall
+                        color: gridModeBtnMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.08)
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: pickerRoot.gridMode ? "󰕲" : "󰕰"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: Scaler.s(16)
+                            color: pickerRoot.gridMode ? ThemeBackend.mauve : ThemeBackend.text
+                        }
+
+                        MouseArea {
+                            id: gridModeBtnMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: pickerRoot.gridMode = !pickerRoot.gridMode
+                        }
+                    }
+
+                    Rectangle {
                         Layout.preferredWidth: Scaler.s(84)
                         Layout.preferredHeight: pickerRoot.toolbarHeight
                         Layout.minimumWidth: Scaler.s(84)
@@ -628,26 +656,29 @@ Popup {
                         visible: folderModel.count === 0
                     }
 
+                    FolderListModel {
+                        id: folderModel
+                        showDirsFirst: true
+                        showDotAndDotDot: false
+                        showFiles: true
+                        showDirs: true
+                        showHidden: false
+                        caseSensitive: false
+                        sortField: FolderListModel.Name
+                        nameFilters: pickerRoot.nameFilters
+                    }
+
                     ListView {
                         id: listView
                         anchors.fill: parent
                         anchors.margins: Scaler.s(2)
                         boundsBehavior: Flickable.StopAtBounds
                         clip: true
+                        visible: !pickerRoot.gridMode
                         spacing: Scaler.s(0)
                         focus: true
 
-                        model: FolderListModel {
-                            id: folderModel
-                            showDirsFirst: true
-                            showDotAndDotDot: false
-                            showFiles: true
-                            showDirs: true
-                            showHidden: false
-                            caseSensitive: false
-                            sortField: FolderListModel.Name
-                            nameFilters: pickerRoot.nameFilters
-                        }
+                        model: folderModel
 
                         delegate: Rectangle {
                             id: delegateItem
@@ -711,6 +742,168 @@ Popup {
                                 onDoubleClicked: {
                                     if (fileIsDir) {
                                         pickerRoot.gotoFolder(filePath);
+                                    } else {
+                                        pickerRoot.confirmSelection();
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    GridView {
+                        id: gridView
+                        anchors.fill: parent
+                        anchors.margins: Scaler.s(6)
+                        clip: true
+                        visible: pickerRoot.gridMode
+                        boundsBehavior: Flickable.StopAtBounds
+                        readonly property int cols: Math.max(2, Math.floor(width / Scaler.s(132)))
+                        cellWidth: Math.max(Scaler.s(100), Math.floor(width / cols))
+                        cellHeight: Scaler.s(128)
+                        model: folderModel
+
+                        delegate: Item {
+                            id: gridTile
+                            required property int index
+                            required property string filePath
+                            required property string fileName
+                            required property bool fileIsDir
+
+                            readonly property string absPath: pickerRoot.getAbsolutePath(filePath)
+                            readonly property bool isSelected: !fileIsDir && pickerRoot.selectedFilePath === absPath
+                            readonly property bool isImg: !fileIsDir && /\.(png|jpe?g|webp|svg|gif|bmp)$/i.test(fileName)
+                            readonly property string displayName: {
+                                try {
+                                    return decodeURIComponent(fileName);
+                                } catch (e) {
+                                    return fileName;
+                                }
+                            }
+
+                            width: gridView.cellWidth
+                            height: gridView.cellHeight
+
+                            Rectangle {
+                                id: tileCard
+                                anchors.fill: parent
+                                anchors.margins: Scaler.s(4)
+                                radius: pickerRoot.crSmall + Scaler.s(2)
+                                color: tileCardMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(0, 0, 0, 0.22)
+                                border.width: gridTile.isSelected ? 2 : 1
+                                border.color: gridTile.isSelected
+                                    ? ThemeBackend.mauve
+                                    : (tileCardMa.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.06))
+                                clip: true
+
+                                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                                // Thumbnail for images
+                                Image {
+                                    anchors.fill: parent
+                                    visible: gridTile.isImg
+                                    source: gridTile.isImg ? ("file://" + gridTile.absPath) : ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    sourceSize: Qt.size(220, 220)
+                                    smooth: true
+                                }
+
+                                // Subtle dark gradient footer for image filenames
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: Scaler.s(26)
+                                    visible: gridTile.isImg
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "transparent" }
+                                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.78) }
+                                    }
+
+                                    Text {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: Scaler.s(6)
+                                        anchors.rightMargin: Scaler.s(6)
+                                        verticalAlignment: Text.AlignVCenter
+                                        text: gridTile.displayName
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: Scaler.s(10)
+                                        color: "#f5f7ff"
+                                        elide: Text.ElideMiddle
+                                    }
+                                }
+
+                                // Folder / non-image fallback card
+                                ColumnLayout {
+                                    anchors.centerIn: parent
+                                    width: parent.width - Scaler.s(14)
+                                    visible: !gridTile.isImg
+                                    spacing: Scaler.s(6)
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        text: gridTile.fileIsDir ? "󰉋" : "󰈔"
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: Scaler.s(34)
+                                        color: gridTile.fileIsDir ? ThemeBackend.blue : ThemeBackend.subtext0
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: gridTile.displayName
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: Scaler.s(11)
+                                        color: ThemeBackend.text
+                                        elide: Text.ElideMiddle
+                                        maximumLineCount: 2
+                                        wrapMode: Text.WrapAnywhere
+                                    }
+                                }
+
+                                // Selected badge
+                                Rectangle {
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.margins: Scaler.s(6)
+                                    width: Scaler.s(20)
+                                    height: Scaler.s(20)
+                                    radius: Scaler.s(10)
+                                    visible: gridTile.isSelected
+                                    color: ThemeBackend.mauve
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "✓"
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: Scaler.s(11)
+                                        font.bold: true
+                                        color: ThemeBackend.crust
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: tileCardMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (gridTile.fileIsDir) {
+                                            pickerRoot.gotoFolder(gridTile.filePath);
+                                        } else {
+                                            pickerRoot.selectedFilePath = gridTile.absPath;
+                                            pickerRoot.selectedFileName = gridTile.displayName;
+                                        }
+                                    }
+                                    onDoubleClicked: {
+                                        if (gridTile.fileIsDir) {
+                                            pickerRoot.gotoFolder(gridTile.filePath);
+                                        } else {
+                                            pickerRoot.selectedFilePath = gridTile.absPath;
+                                            pickerRoot.selectedFileName = gridTile.displayName;
+                                            pickerRoot.confirmSelection();
+                                        }
                                     }
                                 }
                             }
