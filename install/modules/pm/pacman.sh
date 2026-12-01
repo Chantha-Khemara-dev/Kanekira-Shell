@@ -7,6 +7,8 @@ PM_EXTRA_PKGS=(
     awww hyprpicker capitaine-cursors
     eza fzf python-gobject polkit-kde-agent
     xwayland-satellite ttf-jetbrains-mono-nerd noto-fonts otf-font-awesome
+    telegram-desktop kcalc kmag mission-center
+    vscodium heroic-games-launcher wayland-boomer-git firefox xdg-utils
 )
 
 pm_prepare_repos() {
@@ -71,12 +73,19 @@ pm_install_pkg() {
 
     if pacman -Si "$pkg" &>/dev/null; then
         sudo pacman -S --noconfirm --needed "$pkg"
-    elif command -v yay &>/dev/null; then
-        env CARGO_BUILD_JOBS="$safe_jobs" MAKEFLAGS="-j$safe_jobs" yay -S --noconfirm --needed "$pkg"
-    elif command -v paru &>/dev/null; then
-        env CARGO_BUILD_JOBS="$safe_jobs" MAKEFLAGS="-j$safe_jobs" paru -S --noconfirm --needed "$pkg"
     else
-        sudo pacman -S --noconfirm --needed "$pkg"
+        local aur_pkg="$pkg"
+        case "$pkg" in
+            vscodium) aur_pkg="vscodium-bin" ;;
+            heroic-games-launcher) aur_pkg="heroic-games-launcher-bin" ;;
+        esac
+        if command -v yay &>/dev/null; then
+            env CARGO_BUILD_JOBS="$safe_jobs" MAKEFLAGS="-j$safe_jobs" yay -S --noconfirm --needed "$aur_pkg"
+        elif command -v paru &>/dev/null; then
+            env CARGO_BUILD_JOBS="$safe_jobs" MAKEFLAGS="-j$safe_jobs" paru -S --noconfirm --needed "$aur_pkg"
+        else
+            sudo pacman -S --noconfirm --needed "$pkg"
+        fi
     fi
 }
 
