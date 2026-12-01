@@ -1,0 +1,25 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// 50 — Processes spawned at login
+// ─────────────────────────────────────────────────────────────────────────────
+// Each line runs once when Niri starts. For daemons that support it,
+// xdg-desktop-autostart (systemd) is an alternative.
+//
+// Tip: use spawn-sh-at-startup for shell pipelines or variable expansion.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Export XDG_MENU_PREFIX into the systemd user session and rebuild the
+// sycoca database so KDE/Qt apps see the correct .desktop entries.
+
+// Wallpaper daemon: start awww-daemon immediately so the cached wallpaper appears
+// instantly upon login, eliminating the 5-7s blank/grey screen before iNiR loads.
+spawn-sh-at-startup "rm -f \"${XDG_RUNTIME_DIR:-/run/user/1000}\"/*awww*.sock; exec awww-daemon"
+
+// Clipboard history: wl-paste watches the clipboard and cliphist stores it.
+spawn-at-startup "bash" "-c" "wl-paste --no-newline --type text --watch cliphist store &"
+spawn-at-startup "bash" "-c" "wl-paste --type image --watch cliphist store &"
+
+// ── Serpantinum / Win11 2-Mode UI ───────────────────────────────────────────
+spawn-sh-at-startup "command -v niri-focused-booster >/dev/null 2>&1 && [ -r /sys/fs/cgroup/dmem.capacity ] && exec niri-focused-booster"
+
+spawn-at-startup "bash" "-c" "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME QT_STYLE_OVERRIDE QT_QPA_PLATFORM XDG_MENU_PREFIX ELECTRON_OZONE_PLATFORM_HINT && kbuildsycoca6"
+spawn-at-startup "hypr-shell-start.sh"

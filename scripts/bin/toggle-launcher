@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Toggle the Serpantinum app launcher / Start menu for the active shell mode.
+
+resolve_shell_root() {
+    if [[ -n "${SERPANTINUM_ROOT:-}" && -d "$SERPANTINUM_ROOT/src/quickshell" ]]; then
+        printf '%s' "$SERPANTINUM_ROOT"; return 0
+    fi
+    local bin_path
+    if bin_path="$(command -v serpantinum 2>/dev/null)" && [[ -n "$bin_path" ]]; then
+        local resolved
+        resolved="$(dirname "$(dirname "$(realpath "$bin_path")")")"
+        if [[ -d "$resolved/src/quickshell" ]]; then
+            printf '%s' "$resolved"; return 0
+        fi
+    fi
+    for c in "$HOME/.local/share/serpantinum" "$HOME/.config/quickshell/serpantinum"; do
+        [[ -d "$c/src/quickshell" ]] && { printf '%s' "$c"; return 0; }
+    done
+    printf '%s' "$HOME/.config/quickshell/serpantinum"
+}
+
+MODE="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
+if [[ "$MODE" == "win11" ]]; then
+    SHELL_ROOT="$(resolve_shell_root)"
+    exec "$(command -v quickshell || echo /usr/bin/quickshell)" -p "$SHELL_ROOT/modes/win11/shell.qml" ipc call search toggle
+fi
+
+exec serpantinum msg toggle launcher

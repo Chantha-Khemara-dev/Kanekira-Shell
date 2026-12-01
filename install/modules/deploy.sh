@@ -2,6 +2,16 @@
 
 EXTRA_CONFIGS=(
     "kitty"
+    "alacritty"
+    "fish"
+    "fastfetch"
+    "starship.toml"
+    "waybar"
+    "btop"
+    "cava"
+    "gtk-3.0"
+    "gtk-4.0"
+    "dxvk.conf"
 )
 
 render_wallpaper_progress() {
@@ -416,13 +426,23 @@ deploy_package() {
         fi
 
         if [ "$is_update" != "true" ]; then
+            local extra_backup_dir="$HOME/.config/kanekira-backup/backup_$(date +%Y%m%d_%H%M%S)"
             for cfg in "${EXTRA_CONFIGS[@]}"; do
                 local src_cfg="$REPO_ROOT/config/$cfg"
                 local dest_cfg="$HOME/.config/$cfg"
                 if [ -d "$src_cfg" ]; then
+                    if [ -d "$dest_cfg" ] && [ "$(ls -A "$dest_cfg" 2>/dev/null)" ]; then
+                        mkdir -p "$extra_backup_dir/$cfg"
+                        cp -a "$dest_cfg/." "$extra_backup_dir/$cfg/" 2>/dev/null || true
+                    fi
                     mkdir -p "$dest_cfg"
-                    cp -r "$src_cfg/." "$dest_cfg/"
+                    cp -a "$src_cfg/." "$dest_cfg/"
+                    find "$dest_cfg" -type f -name "*.sh" -exec chmod +x {} + 2>/dev/null || true
                 elif [ -f "$src_cfg" ]; then
+                    if [ -f "$dest_cfg" ]; then
+                        mkdir -p "$extra_backup_dir"
+                        cp -a "$dest_cfg" "$extra_backup_dir/" 2>/dev/null || true
+                    fi
                     mkdir -p "$(dirname "$dest_cfg")"
                     cp "$src_cfg" "$dest_cfg"
                 fi

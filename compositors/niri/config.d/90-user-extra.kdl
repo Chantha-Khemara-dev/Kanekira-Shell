@@ -1,0 +1,164 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// 90 — Your personal overrides
+// ─────────────────────────────────────────────────────────────────────────────
+//
+// This file is YOURS. iNiR updates will never overwrite it.
+// Put any custom configuration here: extra binds, per-app window rules,
+// output configuration, named workspaces, etc.
+//
+// Since Niri evaluates config top-to-bottom, settings here take effect
+// after all other config.d files. For window-rule properties, all matching
+// rules accumulate. For scalar values (like gaps), the last one wins.
+//
+// Examples:
+//
+//   // Named workspaces (sticky, always present)
+//   workspace "browser"
+//   workspace "code"
+//   workspace "music"
+//
+//   // Per-app workspace assignment
+//   window-rule {
+//       match app-id="firefox"
+//       open-on-workspace "browser"
+//   }
+//
+//   // Extra keybind
+//   binds {
+//       Mod+P { spawn "rofi" "-show" "drun"; }
+//   }
+//
+//   // Output config for your specific monitor
+//   output "DP-1" {
+//       mode "3440x1440@100.000"
+//       scale 1
+//       position x=0 y=0
+//   }
+// ─────────────────────────────────────────────────────────────────────────────
+
+binds {
+    // Win + I to open Settings (ដូច Windows)
+    Mod+I { spawn "serpantinum" "settings"; }
+
+    // Remap Copilot key to open VS Code (VSCodium)
+    Mod+Shift+F23 { spawn "codium"; }
+    Super+Shift+F23 { spawn "codium"; }
+
+    // Direct Ctrl + Win + Arrow Down/Up without requiring Fn key
+    Mod+Ctrl+Down { spawn "niri-ws-step.sh" "move-down"; }
+    Mod+Ctrl+Up   { move-column-to-workspace-up; }
+
+    // Column Window Stacking & Expelling (ជាន់គ្នា និងញែកចេញមកវិញ - ដូរខាង [ ] ឲ្យត្រូវ)
+    // Win + Ctrl + ]  : ញែក Window ចេញមកក្រៅ Column ទៅខាងស្ដាំ (Expel / Unstack)
+    Mod+Ctrl+BracketRight   { expel-window-from-column; }
+    Mod+Shift+BracketRight  { expel-window-from-column; }
+
+    // Win + Ctrl + [  : បញ្ចូល Window ចូលមកជាន់គ្នាក្នុង Column (Consume / Stack)
+    Mod+Ctrl+BracketLeft    { consume-window-into-column; }
+    Mod+Shift+BracketLeft   { consume-window-into-column; }
+
+    // Win + Ctrl + T  : ប្ដូរពីជាន់គ្នា ទៅជាផ្ទាំង Tab ស្អាតដូច Browser
+    Mod+Ctrl+T { toggle-column-tabbed-display; }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Shortcut បន្ថែមថ្មី (New Handy Shortcuts)
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // Ctrl + Shift + Esc : បើក Task Manager (Mission Center)
+    Ctrl+Shift+Escape { spawn "missioncenter"; }
+
+    // Win + Shift + G    : បើក Heroic Games Launcher (បណ្ណាល័យហ្គេម)
+    Mod+Shift+G { spawn "heroic"; }
+
+    // Win + Alt + Up / Down : តម្លើង / បន្ថយ សំឡេង (Volume Up / Down ដោយមិនបាច់ចុច Fn)
+    Mod+Alt+Up   allow-when-locked=true { spawn "serpantinum" "volume" "raise"; }
+    Mod+Alt+Down allow-when-locked=true { spawn "serpantinum" "volume" "lower"; }
+
+    // Win + Alt + Right / Left : តម្លើង / បន្ថយ ពន្លឺអេក្រង់ (Brightness ដោយមិនបាច់ចុច Fn)
+    Mod+Alt+Right allow-when-locked=true { spawn "serpantinum" "brightness" "raise"; }
+    Mod+Alt+Left  allow-when-locked=true { spawn "serpantinum" "brightness" "lower"; }
+
+    // Win + Alt + C      : បើក Calculator (ម៉ាស៊ីនគិតលេខ KCalc)
+    Mod+Alt+C { spawn "kcalc"; }
+
+    // Win + Ctrl + P     : បើក Color Picker (កែវពង្រីកស្រង់កូដពណ៌ពីអេក្រង់)
+    Mod+Ctrl+P { spawn "hyprpicker" "-a"; }
+
+    // Win + Alt + M      : Mute / Unmute Microphone (បិទ/បើកសំឡេង Mic ភ្លាមៗ)
+    Mod+Alt+M allow-when-locked=true { spawn "serpantinum" "volume" "mic-toggle"; }
+
+    // Win + Alt + Space  : Play / Pause ចម្រៀង (YouTube, Spotify, Browser)
+    Mod+Alt+Space { spawn "playerctl" "play-pause"; }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // ការបញ្ជា Monitor / HDMI (External Display & Workspace Controls)
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // Win + Alt + S      : បើក Sleep Timer (កំណត់ម៉ោងបិទ ឬ Sleep មុនពេលគេង)
+    Mod+Alt+S { spawn "sleep-timer"; }
+
+    // Win + P            : បើកផ្ទាំង UI គ្រប់គ្រងអេក្រង់ & Project (Display & Project Switcher UI)
+    Mod+P { spawn "display-switcher"; }
+
+    // Win + O            : ផ្លាស់ប្ដូរ Focus រវាង Laptop និង Monitor (Switch focus between monitors)
+    Mod+O { focus-monitor-next; }
+
+    // Win + Alt + Shift + Right / Left : រុញ Workspace ទាំងមូលទៅ Monitor ខាងស្ដាំ ឬ ឆ្វេង
+    Mod+Alt+Shift+Right { move-workspace-to-monitor-right; }
+    Mod+Alt+Shift+Left  { move-workspace-to-monitor-left; }
+
+    // Win + Ctrl + Shift + Right / Left : រុញ Window/Column ទៅ Monitor ខាងស្ដាំ ឬ ឆ្វេង
+    Mod+Ctrl+Shift+Right { move-column-to-monitor-right; }
+    Mod+Ctrl+Shift+Left  { move-column-to-monitor-left; }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    // Screen Zoom & Magnifier (មុខងារ Zoom អេក្រង់)
+    // ═══════════════════════════════════════════════════════════════════════
+
+    // Win + Z            : Zoom អេក្រង់ភ្លាមៗ (Wayland Boomer: Scroll = Zoom, Drag = Pan, 0 = Reset, Esc = Quit)
+    Mod+Z { spawn "sh" "-c" "grim -t ppm - | wayland-boomer"; }
+
+    // Win + Alt + Z      : បើក KDE Screen Magnifier (KMag Floating Window ដើរតាម Mouse)
+    Mod+Alt+Z { spawn "kmag"; }
+
+    // Win + S            : បើក Antigravity Siri Voice Assistant ភ្លាមៗ (Siri Shortcut)
+    Mod+S { spawn "antigravity-app" "--siri"; }
+
+    // Win + Alt + A      : Antigravity Voice Assistant (Siri Desktop Overlay)
+    Mod+Alt+A { spawn "antigravity-app" "--siri"; }
+}
+
+// Window rules for extra tools
+window-rule {
+    match app-id=r#"^org\.kde\.kcalc|kcalc$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^com\.kanekira\.display_switcher$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^com\.kanekira\.sleep_timer$"#
+    open-floating true
+}
+
+// Screen Zoomers
+window-rule {
+    match title=r#"^wayland-boomer.*$"#
+    open-fullscreen true
+}
+
+window-rule {
+    match app-id=r#"^org\.kde\.kmag|kmag$"#
+    open-floating true
+}
+
+// Antigravity Siri Desktop Shell Floating Overlay
+window-rule {
+    match app-id=r#"^(antigravity-siri|com\.antigravity\.siri\.overlay)$"#
+    open-floating true
+    default-floating-position x=0 y=4 relative-to="top"
+    draw-border-with-background false
+}

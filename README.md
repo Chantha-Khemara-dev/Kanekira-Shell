@@ -29,7 +29,8 @@
 - **Display Switcher (`Mod + P`)** — Quick Quickshell display & projector switcher (`display-switcher`).
 - **Lockscreen Intro Animations & Blur** — Selectable lockscreen intro effects (liquid drop, tile flip, glitch melt, shatter, page curl, ember burn, christmas blizzard) with adjustable backdrop blur.
 - **Custom Shaders & Festive Theme** — GlyphArt wallpaper shader, festive/Christmas bar faces and effects, and per-module bar accent colors.
-- **Multi-Compositor Support** — Works with **Hyprland**, **Niri**, **Sway**, and **Mango**, with compositor configs included in `compositors/`.
+- **Multi-Compositor Support** — Includes full **Niri** (`config.kdl` + `config.d/`) and **Hyprland** (`hyprland.conf` + Lua config) setups, plus Sway and Mango templates in `compositors/`.
+- **Full Rice & Dotfiles Included** — Automatically deploys `serpantinum` (`settings.json` & `win11-config.json`), **Waybar**, **Fish**, **Starship**, **Kitty**, **Alacritty**, **Fastfetch**, **Btop**, **Cava**, and **GTK 3/4** configs (existing configs are backed up to `~/.config/kanekira-backup/`).
 - **Audio & Gamma Daemons** — Integrates `serpantinum-audio` (PipeWire EQ & dynamic audio), `serpantinum-gamma` (blue light filter & schedule), and `serpantinum-core`.
 
 ---

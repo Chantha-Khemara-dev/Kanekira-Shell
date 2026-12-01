@@ -1,0 +1,154 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// 30 — Window rules
+// ─────────────────────────────────────────────────────────────────────────────
+// Docs: https://niri-wm.github.io/niri/Configuration:-Window-Rules
+//
+// Rules are evaluated top-to-bottom. A window can match multiple rules and
+// all matching properties accumulate. Use `niri msg windows` to inspect
+// app-id and title of running windows.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── Global defaults ─────────────────────────────────────────────────────────
+// Round every window's corners and clip content to match.
+// Works best with prefer-no-csd (set in config.kdl).
+window-rule {
+    draw-border-with-background false
+    opacity 1.0
+    geometry-corner-radius 16
+    clip-to-geometry true
+}
+
+// Media, browsers and video players: always solid opaque, no background blur
+window-rule {
+    match app-id=r#"^(chromium|google-chrome|firefox|zen|mpv|vlc|com\.obsproject\.Studio|feh|imv|org\.gnome\.Loupe)$"#
+
+    opacity 1.0
+    background-effect {
+        blur false
+    }
+}
+
+// Terminal emulators: glass with background blur
+window-rule {
+    match app-id=r#"^(kitty|foot|org\.wezfurlong\.wezterm|Alacritty)$"#
+
+    opacity 1.0
+    geometry-corner-radius 18
+    clip-to-geometry true
+
+    // Hairline highlight so the translucent surface reads as glass.
+    border {
+        on
+        width 1
+        active-color "#ffffff26"
+        inactive-color "#ffffff12"
+        urgent-color "#ff9bac40"
+    }
+
+    // Slightly deeper, softer shadow for depth.
+    shadow {
+        on
+        softness 34
+        spread 6
+        offset x=0 y=6
+        color "#0009"
+    }
+
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+// Gaming surfaces: avoid client clipping so fullscreen games remain eligible
+// for direct scanout. Keep the global rounded/clipped behavior for normal apps.
+window-rule {
+    match app-id=r#"^(gamescope|steam_app_[0-9]+|dota2|lutris|net\.lutris\..*|heroic|com\.heroicgameslauncher\.hgl|org\.prismlauncher\.PrismLauncher|minecraft|wine|wine64)$"#
+
+    geometry-corner-radius 0
+    clip-to-geometry false
+    opacity 1.0
+    background-effect {
+        blur false
+    }
+}
+
+// Disabled: keep unfocused apps solid opaque instead of turning translucent.
+/-window-rule {
+    match is-active=false
+    opacity 0.95
+}
+
+// ── Per-app fixes ───────────────────────────────────────────────────────────
+
+// WezTerm: work around initial configure bug (needs an empty default width).
+window-rule {
+    match app-id=r#"^org\.wezfurlong\.wezterm$"#
+    default-column-width {}
+}
+
+// Picture-in-picture opens floating: Firefox and Zen title it "Picture-in-Picture", Chromium browsers
+// "Picture in picture" and, before Brave 1.96, with no app-id at all, so the title alone decides.
+window-rule {
+    match title=r#"(?i)^picture.in.picture$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id="steam" title=r#"^notificationtoasts_\d+_desktop$"#
+    open-floating true
+    open-focused false
+    default-floating-position x=10 y=10 relative-to="bottom-right"
+}
+
+// KDE's XEmbed→SNI bridge exposes a transient X11 window during tray watcher
+// restarts. Keep it floating, transparent and unfocused so it never flashes.
+window-rule {
+    match app-id=r#"^xembedsniproxy$"#
+    open-floating true
+    open-focused false
+    opacity 0.0
+    focus-ring { off; }
+    border { off; }
+    shadow { off; }
+}
+
+// ── Privacy: block password managers from screen capture ────────────────────
+// Uncomment the block below to hide these apps during screencasts.
+// /-window-rule {
+//     match app-id=r#"^org\.keepassxc\.KeePassXC$"#
+//     match app-id=r#"^org\.gnome\.World\.Secrets$"#
+//     block-out-from "screen-capture"
+// }
+
+// ── Floating apps ───────────────────────────────────────────────────────────
+// Apps that work better as floating windows.
+// window-rule {
+//     match app-id="pavucontrol"
+//     open-floating true
+// }
+// window-rule {
+//     match app-id="nm-connection-editor"
+//     open-floating true
+// }
+// window-rule {
+//     match app-id=r#"^org\.gnome\.Calculator$"#
+//     open-floating true
+// }
+
+// On-demand VRR: variable refresh rate only turns on for windows matched here.
+// Add your own app-ids to extend it, or remove the block to keep VRR always off.
+window-rule {
+    match app-id="^(gamescope|steam_app_[0-9]+|lutris|heroic|com\\.heroicgameslauncher\\.hgl|mpv|vlc)$"
+
+    variable-refresh-rate true
+}
+
+// >>> inir-gamemode-window-rule >>>
+/-window-rule {
+    background-effect {
+        blur false
+    }
+}
+// <<< inir-gamemode-window-rule <<<
+

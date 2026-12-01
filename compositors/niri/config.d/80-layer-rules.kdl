@@ -1,0 +1,66 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// 80 — Layer rules
+// ─────────────────────────────────────────────────────────────────────────────
+// Docs: https://niri-wm.github.io/niri/Configuration:-Layer-Rules
+//
+// Layer-shell surfaces are used by bars, panels, wallpaper renderers, and
+// overlays. iNiR uses them for its backdrop wallpaper surfaces.
+//
+// place-within-backdrop = true tells Niri to render the surface behind
+// windows but above the compositor background, so iNiR's wallpaper shows
+// between the desktop background color and the tiled windows.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// iNiR "ii" family backdrop (wallpaper surface).
+layer-rule {
+    match namespace="quickshell:iiBackdrop"
+    place-within-backdrop true
+    opacity 1.0
+}
+
+// Serpantinum dedicated Niri overview backdrop (auto-updates on every wallpaper change).
+layer-rule {
+    match namespace="^wallpaper-backdrop$"
+    place-within-backdrop true
+}
+
+// awww-daemon wallpaper surface in Niri overview backdrop (used in Win11 UI).
+layer-rule {
+    match namespace="^awww-daemon"
+    place-within-backdrop true
+}
+
+// iNiR "waffle" family backdrop (wallpaper surface).
+layer-rule {
+    match namespace="quickshell:wBackdrop"
+    place-within-backdrop true
+    opacity 1.0
+}
+
+// iRiS surfaces. With iRiS glass set to Blur they ask Niri to blur what is
+// below them; xray off makes that the windows, not only the wallpaper.
+layer-rule {
+    match namespace="^quickshell:iris-"
+    background-effect {
+        xray false
+    }
+}
+
+// ── Examples ────────────────────────────────────────────────────────────────
+// Make a specific layer surface semi-transparent:
+// layer-rule {
+//     match namespace="waybar"
+//     opacity 0.9
+// }
+//
+// Block a layer surface from screen capture:
+// layer-rule {
+//     match namespace="some-private-overlay"
+//     block-out-from "screencast"
+// }
+
+// Niri's blur behind surfaces that ask for it (iRiS glass set to Blur).
+blur {
+    passes 4
+    offset 5.0
+}

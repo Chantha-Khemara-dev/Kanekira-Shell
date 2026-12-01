@@ -1,0 +1,54 @@
+#!/bin/bash
+# SUPER(+CTRL)+scroll: one workspace per gesture, no overshoot.
+# With "move" as 2nd arg, the active window is moved to the target workspace too.
+dir="${1:-down}"
+move="${2:-}"
+
+settings="$HOME/.config/serpantinum/settings.json"
+count=$(jq -r '.bar.workspaceCount // 9' "$settings" 2>/dev/null)
+[[ -z "$count" || ! "$count" =~ ^[0-9]+$ ]] && count=9
+count=$(( count > 9 ? 9 : (count < 2 ? 2 : count) ))
+
+# Timestamp-based throttle: no sleep, no lock-holding — each notch returns
+# immediately so scrolling feels as responsive as the UI wheel.
+throttle_ms="${WS_THROTTLE_MS:-60}"
+stamp="${XDG_RUNTIME_DIR:-/tmp}/ws-scroll.ts"
+now=$(date +%s%3N)
+last=$(cat "$stamp" 2>/dev/null)
+[[ -z "$last" || ! "$last" =~ ^[0-9]+$ ]] && last=0
+if (( now - last < throttle_ms )); then exit 0; fi
+echo "$now" > "$stamp"
+
+cur=$(hyprctl activeworkspace 2>/dev/null | awk 'NR==1 {print $2}')
+[[ -z "$cur" || ! "$cur" =~ ^[0-9]+$ ]] && exit 1
+# Never treat special workspaces (e.g. 98/99 from the redactor) as part of 1-9.
+(( cur < 1 || cur > count )) && exit 0
+
+wrap=$(jq -r '.bar.workspaceWrap // false' "$settings" 2>/dev/null)
+maxocc=$(hyprctl workspaces -j 2>/dev/null \
+    | jq -r --argjson c "$count" '[.[] | select(.windows > 0 and .id >= 1 and .id <= $c) | .id] | max // 0' 2>/dev/null)
+[[ -z "$maxocc" || ! "$maxocc" =~ ^[0-9]+$ ]] && maxocc=0
+limit=$((maxocc + 1))
+(( limit < 1 )) && limit=1
+(( limit > count )) && limit=$count
+
+if [[ "$dir" == "down" ]]; then
+    n=$((cur + 1))
+    (( n > limit )) && {
+        [[ "$wrap" != "true" ]] && exit 0
+        n=1
+    }
+else
+    n=$((cur - 1))
+    (( n < 1 )) && {
+        [[ "$wrap" != "true" ]] && exit 0
+        n=$limit
+    }
+fi
+
+if [[ "$move" == "move" ]]; then
+    hyprctl eval "hl.dispatch(hl.dsp.window.move({ workspace = $n }))" >/dev/null 2>&1 &
+else
+    hyprctl eval "hl.dispatch(hl.dsp.focus({ workspace = $n }))" >/dev/null 2>&1 &
+fi
+exit 0

@@ -7,6 +7,8 @@ init_serpantinum_config() {
     local install_state="$3"
     local is_reinstall="$4"
     local template_json="$project_root/config/serpantinum/settings.json"
+    local win11_template_json="$project_root/config/serpantinum/win11-config.json"
+    local win11_config_file="$CONFIG_DIR/win11-config.json"
     local script_path="$project_root/src/scripts/location.sh"
 
     if [[ "$install_state" == "current" && "$is_reinstall" != "true" ]]; then
@@ -46,6 +48,18 @@ init_serpantinum_config() {
             echo "{\"wallpaperDir\": \"$wallpaper_dir\"}" > "$CONFIG_FILE"
         else
             echo "{}" > "$CONFIG_FILE"
+        fi
+    fi
+
+    if [ -f "$win11_template_json" ]; then
+        if [ -f "$win11_config_file" ] && [ -s "$win11_config_file" ]; then
+            local merged_win11
+            merged_win11=$(jq -s '.[0] * .[1]' "$win11_template_json" "$win11_config_file" 2>/dev/null)
+            if [ -n "$merged_win11" ]; then
+                echo "$merged_win11" > "$win11_config_file"
+            fi
+        else
+            cp "$win11_template_json" "$win11_config_file"
         fi
     fi
 

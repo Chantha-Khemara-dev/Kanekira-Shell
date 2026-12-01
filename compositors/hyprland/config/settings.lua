@@ -2,8 +2,8 @@ hl.config({
   general = {
     border_size = 0,
     gaps_in = 4,
-    gaps_out = 6,
-    float_gaps = 6,
+    gaps_out = 10,
+    float_gaps = 10,
     resize_on_border = true,
     extend_border_grab_area = 30,
   },
@@ -25,6 +25,9 @@ hl.config({
 
   input = {
     kb_layout = "us,kh",
+    -- Compositor-level layout switch: Alt+Shift keeps working on the
+    -- lock screen, where normal Hyprland keybinds are disabled.
+    kb_options = "grp:alt_shift_toggle",
     follow_mouse = 1,
     repeat_delay = 250,
     repeat_rate = 50,
@@ -33,6 +36,13 @@ hl.config({
       natural_scroll = true,
       disable_while_typing = false,
     },
+  },
+
+  -- Keep the mouse pointer where it was clicked. Without this, focusing a
+  -- window from the dock (focuswindow / hl.dsp.focus) warps the cursor to the
+  -- centre of the app, making the dock hard to click.
+  cursor = {
+    no_warps = true,
   },
 
   misc = {

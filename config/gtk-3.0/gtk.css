@@ -1,0 +1,158 @@
+/* >>> serpantinum theme >>> */
+@import url("serpantinum.css");
+/* <<< serpantinum theme <<< */
+/*
+ * GTK Colors - Generated with iNiR theming
+ * This file is overwritten when you change wallpaper
+ */
+
+@define-color accent_color #dc8b89;
+@define-color accent_fg_color #1f1c1c;
+@define-color accent_bg_color #dc8b89;
+
+@define-color window_bg_color #1b1313;
+@define-color window_fg_color #f7f4f4;
+
+@define-color headerbar_bg_color #1b1313;
+@define-color headerbar_fg_color #f7f4f4;
+
+@define-color popover_bg_color #271f1f;
+@define-color popover_fg_color #f7f4f4;
+
+@define-color view_bg_color #1b1313;
+@define-color view_fg_color #f7f4f4;
+
+@define-color card_bg_color #201818;
+@define-color card_fg_color #f7f4f4;
+
+@define-color success_color #ACD370;
+@define-color warning_color #FFB877;
+@define-color error_color #F49287;
+@define-color destructive_color #F49287;
+@define-color success_bg_color #ACD370;
+@define-color warning_bg_color #FFB877;
+@define-color error_bg_color #F49287;
+@define-color destructive_bg_color #F49287;
+@define-color success_fg_color #1b1313;
+@define-color warning_fg_color #1b1313;
+@define-color error_fg_color #1b1313;
+@define-color destructive_fg_color #1b1313;
+
+@define-color sidebar_bg_color #1b1313;
+@define-color sidebar_fg_color #f7f4f4;
+@define-color sidebar_border_color #1b1313;
+@define-color sidebar_backdrop_color #1b1313;
+
+headerbar {
+    background-color: #1b1313;
+    box-shadow: none;
+    border-bottom: none;
+}
+
+headerbar separator {
+    background-color: transparent;
+}
+
+.nautilus-window .sidebar,
+.nautilus-window sidebar,
+placessidebar,
+placessidebar list {
+    background-color: #1b1313;
+    color: #f7f4f4;
+    border-right: none;
+}
+
+placessidebar row {
+    background-color: transparent;
+    color: #f7f4f4;
+}
+
+placessidebar row:hover {
+    background-color: #3D2C2C;
+}
+
+placessidebar row:selected,
+placessidebar row:selected:hover {
+    background-color: #4f3a39;
+    color: #f7f4f4;
+}
+
+placessidebar image {
+    color: inherit;
+}
+
+.view {
+    background-color: #1b1313;
+}
+
+separator.sidebar {
+    background-color: transparent;
+    min-width: 0;
+}
+
+/* Generic file/list selection. xdg-desktop-portal-gtk can use GtkTreeView
+ * independently of Nautilus, so sidebar-only rules are not sufficient. */
+treeview.view:selected,
+.view:selected,
+list row:selected,
+listbox row:selected {
+    background-color: #4f3a39;
+    color: #f7f4f4;
+}
+
+treeview.view:selected:hover,
+.view:selected:hover,
+list row:selected:hover,
+listbox row:selected:hover {
+    background-color: #5d4241;
+    color: #f7f4f4;
+}
+
+/* Context menus and popovers */
+popover,
+popover.background {
+    background-color: #271f1f;
+    color: #f7f4f4;
+}
+
+menu,
+.context-menu,
+.popup {
+    background-color: #271f1f;
+    color: #f7f4f4;
+}
+
+menuitem {
+    color: #f7f4f4;
+}
+
+menuitem:hover,
+menuitem:selected {
+    background-color: #3D2C2C;
+}
+
+menuitem:active,
+menuitem:selected:active {
+    background-color: #4f3a39;
+    color: #f7f4f4;
+}
+
+button:hover {
+    background-color: #3D2C2C;
+}
+
+button:active {
+    background-color: #4f3a39;
+    color: #f7f4f4;
+}
+
+entry:focus,
+textview:focus,
+spinbutton:focus {
+    border-color: alpha(#dc8b89, 0.60);
+    box-shadow: 0 0 0 1px alpha(#dc8b89, 0.25) inset;
+}
+
+menu separator {
+    background-color: alpha(#f7f4f4, 0.12);
+}
