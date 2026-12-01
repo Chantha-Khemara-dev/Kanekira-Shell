@@ -15,6 +15,7 @@ Item {
     focus: true
 
     readonly property bool isGuidePopup: true
+    property var hostWindow: null
     readonly property bool compact: width < s(780)
     property bool inspectorOpen: true
     readonly property bool showInspector: !compact && inspectorOpen && width >= s(960)
@@ -712,6 +713,10 @@ Item {
     }
 
     function dismissHost() {
+        if (root.hostWindow) {
+            root.hostWindow.visible = false;
+            return;
+        }
         if (typeof masterWindow !== "undefined" && masterWindow.switchWidget) {
             masterWindow.switchWidget("hidden", "");
         } else {
@@ -722,6 +727,10 @@ Item {
     // Yellow dot: minimize (hide panel, keep Settings loaded so it can be
     // restored with the normal Settings command/keybind).
     function minimize() {
+        if (root.hostWindow) {
+            root.hostWindow.visible = false;
+            return;
+        }
         if (typeof masterWindow !== "undefined" && typeof masterWindow.minimizeSettings === "function") {
             masterWindow.minimizeSettings();
         } else {
@@ -730,6 +739,9 @@ Item {
     }
 
     function toggleMaximize() {
+        if (root.hostWindow) {
+            root.hostWindow.visibility = (root.hostWindow.visibility === Window.Maximized) ? Window.Windowed : Window.Maximized;
+        }
     }
 
     function s(val) {

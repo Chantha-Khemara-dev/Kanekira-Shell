@@ -2,10 +2,12 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "widgets"
+import "guide"
 import "notifications/weather"
 import "notifications/battery"
 
 ShellRoot {
+    id: shellRoot
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
     readonly property bool quickactionsEnabled: Config.getSetting("general", {}).quickactions !== false
     readonly property bool dockEnabled: Config.getSetting("dock", {}).enabled !== false
@@ -70,7 +72,19 @@ ShellRoot {
         }
     }
 
-    Main {}
+    LazyLoader {
+        id: settingsWindowLoader
+        SettingsWindow {}
+    }
+
+    function handleSettingsWindow(action, tab) {
+        if (!settingsWindowLoader.item) settingsWindowLoader.active = true;
+        if (settingsWindowLoader.item) settingsWindowLoader.item.handleSettings(action, tab);
+    }
+
+    Main {
+        settingsHandler: shellRoot.handleSettingsWindow
+    }
     Bar {}
     Lock {}
     WidgetRedactor {}

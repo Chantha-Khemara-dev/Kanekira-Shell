@@ -288,6 +288,8 @@ PanelWindow {
     property string barPosition: (rawBarSettings && rawBarSettings.position !== undefined) ? rawBarSettings.position : "top"
     property bool barAutohide: (rawBarSettings && rawBarSettings.autohide !== undefined) ? Boolean(rawBarSettings.autohide) : false
 
+    property var settingsHandler: null
+
     // Minimize = hide the panel but keep Settings loaded so the next
     // "settings" command restores it instead of re-opening/closing anew.
     function minimizeSettings() {
@@ -297,6 +299,10 @@ PanelWindow {
     }
 
     function handleEmbeddedSettings(action, tab) {
+        if (typeof masterWindow.settingsHandler === "function") {
+            masterWindow.settingsHandler(action, tab);
+            return;
+        }
         if (masterWindow.settingsMinimized && action !== "close") {
             masterWindow.settingsMinimized = false;
             masterWindow.isVisible = true;
