@@ -1314,12 +1314,16 @@ Variants {
 
                 Loader {
                     anchors.fill: parent
+                    z: 2
                     active: Festive.decorations
                     sourceComponent: Component {
                         FloatingPeekChristmasDecor {
-                            host: floatingWidget
+                            u: floatingWidget.s(1)
                             horizontal: floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top"
                             running: Festive.decorations && floatingWidget.visible && floatingWidget.isPeekVisible
+                            handleWidth: peekHandle.width
+                            handleHeight: peekHandle.height
+                            handleRadius: peekHandle.radius
                         }
                     }
                 }
@@ -1370,6 +1374,7 @@ Variants {
                 Behavior on y { enabled: !floatingWidget.disableAnim && !peekMouse.pressed && floatingWidget.isPeekVisible; NumberAnimation { duration: 400; easing.type: Easing.OutExpo } }
 
                 Rectangle {
+                    id: peekHandle
                     anchors.centerIn: parent
                     width: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? floatingWidget.s(20) : floatingWidget.s(3.5)
                     height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? floatingWidget.s(3.5) : floatingWidget.s(20)

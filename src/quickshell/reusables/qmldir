@@ -3,6 +3,7 @@ Draggable 1.0 behavior/Draggable.qml
 SubscriptionGate 1.0 behavior/SubscriptionGate.qml
 SpringProgress 1.0 behavior/SpringProgress.qml
 FestiveTimeline 1.0 behavior/FestiveTimeline.qml
+WheelStepper 1.0 behavior/WheelStepper.qml
 
 CanvasIconButton 1.0 buttons/CanvasIconButton.qml
 ClickButton 1.0 buttons/ClickButton.qml
@@ -21,6 +22,7 @@ SystemUsageCard 1.0 display/SystemUsageCard.qml
 SystemUsageCircle 1.0 display/SystemUsageCircle.qml
 SystemUsageGraph 1.0 display/SystemUsageGraph.qml
 FluidWave 1.0 display/FluidWave.qml
+WaveClip 1.0 display/WaveClip.qml
 FocusPanel 1.0 display/focustimer/FocusPanel.qml
 FocusTimeCard 1.0 display/focustimer/FocusTimeCard.qml
 FocusTimerControls 1.0 display/focustimer/FocusTimerControls.qml

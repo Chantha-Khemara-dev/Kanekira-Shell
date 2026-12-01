@@ -2417,7 +2417,9 @@ Item {
         id: skewDeckLoader
         anchors.fill: parent
         z: 10
-        active: window.pickerView === "skew" && (window.visible || item !== null || window._prewarmViews)
+        property bool _loaded: false
+        onLoaded: Qt.callLater(() => _loaded = true)
+        active: window.pickerView === "skew" && (window.visible || _loaded || window._prewarmViews)
         visible: window.visible
         sourceComponent: WallpaperSkewDeckView {
             pickerRoot: window
@@ -2430,7 +2432,9 @@ Item {
         id: galleryLoader
         anchors.fill: parent
         z: 10
-        active: window.pickerView === "gallery" && (window.visible || item !== null || window._prewarmViews)
+        property bool _loaded: false
+        onLoaded: Qt.callLater(() => _loaded = true)
+        active: window.pickerView === "gallery" && (window.visible || _loaded || window._prewarmViews)
         visible: window.visible
         sourceComponent: WallpaperGalleryView {
             pickerRoot: window
@@ -2443,7 +2447,9 @@ Item {
         id: gridLoader
         anchors.fill: parent
         z: 10
-        active: window.pickerView === "grid" && (window.visible || item !== null || window._prewarmViews)
+        property bool _loaded: false
+        onLoaded: Qt.callLater(() => _loaded = true)
+        active: window.pickerView === "grid" && (window.visible || _loaded || window._prewarmViews)
         visible: window.visible
         sourceComponent: WallpaperGridView {
             pickerRoot: window

@@ -5,13 +5,16 @@ import "../../"
 Item {
     id: root
 
-    property bool active: true
+    property int _refCount: 0
+    readonly property bool active: _refCount > 0
     property real time: 0
     property real tickRate: 30
     property real lastTick: 0
 
-    function acquire() {}
-    function release() {}
+    function subscribe() { _refCount++; }
+    function unsubscribe() { _refCount = Math.max(0, _refCount - 1); }
+    function acquire() { subscribe(); }
+    function release() { unsubscribe(); }
 
     Timer {
         interval: Math.round(1000 / root.tickRate)
