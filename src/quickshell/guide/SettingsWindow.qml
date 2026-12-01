@@ -10,8 +10,7 @@ FloatingWindow {
     implicitWidth: Scaler.s(1120)
     implicitHeight: Scaler.s(740)
     minimumSize: Qt.size(Scaler.s(720), Scaler.s(520))
-    surfaceFormat: ({ opaque: false })
-    color: "transparent"
+    color: ThemeBackend.crust
     visible: false
 
     property string lastTab: ""
@@ -64,10 +63,7 @@ FloatingWindow {
 
     GuidePopup {
         id: guidePopup
-        x: 0
-        y: 0
-        width: settingsWin.width
-        height: settingsWin.height
+        anchors.fill: parent
         hostWindow: settingsWin
         visible: settingsWin.visible
     }
