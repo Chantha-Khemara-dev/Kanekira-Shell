@@ -184,6 +184,7 @@ class ControllerMonitor:
 
         # State
         self.buttons = {}
+        self.swap_nw = False
         self.axes_raw = {}
         self.axes_info = {}
         self.lx = 0.0
@@ -263,6 +264,8 @@ class ControllerMonitor:
 
         self.gp = chosen
         self.imu = matched_imu
+        # Linux xpad/XInput emits BTN_X (307) for physical West and BTN_Y (308) for physical North.
+        self.swap_nw = detect_layout(chosen.name) == "xbox"
 
         caps = chosen.capabilities()
         self.axes_info = {}
@@ -278,7 +281,7 @@ class ControllerMonitor:
         self.buttons = {}
         self.supported_keys = []
         for code in caps.get(ecodes.EV_KEY, []):
-            k = BTN_MAP.get(code)
+            k = self._map_btn(code)
             if k:
                 self.buttons[k] = False
                 if k not in self.supported_keys:
@@ -361,10 +364,19 @@ class ControllerMonitor:
         res = info.resolution if (info and info.resolution > 0) else 14247.0
         return raw / float(res)
 
+    def _map_btn(self, code):
+        """Map evdev button code to physical position, swapping X/Y for Xbox/xpad drivers."""
+        if self.swap_nw:
+            if code == ecodes.BTN_X:
+                return "west"
+            if code == ecodes.BTN_Y:
+                return "north"
+        return BTN_MAP.get(code)
+
     def handle_gp_event(self, ev):
         urgent = False
         if ev.type == ecodes.EV_KEY:
-            k = BTN_MAP.get(ev.code)
+            k = self._map_btn(ev.code)
             if k:
                 pressed = ev.value != 0
                 self.buttons[k] = pressed
