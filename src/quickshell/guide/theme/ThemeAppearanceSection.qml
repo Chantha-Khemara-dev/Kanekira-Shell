@@ -245,25 +245,4 @@ SettingsBlob {
         }
     }
 
-    SettingsRow {
-        rootObj: section.tab.rootObj
-        settingId: "christmas_decorations"
-        icon: "󰋑"
-        title: I18n.t("guide.theme.christmas_decorations.title", "Christmas decorations")
-        description: I18n.t("guide.theme.christmas_decorations.desc", "Switch bar faces to Christmas variants and restore them when disabled")
-        searchKeywords: "christmas decorations festive holiday bar faces"
-
-        Toggle {
-            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-            checked: section.tab.currentChristmasDecorations
-            accentColor: ThemeBackend.mauve
-            baseColor: ThemeBackend.surface1
-            handleColor: ThemeBackend.crust
-            handleOffColor: ThemeBackend.text
-            onToggled: function(val) {
-                section.tab.updateChristmasDecorationsSetting(val);
-            }
-        }
-    }
-
 }

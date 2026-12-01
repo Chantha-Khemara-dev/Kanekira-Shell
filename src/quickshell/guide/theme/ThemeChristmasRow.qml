@@ -26,22 +26,24 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        visible: card.lit
         radius: card.radius
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, card.lit ? 0.14 : 0.06)), 0.55) }
-            GradientStop { position: 1.0; color: Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, card.lit ? 0.18 : 0.08)), 0.55) }
+            GradientStop { position: 0.0; color: Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, 0.14)), 0.55) }
+            GradientStop { position: 1.0; color: Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.18)), 0.55) }
         }
     }
 
     Item {
         anchors.fill: parent
+        visible: card.lit
         clip: true
 
         Loader {
             id: sceneryLoader
             anchors.fill: parent
             asynchronous: true
-            active: card.armed
+            active: card.armed && card.lit
             source: "ThemeChristmasScenery.qml"
             opacity: status === Loader.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
@@ -56,7 +58,7 @@ Item {
             id: garlandsLoader
             anchors.fill: parent
             asynchronous: true
-            active: card.armed && sceneryLoader.status === Loader.Ready
+            active: card.armed && card.lit && sceneryLoader.status === Loader.Ready
             source: "ThemeChristmasGarlands.qml"
             opacity: status === Loader.Ready ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
@@ -74,12 +76,12 @@ Item {
         anchors.right: parent.right
         rootObj: card.rootObj
         settingId: "christmas_decorations"
-        icon: " "
-        iconTextColor: "transparent"
+        icon: card.lit ? " " : "󰋑"
+        iconTextColor: card.lit ? "transparent" : ThemeBackend.mauve
         cornerRadius: card.radius
-        verticalPadding: row.s(22)
-        baseColor: "transparent"
-        hoverColor: "transparent"
+        verticalPadding: card.lit ? row.s(22) : row.s(14)
+        baseColor: card.lit ? "transparent" : ThemeBackend.surface0
+        hoverColor: card.lit ? "transparent" : ThemeBackend.surface1
         title: I18n.t("guide.theme.christmas_decorations.title", "Enable christmas decorations")
         description: I18n.t("guide.theme.christmas_decorations.desc", "Decorate the network popup, dashboard, system panel and other shell windows for the holidays")
         searchKeywords: "christmas xmas new year holiday festive winter snow decorations decor garland lights santa"
@@ -101,6 +103,7 @@ Item {
 
             Canvas {
                 id: toggleGlow
+                visible: card.lit
                 anchors.centerIn: xmasToggle
                 width: xmasToggle.trackWidth + 44 * toggleSlot.tu
                 height: xmasToggle.trackHeight + 30 * toggleSlot.tu
@@ -131,12 +134,12 @@ Item {
             Toggle {
                 id: xmasToggle
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: 1 * toggleSlot.tu
+                anchors.verticalCenterOffset: card.lit ? 1 * toggleSlot.tu : 0
                 checked: card.lit
                 accentColor: Festive.green
-                baseColor: Qt.darker(Festive.red, 1.7)
-                handleColor: Festive.cream
-                handleOffColor: Festive.cream
+                baseColor: ThemeBackend.surface1
+                handleColor: card.lit ? Festive.cream : ThemeBackend.crust
+                handleOffColor: ThemeBackend.text
                 onToggled: function(val) {
                     card.tab.updateChristmasDecorationsSetting(val);
                 }
@@ -144,6 +147,7 @@ Item {
 
             Item {
                 id: toggleDecor
+                visible: card.lit
                 anchors.centerIn: xmasToggle
                 width: xmasToggle.trackWidth
                 height: xmasToggle.trackHeight
@@ -242,6 +246,7 @@ Item {
 
     Item {
         id: treeIcon
+        visible: card.lit
         readonly property real u: card.s(1)
         width: card.s(row.iconSize)
         height: width

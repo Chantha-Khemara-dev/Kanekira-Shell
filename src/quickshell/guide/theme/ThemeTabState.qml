@@ -401,12 +401,17 @@ GuideTab {
         themeTabRoot.currentChristmasDecorations = val;
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.christmasDecorations = val;
-        Config.setSetting("theme", current);
-        if (val) applyChristmasBarFaces();
-        else restoreChristmasBarFaces();
+        if (val) {
+            let restore = applyChristmasBarFaces(false);
+            current.christmasBarRestore = restore;
+            Config.setSetting("theme", current);
+        } else {
+            Config.setSetting("theme", current);
+            restoreChristmasBarFaces();
+        }
     }
 
-    function applyChristmasBarFaces() {
+    function applyChristmasBarFaces(persistRestore) {
         let restore = {};
         let bar = JSON.parse(JSON.stringify(Config.getSetting("bar", {}) || {}));
         let ids = BarModuleRegistry.moduleIds();
@@ -420,18 +425,37 @@ GuideTab {
             bar[t.styleKey] = target;
         }
         themeTabRoot.christmasBarRestore = restore;
+        if (persistRestore !== false) {
+            let currentTheme = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+            currentTheme.christmasBarRestore = restore;
+            Config.setSetting("theme", currentTheme);
+        }
         Config.setSetting("bar", bar);
+        return restore;
     }
 
     function restoreChristmasBarFaces() {
-        let restore = themeTabRoot.christmasBarRestore || {};
+        let currentTheme = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+        let restore = (currentTheme && currentTheme.christmasBarRestore) || themeTabRoot.christmasBarRestore || {};
         let bar = JSON.parse(JSON.stringify(Config.getSetting("bar", {}) || {}));
-        let keys = Object.keys(restore);
-        for (let i = 0; i < keys.length; i++) {
-            let entry = restore[keys[i]];
-            if (entry && bar[keys[i]] === entry.applied) bar[keys[i]] = entry.before;
+        let ids = BarModuleRegistry.moduleIds();
+        for (let i = 0; i < ids.length; i++) {
+            let t = BarModuleRegistry.types[ids[i]];
+            if (!t || !t.styleKey) continue;
+            let cur = String(bar[t.styleKey] || "");
+            if (cur.indexOf("christmas") === 0) {
+                let entry = restore[t.styleKey];
+                let fallback = (entry && entry.before && String(entry.before).indexOf("christmas") !== 0)
+                    ? entry.before
+                    : (t.defaultVariant || "button");
+                bar[t.styleKey] = fallback;
+            }
         }
         themeTabRoot.christmasBarRestore = {};
+        if (currentTheme && currentTheme.christmasBarRestore !== undefined) {
+            delete currentTheme.christmasBarRestore;
+            Config.setSetting("theme", currentTheme);
+        }
         Config.setSetting("bar", bar);
     }
 
