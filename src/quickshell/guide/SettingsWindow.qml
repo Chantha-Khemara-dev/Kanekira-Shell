@@ -64,7 +64,10 @@ FloatingWindow {
 
     GuidePopup {
         id: guidePopup
-        anchors.fill: parent
+        x: 0
+        y: 0
+        width: settingsWin.width
+        height: settingsWin.height
         hostWindow: settingsWin
         visible: settingsWin.visible
     }
