@@ -508,21 +508,31 @@ Item {
                 }
 
                 // 2. Top Controls Grid: 2-Column Bento (Left: Sliders + Buttons, Right: Song + Buttons) or Stacked
-                GridLayout {
-                    id: topControlsGrid
+                Item {
+                    id: topControlsBox
                     Layout.fillWidth: true
-                    columns: root.layoutMode === "bento" ? 2 : 1
-                    columnSpacing: root.s(8)
-                    rowSpacing: root.s(8)
-                    layoutDirection: (root.layoutMode === "bento" && root.bentoFlipped) ? Qt.RightToLeft : Qt.LeftToRight
-                    visible: root.showSliders || root.showQuickActions || mediaBox.visible || extraButtonsBox.visible
+
+                    readonly property bool bento: root.layoutMode === "bento"
+                    readonly property real gap: root.s(8)
+                    readonly property bool hasLeft: root.showSliders || root.showQuickActions
+                    readonly property bool hasRight: mediaBox.cardExpanded || extraButtonsBox.visible
+                    readonly property bool bothCols: bento && hasLeft && hasRight
+                    readonly property real colW: bothCols ? Math.floor((width - gap) / 2) : width
+                    readonly property real leftH: hasLeft ? primaryControlsCol.implicitHeight : 0
+                    readonly property real rightH: hasRight ? secondaryControlsCol.implicitHeight : 0
+                    readonly property real bentoH: Math.max(leftH, rightH)
+
+                    visible: hasLeft || hasRight
+                    implicitHeight: bothCols ? bentoH : ((hasLeft && hasRight) ? (leftH + gap + rightH) : Math.max(leftH, rightH))
+                    Layout.preferredHeight: implicitHeight
+                    Layout.minimumHeight: implicitHeight
+                    Layout.maximumHeight: implicitHeight
 
                     ColumnLayout {
                         id: primaryControlsCol
-                        layoutDirection: Qt.LeftToRight
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: root.layoutMode === "bento" ? 1 : -1
-                        Layout.alignment: Qt.AlignTop
+                        x: (topControlsBox.bothCols && root.bentoFlipped) ? (topControlsBox.colW + topControlsBox.gap) : 0
+                        y: 0
+                        width: topControlsBox.colW
                         spacing: root.s(8)
                         visible: root.showSliders || root.showQuickActions
 
@@ -541,15 +551,12 @@ Item {
 
                     ColumnLayout {
                         id: secondaryControlsCol
-                        layoutDirection: Qt.LeftToRight
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: root.layoutMode === "bento" ? 1 : -1
-                        Layout.preferredHeight: root.layoutMode === "bento"
-                            ? Math.max(implicitHeight, primaryControlsCol.visible ? primaryControlsCol.implicitHeight : 0)
-                            : implicitHeight
-                        Layout.alignment: Qt.AlignTop
+                        x: (topControlsBox.bothCols && !root.bentoFlipped) ? (topControlsBox.colW + topControlsBox.gap) : 0
+                        y: topControlsBox.bothCols ? 0 : (topControlsBox.hasLeft ? (topControlsBox.leftH + topControlsBox.gap) : 0)
+                        width: topControlsBox.colW
+                        height: topControlsBox.bothCols ? topControlsBox.bentoH : implicitHeight
                         spacing: root.s(8)
-                        visible: mediaBox.visible || extraButtonsBox.visible
+                        visible: topControlsBox.hasRight
 
                         SystemPanelMedia {
                             id: mediaBox

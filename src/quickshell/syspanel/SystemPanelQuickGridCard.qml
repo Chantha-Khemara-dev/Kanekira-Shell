@@ -11,10 +11,20 @@ Item {
     property int gridColumns: 4
     property int tileHeight: 36
 
+    readonly property int itemCount: itemsModel ? itemsModel.length : 0
+    readonly property int colsCount: Math.max(1, card.gridColumns)
+    readonly property int rowsCount: itemCount > 0 ? Math.ceil(itemCount / colsCount) : 0
+    readonly property real computedHeight: rowsCount > 0
+        ? (rowsCount * panel.s(tileHeight) + Math.max(0, rowsCount - 1) * panel.s(6) + panel.s(14))
+        : 0
+
+    implicitWidth: colsCount * panel.s(36) + Math.max(0, colsCount - 1) * panel.s(6) + panel.s(14)
+    implicitHeight: computedHeight
     Layout.fillWidth: true
-    Layout.preferredHeight: innerGrid.implicitHeight + panel.s(14)
-    Layout.maximumHeight: innerGrid.implicitHeight + panel.s(14)
-    visible: itemsModel && itemsModel.length > 0
+    Layout.preferredHeight: computedHeight
+    Layout.minimumHeight: computedHeight
+    Layout.maximumHeight: computedHeight
+    visible: itemCount > 0
 
     Rectangle {
         anchors.fill: parent

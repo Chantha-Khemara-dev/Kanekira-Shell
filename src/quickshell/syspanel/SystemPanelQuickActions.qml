@@ -726,9 +726,12 @@ Item {
     }
 
     z: 5
+    implicitWidth: primaryGridCard.implicitWidth
+    implicitHeight: primaryGridCard.implicitHeight
     Layout.fillWidth: true
-    Layout.preferredHeight: primaryGridCard.implicitHeight
-    Layout.maximumHeight: primaryGridCard.implicitHeight
+    Layout.preferredHeight: implicitHeight
+    Layout.minimumHeight: implicitHeight
+    Layout.maximumHeight: implicitHeight
     opacity: view.panel.introQuickActions
     transform: Translate {
         x: (view.panel.isLeftAnchored ? -view.panel.rowSlideDistance : view.panel.rowSlideDistance) * (1.0 - view.panel.introQuickActions)
