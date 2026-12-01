@@ -158,14 +158,14 @@ Item {
     ParallelAnimation {
         id: introAnim
         running: false
-        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 800; easing.type: Easing.OutExpo }
+        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
         SequentialAnimation {
-            PauseAnimation { duration: 100 }
-            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 700; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            PauseAnimation { duration: 35 }
+            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 250 }
-            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 800; easing.type: Easing.OutExpo }
+            PauseAnimation { duration: 70 }
+            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
         }
     }
 
@@ -174,14 +174,8 @@ Item {
         running: false
         ParallelAnimation {
             NumberAnimation { target: window; property: "introContent"; to: 0.0; duration: 150; easing.type: Easing.InCubic }
-            SequentialAnimation {
-                PauseAnimation { duration: 30 }
-                NumberAnimation { target: window; property: "introHeader"; to: 0.0; duration: 160; easing.type: Easing.InBack }
-            }
-            SequentialAnimation {
-                PauseAnimation { duration: 50 }
-                NumberAnimation { target: window; property: "introMain"; to: 0.0; duration: 150; easing.type: Easing.InQuart }
-            }
+            NumberAnimation { target: window; property: "introHeader"; to: 0.0; duration: 150; easing.type: Easing.InCubic }
+            NumberAnimation { target: window; property: "introMain"; to: 0.0; duration: 160; easing.type: Easing.InCubic }
         }
         ScriptAction {
             script: {

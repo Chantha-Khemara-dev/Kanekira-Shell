@@ -108,14 +108,14 @@ Item {
     ParallelAnimation {
         id: introAnim
         running: false
-        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 280; easing.type: Easing.OutExpo }
+        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 300; easing.type: Easing.OutQuint }
         SequentialAnimation {
-            PauseAnimation { duration: 40 }
-            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 30 }
+            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 280; easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 80 }
-            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 260; easing.type: Easing.OutCubic }
+            PauseAnimation { duration: 60 }
+            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 300; easing.type: Easing.OutQuint }
         }
     }
 

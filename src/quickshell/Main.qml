@@ -450,22 +450,38 @@ PanelWindow {
         reportWidgetState();
     }
 
+    property int preloadStep: 0
     Timer {
         id: idlePreloadTimer
-        interval: 1500
+        interval: 1400
         running: true
         repeat: false
         onTriggered: {
-            if (masterWindow.currentActive === "hidden") {
-                let t = getLayout("wallpaper");
-                if (t) ensureWidgetItem("wallpaper", t);
+            if (masterWindow.currentActive !== "hidden") return;
+            const queue = ["wallpaper", "system", "volume", "brightness"];
+            if (masterWindow.preloadStep < queue.length) {
+                let name = queue[masterWindow.preloadStep++];
+                let t = getLayout(name);
+                if (t) ensureWidgetItem(name, t);
+                if (masterWindow.preloadStep < queue.length) {
+                    interval = 450;
+                    restart();
+                }
             }
         }
     }
 
     function evictWidgetCache() {
         if (masterWindow.currentActive !== "hidden" || masterWindow.isVisible) return;
-        let keepAlive = { "wallpaper": true };
+        let keepAlive = {
+            "wallpaper": true,
+            "system": true,
+            "volume": true,
+            "brightness": true,
+            "network": true,
+            "music": true,
+            "notifications": true
+        };
         for (let k in widgetCache) {
             if (keepAlive[k]) continue;
             let it = widgetCache[k];
@@ -475,20 +491,11 @@ PanelWindow {
                 delete widgetCache[k];
             }
         }
-        for (let k in componentCache) {
-            if (keepAlive[k]) continue;
-            let comp = componentCache[k];
-            if (comp && typeof comp.destroy === "function") {
-                comp.destroy();
-                delete componentCache[k];
-            }
-        }
-        Qt.callLater(gc);
     }
 
     Timer {
         id: cacheEvictTimer
-        interval: 15000
+        interval: 180000
         repeat: false
         onTriggered: masterWindow.evictWidgetCache()
     }
@@ -823,20 +830,21 @@ PanelWindow {
             y: (animContainer.height - height) / 2
             transformOrigin: Item.Center
 
-            scale: masterWindow.isVisible ? masterWindow._stageK : 0.96 * masterWindow._stageK
+            readonly property bool isSideEdgePanel: masterWindow.currentActive === "system" || masterWindow.currentActive === "notifications"
+            scale: (masterWindow.isVisible || isSideEdgePanel) ? masterWindow._stageK : 0.94 * masterWindow._stageK
             Behavior on scale {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 280 : 160
-                    easing.type: masterWindow.isVisible ? Easing.OutCubic : Easing.InCubic
+                    duration: masterWindow.isVisible ? 300 : 170
+                    easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.InCubic
                 }
             }
 
-            opacity: masterWindow.isVisible ? 1.0 : 0.0
+            opacity: (masterWindow.isVisible || isSideEdgePanel) ? 1.0 : 0.0
             visible: masterWindow.isVisible || opacity > 0
             Behavior on opacity {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 200 : 140
-                    easing.type: Easing.OutCubic
+                    duration: masterWindow.isVisible ? 210 : 150
+                    easing.type: Easing.OutQuint
                 }
             }
 

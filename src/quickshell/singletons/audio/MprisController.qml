@@ -217,6 +217,16 @@ Singleton {
         artFetchProc.running = true;
     }
 
+    function formatTime(sec) {
+        let s = Math.max(0, Math.floor(Number(sec) || 0));
+        let h = Math.floor(s / 3600);
+        let m = Math.floor((s % 3600) / 60);
+        let rem = s % 60;
+        let mm = (h > 0 && m < 10) ? ("0" + m) : String(m);
+        let ss = rem < 10 ? ("0" + rem) : String(rem);
+        return h > 0 ? (h + ":" + mm + ":" + ss) : (mm + ":" + ss);
+    }
+
     function forceArtRefresh() {
         root.fetchArt();
     }

@@ -213,42 +213,38 @@ PanelWindow {
         if (isNaN(d) || d < 80 || d > 800) d = 240;
         return animStyle === "none" ? 1 : Math.round(d);
     }
-    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(80, Math.round(animDuration * 0.88))
+    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(80, Math.round(animDuration * 0.72))
     readonly property bool animStagger: cfg.animStagger !== false
     readonly property int openEasingType: {
-        if (animStyle === "spring" || animStyle === "scale") return Easing.OutBack;
+        if (animStyle === "spring") return Easing.OutBack;
         if (animStyle === "elastic") return Easing.OutElastic;
-        if (animStyle === "glide") return Easing.OutExpo;
-        return Easing.OutCubic;
+        return Easing.OutQuint;
     }
-    readonly property int closeEasingType: {
-        if (animStyle === "glide") return Easing.InExpo;
-        return Easing.InCubic;
-    }
+    readonly property int closeEasingType: Easing.InCubic
 
     readonly property real slideDistance: panel.width > 0 ? panel.width : root.s(500)
-    readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(36) : 0
+    readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(26) : 0
     readonly property real panelDir: root.onRight ? 1.0 : -1.0
     readonly property real panelTranslateX: {
         let inv = 1.0 - root.introContent;
         if (animStyle === "slide" || animStyle === "spring") return panelDir * slideDistance * inv;
-        if (animStyle === "elastic") return panelDir * (slideDistance * 0.6) * inv;
-        if (animStyle === "slideScale") return panelDir * root.s(90) * inv;
-        if (animStyle === "glide") return panelDir * root.s(70) * inv;
+        if (animStyle === "elastic") return panelDir * (slideDistance * 0.55) * inv;
+        if (animStyle === "slideScale") return panelDir * root.s(56) * inv;
+        if (animStyle === "glide") return panelDir * root.s(52) * inv;
         return 0;
     }
     readonly property real panelTranslateY: {
         let inv = 1.0 - root.introContent;
-        if (animStyle === "drop") return -root.s(80) * inv;
-        if (animStyle === "rise") return root.s(80) * inv;
+        if (animStyle === "drop") return -root.s(56) * inv;
+        if (animStyle === "rise") return root.s(56) * inv;
         return 0;
     }
     readonly property real panelScale: {
         let p = root.introContent;
-        if (animStyle === "scale") return 0.86 + 0.14 * p;
-        if (animStyle === "slideScale") return 0.90 + 0.10 * p;
+        if (animStyle === "scale") return 0.92 + 0.08 * p;
+        if (animStyle === "slideScale") return 0.95 + 0.05 * p;
         if (animStyle === "spring") return 0.96 + 0.04 * p;
-        if (animStyle === "elastic") return 0.92 + 0.08 * p;
+        if (animStyle === "elastic") return 0.94 + 0.06 * p;
         if (animStyle === "drop" || animStyle === "rise") return 0.97 + 0.03 * p;
         return 1.0;
     }
@@ -258,14 +254,12 @@ PanelWindow {
     property real introTabBar: 0.0
     property real introContentCard: 0.0
 
-    onIntroContentChanged: {
-        if (panelBlur.active) panelBlur.refreshGeometry();
-    }
-    onIntroTabBarChanged: {
-        if (tabBarGlass.active) tabBarGlass.refresh();
-    }
-    onIntroContentCardChanged: {
-        if (contentGlass.active) contentGlass.refresh();
+    Timer {
+        id: idleSidebarWarmup
+        interval: 2200
+        running: !root.hasOpened
+        repeat: false
+        onTriggered: root.hasOpened = true
     }
 
     function refreshGlassNow() {
@@ -334,14 +328,14 @@ PanelWindow {
         NumberAnimation {
             target: root; property: "introTabBar"; from: 0; to: 1.0
             duration: root.animDuration
-            easing.type: Easing.OutCubic
+            easing.type: Easing.OutQuint
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 40 : 0 }
+            PauseAnimation { duration: root.animStagger ? 22 : 0 }
             NumberAnimation {
                 target: root; property: "introContentCard"; from: 0; to: 1.0
-                duration: root.animDuration + (root.animStagger ? 20 : 0)
-                easing.type: Easing.OutCubic
+                duration: root.animDuration + (root.animStagger ? 15 : 0)
+                easing.type: Easing.OutQuint
             }
         }
         onFinished: root.refreshGlassNow()
