@@ -432,13 +432,15 @@ PanelWindow {
         }
 
         Loader {
+            id: underLoader
+            readonly property Item frameItem: panel
             z: 0
             anchors.fill: parent
             active: Festive.decorations
             sourceComponent: Component {
                 SystemPanelChristmasUnder {
                     panel: root
-                    sidebar: panel
+                    sidebar: underLoader.frameItem
                 }
             }
         }
@@ -789,13 +791,15 @@ PanelWindow {
         }
 
         Loader {
+            id: overLoader
+            readonly property Item frameItem: panel
             z: 200
             anchors.fill: parent
             active: Festive.decorations
             sourceComponent: Component {
                 SystemPanelChristmasOver {
                     panel: root
-                    sidebar: panel
+                    sidebar: overLoader.frameItem
                 }
             }
         }
