@@ -43,6 +43,7 @@ GuideTab {
     }
 
     Component.onCompleted: {
+        syncNotifStyles();
         const id = selectedTypeFile.text().trim();
         if (typeOrder.indexOf(id) !== -1) selectedType = id;
         selectionRestored = true;
@@ -94,8 +95,6 @@ GuideTab {
         target: typeof Config !== "undefined" ? Config : null
         function onSettingsLoaded() { stylesTabRoot.syncNotifStyles(); }
     }
-
-    Component.onCompleted: syncNotifStyles()
 
     function styleOf(typeId) {
         let v = notifValues[typeId + "Style"];
