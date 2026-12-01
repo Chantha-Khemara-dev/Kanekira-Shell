@@ -143,13 +143,16 @@ GuideTab {
         hyprTab.runEval(lua);
     }
 
+    property string activePresetId: ""
+
     function applyAnimPreset(presetId) {
+        activePresetId = presetId;
         if (presetId === "smooth") {
             winOpenStyle = "popin 80%"; winCloseStyle = "popin 80%"; winMoveStyle = "slide"; wsStyle = "slide"; curveId = "fluent"; animSpeed = 5;
         } else if (presetId === "bouncy") {
-            winOpenStyle = "popin 60%"; winCloseStyle = "popin 60%"; winMoveStyle = "slide"; wsStyle = "slide"; curveId = "bouncy"; animSpeed = 6;
+            winOpenStyle = "popin 60%"; winCloseStyle = "popin 60%"; winMoveStyle = "popin 80%"; wsStyle = "slide"; curveId = "bouncy"; animSpeed = 6;
         } else if (presetId === "snappy") {
-            winOpenStyle = "popin 90%"; winCloseStyle = "popin 90%"; winMoveStyle = "slide"; wsStyle = "slidefade 20%"; curveId = "snappy"; animSpeed = 3;
+            winOpenStyle = "popin 90%"; winCloseStyle = "popin 90%"; winMoveStyle = "default"; wsStyle = "slidefade 20%"; curveId = "snappy"; animSpeed = 3;
         } else if (presetId === "macos") {
             winOpenStyle = "gnomed"; winCloseStyle = "gnomed"; winMoveStyle = "slide"; wsStyle = "slidefade 20%"; curveId = "quint"; animSpeed = 5;
         } else if (presetId === "slide") {
@@ -372,13 +375,14 @@ GuideTab {
                     ]
                     delegate: ClickButton {
                         required property var modelData
+                        readonly property bool isSelected: hyprTab.activePresetId === modelData.id
                         implicitHeight: rootObj.s(28)
                         horizontalPadding: rootObj.s(10)
                         cornerRadius: ThemeBackend.borderRadius
                         buttonText: modelData.label
                         textFontSize: rootObj.s(10)
-                        accentColor: ThemeBackend.surface1
-                        textColor: ThemeBackend.text
+                        accentColor: isSelected ? ThemeBackend.mauve : ThemeBackend.surface1
+                        textColor: isSelected ? ThemeBackend.crust : ThemeBackend.text
                         onClicked: hyprTab.applyAnimPreset(modelData.id)
                     }
                 }
@@ -390,7 +394,7 @@ GuideTab {
             settingId: "hypr_anim_win_open"
             icon: "󰏌"
             title: "App Open Animation"
-            description: "Animation style when launching or opening a window (windowsIn)"
+            description: hyprTab.isNiri ? "Shader style when launching or opening a window (window-open)" : "Animation style when launching or opening a window (windowsIn)"
             searchKeywords: "hyprland app open window launch animation popin slide gnomed"
 
             Dropdown {
@@ -421,7 +425,7 @@ GuideTab {
             settingId: "hypr_anim_win_close"
             icon: "󰅖"
             title: "App Close Animation"
-            description: "Animation style when closing a window (windowsOut)"
+            description: hyprTab.isNiri ? "Shader style when closing a window (window-close)" : "Animation style when closing a window (windowsOut)"
             searchKeywords: "hyprland app close window exit animation popin slide gnomed"
 
             Dropdown {
