@@ -12,6 +12,7 @@ export REPO_SLUG
 export SERPANTINUM_INSTALLER=1
 
 AUTO_YES=false
+CLI_REINSTALL=false
 CLI_COMPOSITORS=()
 CLI_OPT_SDDM=""
 CLI_FULL_WALLPAPERS=""
@@ -20,6 +21,10 @@ while [[ $# -gt 0 ]]; do
     case "$1" in
         -y|--yes)
             AUTO_YES=true
+            shift
+            ;;
+        --reinstall)
+            CLI_REINSTALL=true
             shift
             ;;
         --no-sddm)
@@ -150,7 +155,7 @@ if [[ "$AUTO_YES" == true ]]; then
     if [[ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]]; then
         SELECTED_COMPOSITORS=("niri" "hyprland")
     fi
-    IS_REINSTALL=false
+    IS_REINSTALL="$CLI_REINSTALL"
 else
     run_installer_ui
 fi

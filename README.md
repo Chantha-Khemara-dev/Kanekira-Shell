@@ -54,7 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/Chantha-Khemara-dev/Kanekira-Shell/
 ```
 
 > [!NOTE]
-> To update later, run the installer command again and choose **Update**.
+> To update later, simply run `kanekira-update` (or `serpantinum update`) in your terminal, or `curl -sL github.com/Chantha-Khemara-dev/Kanekira-Shell/raw/main/update.sh | bash`.
 
 ### Option 2: Manual Git Clone
 

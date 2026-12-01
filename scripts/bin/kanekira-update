@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -e
+
+SLUG="${REPO_SLUG:-Chantha-Khemara-dev/Kanekira-Shell}"
+BRANCH="${SERPANTINUM_BRANCH:-main}"
+DIR="$(mktemp -d)"
+trap 'rm -rf "$DIR"' EXIT
+
+curl -fsSL "https://raw.githubusercontent.com/${SLUG}/${BRANCH}/install/install.sh" -o "$DIR/install.sh"
+if [ -t 0 ]; then
+    exec bash "$DIR/install.sh" "$@"
+elif [ -r /dev/tty ]; then
+    exec bash "$DIR/install.sh" "$@" < /dev/tty
+else
+    exec bash "$DIR/install.sh" "$@"
+fi

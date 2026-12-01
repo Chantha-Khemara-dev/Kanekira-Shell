@@ -789,6 +789,16 @@ case "$1" in
         shift
         exec serpantinum-core brightness "$@"
         ;;
+    update)
+        shift
+        if command -v kanekira-update >/dev/null 2>&1; then
+            exec kanekira-update "$@"
+        elif [ -x "$SHELL_ROOT/scripts/bin/kanekira-update" ]; then
+            exec "$SHELL_ROOT/scripts/bin/kanekira-update" "$@"
+        else
+            exec bash -c 'curl -sL github.com/Chantha-Khemara-dev/Kanekira-Shell/raw/main/update.sh | bash -s -- "$@"' _ "$@"
+        fi
+        ;;
 esac
 
 ALLOWED_SCRIPTS=(
