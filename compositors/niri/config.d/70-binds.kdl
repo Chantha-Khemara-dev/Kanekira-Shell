@@ -75,7 +75,7 @@ binds {
     // App launchers
     // ═══════════════════════════════════════════════════════════════════════
 
-    Mod+Return { spawn "foot"; }
+    Mod+Return { spawn "bash" "-c" "for t in kitty foot alacritty; do command -v \"$t\" >/dev/null 2>&1 && exec \"$t\"; done"; }
     Super+E { spawn "nautilus"; }
     Super+W { spawn "xdg-open" "https://"; }
 
