@@ -82,10 +82,26 @@ init_serpantinum_config() {
         if [ -n "$first_wp" ]; then
             local wp_cache="$HOME/.cache/serpantinum/wallpaper"
             mkdir -p "$wp_cache"
-            if [ ! -s "$wp_cache/current_eDP-1" ]; then
-                printf '%s' "$first_wp" > "$wp_cache/current_eDP-1"
-                printf '%s' "$(basename "$first_wp")" > "$wp_cache/current_eDP-1_name"
-            fi
+            local wp_name
+            wp_name="$(basename "$first_wp")"
+            local seeded_outputs=("eDP-1")
+            local st_file
+            for st_file in /sys/class/drm/card*-*/status; do
+                [ -r "$st_file" ] || continue
+                if [ "$(<"$st_file")" = "connected" ]; then
+                    local out_name="${st_file%/status}"
+                    out_name="${out_name##*/}"
+                    out_name="${out_name#card*-}"
+                    [ -n "$out_name" ] && seeded_outputs+=("$out_name")
+                fi
+            done
+            local out
+            for out in "${seeded_outputs[@]}"; do
+                if [ ! -s "$wp_cache/current_${out}" ]; then
+                    printf '%s' "$first_wp" > "$wp_cache/current_${out}"
+                    printf '%s' "$wp_name" > "$wp_cache/current_${out}_name"
+                fi
+            done
             if [ -f "$win11_config_file" ]; then
                 local updated_win11_wp
                 updated_win11_wp=$(jq --arg wp "$first_wp" '
@@ -97,6 +113,17 @@ init_serpantinum_config() {
                 [ -n "$updated_win11_wp" ] && echo "$updated_win11_wp" > "$win11_config_file"
             fi
         fi
+    fi
+
+    # Pre-generate Niri live overrides (macOS animation preset + floating Settings window-rule)
+    local niri_helper=""
+    if [ -f "$project_root/src/scripts/niri_settings.py" ]; then
+        niri_helper="$project_root/src/scripts/niri_settings.py"
+    elif [ -f "$HOME/.local/share/serpantinum/src/scripts/niri_settings.py" ]; then
+        niri_helper="$HOME/.local/share/serpantinum/src/scripts/niri_settings.py"
+    fi
+    if [ -n "$niri_helper" ] && [ -f "$HOME/.config/niri/config.kdl" ] && command -v python3 >/dev/null 2>&1; then
+        python3 "$niri_helper" set '{"animEnabled":true,"winOpenStyle":"popin 90%","winCloseStyle":"popin 90%","winMoveStyle":"slide","wsStyle":"slidefade 20%","curveId":"quint","animSpeed":6}' >/dev/null 2>&1 || true
     fi
 
     if [[ "$is_reinstall" == "true" || "$install_state" == "fresh" || "$install_state" == "legacy" ]]; then
