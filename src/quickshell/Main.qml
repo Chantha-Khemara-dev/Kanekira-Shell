@@ -575,7 +575,7 @@ PanelWindow {
         } else if (st && typeof st === "object") {
             isFill = Boolean(st.fill || st.mode === "fill");
         }
-        let edgeInset = isFill ? 12 : 4;
+        let edgeInset = isFill ? 0 : 4;
         let sc = masterWindow.globalUiScale || 1.0;
         return Math.round((h + edgeInset) * sc) + masterWindow.panelBarGapPx;
     }
