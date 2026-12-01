@@ -75,11 +75,12 @@ PanelWindow {
             masterWindow.reportWidgetState();
         }
         function onPanelCommand(cmd, target, arg) {
-            masterWindow.handleCommand(cmd, target, arg);
+            mainIpcHandler.handleCommand(String(cmd || ""), String(target || ""), String(arg || ""));
         }
     }
 
     IpcHandler {
+        id: mainIpcHandler
         target: "main"
 
         function forceReload(): void {
