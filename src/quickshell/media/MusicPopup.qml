@@ -19,6 +19,8 @@ MusicEqualizerState {
     property alias toLyricsAnim: toLyricsAnim
     property alias lyricsPickerPopup: lyricsPickerPopup
 
+    property var exitCallback: null
+
     function startExit(onFinished) {
         introAnim.stop();
         chargeAnim.stop();
