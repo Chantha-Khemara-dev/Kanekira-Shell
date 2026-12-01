@@ -19,17 +19,17 @@ Item {
     readonly property bool panelOpen: (root.currentIndex >= 0 && root.currentIndex < root.sections.length)
     property Item glassBackdropItem: pickerSurface.backdrop
 
-    readonly property real pad: s(12)
+    readonly property real pad: s(14)
     readonly property real headHeight: s(34)
-    readonly property real headGap: s(12)
-    readonly property real pictureHeight: s(74)
-    readonly property real nameGap: s(6)
-    readonly property real nameHeight: s(15)
+    readonly property real headGap: s(14)
+    readonly property real pictureHeight: s(78)
+    readonly property real nameGap: s(7)
+    readonly property real nameHeight: s(16)
     readonly property real cardAreaHeight: root.pictureHeight + root.nameGap + root.nameHeight
-    readonly property real tileGap: s(10)
+    readonly property real tileGap: s(12)
     readonly property real controlHeight: s(34)
 
-    readonly property real filletRadius: s(18)
+    readonly property real filletRadius: s(22)
 
     signal leadingItemActivated(string id)
 
@@ -236,7 +236,7 @@ Item {
     implicitHeight: root.targetHeight
     width: implicitWidth
     height: implicitHeight
-    Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on height { NumberAnimation { duration: 280; easing.type: Easing.OutQuint } }
 
     onSectionsChanged: if (root.currentIndex >= root.sections.length) root.currentIndex = 0
 
@@ -293,7 +293,7 @@ Item {
         radius: root.filletRadius
         color: ThemeBackend.liquidGlass ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.blurBackground ? ThemeBackend.elementOpacity : 0.90)
         border.width: ThemeBackend.liquidGlass ? 0 : 1
-        border.color: Qt.rgba(1, 1, 1, 0.12)
+        border.color: Qt.rgba(1, 1, 1, 0.14)
         clip: true
 
         WallpaperBlur {
@@ -310,7 +310,7 @@ Item {
             anchors.leftMargin: root.filletRadius
             anchors.rightMargin: root.filletRadius
             height: 1
-            color: Qt.rgba(1, 1, 1, 0.08)
+            color: Qt.rgba(1, 1, 1, 0.12)
         }
 
         MouseArea {
@@ -346,10 +346,10 @@ Item {
                 Layout.preferredHeight: root.headHeight
                 Layout.preferredWidth: Math.min(chipFlick.contentWidth + s(6), s(520))
                 Layout.fillWidth: false
-                radius: s(10)
-                color: Qt.rgba(1, 1, 1, 0.04)
+                radius: s(12)
+                color: Qt.rgba(1, 1, 1, 0.05)
                 border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.06)
+                border.color: Qt.rgba(1, 1, 1, 0.08)
 
                 Flickable {
                     id: chipFlick
@@ -379,10 +379,12 @@ Item {
 
                                 height: chipFlick.height
                                 width: tabLabel.implicitWidth + s(22)
-                                radius: s(8)
+                                radius: s(9)
                                 color: tabPill.current
-                                    ? Qt.rgba(1, 1, 1, 0.14)
-                                    : (tabHover.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : "transparent")
+                                    ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.22)
+                                    : (tabHover.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                border.width: tabPill.current ? 1 : 0
+                                border.color: Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.45)
                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                 Text {
@@ -417,6 +419,19 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 spacing: s(6)
             }
+        }
+
+        // Subtle horizontal divider between header row and widget carousel
+        Rectangle {
+            anchors.top: headRow.bottom
+            anchors.topMargin: Math.round(root.headGap / 2)
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.leftMargin: root.pad
+            anchors.rightMargin: root.pad
+            height: 1
+            visible: root.panelOpen
+            color: Qt.rgba(1, 1, 1, 0.06)
         }
 
         // ── Bottom Horizontal Widget Carousel ──
@@ -793,20 +808,20 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     width: tile.cardW
                                     height: root.pictureHeight
-                                    radius: s(12)
+                                    radius: s(14)
                                     color: cardArea.containsMouse
-                                        ? Qt.rgba(1, 1, 1, 0.11)
-                                        : Qt.rgba(1, 1, 1, 0.055)
+                                        ? Qt.rgba(1, 1, 1, 0.12)
+                                        : (tile.isPlaced ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.09) : Qt.rgba(1, 1, 1, 0.055))
                                     border.width: 1
                                     border.color: cardArea.containsMouse
-                                        ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.65)
-                                        : (tile.isPlaced ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.35) : Qt.rgba(1, 1, 1, 0.08))
+                                        ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.72)
+                                        : (tile.isPlaced ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.48) : Qt.rgba(1, 1, 1, 0.09))
                                     clip: true
 
-                                    scale: cardArea.pressed ? 0.96 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
-                                    Behavior on color { ColorAnimation { duration: 120 } }
-                                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                                    scale: cardArea.pressed ? 0.96 : (cardArea.containsMouse ? 1.03 : 1.0)
+                                    Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+                                    Behavior on border.color { ColorAnimation { duration: 140 } }
 
                                     // Subtle dim if already placed on desktop
                                     Item {
@@ -1170,11 +1185,47 @@ Item {
                                     maximumLineCount: 1
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(11)
-                                    color: cardArea.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                                    font.bold: tile.isPlaced
+                                    color: (cardArea.containsMouse || tile.isPlaced) ? ThemeBackend.text : ThemeBackend.subtext0
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            // Smooth left/right edge fades on the widget carousel
+            Rectangle {
+                z: 5
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: s(28)
+                visible: !root.isStyleTab && tilesFlick.contentX > 4
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop {
+                        position: 0.0
+                        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.liquidGlass ? 0.55 : (ThemeBackend.blurBackground ? ThemeBackend.elementOpacity : 0.90))
+                    }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
+            Rectangle {
+                z: 5
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.bottom: parent.bottom
+                width: s(28)
+                visible: !root.isStyleTab && tilesFlick.contentWidth > tilesFlick.width && tilesFlick.contentX < (tilesFlick.contentWidth - tilesFlick.width - 4)
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop {
+                        position: 1.0
+                        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.liquidGlass ? 0.55 : (ThemeBackend.blurBackground ? ThemeBackend.elementOpacity : 0.90))
                     }
                 }
             }
