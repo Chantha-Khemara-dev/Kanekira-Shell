@@ -25,7 +25,7 @@ Item {
     readonly property real pictureHeight: s(78)
     readonly property real nameGap: s(7)
     readonly property real nameHeight: s(16)
-    readonly property real cardAreaHeight: root.pictureHeight + root.nameGap + root.nameHeight
+    readonly property real cardAreaHeight: root.pictureHeight + root.nameGap + root.nameHeight + s(6)
     readonly property real tileGap: s(12)
     readonly property real controlHeight: s(34)
 
@@ -784,6 +784,9 @@ Item {
                     id: tileRow
                     height: tilesFlick.height
                     spacing: root.tileGap
+                    leftPadding: s(4)
+                    rightPadding: s(4)
+                    topPadding: s(3)
 
                     Repeater {
                         model: root.shownItems
@@ -796,7 +799,7 @@ Item {
                             readonly property real cardW: root.cardWidthFor(tile.wId)
 
                             width: Math.max(cardPlate.width, nameLabel.implicitWidth + s(4))
-                            height: tileRow.height
+                            height: tileRow.height - tileRow.topPadding
 
                             Column {
                                 anchors.fill: parent
@@ -818,7 +821,7 @@ Item {
                                         : (tile.isPlaced ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.48) : Qt.rgba(1, 1, 1, 0.09))
                                     clip: true
 
-                                    scale: cardArea.pressed ? 0.96 : (cardArea.containsMouse ? 1.03 : 1.0)
+                                    scale: cardArea.pressed ? 0.96 : (cardArea.containsMouse ? 1.02 : 1.0)
                                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutQuint } }
                                     Behavior on color { ColorAnimation { duration: 140 } }
                                     Behavior on border.color { ColorAnimation { duration: 140 } }
