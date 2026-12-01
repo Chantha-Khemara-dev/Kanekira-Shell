@@ -534,9 +534,9 @@ PanelWindow {
     property int switchGeneration: 0
     property bool userMoved: false
 
-    property int morphDuration:       300
-    property int morphDurationSwitch: 300
-    property int exitDuration:        180
+    property int morphDuration:       220
+    property int morphDurationSwitch: 220
+    property int exitDuration:        115
 
     property real _animW: 1
     property real _animH: 1
@@ -838,7 +838,7 @@ PanelWindow {
             scale: (masterWindow.isVisible || isSideEdgePanel) ? masterWindow._stageK : 0.94 * masterWindow._stageK
             Behavior on scale {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 300 : 170
+                    duration: masterWindow.isVisible ? 230 : 115
                     easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.InCubic
                 }
             }
@@ -847,7 +847,7 @@ PanelWindow {
             visible: masterWindow.isVisible || opacity > 0
             Behavior on opacity {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 210 : 150
+                    duration: masterWindow.isVisible ? 180 : 110
                     easing.type: Easing.OutQuint
                 }
             }
@@ -1032,13 +1032,17 @@ PanelWindow {
 
         for (let k in widgetCache) {
             let it = widgetCache[k];
-            if (it && it !== cachedItem) {
-                it.visible = false;
-            }
+            if (!it) continue;
+            if (it.exitCallback !== undefined) it.exitCallback = null;
+            if (it !== cachedItem) it.visible = false;
         }
+        let wasAlreadyVisible = (cachedItem.visible === true);
         cachedItem.visible = true;
 
         masterWindow.isVisible = true;
+        if (wasAlreadyVisible && typeof cachedItem.resetAndPlayIntro === "function") {
+            cachedItem.resetAndPlayIntro();
+        }
 
         if (isComingFromHidden) {
             Qt.callLater(function() {
@@ -1051,7 +1055,7 @@ PanelWindow {
 
     Timer {
         id: exitSafetyTimer
-        interval: 450
+        interval: 240
         property int scheduledGeneration: -1
         onTriggered: {
             if (scheduledGeneration === masterWindow.switchGeneration && masterWindow.isClosing) {
@@ -1071,7 +1075,7 @@ PanelWindow {
 
     Timer {
         id: delayedClear
-        interval: 200
+        interval: 130
         property int scheduledGeneration: -1
         onTriggered: {
             if (masterWindow.currentActive === "hidden" && scheduledGeneration === masterWindow.switchGeneration) {

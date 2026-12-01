@@ -5,8 +5,8 @@ QtObject {
 
     property bool open: false
     property bool animated: true
-    property int openDuration: 700
-    property int closeDuration: 180
+    property int openDuration: 360
+    property int closeDuration: 120
 
     property real value: 0.0
     property bool active: false

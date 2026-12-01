@@ -213,7 +213,8 @@ PanelWindow {
         if (isNaN(d) || d < 80 || d > 800) d = 240;
         return animStyle === "none" ? 1 : Math.round(d);
     }
-    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(80, Math.round(animDuration * 0.72))
+    readonly property int effectiveAnimDuration: animStyle === "none" ? 1 : Math.min(240, animDuration)
+    readonly property int closeDuration: animStyle === "none" ? 1 : 120
     readonly property bool animStagger: cfg.animStagger !== false
     readonly property int openEasingType: {
         if (animStyle === "spring") return Easing.OutBack;
@@ -281,9 +282,6 @@ PanelWindow {
             Qt.callLater(refreshGlassNow);
             return;
         }
-        introContent = 0.0;
-        introTabBar = 0.0;
-        introContentCard = 0.0;
         closeSequence.stop();
         startupSequence.restart();
         Qt.callLater(refreshGlassNow);
@@ -319,22 +317,22 @@ PanelWindow {
         id: startupSequence
         NumberAnimation {
             target: root; property: "introContent"; to: 1.0
-            duration: root.animStyle === "elastic" ? Math.round(root.animDuration * 1.6) : root.animDuration
+            duration: root.animStyle === "elastic" ? Math.round(root.effectiveAnimDuration * 1.4) : root.effectiveAnimDuration
             easing.type: root.openEasingType
             easing.overshoot: root.animStyle === "spring" ? 1.15 : 1.3
             easing.amplitude: 0.9
             easing.period: 0.45
         }
         NumberAnimation {
-            target: root; property: "introTabBar"; from: 0; to: 1.0
-            duration: root.animDuration
+            target: root; property: "introTabBar"; to: 1.0
+            duration: root.effectiveAnimDuration
             easing.type: Easing.OutQuint
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 22 : 0 }
+            PauseAnimation { duration: root.animStagger ? 15 : 0 }
             NumberAnimation {
-                target: root; property: "introContentCard"; from: 0; to: 1.0
-                duration: root.animDuration + (root.animStagger ? 15 : 0)
+                target: root; property: "introContentCard"; to: 1.0
+                duration: root.effectiveAnimDuration + (root.animStagger ? 12 : 0)
                 easing.type: Easing.OutQuint
             }
         }

@@ -53,7 +53,8 @@ Item {
         if (isNaN(d) || d < 80 || d > 800) d = 240;
         return animStyle === "none" ? 1 : Math.round(d);
     }
-    readonly property int closeDuration: animStyle === "none" ? 1 : Math.max(80, Math.round(animDuration * 0.72))
+    readonly property int effectiveAnimDuration: animStyle === "none" ? 1 : Math.min(260, animDuration)
+    readonly property int closeDuration: animStyle === "none" ? 1 : 120
     readonly property bool animStagger: animCfg.animStagger !== false
     readonly property int openEasingType: {
         if (animStyle === "spring") return Easing.OutBack;
@@ -279,14 +280,8 @@ Item {
     property real introCore: 0.0
 
     function resetAndPlayIntro() {
-        introContent = 0.0;
-        introTop = 0.0;
-        introSliders = 0.0;
-        introQuickActions = 0.0;
-        introNotifs = 0.0;
-        introActions = 0.0;
-        introCore = 0.0;
         closeSequence.stop();
+        exitCallback = null;
         startupSequence.restart();
     }
 
@@ -320,6 +315,13 @@ Item {
             briPoller.running = false;
             startupSequence.stop();
             closeSequence.stop();
+            introContent = 0.0;
+            introTop = 0.0;
+            introSliders = 0.0;
+            introQuickActions = 0.0;
+            introNotifs = 0.0;
+            introActions = 0.0;
+            introCore = 0.0;
         }
     }
 
@@ -373,33 +375,33 @@ Item {
         id: startupSequence
         NumberAnimation {
             target: root; property: "introContent"; to: 1.0
-            duration: root.animStyle === "elastic" ? Math.round(root.animDuration * 1.6) : root.animDuration
+            duration: root.animStyle === "elastic" ? Math.round(root.effectiveAnimDuration * 1.4) : root.effectiveAnimDuration
             easing.type: root.openEasingType
             easing.overshoot: root.animStyle === "spring" ? 1.15 : 1.3
             easing.amplitude: 0.9
             easing.period: 0.45
         }
-        NumberAnimation { target: root; property: "introTop"; from: 0; to: 1.0; duration: root.animDuration; easing.type: Easing.OutQuint }
+        NumberAnimation { target: root; property: "introTop"; to: 1.0; duration: root.effectiveAnimDuration; easing.type: Easing.OutQuint }
 
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 16 : 0 }
-            NumberAnimation { target: root; property: "introSliders"; from: 0; to: 1.0; duration: root.animDuration; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: root.animStagger ? 12 : 0 }
+            NumberAnimation { target: root; property: "introSliders"; to: 1.0; duration: root.effectiveAnimDuration; easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 32 : 0 }
-            NumberAnimation { target: root; property: "introQuickActions"; from: 0; to: 1.0; duration: root.animDuration; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: root.animStagger ? 24 : 0 }
+            NumberAnimation { target: root; property: "introQuickActions"; to: 1.0; duration: root.effectiveAnimDuration; easing.type: Easing.OutQuint }
+        }
+        SequentialAnimation {
+            PauseAnimation { duration: root.animStagger ? 36 : 0 }
+            NumberAnimation { target: root; property: "introNotifs"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 20 : 0); easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
             PauseAnimation { duration: root.animStagger ? 48 : 0 }
-            NumberAnimation { target: root; property: "introNotifs"; from: 0; to: 1.0; duration: root.animDuration + (root.animStagger ? 25 : 0); easing.type: Easing.OutQuint }
+            NumberAnimation { target: root; property: "introActions"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 20 : 0); easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 62 : 0 }
-            NumberAnimation { target: root; property: "introActions"; from: 0; to: 1.0; duration: root.animDuration + (root.animStagger ? 25 : 0); easing.type: Easing.OutQuint }
-        }
-        SequentialAnimation {
-            PauseAnimation { duration: root.animStagger ? 74 : 0 }
-            NumberAnimation { target: root; property: "introCore"; from: 0; to: 1.0; duration: root.animDuration + (root.animStagger ? 30 : 0); easing.type: Easing.OutQuint }
+            PauseAnimation { duration: root.animStagger ? 56 : 0 }
+            NumberAnimation { target: root; property: "introCore"; to: 1.0; duration: root.effectiveAnimDuration + (root.animStagger ? 25 : 0); easing.type: Easing.OutQuint }
         }
     }
 

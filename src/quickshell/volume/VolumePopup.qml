@@ -37,9 +37,7 @@ Item {
 
     function resetAndPlayIntro() {
         exitAnim.stop();
-        introMain = 0;
-        introHeader = 0;
-        introContent = 0;
+        exitCallback = null;
         introAnim.restart();
     }
 
@@ -158,14 +156,14 @@ Item {
     ParallelAnimation {
         id: introAnim
         running: false
-        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
+        NumberAnimation { target: window; property: "introMain"; to: 1.0; duration: 250; easing.type: Easing.OutQuint }
         SequentialAnimation {
-            PauseAnimation { duration: 35 }
-            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 20 }
+            NumberAnimation { target: window; property: "introHeader"; to: 1.0; duration: 240; easing.type: Easing.OutQuint }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 70 }
-            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 45 }
+            NumberAnimation { target: window; property: "introContent"; to: 1.0; duration: 250; easing.type: Easing.OutQuint }
         }
     }
 
@@ -173,9 +171,9 @@ Item {
         id: exitAnim
         running: false
         ParallelAnimation {
-            NumberAnimation { target: window; property: "introContent"; to: 0.0; duration: 150; easing.type: Easing.InCubic }
-            NumberAnimation { target: window; property: "introHeader"; to: 0.0; duration: 150; easing.type: Easing.InCubic }
-            NumberAnimation { target: window; property: "introMain"; to: 0.0; duration: 160; easing.type: Easing.InCubic }
+            NumberAnimation { target: window; property: "introContent"; to: 0.0; duration: 110; easing.type: Easing.InCubic }
+            NumberAnimation { target: window; property: "introHeader"; to: 0.0; duration: 110; easing.type: Easing.InCubic }
+            NumberAnimation { target: window; property: "introMain"; to: 0.0; duration: 115; easing.type: Easing.InCubic }
         }
         ScriptAction {
             script: {

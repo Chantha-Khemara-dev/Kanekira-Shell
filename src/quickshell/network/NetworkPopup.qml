@@ -93,7 +93,7 @@ Item {
     property real introState: 0.0
     Behavior on introState {
         enabled: popupWindowRoot.visible
-        NumberAnimation { duration: 900; easing.type: Easing.Linear }
+        NumberAnimation { duration: 260; easing.type: Easing.OutQuint }
     }
 
     property int cardIntroDelay: 0
@@ -132,11 +132,12 @@ Item {
 
     function resetAndPlayIntro() {
         exitAnim.stop();
+        exitCallback = null;
         popupWindowRoot.exitOpacity = 1.0;
         popupWindowRoot.powerAnimAllowed = false;
         powerAnimBlocker.restart();
         popupWindowRoot.cardIntroDelay = 0;
-        popupWindowRoot.introState = 0.0;
+        if (popupWindowRoot.introState <= 0.01) popupWindowRoot.introState = 0.0;
         introPlayTimer.restart();
     }
 
