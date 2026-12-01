@@ -7,9 +7,10 @@ FloatingWindow {
     id: settingsWin
 
     title: "Serpantinum Settings"
-    implicitWidth: Scaler.s(1120)
+    implicitWidth: Scaler.s(1160)
     implicitHeight: Scaler.s(740)
-    minimumSize: Qt.size(Scaler.s(720), Scaler.s(520))
+    minimumSize: Qt.size(implicitWidth, implicitHeight)
+    maximumSize: Qt.size(implicitWidth, implicitHeight)
     color: ThemeBackend.crust
     visible: false
 
