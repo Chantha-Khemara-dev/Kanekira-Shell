@@ -30,6 +30,7 @@ GuideTab {
         "quickactions": false,
         "popupScale": 1.0,
         "panelBelowBar": true,
+        "detachPopups": true,
         "panelGapPx": 10,
         "appGapPx": 10
     }
@@ -44,6 +45,7 @@ GuideTab {
         return (isNaN(v) || v <= 0) ? 1.0 : Math.max(0.6, Math.min(1.3, v));
     }
     property bool panelBelowBar: generalSettings.panelBelowBar !== undefined ? Boolean(generalSettings.panelBelowBar) : true
+    property bool detachPopups: generalSettings.detachPopups !== undefined ? Boolean(generalSettings.detachPopups) : true
     property int panelGapPx: {
         let v = generalSettings.panelGapPx !== undefined ? Number(generalSettings.panelGapPx) : 10;
         if (isNaN(v) || v < 0 || v > 36) return 10;
@@ -118,6 +120,7 @@ GuideTab {
         current.quickactions = generalTabRoot.quickactions;
         current.popupScale = generalTabRoot.popupScale;
         current.panelBelowBar = generalTabRoot.panelBelowBar;
+        current.detachPopups = generalTabRoot.detachPopups;
         current.panelGapPx = generalTabRoot.panelGapPx;
         current.appGapPx = generalTabRoot.appGapPx;
         Config.setSetting("general", current);

@@ -160,11 +160,25 @@ PanelWindow {
 
     property real barInset: barHeight + (barStyle === "solid" ? Math.round(s(4)) : 0)
 
+    readonly property bool detachPopups: {
+        let _d = configRevision;
+        let g = (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.general) ? Config.rawSettings.general : null;
+        return (g && g.detachPopups !== undefined) ? Boolean(g.detachPopups) : true;
+    }
+    readonly property int panelGapPx: {
+        let _d = configRevision;
+        let g = (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.general) ? Config.rawSettings.general : null;
+        let v = (g && g.panelGapPx !== undefined) ? Number(g.panelGapPx) : 10;
+        if (isNaN(v) || v < 0 || v > 36) return 10;
+        return Math.round(v);
+    }
+
     readonly property bool isSolid: barStyle === "solid" || barStyle === "fill"
+    readonly property bool attachToBar: isSolid && !detachPopups
     property real cornerRadius: Math.min(ThemeBackend.borderRadius || s(12), s(28))
 
     readonly property bool isSideBar: barPosition === "left" || barPosition === "right"
-    readonly property real modularGap: isSolid ? 0 : Math.round(s(10))
+    readonly property real modularGap: attachToBar ? 0 : Math.round(s(panelGapPx))
     readonly property real edgeOffset: (isBarEffectivelyHidden ? 0 : barInset) + modularGap
 
     readonly property var barWin: dashboardWindow.screen ? ShellSurfaces.bars[dashboardWindow.screen.name] : null
@@ -175,18 +189,18 @@ PanelWindow {
     readonly property real barEndRadius: Math.min(barStyle === "fill" ? s(12) : ThemeBackend.borderRadius, barHeight / 2)
     readonly property real spanInset: barEndRadius + cornerRadius
     readonly property real panelLength: isSideBar ? panel.fullHeight : panel.fullWidth
-    readonly property bool fitsBar: isSolid && cornerRadius > 0.5 && panelLength <= spanEnd - spanStart - 2 * spanInset
+    readonly property bool fitsBar: attachToBar && cornerRadius > 0.5 && panelLength <= spanEnd - spanStart - 2 * spanInset
 
     function fitToBar(pos, len, lo, hi) {
         if (fitsBar) return Math.max(spanStart + spanInset, Math.min(spanEnd - spanInset - len, pos));
-        if (!isSolid || !hasBarSpan) return pos;
+        if (!attachToBar || !hasBarSpan) return pos;
         let r = barEndRadius;
         if (pos + len > spanEnd - r && pos + len < spanEnd) pos = spanEnd - len;
         if (pos > spanStart && pos < spanStart + r) pos = spanStart;
         return Math.max(lo, Math.min(hi, pos));
     }
 
-    readonly property bool barSmaller: !isBarEffectivelyHidden && hasBarSpan && panelLength > spanEnd - spanStart
+    readonly property bool barSmaller: attachToBar && !isBarEffectivelyHidden && hasBarSpan && panelLength > spanEnd - spanStart
     readonly property real perpProgress: !barSmaller ? animProgress
         : (isOpen ? reveal.springValue(Math.min(1, reveal.time / 0.2)) : Math.min(1, animProgress / 0.55))
     readonly property real alongProgress: !barSmaller ? 1
@@ -194,8 +208,8 @@ PanelWindow {
 
     readonly property bool startOnBar: (isSideBar ? panel.y : panel.x) >= spanStart + barEndRadius - 1
     readonly property bool endOnBar: (isSideBar ? panel.y + panel.height : panel.x + panel.width) <= spanEnd - barEndRadius + 1
-    readonly property bool flatStart: isSolid && startOnBar
-    readonly property bool flatEnd: isSolid && endOnBar
+    readonly property bool flatStart: attachToBar && startOnBar
+    readonly property bool flatEnd: attachToBar && endOnBar
 
     onBarPositionChanged: DashboardController.hide()
     onBarStyleChanged: DashboardController.hide()
@@ -242,10 +256,10 @@ PanelWindow {
         kind: "dashboard"
         visible: dashboardWindow.visible && panel.width > 0 && panel.height > 0
         rects: [{ x: panel.x, y: panel.y, w: panel.width, h: panel.height, r: [panelCard.topLeftRadius, panelCard.topRightRadius, panelCard.bottomRightRadius, panelCard.bottomLeftRadius] }]
-        filletRadius: dashboardWindow.isSolid ? dashboardWindow.cornerRadius : 0
-        attachTo: dashboardWindow.isSolid && !dashboardWindow.isBarEffectivelyHidden ? ["bar"] : []
-        publishShape: dashboardWindow.isSolid && !dashboardWindow.isBarEffectivelyHidden
-        edges: dashboardWindow.isSolid && dashboardWindow.isBarEffectivelyHidden ? [dashboardWindow.barPosition] : []
+        filletRadius: dashboardWindow.attachToBar ? dashboardWindow.cornerRadius : 0
+        attachTo: dashboardWindow.attachToBar && !dashboardWindow.isBarEffectivelyHidden ? ["bar"] : []
+        publishShape: dashboardWindow.attachToBar && !dashboardWindow.isBarEffectivelyHidden
+        edges: dashboardWindow.attachToBar && dashboardWindow.isBarEffectivelyHidden ? [dashboardWindow.barPosition] : []
     }
 
     Item {

@@ -82,6 +82,25 @@ SettingsBlob {
 
     SettingsRow {
         rootObj: section.tab.rootObj
+        icon: "󰘖"
+        title: I18n.t("guide.general.detachpopups.title", "Detach popups from bar")
+        description: I18n.t("guide.general.detachpopups.desc", "Keep calendar and bar popups floating with a gap below the bar")
+
+        Toggle {
+            checked: section.tab.detachPopups
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface1
+            handleColor: ThemeBackend.crust
+            handleOffColor: ThemeBackend.text
+            onToggled: function(c) {
+                section.tab.detachPopups = c;
+                section.tab.updateGeneralSettings();
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
         icon: "󰋸"
         title: I18n.t("guide.general.panelgap.title", "Panel spacing")
         description: I18n.t("guide.general.panelgap.desc", "Gap between floating panels and the bar (px)")
