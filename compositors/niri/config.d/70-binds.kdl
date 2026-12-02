@@ -274,11 +274,8 @@ binds {
     Mod+Shift+P    { spawn "playerctl" "play-pause"; }
     Mod+Shift+N    { spawn "playerctl" "next"; }
     Mod+Shift+B    { spawn "playerctl" "previous"; }
-}
 
-recent-windows {
-    binds {
-        Alt+Tab { next-window; }
-        Alt+Shift+Tab { previous-window; }
-    }
+    // Window switcher (Alt+Tab → Serpantinum AltSwitcher; stays open until click/Enter/Esc).
+    Alt+Tab       repeat=false { spawn "qs" "-p" "/home/kanekira/.config/quickshell/serpantinum/src/quickshell/Shell.qml" "ipc" "call" "altSwitcher" "next"; }
+    Alt+Shift+Tab repeat=false { spawn "qs" "-p" "/home/kanekira/.config/quickshell/serpantinum/src/quickshell/Shell.qml" "ipc" "call" "altSwitcher" "prev"; }
 }
