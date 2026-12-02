@@ -137,8 +137,10 @@ Variants {
                 interval: barWindowRoot.autohideTimeout
             }
 
+            readonly property bool hasExternalOverlay: (typeof ShellSurfaces !== "undefined") && ShellSurfaces.hasOpenOverlay(barWindowRoot.screen ? barWindowRoot.screen.name : "")
+
             function checkHideTimer() {
-                if (!barHover.hovered && !barWindowRoot.hasOpenWidget && barWindowRoot.autohide) {
+                if (!barHover.hovered && !barWindowRoot.hasOpenWidget && !barWindowRoot.hasExternalOverlay && barWindowRoot.autohide) {
                     hideTimer.restart();
                 } else {
                     hideTimer.stop();
@@ -151,12 +153,13 @@ Variants {
             }
 
             onHasOpenWidgetChanged: checkHideTimer()
+            onHasExternalOverlayChanged: checkHideTimer()
 
             property bool isRevealed: {
                 if (shouldHideForRedact || isFullscreenActive) return false;
                 if (!autohide) return true;
                 if (barHover.hovered) return true;
-                if (hasOpenWidget) return true;
+                if (hasOpenWidget || hasExternalOverlay) return true;
                 if (hideTimer.running) return true;
                 return false;
             }

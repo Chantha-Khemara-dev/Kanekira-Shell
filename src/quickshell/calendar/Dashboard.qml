@@ -146,7 +146,10 @@ PanelWindow {
 
     readonly property bool isFullscreenActive: isOsdFullscreen || isToplevelFullscreen || isHyprlandFullscreen
 
-    readonly property bool isBarEffectivelyHidden: barAutohide || isFullscreenActive
+    readonly property bool isBarEffectivelyHidden: isFullscreenActive || (barAutohide && !isOpen)
+
+    onIsOpenChanged: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", isOpen)
+    Component.onDestruction: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", false)
 
     property real barHeight: {
         let dummy = configRevision;
@@ -155,7 +158,7 @@ PanelWindow {
         return Math.round(s(Math.max(28, Math.min(48, v))));
     }
 
-    property real barInset: barHeight + (barStyle === "solid" && !barAutohide ? Math.round(s(4)) : 0)
+    property real barInset: barHeight + (barStyle === "solid" ? Math.round(s(4)) : 0)
 
     readonly property bool isSolid: barStyle === "solid" || barStyle === "fill"
     property real cornerRadius: Math.min(ThemeBackend.borderRadius || s(12), s(28))

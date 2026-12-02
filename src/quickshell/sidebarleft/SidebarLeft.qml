@@ -16,6 +16,10 @@ PanelWindow {
     readonly property bool isOpen: SidebarLeftController.isVisible
     screen: SidebarLeftController.targetScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
 
+    onIsOpenChanged: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", root.isOpen)
+    Component.onCompleted: if (root.isOpen && typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", true)
+    Component.onDestruction: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", false)
+
     visible: isOpen || closeSequence.running
     color: "transparent"
 
@@ -85,7 +89,7 @@ PanelWindow {
         } catch (e) {}
         return false;
     }
-    readonly property bool barReservesSpace: !barAutohide && !isFullscreenActive
+    readonly property bool barReservesSpace: (!barAutohide || isOpen) && !isFullscreenActive
     readonly property real edgeGap: s(10)
     // Small gap between the top bar and the sidebar so the panel does not sit
     // flush against the bar.
