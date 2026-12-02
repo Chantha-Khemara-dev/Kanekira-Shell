@@ -361,7 +361,7 @@ PanelWindow {
         }
         property int barThickness: Math.round(48 * thicknessRatio)
         property string bp: masterWindow.barPosition
-        property bool activeBar: !masterWindow.isBarEffectivelyHidden
+        property bool activeBar: !masterWindow.isFullscreenActive && (!masterWindow.barAutohide || (masterWindow.currentActive !== "hidden" && masterWindow.currentActive !== "guide" && masterWindow.currentActive !== "wallpaper"))
 
         property bool overlapTopLeft: masterWindow.currentActive !== "hidden" && masterWindow._animX < 10 && masterWindow._animY < barThickness
         property bool overlapTopRight: masterWindow.currentActive !== "hidden" && (masterWindow._animX + masterWindow._animW) > (masterWindow.width - 10) && masterWindow._animY < barThickness
@@ -651,7 +651,8 @@ PanelWindow {
 
     function getLayout(name) {
         let bp = masterWindow.barPosition;
-        let effHidden = masterWindow.isBarEffectivelyHidden;
+        let isBarRevealingOverlay = name !== "hidden" && name !== "guide" && name !== "wallpaper";
+        let effHidden = masterWindow.isFullscreenActive || (masterWindow.barAutohide && !isBarRevealingOverlay);
         let scrW = masterWindow.screen ? masterWindow.screen.width : masterWindow.width;
         let scrH = masterWindow.screen ? masterWindow.screen.height : masterWindow.height;
 

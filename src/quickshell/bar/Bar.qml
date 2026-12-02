@@ -138,7 +138,7 @@ Variants {
             }
 
             function checkHideTimer() {
-                if (!barHover.hovered && barWindowRoot.autohide) {
+                if (!barHover.hovered && !barWindowRoot.hasOpenWidget && barWindowRoot.autohide) {
                     hideTimer.restart();
                 } else {
                     hideTimer.stop();
@@ -150,10 +150,13 @@ Variants {
                 function onHoveredChanged() { barWindowRoot.checkHideTimer(); }
             }
 
+            onHasOpenWidgetChanged: checkHideTimer()
+
             property bool isRevealed: {
                 if (shouldHideForRedact || isFullscreenActive) return false;
                 if (!autohide) return true;
                 if (barHover.hovered) return true;
+                if (hasOpenWidget) return true;
                 if (hideTimer.running) return true;
                 return false;
             }
@@ -324,6 +327,7 @@ Variants {
             }
 
             property string activeWidget: ""
+            property bool hasOpenWidget: false
             property bool isNotifOpen: activeWidget === "notifications"
             property bool isSysOpen: activeWidget === "system"
 
@@ -358,14 +362,21 @@ Variants {
 
                     let myScreenName = (barWindowRoot.screen && barWindowRoot.screen.name) ? barWindowRoot.screen.name : "";
                     let effectiveWidget = "";
-                    if (widget === "notifications" || widget === "system") {
-                        if (!targetScreen || targetScreen === myScreenName) {
+                    let effectiveHasOpen = false;
+                    if (!targetScreen || targetScreen === myScreenName) {
+                        if (widget === "notifications" || widget === "system") {
                             effectiveWidget = widget;
+                        }
+                        if (widget && widget !== "hidden" && widget !== "guide" && widget !== "wallpaper") {
+                            effectiveHasOpen = true;
                         }
                     }
 
                     if (barWindowRoot.activeWidget !== effectiveWidget) {
                         barWindowRoot.activeWidget = effectiveWidget;
+                    }
+                    if (barWindowRoot.hasOpenWidget !== effectiveHasOpen) {
+                        barWindowRoot.hasOpenWidget = effectiveHasOpen;
                     }
                 }
             }
