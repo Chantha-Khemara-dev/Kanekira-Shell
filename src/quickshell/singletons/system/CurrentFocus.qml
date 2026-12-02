@@ -19,9 +19,15 @@ Item {
         cls = String(cls || "").trim();
         title = String(title || "").trim();
         let clsLower = cls.toLowerCase();
-        if (clsLower.indexOf("quickshell") !== -1 || clsLower.indexOf("qs-master") !== -1 || title.toLowerCase().indexOf("qs-master") !== -1) {
+        let titleLower = title.toLowerCase();
+        if (clsLower.indexOf("qs-master") !== -1 || titleLower.indexOf("qs-master") !== -1) {
             cls = "Quickshell";
             title = "Quickshell";
+        } else if (clsLower.indexOf("quickshell") !== -1) {
+            cls = "org.quickshell";
+            if (title === "" || titleLower === "quickshell" || titleLower === "org.quickshell") {
+                title = "Quickshell";
+            }
         }
         if (cls === "") cls = "Unknown";
         root.windowTitle = title !== "" ? title : cls;

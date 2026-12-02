@@ -18184,17 +18184,24 @@ var emojis = [
   }
 ];
 
-function search(query, limit) {
+function search(query, limit, category) {
+    var cat = (category && category !== "all") ? String(category) : "";
     if (!query || query.trim() === '') {
-        return limit ? emojis.slice(0, limit) : emojis;
+        var baseList = cat === "" ? emojis : emojis.filter(function(e) {
+            return e.category === cat;
+        });
+        return (limit && limit > 0) ? baseList.slice(0, limit) : baseList;
     }
     var q = query.toLowerCase().trim();
     var words = q.split(/\s+/).filter(function(w) { return w.length > 0; });
     var results = [];
-    var max = limit || 120;
+    var max = (limit && limit > 0) ? limit : 120;
 
     for (var i = 0; i < emojis.length; i++) {
         var e = emojis[i];
+        if (cat !== "" && e.category !== cat) {
+            continue;
+        }
         var nameLower = e.name.toLowerCase();
         var matchScore = 0;
         var allMatched = true;

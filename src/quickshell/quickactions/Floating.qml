@@ -543,7 +543,7 @@ Variants {
             }
 
             function showNotes() {
-                floatingWidget.showTab("Notes", 3);
+                floatingWidget.showTab("ForestBook", 5);
             }
 
             function showTranslator() {
@@ -1586,7 +1586,7 @@ Variants {
                         Loader {
                             id: christmasUnderLoader
                             anchors.fill: parent
-                            active: Festive.decorations
+                            active: Festive.decorations && !floatingWidget.isForestBook
                             sourceComponent: Component {
                                 FloatingChristmasUnder {
                                     host: floatingWidget
@@ -2063,7 +2063,7 @@ Variants {
                         Loader {
                             id: christmasOverLoader
                             anchors.fill: parent
-                            active: Festive.decorations
+                            active: Festive.decorations && !floatingWidget.isForestBook
                             sourceComponent: Component {
                                 FloatingChristmasOver {
                                     host: floatingWidget

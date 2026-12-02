@@ -54,9 +54,10 @@ window-rule {
         color "#0009"
     }
 
+    // Use xray true so Niri 26.04 keeps blur active during window-open/close animations.
     background-effect {
         blur true
-        xray false
+        xray true
     }
 }
 
@@ -151,4 +152,16 @@ window-rule {
     }
 }
 // <<< inir-gamemode-window-rule <<<
+
+// Serpantinum Settings: open as a floating popup window by default
+window-rule {
+    match app-id=r#"^org\.quickshell$"#
+    open-floating true
+    open-focused true
+    default-column-width { fixed 1160; }
+    default-window-height { fixed 740; }
+    background-effect {
+        blur false
+    }
+}
 

@@ -3,6 +3,7 @@ import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Shapes
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
@@ -51,9 +52,40 @@ PanelWindow {
     property bool appsLoaded: false
     property real introItems: 0.0
     property int currentTabIndex: 0
+    property string emojiCategory: "all"
+    readonly property bool isGifMode: launcherWindow.currentTabIndex === 2 && launcherWindow.emojiCategory === "gif"
+    readonly property var emojiCategories: [
+        { id: "Smileys & Emotion", icon: "😀", label: "Smileys" },
+        { id: "People & Body",     icon: "👋", label: "People" },
+        { id: "Animals & Nature",  icon: "🐾", label: "Nature" },
+        { id: "Food & Drink",      icon: "🍔", label: "Food" },
+        { id: "Travel & Places",   icon: "✈️", label: "Travel" },
+        { id: "Activities",        icon: "⚽", label: "Activity" },
+        { id: "Objects",           icon: "💡", label: "Objects" },
+        { id: "Symbols",           icon: "❤️", label: "Symbols" },
+        { id: "Flags",             icon: "🚩", label: "Flags" }
+    ]
+    property bool gifLoading: false
+    property string gifError: ""
     property string appViewMode: (typeof Config !== "undefined" && Config.getSetting("launcher", {}).viewMode === "list") ? "list" : "grid"
     readonly property bool isGridApps: launcherWindow.currentTabIndex === 0 && launcherWindow.appViewMode === "grid"
     property bool _suppressHideOnSave: false
+
+    function setEmojiCategory(cat) {
+        if (launcherWindow.emojiCategory === cat && !(cat === "gif" && launcherWindow.gifError !== "")) {
+            launcherWindow.grabInputFocus();
+            return;
+        }
+        launcherWindow.emojiCategory = cat;
+        emojiDebounceTimer.stop();
+        gifDebounceTimer.stop();
+        if (cat === "gif") {
+            executeGifSearch(searchInput.text);
+        } else {
+            executeEmojiFilter(searchInput.text);
+        }
+        launcherWindow.grabInputFocus();
+    }
 
     function toggleAppViewMode() {
         let next = launcherWindow.appViewMode === "grid" ? "list" : "grid";
@@ -86,6 +118,8 @@ PanelWindow {
             executeFilter(searchInput.text);
         } else if (currentTabIndex === 1) {
             executeFileSearch(searchInput.text);
+        } else if (isGifMode) {
+            executeGifSearch(searchInput.text);
         } else {
             executeEmojiFilter(searchInput.text);
         }
@@ -134,6 +168,8 @@ PanelWindow {
             executeFilter("");
         } else if (currentTabIndex === 1) {
             executeFileSearch("");
+        } else if (isGifMode) {
+            executeGifSearch("");
         } else {
             executeEmojiFilter("");
         }
@@ -167,6 +203,8 @@ PanelWindow {
                     launcherWindow.executeFilter(searchInput.text);
                 } else if (launcherWindow.currentTabIndex === 1) {
                     launcherWindow.executeFileSearch(searchInput.text);
+                } else if (launcherWindow.isGifMode) {
+                    launcherWindow.executeGifSearch(searchInput.text);
                 } else {
                     launcherWindow.executeEmojiFilter(searchInput.text);
                 }
@@ -333,11 +371,20 @@ PanelWindow {
         // outer margins (16*2) + searchInput (40) + gap (8) + tabSwitch (32) + divider gap (10)
         let headerH = s(32) + s(40) + s(8) + s(32);
         if (currentTabIndex === 2) {
+            let subBarH = s(36);
+            if (launcherWindow.isGifMode) {
+                let gifRows = Math.max(3, Math.floor((customItemCount * 60) / 110));
+                if (gifLoading || gifModel.count === 0) {
+                    return headerH + subBarH + s(12) + (Math.min(3, gifRows) * s(110));
+                }
+                let totalGifRows = Math.ceil(gifModel.count / 3);
+                return headerH + subBarH + s(12) + (Math.min(totalGifRows, gifRows) * s(110));
+            }
             let totalRows = Math.ceil(emojiModel.count / 5);
             if (totalRows <= 0) {
-                return headerH + s(80);
+                return headerH + subBarH + s(80);
             }
-            return headerH + s(12) + (Math.min(totalRows, customItemCount) * s(60));
+            return headerH + subBarH + s(12) + (Math.min(totalRows, customItemCount) * s(60));
         }
         if (launcherWindow.isGridApps) {
             if (appModel.count <= 0) return headerH + s(80);
@@ -503,6 +550,15 @@ PanelWindow {
         }
     }
 
+    Timer {
+        id: gifDebounceTimer
+        interval: 280
+        repeat: false
+        onTriggered: {
+            executeGifSearch(launcherWindow.pendingQuery);
+        }
+    }
+
     onIsVisibleChanged: {
         if (isVisible) {
             tabSwitch.currentIndex = launcherWindow.currentTabIndex;
@@ -518,6 +574,7 @@ PanelWindow {
             filterDebounceTimer.stop();
             fileDebounceTimer.stop();
             emojiDebounceTimer.stop();
+            gifDebounceTimer.stop();
             if (launcherWindow.currentTabIndex === 0) {
                 if (hadText || appModel.count === 0) {
                     executeFilter("");
@@ -527,6 +584,13 @@ PanelWindow {
                 }
             } else if (launcherWindow.currentTabIndex === 1) {
                 executeFileSearch("");
+            } else if (launcherWindow.isGifMode) {
+                if (hadText || gifModel.count === 0) {
+                    executeGifSearch("");
+                } else {
+                    gifGrid.resetScroll();
+                    gifGrid.currentIndex = 0;
+                }
             } else {
                 if (hadText || emojiModel.count === 0) {
                     executeEmojiFilter("");
@@ -544,6 +608,11 @@ PanelWindow {
             filterDebounceTimer.stop();
             fileDebounceTimer.stop();
             emojiDebounceTimer.stop();
+            gifDebounceTimer.stop();
+            if (gifSearch) {
+                gifSearch.abort();
+                launcherWindow.gifLoading = false;
+            }
             focusTimer.stop();
             keyboardNavTimer.stop();
             if (fileSearchProcess.running) {
@@ -731,6 +800,10 @@ PanelWindow {
         id: emojiModel
     }
 
+    ListModel {
+        id: gifModel
+    }
+
     function filterApps(query) {
         launcherWindow.pendingQuery = query;
         filterDebounceTimer.restart();
@@ -746,7 +819,13 @@ PanelWindow {
         emojiDebounceTimer.restart();
     }
 
+    function filterGifs(query) {
+        launcherWindow.pendingQuery = query;
+        gifDebounceTimer.restart();
+    }
+
     property var emojiSearch: null
+    property var gifSearch: null
 
     function ensureEmojiSearch() {
         if (!emojiSearch) {
@@ -760,13 +839,68 @@ PanelWindow {
         return emojiSearch;
     }
 
+    function ensureGifSearch() {
+        if (!gifSearch) {
+            let component = Qt.createComponent(Qt.resolvedUrl("GifSearch.qml"));
+            if (component.status === Component.Ready) {
+                gifSearch = component.createObject(launcherWindow);
+            } else {
+                console.warn("Failed to load gif search:", component.errorString());
+            }
+        }
+        return gifSearch;
+    }
+
     function executeEmojiFilter(query) {
         launcherWindow.isKeyboardNav = false;
         if (keyboardNavTimer.running) keyboardNavTimer.stop();
 
         let search = ensureEmojiSearch();
-        let results = search ? search.search(query ? query.trim() : "", 150) : [];
+        let q = query ? query.trim() : "";
+        let lim = q === "" ? 0 : 150;
+        let results = search ? search.search(q, lim, launcherWindow.emojiCategory) : [];
         applyEmojiModelItems(results);
+    }
+
+    function executeGifSearch(query, forceRefresh) {
+        launcherWindow.isKeyboardNav = false;
+        if (keyboardNavTimer.running) keyboardNavTimer.stop();
+
+        let gs = ensureGifSearch();
+        if (!gs) {
+            launcherWindow.gifLoading = false;
+            launcherWindow.gifError = "Failed to initialize GIF search";
+            return;
+        }
+        let q = query ? query.trim() : "";
+        if (forceRefresh) {
+            gs.clearCacheKey(q);
+        }
+        launcherWindow.gifError = "";
+        launcherWindow.gifLoading = true;
+        gs.search(q, 30, function(results, err) {
+            launcherWindow.gifLoading = false;
+            launcherWindow.gifError = err || "";
+            applyGifModelItems(results || []);
+        });
+    }
+
+    function applyGifModelItems(items) {
+        gifModel.clear();
+        for (let i = 0; i < items.length; i++) {
+            let it = items[i];
+            gifModel.append({
+                gifId: it.gifId || "",
+                title: it.title || "GIF",
+                previewUrl: it.previewUrl || "",
+                originalUrl: it.originalUrl || "",
+                pageUrl: it.pageUrl || ""
+            });
+        }
+        if (typeof gifGrid !== "undefined") {
+            gifGrid.resetScroll();
+            gifGrid.currentIndex = gifModel.count > 0 ? 0 : -1;
+        }
     }
 
     function applyEmojiModelItems(filtered) {
@@ -785,9 +919,7 @@ PanelWindow {
         }
 
         if (emojiModel.count > filtered.length) {
-            for (let i = emojiModel.count - 1; i >= filtered.length; i--) {
-                emojiModel.remove(i);
-            }
+            emojiModel.remove(filtered.length, emojiModel.count - filtered.length);
         } else if (emojiModel.count < filtered.length) {
             for (let i = emojiModel.count; i < filtered.length; i++) {
                 let target = filtered[i];
@@ -1114,6 +1246,32 @@ PanelWindow {
         closeLauncher();
     }
 
+    function activateGif(index, copyUrlOnly) {
+        if (index < 0 || index >= gifModel.count) return;
+        let item = gifModel.get(index);
+        if (!item) return;
+        let url = item.originalUrl || item.previewUrl;
+        if (!url) return;
+        if (copyUrlOnly) {
+            Quickshell.execDetached(["wl-copy", "--", url]);
+        } else {
+            let cacheDir = (typeof Caching !== "undefined" && typeof Caching.getCacheDir === "function")
+                ? (Caching.getCacheDir("launcher") + "/gifs")
+                : "/tmp/serpantinum-gifs";
+            let safeId = String(item.gifId || "gif").replace(/[^A-Za-z0-9_-]/g, "_");
+            Quickshell.execDetached([
+                "bash",
+                "-c",
+                "mkdir -p \"$2\" && f=\"$2/$3.gif\" && ([ -s \"$f\" ] || curl -fsSL --max-time 10 \"$1\" -o \"$f\") && wl-copy --type image/gif < \"$f\" || wl-copy -- \"$1\"",
+                "_",
+                url,
+                cacheDir,
+                safeId
+            ]);
+        }
+        closeLauncher();
+    }
+
     function launchWidget(widgetName, widgetTarget) {
         if (Caching.qsDir) {
             Quickshell.execDetached(["bash", Caching.qsDir + "/../scripts/qs_manager.sh", "open", widgetTarget]);
@@ -1367,6 +1525,7 @@ PanelWindow {
                 clip: true
 
                 readonly property bool isSearchAtBottom: launcherWindow.attachEdge === "bottom"
+                readonly property real emojiSubBarHeight: launcherWindow.currentTabIndex === 2 ? launcherWindow.s(36) : 0
 
                 Input {
                     id: searchInput
@@ -1394,6 +1553,8 @@ PanelWindow {
                     placeholderText: {
                         if (launcherWindow.currentTabIndex === 1) {
                             return typeof I18n !== "undefined" ? I18n.t("applauncher.placeholder_files", "Search files or enter path...") : "Search files or enter path...";
+                        } else if (launcherWindow.isGifMode) {
+                            return typeof I18n !== "undefined" ? I18n.t("applauncher.placeholder_gifs", "Search GIFs...") : "Search GIFs...";
                         } else if (launcherWindow.currentTabIndex === 2) {
                             return typeof I18n !== "undefined" ? I18n.t("applauncher.placeholder_emojis", "Search emojis by name or keyword...") : "Search emojis by name or keyword...";
                         }
@@ -1403,7 +1564,9 @@ PanelWindow {
 
                     onHasFocusChanged: {
                         if (!searchInput.hasFocus && launcherWindow.isVisible) {
-                            if (launcherWindow.currentTabIndex === 2) {
+                            if (launcherWindow.isGifMode) {
+                                gifGrid.forceActiveFocus();
+                            } else if (launcherWindow.currentTabIndex === 2) {
                                 emojiGrid.forceActiveFocus();
                             } else {
                                 appList.forceActiveFocus();
@@ -1416,6 +1579,8 @@ PanelWindow {
                             filterApps(newText);
                         } else if (launcherWindow.currentTabIndex === 1) {
                             filterFiles(newText);
+                        } else if (launcherWindow.isGifMode) {
+                            filterGifs(newText);
                         } else {
                             filterEmojis(newText);
                         }
@@ -1425,6 +1590,8 @@ PanelWindow {
                             filterApps("");
                         } else if (launcherWindow.currentTabIndex === 1) {
                             filterFiles("");
+                        } else if (launcherWindow.isGifMode) {
+                            filterGifs("");
                         } else {
                             filterEmojis("");
                         }
@@ -1443,7 +1610,15 @@ PanelWindow {
                     Keys.onDownPressed: function(event) {
                         launcherWindow.isKeyboardNav = true;
                         keyboardNavTimer.restart();
-                        if (launcherWindow.currentTabIndex === 2) {
+                        if (launcherWindow.isGifMode) {
+                            if (gifModel.count > 0) {
+                                if (gifGrid.currentIndex + 3 < gifModel.count) {
+                                    gifGrid.currentIndex += 3;
+                                } else if (gifGrid.currentIndex < gifModel.count - 1) {
+                                    gifGrid.currentIndex = gifModel.count - 1;
+                                }
+                            }
+                        } else if (launcherWindow.currentTabIndex === 2) {
                             if (emojiGrid.currentIndex + 5 < emojiModel.count) {
                                 emojiGrid.currentIndex += 5;
                             } else if (emojiGrid.currentIndex < emojiModel.count - 1) {
@@ -1459,7 +1634,11 @@ PanelWindow {
                     Keys.onUpPressed: function(event) {
                         launcherWindow.isKeyboardNav = true;
                         keyboardNavTimer.restart();
-                        if (launcherWindow.currentTabIndex === 2) {
+                        if (launcherWindow.isGifMode) {
+                            if (gifGrid.currentIndex >= 3) {
+                                gifGrid.currentIndex -= 3;
+                            }
+                        } else if (launcherWindow.currentTabIndex === 2) {
                             if (emojiGrid.currentIndex >= 5) {
                                 emojiGrid.currentIndex -= 5;
                             }
@@ -1471,7 +1650,14 @@ PanelWindow {
                         event.accepted = true;
                     }
                     Keys.onLeftPressed: function(event) {
-                        if (launcherWindow.currentTabIndex === 2) {
+                        if (launcherWindow.isGifMode) {
+                            launcherWindow.isKeyboardNav = true;
+                            keyboardNavTimer.restart();
+                            if (gifGrid.currentIndex > 0) {
+                                gifGrid.currentIndex--;
+                            }
+                            event.accepted = true;
+                        } else if (launcherWindow.currentTabIndex === 2) {
                             launcherWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
                             if (emojiGrid.currentIndex > 0) {
@@ -1481,7 +1667,14 @@ PanelWindow {
                         }
                     }
                     Keys.onRightPressed: function(event) {
-                        if (launcherWindow.currentTabIndex === 2) {
+                        if (launcherWindow.isGifMode) {
+                            launcherWindow.isKeyboardNav = true;
+                            keyboardNavTimer.restart();
+                            if (gifGrid.currentIndex < gifModel.count - 1) {
+                                gifGrid.currentIndex++;
+                            }
+                            event.accepted = true;
+                        } else if (launcherWindow.currentTabIndex === 2) {
                             launcherWindow.isKeyboardNav = true;
                             keyboardNavTimer.restart();
                             if (emojiGrid.currentIndex < emojiModel.count - 1) {
@@ -1491,7 +1684,9 @@ PanelWindow {
                         }
                     }
                     Keys.onReturnPressed: function(event) {
-                        if (launcherWindow.currentTabIndex === 2) {
+                        if (launcherWindow.isGifMode) {
+                            activateGif(gifGrid.currentIndex, false);
+                        } else if (launcherWindow.currentTabIndex === 2) {
                             activateEmoji(emojiGrid.currentIndex);
                         } else {
                             activateIndex(appList.currentIndex);
@@ -1565,6 +1760,177 @@ PanelWindow {
                     }
                 }
 
+                Item {
+                    id: emojiCategoryBar
+                    z: 9
+                    visible: launcherWindow.currentTabIndex === 2
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: launcherWindow.s(30)
+                    y: contentContainer.isSearchAtBottom
+                       ? (tabSwitch.y - height - launcherWindow.s(6))
+                       : (tabSwitch.y + tabSwitch.height + launcherWindow.s(6))
+
+                    Rectangle {
+                        id: allPill
+                        anchors.left: parent.left
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: parent.height
+                        width: allLabel.implicitWidth + launcherWindow.s(20)
+                        radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(8))
+                        readonly property bool isActive: launcherWindow.emojiCategory === "all"
+                        color: isActive
+                            ? ThemeBackend.mauve
+                            : (allPillMa.containsMouse
+                                ? Qt.alpha(ThemeBackend.surface1, 0.75)
+                                : Qt.alpha(ThemeBackend.surface0, ThemeBackend.glassActive ? 0.30 : 0.72))
+                        border.width: 1
+                        border.color: isActive ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.08)
+
+                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                        Text {
+                            id: allLabel
+                            anchors.centerIn: parent
+                            text: typeof I18n !== "undefined" ? I18n.t("applauncher.category_all", "All") : "All"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: launcherWindow.s(11)
+                            font.bold: allPill.isActive
+                            color: allPill.isActive ? ThemeBackend.crust : ThemeBackend.text
+                        }
+
+                        MouseArea {
+                            id: allPillMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: launcherWindow.setEmojiCategory("all")
+                        }
+                    }
+
+                    ListView {
+                        id: categoryListView
+                        anchors.left: allPill.right
+                        anchors.right: gifPill.left
+                        anchors.leftMargin: launcherWindow.s(6)
+                        anchors.rightMargin: launcherWindow.s(6)
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        orientation: ListView.Horizontal
+                        spacing: launcherWindow.s(5)
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        model: launcherWindow.emojiCategories
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: event => {
+                                let delta = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y)
+                                    ? event.angleDelta.x
+                                    : event.angleDelta.y;
+                                let maxX = Math.max(0, categoryListView.contentWidth - categoryListView.width);
+                                categoryListView.contentX = Math.max(0, Math.min(maxX, categoryListView.contentX - delta * 0.5));
+                                event.accepted = true;
+                            }
+                        }
+
+                        delegate: Rectangle {
+                            id: catPill
+                            height: categoryListView.height
+                            width: catRow.implicitWidth + launcherWindow.s(14)
+                            radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(8))
+                            readonly property bool isActive: launcherWindow.emojiCategory === modelData.id
+                            color: isActive
+                                ? ThemeBackend.mauve
+                                : (catPillMa.containsMouse
+                                    ? Qt.alpha(ThemeBackend.surface1, 0.75)
+                                    : Qt.alpha(ThemeBackend.surface0, ThemeBackend.glassActive ? 0.30 : 0.72))
+                            border.width: 1
+                            border.color: isActive ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.08)
+
+                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                            RowLayout {
+                                id: catRow
+                                anchors.centerIn: parent
+                                spacing: launcherWindow.s(4)
+
+                                Text {
+                                    text: modelData.icon
+                                    font.pixelSize: launcherWindow.s(12)
+                                }
+
+                                Text {
+                                    text: modelData.label
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: launcherWindow.s(11)
+                                    font.bold: catPill.isActive
+                                    color: catPill.isActive ? ThemeBackend.crust : ThemeBackend.text
+                                }
+                            }
+
+                            MouseArea {
+                                id: catPillMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    launcherWindow.setEmojiCategory(modelData.id);
+                                    categoryListView.positionViewAtIndex(index, ListView.Contain);
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: gifPill
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: parent.height
+                        width: gifRow.implicitWidth + launcherWindow.s(18)
+                        radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(8))
+                        readonly property bool isActive: launcherWindow.emojiCategory === "gif"
+                        color: isActive
+                            ? ThemeBackend.mauve
+                            : (gifPillMa.containsMouse
+                                ? Qt.alpha(ThemeBackend.surface1, 0.75)
+                                : Qt.alpha(ThemeBackend.surface0, ThemeBackend.glassActive ? 0.30 : 0.72))
+                        border.width: 1
+                        border.color: isActive ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.08)
+
+                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                        RowLayout {
+                            id: gifRow
+                            anchors.centerIn: parent
+                            spacing: launcherWindow.s(4)
+
+                            Text {
+                                text: "󰵸"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: launcherWindow.s(13)
+                                color: gifPill.isActive ? ThemeBackend.crust : ThemeBackend.mauve
+                            }
+
+                            Text {
+                                text: typeof I18n !== "undefined" ? I18n.t("applauncher.category_gif", "GIF") : "GIF"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: launcherWindow.s(11)
+                                font.bold: true
+                                color: gifPill.isActive ? ThemeBackend.crust : ThemeBackend.text
+                            }
+                        }
+
+                        MouseArea {
+                            id: gifPillMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: launcherWindow.setEmojiCategory("gif")
+                        }
+                    }
+                }
+
                 Rectangle {
                     id: sectionDivider
                     z: 5
@@ -1574,8 +1940,8 @@ PanelWindow {
                     anchors.rightMargin: launcherWindow.s(4)
                     height: 1
                     y: contentContainer.isSearchAtBottom
-                       ? (tabSwitch.y - launcherWindow.s(6))
-                       : (tabSwitch.y + tabSwitch.height + launcherWindow.s(6))
+                       ? (tabSwitch.y - contentContainer.emojiSubBarHeight - launcherWindow.s(6))
+                       : (tabSwitch.y + tabSwitch.height + contentContainer.emojiSubBarHeight + launcherWindow.s(6))
                     color: Qt.alpha(ThemeBackend.text, 0.08)
                 }
 
@@ -1584,9 +1950,9 @@ PanelWindow {
                     z: 1
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    y: contentContainer.isSearchAtBottom ? 0 : (tabSwitch.y + tabSwitch.height + launcherWindow.s(12))
+                    y: contentContainer.isSearchAtBottom ? 0 : (tabSwitch.y + tabSwitch.height + contentContainer.emojiSubBarHeight + launcherWindow.s(12))
                     height: contentContainer.isSearchAtBottom
-                            ? Math.max(0, tabSwitch.y - launcherWindow.s(12))
+                            ? Math.max(0, tabSwitch.y - contentContainer.emojiSubBarHeight - launcherWindow.s(12))
                             : Math.max(0, parent.height - y)
                     clip: true
 
@@ -2215,7 +2581,7 @@ PanelWindow {
                     GridView {
                         id: emojiGrid
                         anchors.fill: parent
-                        visible: launcherWindow.currentTabIndex === 2
+                        visible: launcherWindow.currentTabIndex === 2 && !launcherWindow.isGifMode
                         clip: true
                         model: emojiModel
                         cellWidth: width / 5
@@ -2413,7 +2779,7 @@ PanelWindow {
 
                     Item {
                         anchors.centerIn: parent
-                        visible: launcherWindow.currentTabIndex === 2 && emojiModel.count === 0
+                        visible: launcherWindow.currentTabIndex === 2 && !launcherWindow.isGifMode && emojiModel.count === 0
                         width: parent.width
                         height: launcherWindow.s(60)
 
@@ -2431,6 +2797,341 @@ PanelWindow {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: launcherWindow.s(12)
                                 color: ThemeBackend.subtext0
+                            }
+                        }
+                    }
+
+                    GridView {
+                        id: gifGrid
+                        anchors.fill: parent
+                        visible: launcherWindow.isGifMode
+                        clip: true
+                        model: gifModel
+                        cellWidth: width / 3
+                        cellHeight: launcherWindow.s(110)
+                        currentIndex: -1
+                        pressDelay: 0
+                        interactive: contentHeight > height
+                        boundsBehavior: Flickable.StopAtBounds
+                        cacheBuffer: launcherWindow.s(440)
+                        highlightFollowsCurrentItem: false
+
+                        Keys.forwardTo: [searchInput]
+
+                        Keys.onPressed: function(event) {
+                            if (event.text && event.text.length > 0 && event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab) {
+                                launcherWindow.grabInputFocus();
+                                searchInput.text += event.text;
+                                event.accepted = true;
+                            }
+                        }
+
+                        function resetScroll() {
+                            gifScrollAnim.stop();
+                            contentY = 0;
+                        }
+
+                        onContentYChanged: {
+                            if (contentY < 0 && !moving && !flicking) {
+                                contentY = 0;
+                            }
+                        }
+
+                        function ensureVisible(idx, animated) {
+                            if (idx < 0 || gifModel.count === 0) return;
+                            let row = Math.floor(idx / 3);
+                            let rowH = cellHeight;
+                            let itemTop = row * rowH;
+                            let itemBottom = itemTop + rowH;
+
+                            let curContentY = gifScrollAnim.running ? gifScrollAnim.to : contentY;
+                            let totalRows = Math.ceil(gifModel.count / 3);
+                            let totalH = Math.max(0, totalRows * rowH);
+                            let maxScroll = Math.max(0, totalH - height);
+                            let newContentY = curContentY;
+
+                            if (itemTop < curContentY) {
+                                newContentY = itemTop;
+                            } else if (itemBottom > curContentY + height) {
+                                newContentY = itemBottom - height;
+                            }
+
+                            newContentY = Math.max(0, Math.min(maxScroll, newContentY));
+
+                            if (Math.abs(newContentY - contentY) > 0.5) {
+                                if (animated) {
+                                    gifScrollAnim.stop();
+                                    gifScrollAnim.from = contentY;
+                                    gifScrollAnim.to = newContentY;
+                                    gifScrollAnim.start();
+                                } else {
+                                    gifScrollAnim.stop();
+                                    contentY = newContentY;
+                                }
+                            }
+                        }
+
+                        onCurrentIndexChanged: {
+                            if (currentIndex >= 0) {
+                                ensureVisible(currentIndex, launcherWindow.isKeyboardNav);
+                            }
+                        }
+
+                        NumberAnimation {
+                            id: gifScrollAnim
+                            target: gifGrid
+                            property: "contentY"
+                            duration: 240
+                            easing.type: Easing.OutCubic
+                        }
+
+                        delegate: Item {
+                            id: gifDelegateRoot
+                            width: gifGrid.cellWidth
+                            height: gifGrid.cellHeight
+                            clip: false
+
+                            readonly property bool isSelected: index === gifGrid.currentIndex
+
+                            Rectangle {
+                                id: gifCard
+                                anchors.fill: parent
+                                anchors.margins: launcherWindow.s(4)
+                                radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(8))
+                                color: Qt.alpha(ThemeBackend.surface0, 0.72)
+                                border.width: gifDelegateRoot.isSelected ? 2 : 1
+                                border.color: gifDelegateRoot.isSelected
+                                    ? ThemeBackend.mauve
+                                    : (gifMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.55) : Qt.alpha(ThemeBackend.text, 0.08))
+                                clip: true
+
+                                scale: gifMa.pressed ? 0.96 : (gifDelegateRoot.isSelected ? 1.02 : (gifMa.containsMouse ? 1.01 : 1.0))
+                                Behavior on scale {
+                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on border.color {
+                                    ColorAnimation { duration: 130 }
+                                }
+
+                                Item {
+                                    anchors.fill: parent
+                                    anchors.margins: gifDelegateRoot.isSelected ? 2 : 1
+
+                                    Rectangle {
+                                        id: gifMask
+                                        anchors.fill: parent
+                                        radius: Math.max(2, gifCard.radius - (gifDelegateRoot.isSelected ? 2 : 1))
+                                        color: "black"
+                                        visible: false
+                                        layer.enabled: true
+                                    }
+
+                                    AnimatedImage {
+                                        id: gifImg
+                                        anchors.fill: parent
+                                        source: model.previewUrl || ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: true
+                                        playing: launcherWindow.isVisible && launcherWindow.isGifMode
+                                        visible: false
+                                    }
+
+                                    MultiEffect {
+                                        anchors.fill: parent
+                                        source: gifImg
+                                        maskEnabled: true
+                                        maskSource: gifMask
+                                        visible: gifImg.status === AnimatedImage.Ready
+                                    }
+
+                                    Item {
+                                        anchors.fill: parent
+                                        visible: gifImg.status !== AnimatedImage.Ready
+
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: gifImg.status === AnimatedImage.Error ? "󰋩" : "󰵸"
+                                            font.family: ThemeBackend.iconFont
+                                            font.pixelSize: launcherWindow.s(20)
+                                            color: ThemeBackend.subtext0
+                                            opacity: 0.6
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: gifMa
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onEntered: {
+                                        if (!launcherWindow.isKeyboardNav) {
+                                            gifGrid.currentIndex = index;
+                                        }
+                                    }
+                                    onClicked: function(mouse) {
+                                        launcherWindow.isKeyboardNav = false;
+                                        gifGrid.currentIndex = index;
+                                        activateGif(index, mouse.button === Qt.RightButton);
+                                    }
+                                }
+
+                                Rectangle {
+                                    id: copyUrlBtn
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.margins: launcherWindow.s(6)
+                                    width: launcherWindow.s(24)
+                                    height: launcherWindow.s(24)
+                                    radius: launcherWindow.s(6)
+                                    visible: gifMa.containsMouse || copyUrlMa.containsMouse || gifDelegateRoot.isSelected
+                                    color: copyUrlMa.containsMouse
+                                        ? ThemeBackend.mauve
+                                        : Qt.alpha(ThemeBackend.crust, 0.78)
+                                    border.width: 1
+                                    border.color: Qt.alpha(ThemeBackend.text, 0.16)
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰌷"
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: launcherWindow.s(12)
+                                        color: copyUrlMa.containsMouse ? ThemeBackend.crust : ThemeBackend.text
+                                    }
+
+                                    MouseArea {
+                                        id: copyUrlMa
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: function(mouse) {
+                                            mouse.accepted = true;
+                                            launcherWindow.isKeyboardNav = false;
+                                            gifGrid.currentIndex = index;
+                                            activateGif(index, true);
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    height: launcherWindow.s(22)
+                                    radius: 0
+                                    visible: gifMa.containsMouse || gifDelegateRoot.isSelected
+                                    gradient: Gradient {
+                                        GradientStop { position: 0.0; color: "transparent" }
+                                        GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.84) }
+                                    }
+
+                                    Text {
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        anchors.leftMargin: launcherWindow.s(6)
+                                        anchors.rightMargin: launcherWindow.s(6)
+                                        anchors.bottomMargin: launcherWindow.s(3)
+                                        text: model.title || "GIF"
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: launcherWindow.s(9)
+                                        color: ThemeBackend.text
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Item {
+                        anchors.centerIn: parent
+                        visible: launcherWindow.isGifMode && launcherWindow.gifLoading && gifModel.count === 0
+                        width: parent.width
+                        height: launcherWindow.s(84)
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: launcherWindow.s(8)
+
+                            LoaderIcon {
+                                Layout.alignment: Qt.AlignHCenter
+                                width: launcherWindow.s(34)
+                                height: launcherWindow.s(34)
+                                accentColor: ThemeBackend.mauve
+                                running: launcherWindow.isVisible && launcherWindow.isGifMode && launcherWindow.gifLoading && gifModel.count === 0
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: typeof I18n !== "undefined" ? I18n.t("applauncher.gif_loading", "Loading GIFs...") : "Loading GIFs..."
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: launcherWindow.s(12)
+                                color: ThemeBackend.subtext0
+                            }
+                        }
+                    }
+
+                    Item {
+                        anchors.centerIn: parent
+                        visible: launcherWindow.isGifMode && !launcherWindow.gifLoading && gifModel.count === 0
+                        width: parent.width
+                        height: launcherWindow.s(90)
+
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: launcherWindow.s(8)
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: launcherWindow.gifError !== "" ? "󰀦" : "󰵸"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: launcherWindow.s(24)
+                                color: ThemeBackend.subtext0
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: launcherWindow.gifError !== ""
+                                      ? launcherWindow.gifError
+                                      : (typeof I18n !== "undefined" ? I18n.t("applauncher.no_gifs_found", "No GIFs found") : "No GIFs found")
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: launcherWindow.s(12)
+                                color: ThemeBackend.subtext0
+                            }
+
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                visible: launcherWindow.gifError !== ""
+                                width: retryText.implicitWidth + launcherWindow.s(20)
+                                height: launcherWindow.s(26)
+                                radius: launcherWindow.s(8)
+                                color: retryMa.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface1, 0.8)
+                                border.width: 1
+                                border.color: Qt.alpha(ThemeBackend.text, 0.12)
+
+                                Text {
+                                    id: retryText
+                                    anchors.centerIn: parent
+                                    text: "Retry"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: launcherWindow.s(11)
+                                    font.bold: true
+                                    color: retryMa.containsMouse ? ThemeBackend.crust : ThemeBackend.text
+                                }
+
+                                MouseArea {
+                                    id: retryMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        launcherWindow.executeGifSearch(searchInput.text, true);
+                                        launcherWindow.grabInputFocus();
+                                    }
+                                }
                             }
                         }
                     }

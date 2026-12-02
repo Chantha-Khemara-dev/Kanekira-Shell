@@ -10,6 +10,7 @@ import Quickshell.Networking
 import Quickshell.Services.Pipewire
 import "../reusables"
 import "../"
+import "../volume"
 
 PanelWindow {
     id: osdWindow
@@ -374,6 +375,20 @@ PanelWindow {
             bottomLeftRadius: (flatBottom || flatLeft) ? 0 : osdWindow.cornerRadius
             bottomRightRadius: (flatBottom || flatRight) ? 0 : osdWindow.cornerRadius
             clip: true
+
+            Loader {
+                id: osdChristmasUnderLoader
+                anchors.fill: parent
+                z: 0
+                active: Festive.decorations
+                sourceComponent: Component {
+                    OsdChristmasUnder {
+                        host: osdWindow
+                        boxRadius: osdBox.radius
+                        running: Festive.decorations && osdWindow.visible
+                    }
+                }
+            }
 
             HoverHandler {
                 id: osdHoverHandler
@@ -742,6 +757,20 @@ PanelWindow {
                             if (!micThrottle.running) micThrottle.start();
                         }
                     }
+
+                    Loader {
+                        z: 4
+                        anchors.fill: parent
+                        active: Festive.decorations
+                        sourceComponent: Component {
+                            VolumeSliderChristmasDecor {
+                                popup: osdWindow
+                                slider: horizontalSlider
+                                muted: osdWindow.isMutedState
+                                stripeColor: osdWindow.kind === "brightness" ? Festive.gold : Festive.red
+                            }
+                        }
+                    }
                 }
 
                 Item {
@@ -761,6 +790,22 @@ PanelWindow {
                         font.bold: true
                         color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
                     }
+                }
+            }
+        }
+
+        Loader {
+            id: osdChristmasOverLoader
+            anchors.fill: parent
+            z: 10
+            active: Festive.decorations
+            opacity: Math.max(0.0, Math.min(1.0, (osdContainer.animProgress - 0.15) / 0.85))
+            visible: opacity > 0.01 && osdContainer.width >= osdWindow.s(50) && osdContainer.height >= osdWindow.s(40)
+            sourceComponent: Component {
+                OsdChristmasOver {
+                    host: osdWindow
+                    boxRadius: osdBox.radius
+                    running: Festive.decorations && osdWindow.visible
                 }
             }
         }

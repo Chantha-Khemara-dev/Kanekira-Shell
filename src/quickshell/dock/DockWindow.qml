@@ -68,6 +68,7 @@ DockWindowApps {
     property bool rawDockFloating: rawDockSettings.floating !== undefined ? rawDockSettings.floating : false
     property bool dockFloating: rawDockFloating || (sameSideAsBar && !isBarSolid)
     readonly property bool dockBackground: rawDockSettings.background !== undefined ? Boolean(rawDockSettings.background) : true
+    readonly property bool dockChristmasDecor: rawDockSettings.christmasDecor !== undefined ? Boolean(rawDockSettings.christmasDecor) : true
     readonly property real dockOpacity: dockBackground ? ThemeBackend.elementOpacity : 0.0
     property real floatingMargin: dockFloating ? s(8) : 0
     Behavior on floatingMargin {

@@ -76,8 +76,11 @@ Item {
                 let cls = String(CurrentFocus.appClass || "").trim();
                 if (!cls || cls === "Unknown") return "";
                 let candidates = [];
-                if (typeof AppMatcher !== "undefined" && typeof AppMatcher.resolve === "function") {
-                    let resolved = String(AppMatcher.resolve(cls) || "").trim();
+                if (typeof AppMatcher !== "undefined") {
+                    let resolved = typeof AppMatcher.resolveWindow === "function"
+                        ? String(AppMatcher.resolveWindow(cls, CurrentFocus.windowTitle || CurrentFocus.displayText || "") || "").trim()
+                        : (typeof AppMatcher.resolve === "function" ? String(AppMatcher.resolve(cls) || "").trim() : "");
+                    if (resolved === "serpantinum-settings") return "preferences-system";
                     if (resolved) candidates.push(resolved);
                 }
                 candidates.push(cls);

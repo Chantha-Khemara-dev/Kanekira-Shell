@@ -398,7 +398,7 @@ def render_kdl(cfg):
             "window-rule {",
             "    match is-focused=true",
             f"    opacity {active_op}",
-            *(["    background-effect {", "        blur true", "        xray false", "    }"] if blur_enabled else []),
+            *(["    background-effect {", "        blur true", "        xray true", "    }"] if blur_enabled else []),
             "}",
             "",
         ]
@@ -407,7 +407,7 @@ def render_kdl(cfg):
             "window-rule {",
             "    match is-focused=false",
             f"    opacity {eff_inactive}",
-            *(["    background-effect {", "        blur true", "        xray false", "    }"] if blur_enabled else []),
+            *(["    background-effect {", "        blur true", "        xray true", "    }"] if blur_enabled else []),
             "}",
             "",
         ]

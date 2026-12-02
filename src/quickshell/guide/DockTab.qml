@@ -17,6 +17,7 @@ GuideTab {
         "elementSize": 44,
         "floating": false,
         "background": true,
+        "christmasDecor": true,
         "exclusive": false,
         "autohide": false,
         "smartAutohide": true,
@@ -53,6 +54,7 @@ GuideTab {
     property string currentPosition: dockSettings && dockSettings.position !== undefined ? dockSettings.position : "bottom"
     property bool currentOnTop: dockSettings && dockSettings.onTop !== undefined ? Boolean(dockSettings.onTop) : true
     property bool currentBackground: dockSettings && dockSettings.background !== undefined ? Boolean(dockSettings.background) : true
+    property bool currentChristmasDecor: dockSettings && dockSettings.christmasDecor !== undefined ? Boolean(dockSettings.christmasDecor) : true
     property bool currentFloating: dockSettings && dockSettings.floating !== undefined ? dockSettings.floating : false
     property bool currentExclusive: dockSettings && (dockSettings.exclusive !== undefined ? dockSettings.exclusive : (dockSettings.exclusiveMode !== undefined ? dockSettings.exclusiveMode : false)) ? true : false
     property int currentElementSize: (dockSettings && dockSettings.elementSize !== undefined && !isNaN(parseInt(dockSettings.elementSize))) ? parseInt(dockSettings.elementSize) : 44
@@ -88,6 +90,7 @@ GuideTab {
         dockTabRoot.currentPosition = s.position !== undefined ? s.position : "bottom";
         dockTabRoot.currentOnTop = s.onTop !== undefined ? Boolean(s.onTop) : true;
         dockTabRoot.currentBackground = s.background !== undefined ? Boolean(s.background) : true;
+        dockTabRoot.currentChristmasDecor = s.christmasDecor !== undefined ? Boolean(s.christmasDecor) : true;
         dockTabRoot.currentFloating = s.floating !== undefined ? s.floating : false;
         dockTabRoot.currentExclusive = s.exclusive !== undefined ? s.exclusive : (s.exclusiveMode !== undefined ? Boolean(s.exclusiveMode) : false);
         dockTabRoot.currentElementSize = (s.elementSize !== undefined && !isNaN(parseInt(s.elementSize))) ? parseInt(s.elementSize) : 44;
@@ -725,6 +728,35 @@ GuideTab {
                             onToggled: function(val) {
                                 dockTabRoot.currentBackground = val;
                                 dockTabRoot.updateDockSetting("background", val);
+                            }
+                        }
+                    }
+                }
+
+                CollapsibleSection {
+                    open: dockTabRoot.currentEnabled || christmasDecorRow.tempVisible
+                    row: christmasDecorRow
+
+                    RevealableSettingsRow {
+                        id: christmasDecorRow
+                        settingId: "dock_christmas_decor"
+                        rootObj: dockTabRoot.rootObj
+                        icon: "󰋑"
+                        title: I18n.t("guide.dock.christmas_decor.title", "Christmas decorations on dock")
+                        description: I18n.t("guide.dock.christmas_decor.desc", "Show festive garland, lights, and Santa hat on the dock (with or without background)")
+                        searchKeywords: "christmas xmas dock garland lights santa hat holiday decor"
+                        revealWhenClosed: !dockTabRoot.currentEnabled
+
+                        Toggle {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            checked: dockTabRoot.currentChristmasDecor
+                            accentColor: ThemeBackend.mauve
+                            baseColor: ThemeBackend.surface1
+                            handleColor: ThemeBackend.crust
+                            handleOffColor: ThemeBackend.text
+                            onToggled: function(val) {
+                                dockTabRoot.currentChristmasDecor = val;
+                                dockTabRoot.updateDockSetting("christmasDecor", val);
                             }
                         }
                     }

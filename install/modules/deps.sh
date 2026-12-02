@@ -148,6 +148,37 @@ install_fonts() {
     fi
 }
 
+install_whitesur_icons() {
+    if [ -d "/usr/share/icons/WhiteSur-dark" ] || [ -d "$HOME/.local/share/icons/WhiteSur-dark" ]; then
+        return 0
+    fi
+
+    local icons_dir="$HOME/.local/share/icons"
+    local work_dir="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum-icons"
+    mkdir -p "$icons_dir" "$work_dir" 2>/dev/null || return 0
+
+    echo -e "\n\e[36m[ INFO ]\e[0m Installing WhiteSur-dark macOS icon theme..."
+    local repo_dir="$work_dir/WhiteSur-icon-theme"
+    rm -rf "$repo_dir" 2>/dev/null || true
+
+    if command -v git &>/dev/null && git clone --depth 1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$repo_dir" >/dev/null 2>&1; then
+        :
+    elif command -v curl &>/dev/null; then
+        mkdir -p "$repo_dir"
+        curl -fsSL "https://github.com/vinceliuice/WhiteSur-icon-theme/archive/refs/heads/master.tar.gz" 2>/dev/null \
+            | tar -xz --strip-components=1 -C "$repo_dir" 2>/dev/null || true
+    fi
+
+    if [ -f "$repo_dir/install.sh" ]; then
+        bash "$repo_dir/install.sh" -d "$icons_dir" >/dev/null 2>&1 || true
+        if command -v gtk-update-icon-cache &>/dev/null && [ -d "$icons_dir/WhiteSur-dark" ]; then
+            gtk-update-icon-cache -f -t "$icons_dir/WhiteSur-dark" >/dev/null 2>&1 || true
+        fi
+    fi
+
+    rm -rf "$work_dir" 2>/dev/null || true
+}
+
 configure_qt_icon_theme() {
     local icon_theme="Adwaita"
     local candidate
@@ -166,6 +197,8 @@ configure_qt_icon_theme() {
         [ -d "$config_home/$qtct" ] || mkdir -p "$config_home/$qtct" 2>/dev/null || continue
         if [ ! -f "$conf" ]; then
             printf '[Appearance]\nicon_theme=%s\n' "$icon_theme" > "$conf"
+        elif grep -qE '^icon_theme=(Adwaita|Papirus-Dark|Papirus)$' "$conf" && [ "$icon_theme" = "WhiteSur-dark" ]; then
+            sed -i "s|^icon_theme=.*|icon_theme=$icon_theme|" "$conf"
         elif grep -q '^icon_theme=Adwaita$' "$conf" && [ "$icon_theme" != "Adwaita" ]; then
             sed -i "s|^icon_theme=.*|icon_theme=$icon_theme|" "$conf"
         elif grep -q '^icon_theme=.\+' "$conf"; then
@@ -182,13 +215,18 @@ configure_qt_icon_theme() {
     if command -v gsettings &>/dev/null; then
         gsettings set org.gnome.desktop.interface icon-theme "$icon_theme" >/dev/null 2>&1 || true
     fi
-    local gtk3_ini="$config_home/gtk-3.0/settings.ini"
-    mkdir -p "$(dirname "$gtk3_ini")" 2>/dev/null || true
-    if [ ! -f "$gtk3_ini" ]; then
-        printf '[Settings]\ngtk-icon-theme-name=%s\n' "$icon_theme" > "$gtk3_ini"
-    elif ! grep -q '^gtk-icon-theme-name=' "$gtk3_ini"; then
-        printf 'gtk-icon-theme-name=%s\n' "$icon_theme" >> "$gtk3_ini"
-    fi
+    local gtk_ver gtk_ini
+    for gtk_ver in gtk-3.0 gtk-4.0; do
+        gtk_ini="$config_home/$gtk_ver/settings.ini"
+        mkdir -p "$(dirname "$gtk_ini")" 2>/dev/null || true
+        if [ ! -f "$gtk_ini" ]; then
+            printf '[Settings]\ngtk-icon-theme-name=%s\n' "$icon_theme" > "$gtk_ini"
+        elif grep -qE '^gtk-icon-theme-name=(Adwaita|Papirus-Dark|Papirus)$' "$gtk_ini" && [ "$icon_theme" = "WhiteSur-dark" ]; then
+            sed -i "s|^gtk-icon-theme-name=.*|gtk-icon-theme-name=$icon_theme|" "$gtk_ini"
+        elif ! grep -q '^gtk-icon-theme-name=' "$gtk_ini"; then
+            printf 'gtk-icon-theme-name=%s\n' "$icon_theme" >> "$gtk_ini"
+        fi
+    done
 
     local env_dir="$config_home/environment.d"
     local env_file="$env_dir/serpantinum-qt.conf"
@@ -327,5 +365,6 @@ install_dependencies() {
 
     ensure_quickshell_version
     install_fonts
+    install_whitesur_icons
     configure_qt_icon_theme
 }

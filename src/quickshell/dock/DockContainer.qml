@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../"
 import "../reusables"
+import "../bar/faces/tray"
 
 Item {
     id: containerRoot
@@ -268,6 +269,19 @@ Item {
             color: "transparent"
             clip: true
 
+            Loader {
+                id: dockChristmasUnderLoader
+                anchors.fill: parent
+                z: 0
+                active: Festive.decorations && dockWindow.dockChristmasDecor && dockWindow.dockBackground
+                sourceComponent: Component {
+                    DockChristmasUnder {
+                        dockWindow: containerRoot.dockWindow
+                        dockRadius: containerRoot.dynamicCornerRadius
+                        running: Festive.decorations && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
+                    }
+                }
+            }
         }
     }
 
@@ -452,6 +466,24 @@ Item {
                                 }
                             }
                         }
+
+                        Loader {
+                            anchors.centerIn: parent
+                            z: 5
+                            active: Festive.decorations && dockWindow.dockChristmasDecor && !dockWindow.dockBackground
+                            sourceComponent: Component {
+                                TrayChristmasDecor {
+                                    readonly property real iconPx: Math.max(16, launcherIconWrap.width * 0.62)
+                                    iconSize: iconPx
+                                    u: Math.max(1.0, iconPx / 18)
+                                    kind: "star"
+                                    tint: Festive.gold
+                                    seed: 99
+                                    running: Festive.decorations && dockWindow.visible && containerRoot.revealProgress > 0.01
+                                    hovered: launcherBtnMa.containsMouse
+                                }
+                            }
+                        }
                     }
 
                     MouseArea {
@@ -498,6 +530,23 @@ Item {
                 y: dockWindow.isVertical
                    ? Math.round(dockLayout.y + center - height / 2)
                    : Math.round((dockViewport.height - height) / 2)
+            }
+        }
+    }
+
+    Loader {
+        id: dockChristmasOverLoader
+        anchors.fill: parent
+        z: 10
+        active: Festive.decorations && dockWindow.dockChristmasDecor && dockWindow.dockBackground
+        opacity: dockContentClipper.opacity
+        visible: dockContentClipper.visible
+        sourceComponent: Component {
+            DockChristmasOver {
+                dockWindow: containerRoot.dockWindow
+                dockRadius: containerRoot.dynamicCornerRadius
+                hasBackground: containerRoot.dockWindow.dockBackground
+                running: Festive.decorations && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
             }
         }
     }

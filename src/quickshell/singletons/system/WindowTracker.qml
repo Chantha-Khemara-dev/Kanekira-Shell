@@ -127,8 +127,9 @@ Item {
             if (!t) continue;
             let addr = t.address ? String(t.address) : String(i);
             let rawApp = (t.wayland && t.wayland.appId) ? t.wayland.appId : ((t.lastIpcObject && (t.lastIpcObject["class"] || t.lastIpcObject["initialClass"])) ? (t.lastIpcObject["class"] || t.lastIpcObject["initialClass"]) : "");
+            let winTitle = t.title || (t.lastIpcObject && t.lastIpcObject.title ? t.lastIpcObject.title : "");
             let appKey = AppMatcher.normalizeKey(rawApp);
-            let dId = AppMatcher.resolve(rawApp);
+            let dId = AppMatcher.resolveWindow(rawApp, winTitle);
             let cid = dId !== "" ? AppMatcher.canonicalId(dId) : AppMatcher.canonicalId(rawApp);
             let gKey = cid !== "" ? cid : (appKey !== "" ? appKey : ("win:" + addr));
             let isFoc = Boolean(t.activated || (typeof Hyprland !== "undefined" && Hyprland.activeToplevel && Hyprland.activeToplevel.address === t.address));
@@ -146,7 +147,7 @@ Item {
                 seq: ++_seqCounter,
                 appId: rawApp,
                 appKey: appKey,
-                title: t.title || (t.lastIpcObject && t.lastIpcObject.title ? t.lastIpcObject.title : ""),
+                title: winTitle,
                 workspace: wsId,
                 workspaceLabel: wsName,
                 output: monName,
@@ -169,8 +170,9 @@ Item {
             if (!t) continue;
             let addr = String(i);
             let rawApp = t.appId || "";
+            let winTitle = t.title || "";
             let appKey = AppMatcher.normalizeKey(rawApp);
-            let dId = AppMatcher.resolve(rawApp);
+            let dId = AppMatcher.resolveWindow(rawApp, winTitle);
             let cid = dId !== "" ? AppMatcher.canonicalId(dId) : AppMatcher.canonicalId(rawApp);
             let gKey = cid !== "" ? cid : (appKey !== "" ? appKey : ("win:" + addr));
             let isFoc = Boolean(t.activated);
@@ -187,7 +189,7 @@ Item {
                 seq: ++_seqCounter,
                 appId: rawApp,
                 appKey: appKey,
-                title: t.title || "",
+                title: winTitle,
                 workspace: -1,
                 workspaceLabel: "",
                 output: monName,
@@ -214,8 +216,9 @@ Item {
             if (!w) continue;
 
             let rawApp = w.app_id || "";
+            let winTitle = w.title || "";
             let appKey = AppMatcher.normalizeKey(rawApp);
-            let dId = AppMatcher.resolve(rawApp);
+            let dId = AppMatcher.resolveWindow(rawApp, winTitle);
             let cid = dId !== "" ? AppMatcher.canonicalId(dId) : AppMatcher.canonicalId(rawApp);
             let gKey = cid !== "" ? cid : (appKey !== "" ? appKey : ("win:" + w.id));
 
@@ -241,7 +244,7 @@ Item {
                 seq: ++_seqCounter,
                 appId: rawApp,
                 appKey: appKey,
-                title: w.title || "",
+                title: winTitle,
                 workspace: wsIdx,
                 workspaceLabel: wsLabel,
                 output: outName,
@@ -262,8 +265,9 @@ Item {
         for (let i = 0; i < wins.length; i++) {
             let w = wins[i];
             let rawApp = w.appId;
+            let winTitle = w.title || "";
             let appKey = AppMatcher.normalizeKey(rawApp);
-            let dId = AppMatcher.resolve(rawApp);
+            let dId = AppMatcher.resolveWindow(rawApp, winTitle);
             let cid = dId !== "" ? AppMatcher.canonicalId(dId) : AppMatcher.canonicalId(rawApp);
             let gKey = cid !== "" ? cid : (appKey !== "" ? appKey : ("win:" + w.id));
             if (w.focused) _recordFocus(w.id);
@@ -274,7 +278,7 @@ Item {
                 seq: ++_seqCounter,
                 appId: rawApp,
                 appKey: appKey,
-                title: w.title,
+                title: winTitle,
                 workspace: w.workspace,
                 workspaceLabel: w.workspaceLabel,
                 output: w.output,
@@ -297,8 +301,9 @@ Item {
             if (!c || c.id === undefined || c.id === null) continue;
 
             let rawApp = c.appid || "";
+            let winTitle = c.title || "";
             let appKey = AppMatcher.normalizeKey(rawApp);
-            let dId = AppMatcher.resolve(rawApp);
+            let dId = AppMatcher.resolveWindow(rawApp, winTitle);
             let cid = dId !== "" ? AppMatcher.canonicalId(dId) : AppMatcher.canonicalId(rawApp);
             let gKey = cid !== "" ? cid : (appKey !== "" ? appKey : ("win:" + c.id));
             let isFoc = Boolean(c.is_focused);
@@ -312,7 +317,7 @@ Item {
                 seq: ++_seqCounter,
                 appId: rawApp,
                 appKey: appKey,
-                title: c.title || "",
+                title: winTitle,
                 workspace: tagIdx,
                 workspaceLabel: tagIdx >= 0 ? String(tagIdx + 1) : "",
                 output: c.monitor || "",

@@ -31,6 +31,7 @@ PanelWindow {
         "elementSize": 44,
         "floating": false,
         "background": true,
+        "christmasDecor": true,
         "exclusive": false,
         "autohide": false,
         "smartAutohide": true,

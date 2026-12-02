@@ -23,6 +23,11 @@ Start 1.0 serp/Start.qml
 Serpantinum 1.0 serp/Serpantinum.qml
 
 Osd 1.0 popouts/Osd.qml
+OsdChristmasUnder 1.0 popouts/OsdChristmasUnder.qml
+OsdChristmasOver 1.0 popouts/OsdChristmasOver.qml
+AirPodsPopup 1.0 popouts/AirPodsPopup.qml
+AirPodsChristmasUnder 1.0 popouts/AirPodsChristmasUnder.qml
+AirPodsChristmasOver 1.0 popouts/AirPodsChristmasOver.qml
 PopoutManager 1.0 popouts/PopoutManager.qml
 SideMusicPopout 1.0 popouts/SideMusicPopout.qml
 TrayBase 1.0 popouts/TrayBase.qml
@@ -94,6 +99,7 @@ singleton FloatingController 1.0 singletons/widgetcontrols/FloatingController.qm
 singleton SettingsTestController 1.0 singletons/widgetcontrols/SettingsTestController.qml
 singleton LauncherController 1.0 singletons/widgetcontrols/LauncherController.qml
 singleton OsdController 1.0 singletons/widgetcontrols/OsdController.qml
+singleton AirPodsController 1.0 singletons/widgetcontrols/AirPodsController.qml
 singleton SideMusicController 1.0 singletons/widgetcontrols/SideMusicController.qml
 singleton TrayMenuController 1.0 singletons/widgetcontrols/TrayMenuController.qml
 singleton WidgetSync 1.0 singletons/widgetcontrols/WidgetSync.qml

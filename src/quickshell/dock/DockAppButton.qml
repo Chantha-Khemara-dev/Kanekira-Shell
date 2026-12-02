@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import "../"
 import "../reusables"
+import "../bar/faces/tray"
 
 Item {
     id: dockButton
@@ -263,6 +264,29 @@ Item {
                     to: 0
                     duration: 400
                     easing.type: Easing.OutExpo
+                }
+            }
+        }
+
+        Loader {
+            id: iconChristmasLoader
+            anchors.centerIn: parent
+            z: 5
+            scale: btnShape.scale
+            active: Festive.decorations && dockWindow.dockChristmasDecor && !dockWindow.dockBackground
+            sourceComponent: Component {
+                TrayChristmasDecor {
+                    readonly property real iconPx: Math.max(16, dockButton.btnSize - 2 * dockWindow.s(Math.round(dockWindow.dockElementSize * 0.14)))
+                    readonly property var kinds: ["hat", "snow", "bow", "holly", "star", "bell"]
+                    readonly property var tints: [Festive.red, Festive.gold, Festive.red, Festive.red, Festive.gold, Festive.red]
+                    readonly property int safeIdx: ((dockButton.index % kinds.length) + kinds.length) % kinds.length
+                    iconSize: iconPx
+                    u: Math.max(1.0, iconPx / 18)
+                    kind: kinds[safeIdx]
+                    tint: tints[safeIdx]
+                    seed: safeIdx + 1
+                    running: Festive.decorations && dockWindow.visible && dockContainer.revealProgress > 0.01
+                    hovered: btnMa.containsMouse
                 }
             }
         }

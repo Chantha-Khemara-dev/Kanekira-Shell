@@ -28,6 +28,10 @@ Item {
         sourceUrl: "Osd.qml"
     }
     DeferredPopout {
+        requested: AirPodsController.isVisible
+        sourceUrl: "AirPodsPopup.qml"
+    }
+    DeferredPopout {
         requested: TrayMenuController.isVisible
         sourceUrl: "TrayBase.qml"
     }

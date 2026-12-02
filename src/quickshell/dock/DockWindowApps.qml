@@ -71,7 +71,7 @@ DockWindowState {
                     newMap[AppMatcher.canonicalId(grp.desktopId)] = grpInfo;
                 }
             }
-            if (grp.appId) {
+            if (grp.appId && !(typeof AppMatcher !== "undefined" && AppMatcher.isGenericRuntime(grp.appId))) {
                 newMap[grp.appId] = grpInfo;
                 if (typeof AppMatcher !== "undefined") {
                     newMap[AppMatcher.canonicalId(grp.appId)] = grpInfo;
@@ -79,8 +79,8 @@ DockWindowState {
                 newMap["app:" + String(grp.appId).toLowerCase()] = grpInfo;
             }
             if (typeof AppMatcher !== "undefined") {
-                let resolved = AppMatcher.resolve(grp.appId || grp.desktopId);
-                if (resolved) {
+                let resolved = AppMatcher.resolve(grp.desktopId || grp.appId);
+                if (resolved && !AppMatcher.isGenericRuntime(resolved)) {
                     newMap[resolved] = grpInfo;
                     newMap[AppMatcher.canonicalId(resolved)] = grpInfo;
                 }
@@ -234,10 +234,19 @@ DockWindowState {
             seenCids[cid] = true;
 
             let ent = (typeof AppMatcher !== "undefined" && dId !== "") ? AppMatcher.entry(dId) : null;
-            if (!ent && typeof AppMatcher !== "undefined" && rawApp !== "") ent = AppMatcher.entry(rawApp);
+            if (!ent && typeof AppMatcher !== "undefined" && rawApp !== "" && !AppMatcher.isGenericRuntime(rawApp)) {
+                ent = AppMatcher.entry(rawApp);
+            }
             let appName = ent ? (ent.name || "") : (rawApp || "App");
             let appIcon = ent ? (ent.icon || "") : appIconFor(rawApp);
             let appComment = ent ? (ent.comment || "") : "";
+            if (cid === "serpantinum-settings") {
+                appName = "Serpantinum Settings";
+                appIcon = "preferences-system";
+            } else if (!ent && cid === "org.quickshell") {
+                appName = (grp.activeWindow && grp.activeWindow.title) ? grp.activeWindow.title : "Quickshell";
+                appIcon = "org.quickshell";
+            }
 
             candidates.push({
                 name: appName,
@@ -276,8 +285,14 @@ DockWindowState {
             }
             if (idx === -1) {
                 runningAppsModel.insert(c, cand);
-            } else if (idx !== c) {
-                runningAppsModel.move(idx, c, 1);
+            } else {
+                if (idx !== c) {
+                    runningAppsModel.move(idx, c, 1);
+                }
+                let cur = runningAppsModel.get(c);
+                if (cur && (cur.name !== cand.name || cur.icon !== cand.icon || cur.comment !== cand.comment)) {
+                    runningAppsModel.set(c, cand);
+                }
             }
         }
     }
@@ -439,6 +454,10 @@ DockWindowState {
 
     function launchApp(desktopId) {
         let idLow = String(desktopId || "").toLowerCase();
+        if (idLow === "serpantinum-settings" || idLow === "serpantinum-settings.desktop") {
+            Quickshell.execDetached(["qs", "ipc", "call", "main", "embeddedSettings", "open", ""]);
+            return;
+        }
         if (idLow === "rstudio" || idLow === "rstudio.desktop") {
             Quickshell.execDetached(["/usr/lib/rstudio/rstudio", "--no-sandbox", "--ozone-platform-hint=auto"]);
             return;
