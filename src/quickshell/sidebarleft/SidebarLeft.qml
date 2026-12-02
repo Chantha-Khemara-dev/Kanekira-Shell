@@ -16,8 +16,6 @@ PanelWindow {
     readonly property bool isOpen: SidebarLeftController.isVisible
     screen: SidebarLeftController.targetScreen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
 
-    onIsOpenChanged: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", root.isOpen)
-    Component.onCompleted: if (root.isOpen && typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", true)
     Component.onDestruction: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", false)
 
     visible: isOpen || closeSequence.running
@@ -292,6 +290,7 @@ PanelWindow {
     }
 
     onIsOpenChanged: {
+        if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", root.isOpen);
         if (isOpen) {
             hasOpened = true;
             resetAndPlayIntro();
@@ -311,6 +310,7 @@ PanelWindow {
 
     Component.onCompleted: {
         if (isOpen) {
+            if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("sidebarleft", root.screen ? root.screen.name : "", true);
             hasOpened = true;
             resetAndPlayIntro();
             focusGrab.forceActiveFocus();

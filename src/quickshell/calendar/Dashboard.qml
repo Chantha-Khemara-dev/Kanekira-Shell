@@ -56,6 +56,7 @@ PanelWindow {
     }
 
     onIsOpenChanged: {
+        if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", isOpen);
         if (isOpen) {
             if (content.visible) content.visible = false;
             content.visible = true;
@@ -148,7 +149,6 @@ PanelWindow {
 
     readonly property bool isBarEffectivelyHidden: isFullscreenActive || (barAutohide && !isOpen)
 
-    onIsOpenChanged: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", isOpen)
     Component.onDestruction: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", false)
 
     property real barHeight: {
