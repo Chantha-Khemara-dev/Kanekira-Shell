@@ -103,6 +103,7 @@ setup_caelestia_mode() {
     },
     "bar": {
         "workspaces": {
+            "showUnoccupied": false,
             "shown": 10
         }
     },
