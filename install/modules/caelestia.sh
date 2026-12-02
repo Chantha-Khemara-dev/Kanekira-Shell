@@ -101,6 +101,11 @@ setup_caelestia_mode() {
         },
         "wallpaperEnabled": true
     },
+    "bar": {
+        "workspaces": {
+            "shown": 10
+        }
+    },
     "launcher": {
         "showOnHover": false
     }
