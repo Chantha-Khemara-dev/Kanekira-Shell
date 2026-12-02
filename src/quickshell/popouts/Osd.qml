@@ -114,6 +114,7 @@ PanelWindow {
         "horizontalPosition": 50,
         "verticalPosition": 90,
         "orientation": "horizontal",
+        "style": "compact",
         "showCapsLock": true,
         "showNumLock": true,
         "showAirplane": true,
@@ -131,6 +132,10 @@ PanelWindow {
     }
 
     readonly property string orientation: osdSettings.orientation !== undefined ? osdSettings.orientation : "horizontal"
+    readonly property string osdStyle: osdSettings.style !== undefined ? osdSettings.style : "compact"
+    readonly property bool isCompactStyle: osdStyle === "compact"
+    readonly property bool isMinimalStyle: osdStyle === "minimal"
+    readonly property bool isSleekStyle: isCompactStyle || isMinimalStyle
     readonly property bool isVertical: orientation === "vertical"
     readonly property bool attachToBar: osdSettings.attachToBar !== undefined ? osdSettings.attachToBar : true
     readonly property real horizontalPosition: osdSettings.horizontalPosition !== undefined ? osdSettings.horizontalPosition : 50
@@ -193,12 +198,15 @@ PanelWindow {
         return (barConfig && barConfig.height) ? s(barConfig.height) : s(40);
     }
 
-    property real cornerRadius: ThemeBackend.borderRadius || s(12)
+    property real cornerRadius: (isSleekStyle && !isAttached) ? (osdThickness / 2) : (ThemeBackend.borderRadius || s(12))
     property real menuMargin: isAttached ? 0 : s(20)
 
-    property real osdWidth: isVerticalLayout ? s(58) : s(296)
-    property real osdHeight: isVerticalLayout ? s(296) : s(58)
-    property real collapsedWidth: s(58)
+    readonly property real osdThickness: isMinimalStyle ? s(32) : (isCompactStyle ? s(40) : s(58))
+    readonly property real osdLength: isMinimalStyle ? s(184) : (isCompactStyle ? s(208) : s(296))
+    readonly property real sideSlotWidth: isMinimalStyle ? s(34) : (isCompactStyle ? s(40) : s(58))
+    property real osdWidth: isVerticalLayout ? osdThickness : osdLength
+    property real osdHeight: isVerticalLayout ? osdLength : osdThickness
+    property real collapsedWidth: osdThickness
 
     visible: isVisible || osdContainer.animProgress > 0.001
 
@@ -405,16 +413,16 @@ PanelWindow {
             ColumnLayout {
                 visible: osdWindow.isVerticalLayout
                 anchors.fill: parent
-                anchors.topMargin: osdWindow.s(14)
-                anchors.bottomMargin: osdWindow.s(14)
-                anchors.leftMargin: osdWindow.s(10)
-                anchors.rightMargin: osdWindow.s(10)
-                spacing: osdWindow.s(10)
+                anchors.topMargin: osdWindow.isSleekStyle ? osdWindow.s(8) : osdWindow.s(14)
+                anchors.bottomMargin: osdWindow.isSleekStyle ? osdWindow.s(8) : osdWindow.s(14)
+                anchors.leftMargin: osdWindow.isSleekStyle ? osdWindow.s(4) : osdWindow.s(10)
+                anchors.rightMargin: osdWindow.isSleekStyle ? osdWindow.s(4) : osdWindow.s(10)
+                spacing: osdWindow.isSleekStyle ? osdWindow.s(6) : osdWindow.s(10)
 
                 IconButton {
                     Layout.alignment: Qt.AlignHCenter
-                    size: osdWindow.s(26)
-                    cornerRadius: osdWindow.s(8)
+                    size: osdWindow.isMinimalStyle ? osdWindow.s(20) : (osdWindow.isCompactStyle ? osdWindow.s(24) : osdWindow.s(26))
+                    cornerRadius: osdWindow.isSleekStyle ? size / 2 : osdWindow.s(8)
                     buttonIcon: {
                         if (osdWindow.kind === "volume") {
                             return osdWindow.isMuted || osdWindow.volVal === 0 ? "󰖁" : (osdWindow.volVal > 50 ? "󰕾" : "󰖀");
@@ -432,8 +440,8 @@ PanelWindow {
                             return osdWindow.briVal > 66 ? "󰃠" : (osdWindow.briVal > 33 ? "󰃟" : "󰃞");
                         }
                     }
-                    iconFontSize: osdWindow.s(15)
-                    accentColor: ThemeBackend.surface1
+                    iconFontSize: osdWindow.isMinimalStyle ? osdWindow.s(13) : (osdWindow.isCompactStyle ? osdWindow.s(14) : osdWindow.s(15))
+                    accentColor: osdWindow.isSleekStyle ? "transparent" : ThemeBackend.surface1
                     textColor: {
                         if (isHoveredOrHighlighted) return ThemeBackend.text;
                         if (osdWindow.kind === "volume") {
@@ -497,7 +505,7 @@ PanelWindow {
                     visible: !osdWindow.isToggleKind
                     vertical: true
                     Layout.fillHeight: true
-                    Layout.preferredWidth: osdWindow.s(16)
+                    Layout.preferredWidth: osdWindow.isMinimalStyle ? osdWindow.s(4) : (osdWindow.isCompactStyle ? osdWindow.s(6) : osdWindow.s(16))
                     Layout.alignment: Qt.AlignHCenter
                     from: 0.0
                     to: 100.0
@@ -518,8 +526,8 @@ PanelWindow {
                     gradColor1: activeColor
                     gradColor2: Qt.lighter(activeColor, 1.05)
                     gradColor3: Qt.lighter(activeColor, 1.10)
-                    cornerRadius: osdWindow.s(5)
-                    handleSize: osdWindow.s(22)
+                    cornerRadius: osdWindow.isMinimalStyle ? osdWindow.s(2) : (osdWindow.isCompactStyle ? osdWindow.s(3) : osdWindow.s(5))
+                    handleSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(12) : osdWindow.s(22))
                     showValueBubble: false
 
                     handleColor: (osdWindow.isMutedState) ? ThemeBackend.overlay0 : Qt.lighter(activeColor, 1.15)
@@ -557,14 +565,14 @@ PanelWindow {
                     id: verticalValueContainer
                     visible: !osdWindow.isToggleKind
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.preferredWidth: osdWindow.s(26)
-                    Layout.preferredHeight: osdWindow.s(26)
+                    Layout.preferredWidth: osdWindow.isSleekStyle ? osdWindow.s(24) : osdWindow.s(26)
+                    Layout.preferredHeight: osdWindow.isSleekStyle ? osdWindow.s(20) : osdWindow.s(26)
 
                     Text {
                         anchors.centerIn: parent
                         text: Math.round(verticalSlider.effectiveValue).toString()
                         font.family: ThemeBackend.fontFamily
-                        font.pixelSize: osdWindow.s(13)
+                        font.pixelSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(11) : osdWindow.s(13))
                         font.bold: true
                         color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
                     }
@@ -576,15 +584,15 @@ PanelWindow {
                 anchors.fill: parent
 
                 Item {
-                    width: osdWindow.s(58)
+                    width: osdWindow.sideSlotWidth
                     height: parent.height
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
 
                     IconButton {
                         anchors.centerIn: parent
-                        size: osdWindow.s(30)
-                        cornerRadius: osdWindow.s(8)
+                        size: osdWindow.isMinimalStyle ? osdWindow.s(22) : (osdWindow.isCompactStyle ? osdWindow.s(26) : osdWindow.s(30))
+                        cornerRadius: osdWindow.isSleekStyle ? size / 2 : osdWindow.s(8)
                         buttonIcon: {
                             if (osdWindow.kind === "volume") {
                                 return osdWindow.isMuted || osdWindow.volVal === 0 ? "󰖁" : (osdWindow.volVal > 50 ? "󰕾" : "󰖀");
@@ -602,8 +610,8 @@ PanelWindow {
                                 return osdWindow.briVal > 66 ? "󰃠" : (osdWindow.briVal > 33 ? "󰃟" : "󰃞");
                             }
                         }
-                        iconFontSize: osdWindow.s(15)
-                        accentColor: ThemeBackend.surface1
+                        iconFontSize: osdWindow.isMinimalStyle ? osdWindow.s(13) : (osdWindow.isCompactStyle ? osdWindow.s(14) : osdWindow.s(15))
+                        accentColor: osdWindow.isSleekStyle ? "transparent" : ThemeBackend.surface1
                         textColor: {
                             if (isHoveredOrHighlighted) return ThemeBackend.text;
                             if (osdWindow.kind === "volume") {
@@ -648,9 +656,9 @@ PanelWindow {
                 RowLayout {
                     visible: osdWindow.isToggleKind
                     anchors.left: parent.left
-                    anchors.leftMargin: osdWindow.s(58)
+                    anchors.leftMargin: osdWindow.sideSlotWidth
                     anchors.right: parent.right
-                    anchors.rightMargin: osdWindow.s(16)
+                    anchors.rightMargin: osdWindow.isSleekStyle ? osdWindow.s(10) : osdWindow.s(16)
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: Math.max(0.0, Math.min(1.0, (osdContainer.animProgress - 0.2) / 0.8))
                     spacing: osdWindow.s(8)
@@ -659,7 +667,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: osdWindow.toggleTitle
                         font.family: ThemeBackend.fontFamily
-                        font.pixelSize: osdWindow.s(14)
+                        font.pixelSize: osdWindow.isMinimalStyle ? osdWindow.s(11) : (osdWindow.isCompactStyle ? osdWindow.s(12) : osdWindow.s(14))
                         font.bold: true
                         color: ThemeBackend.text
                         elide: Text.ElideRight
@@ -695,12 +703,12 @@ PanelWindow {
 
                 Draggable {
                     id: horizontalSlider
-                    width: Math.max(0, osdContainer.width - osdWindow.s(116))
-                    height: osdWindow.s(18)
+                    width: Math.max(0, osdContainer.width - osdWindow.sideSlotWidth * 2)
+                    height: osdWindow.isMinimalStyle ? osdWindow.s(4) : (osdWindow.isCompactStyle ? osdWindow.s(6) : osdWindow.s(18))
                     anchors.left: parent.left
-                    anchors.leftMargin: osdWindow.s(58)
+                    anchors.leftMargin: osdWindow.sideSlotWidth
                     anchors.right: parent.right
-                    anchors.rightMargin: osdWindow.s(58)
+                    anchors.rightMargin: osdWindow.sideSlotWidth
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: Math.max(0.0, Math.min(1.0, (osdContainer.animProgress - 0.2) / 0.8))
                     visible: !osdWindow.isToggleKind && opacity > 0.01
@@ -725,8 +733,8 @@ PanelWindow {
                     gradColor1: activeColor
                     gradColor2: Qt.lighter(activeColor, 1.05)
                     gradColor3: Qt.lighter(activeColor, 1.10)
-                    cornerRadius: osdWindow.s(5)
-                    handleSize: osdWindow.s(22)
+                    cornerRadius: osdWindow.isMinimalStyle ? osdWindow.s(2) : (osdWindow.isCompactStyle ? osdWindow.s(3) : osdWindow.s(5))
+                    handleSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(12) : osdWindow.s(22))
 
                     handleColor: (osdWindow.isMutedState) ? ThemeBackend.overlay0 : Qt.lighter(activeColor, 1.15)
                     handleHoverColor: (osdWindow.isMutedState) ? ThemeBackend.subtext0 : Qt.lighter(activeColor, 1.5)
@@ -775,7 +783,7 @@ PanelWindow {
 
                 Item {
                     id: horizontalValueContainer
-                    width: osdWindow.s(58)
+                    width: osdWindow.sideSlotWidth
                     height: parent.height
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -786,7 +794,7 @@ PanelWindow {
                         anchors.centerIn: parent
                         text: Math.round(horizontalSlider.effectiveValue).toString()
                         font.family: ThemeBackend.fontFamily
-                        font.pixelSize: osdWindow.s(13)
+                        font.pixelSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(11) : osdWindow.s(13))
                         font.bold: true
                         color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
                     }

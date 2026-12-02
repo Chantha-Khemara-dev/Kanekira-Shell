@@ -16,6 +16,7 @@ GuideTab {
         "horizontalPosition": 50,
         "verticalPosition": 90,
         "orientation": "horizontal",
+        "style": "compact",
         "showCapsLock": true,
         "showNumLock": true,
         "showAirplane": true,
@@ -34,6 +35,7 @@ GuideTab {
     property int horizontalPosition: osdSettings && osdSettings.horizontalPosition !== undefined ? osdSettings.horizontalPosition : 50
     property int verticalPosition: osdSettings && osdSettings.verticalPosition !== undefined ? osdSettings.verticalPosition : 90
     property string orientation: osdSettings && osdSettings.orientation !== undefined ? osdSettings.orientation : "horizontal"
+    property string osdStyle: osdSettings && osdSettings.style !== undefined ? osdSettings.style : "compact"
     readonly property bool isVertical: orientation === "vertical"
     property bool showCapsLock: osdSettings && osdSettings.showCapsLock !== undefined ? osdSettings.showCapsLock : true
     property bool showNumLock: osdSettings && osdSettings.showNumLock !== undefined ? osdSettings.showNumLock : true
@@ -87,6 +89,7 @@ GuideTab {
         osdTabRoot.horizontalPosition = s.horizontalPosition !== undefined ? s.horizontalPosition : 50;
         osdTabRoot.verticalPosition = s.verticalPosition !== undefined ? s.verticalPosition : 90;
         osdTabRoot.orientation = s.orientation !== undefined ? s.orientation : "horizontal";
+        osdTabRoot.osdStyle = s.style !== undefined ? s.style : "compact";
         if (screenSelector) {
             screenSelector.horizontalPosition = osdTabRoot.horizontalPosition;
             screenSelector.verticalPosition = osdTabRoot.verticalPosition;
@@ -123,6 +126,7 @@ GuideTab {
         } else {
             selectorOpen = false;
             if (posDropdown.isOpen) posDropdown.closePopup();
+            if (styleDropdown.isOpen) styleDropdown.closePopup();
         }
     }
 
@@ -544,6 +548,50 @@ GuideTab {
                             }
                         }
                     ]
+                }
+
+                SettingsRow {
+                    rootObj: osdTabRoot.rootObj
+                    settingId: "osd_style"
+                    icon: "󰏘"
+                    title: I18n.t("guide.osd.style.title", "OSD style")
+                    description: I18n.t("guide.osd.style.desc", "Choose a sleek compact pill, ultra-slim minimal bar, or classic size")
+                    searchKeywords: "osd style compact minimal classic pill size"
+                    wrapText: true
+
+                    Dropdown {
+                        id: styleDropdown
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        Layout.preferredWidth: rootObj.s(180)
+                        Layout.preferredHeight: rootObj.s(32)
+                        options: [
+                            I18n.t("guide.osd.style.compact", "Compact Pill"),
+                            I18n.t("guide.osd.style.minimal", "Minimal Slim"),
+                            I18n.t("guide.osd.style.classic", "Classic")
+                        ]
+                        currentIndex: {
+                            if (osdTabRoot.osdStyle === "minimal") return 1;
+                            if (osdTabRoot.osdStyle === "classic") return 2;
+                            return 0;
+                        }
+                        accentColor: ThemeBackend.mauve
+                        baseColor: ThemeBackend.surface0
+                        hoverColor: ThemeBackend.surface1
+                        dropdownColor: ThemeBackend.surface0
+                        borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                        textColor: ThemeBackend.text
+                        activeTextColor: ThemeBackend.crust
+                        cornerRadius: ThemeBackend.borderRadius
+                        fontPixelSize: rootObj.s(11)
+                        onSelected: function(index, value) {
+                            let val = index === 1 ? "minimal" : (index === 2 ? "classic" : "compact");
+                            if (osdTabRoot.osdStyle !== val) {
+                                osdTabRoot.osdStyle = val;
+                                osdTabRoot.updateOsdSetting("style", val);
+                                OsdController.show("volume");
+                            }
+                        }
+                    }
                 }
 
                 SettingsRow {
