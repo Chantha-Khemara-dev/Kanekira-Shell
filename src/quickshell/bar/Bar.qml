@@ -297,27 +297,29 @@ Variants {
                 : (barHeight + (isFill ? 0 : (edgePadding + s(2))))
             color: "transparent"
 
-            property real activeMaskHeight: (shouldHideForRedact || isFullscreenActive) ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? barWindowRoot.height : (effectiveBarHeight + edgePadding * 2)) : (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding))))
-            property real activeMaskWidth: (shouldHideForRedact || isFullscreenActive) ? 0 : ((autohide && !isRevealed) ? s(4) : (isVertical ? (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding)) : (isFill ? barWindowRoot.width : (effectiveBarWidth + edgePadding * 2))))
+            readonly property bool isHiddenAutohide: autohide && !isRevealed
+            readonly property bool showFillCornerMask: isFill && !fillAttached && !isHiddenAutohide && !shouldHideForRedact && !isFullscreenActive
+            property real activeMaskHeight: (shouldHideForRedact || isFullscreenActive) ? 0 : (isHiddenAutohide ? s(2) : (isVertical ? (isFill ? barWindowRoot.height : (effectiveBarHeight + edgePadding * 2)) : (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding))))
+            property real activeMaskWidth: (shouldHideForRedact || isFullscreenActive) ? 0 : (isHiddenAutohide ? s(2) : (isVertical ? (isFill ? (barHeight + cornerRadius) : (barHeight + edgePadding)) : (isFill ? barWindowRoot.width : (effectiveBarWidth + edgePadding * 2))))
 
             mask: Region {
                 Region {
                     x: barWindowRoot.isVertical ? (barWindowRoot.barPosition === "right" ? (barWindowRoot.width - barWindowRoot.activeMaskWidth) : 0) : barWindowRoot.currentBarMinX
-                    y: barWindowRoot.isVertical ? barWindowRoot.currentBarMinY : (barWindowRoot.barPosition === "bottom" ? barWindowRoot.baseOffsetY : 0)
+                    y: barWindowRoot.isVertical ? barWindowRoot.currentBarMinY : (barWindowRoot.barPosition === "bottom" ? (barWindowRoot.isHiddenAutohide ? (barWindowRoot.height - barWindowRoot.activeMaskHeight) : barWindowRoot.baseOffsetY) : 0)
                     width: barWindowRoot.isVertical ? barWindowRoot.activeMaskWidth : (barWindowRoot.currentBarMaxX - barWindowRoot.currentBarMinX)
-                    height: barWindowRoot.isVertical ? (barWindowRoot.currentBarMaxY - barWindowRoot.currentBarMinY) : (isFill ? barWindowRoot.barHeight : barWindowRoot.activeMaskHeight)
+                    height: barWindowRoot.isVertical ? (barWindowRoot.currentBarMaxY - barWindowRoot.currentBarMinY) : ((barWindowRoot.isFill && !barWindowRoot.isHiddenAutohide && !barWindowRoot.shouldHideForRedact && !barWindowRoot.isFullscreenActive) ? barWindowRoot.barHeight : barWindowRoot.activeMaskHeight)
                 }
                 Region {
                     x: barWindowRoot.isVertical ? (barWindowRoot.barPosition === "right" ? (barWindowRoot.width - barWindowRoot.barHeight - barWindowRoot.cornerRadius) : barWindowRoot.barHeight) : 0
                     y: barWindowRoot.isVertical ? 0 : (barWindowRoot.barPosition === "bottom" ? (barWindowRoot.baseOffsetY - barWindowRoot.cornerRadius) : (barWindowRoot.baseOffsetY + barWindowRoot.barHeight))
-                    width: (barWindowRoot.isFill && !barWindowRoot.fillAttached) ? barWindowRoot.cornerRadius : 0
-                    height: (barWindowRoot.isFill && !barWindowRoot.fillAttached) ? barWindowRoot.cornerRadius : 0
+                    width: barWindowRoot.showFillCornerMask ? barWindowRoot.cornerRadius : 0
+                    height: barWindowRoot.showFillCornerMask ? barWindowRoot.cornerRadius : 0
                 }
                 Region {
                     x: barWindowRoot.isVertical ? (barWindowRoot.barPosition === "right" ? (barWindowRoot.width - barWindowRoot.barHeight - barWindowRoot.cornerRadius) : barWindowRoot.barHeight) : (barWindowRoot.width - barWindowRoot.cornerRadius)
                     y: barWindowRoot.isVertical ? (barWindowRoot.height - barWindowRoot.cornerRadius) : (barWindowRoot.barPosition === "bottom" ? (barWindowRoot.baseOffsetY - barWindowRoot.cornerRadius) : (barWindowRoot.baseOffsetY + barWindowRoot.barHeight))
-                    width: (barWindowRoot.isFill && !barWindowRoot.fillAttached) ? barWindowRoot.cornerRadius : 0
-                    height: (barWindowRoot.isFill && !barWindowRoot.fillAttached) ? barWindowRoot.cornerRadius : 0
+                    width: barWindowRoot.showFillCornerMask ? barWindowRoot.cornerRadius : 0
+                    height: barWindowRoot.showFillCornerMask ? barWindowRoot.cornerRadius : 0
                 }
             }
 

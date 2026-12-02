@@ -77,7 +77,7 @@ DockWindowApps {
     }
 
     property int autohideTimeout: rawDockSettings.autohideTimeout !== undefined ? rawDockSettings.autohideTimeout : 1000
-    property real autohideHitSize: s(18)
+    property real autohideHitSize: s(2)
 
     property real editMargin: (editMode && !dockFloating) ? s(20) : 0
     Behavior on editMargin {
