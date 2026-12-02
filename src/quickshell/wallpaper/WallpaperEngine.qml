@@ -1212,8 +1212,8 @@ ShellRoot {
                                 cache: false
                                 smooth: true
                                 visible: false
-                                sourceSize.width: parent.width > 0 ? Math.max(1, Math.round(parent.width / 4)) : 0
-                                sourceSize.height: parent.height > 0 ? Math.max(1, Math.round(parent.height / 4)) : 0
+                                sourceSize.width: parent.width > 0 ? Math.max(1, Math.round(parent.width / 2)) : 0
+                                sourceSize.height: parent.height > 0 ? Math.max(1, Math.round(parent.height / 2)) : 0
                                 source: backdropWin.activeIsVideo
                                     ? (backdropWin.activeSnapReady ? ("file://" + backdropWin.activeSnapPath + "?rev=" + backdropWin.activeSnapRev) : ("file://" + barWindow.wpMonitorSnapshotPath))
                                     : (backdropWin.activePath ? ("file://" + backdropWin.activePath) : "")
@@ -1223,15 +1223,15 @@ ShellRoot {
                                 anchors.fill: parent
                                 source: backdropImg
                                 blurEnabled: true
-                                blur: 1.0
-                                blurMax: 64
-                                blurMultiplier: 1.4
+                                blur: 0.35
+                                blurMax: 24
+                                blurMultiplier: 1.0
                                 autoPaddingEnabled: false
                             }
 
                             Rectangle {
                                 anchors.fill: parent
-                                color: Qt.rgba(0.04, 0.04, 0.07, 0.42)
+                                color: Qt.rgba(0.04, 0.04, 0.07, 0.22)
                             }
                         }
                     }
