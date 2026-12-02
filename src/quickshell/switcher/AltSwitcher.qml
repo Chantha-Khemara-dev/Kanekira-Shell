@@ -453,7 +453,6 @@ Scope {
 
                                             Process {
                                                 id: shotProc
-                                                running: previewFrame.shotPath !== "" && root.isOpen
                                                 command: [
                                                     "/home/kanekira/.config/quickshell/serpantinum/src/scripts/niri-window-shot",
                                                     String(itemTile.modelData.niriId || ""),
@@ -463,6 +462,10 @@ Scope {
                                                 onExited: (code) => {
                                                     if (code === 0) previewFrame.shotRev++;
                                                 }
+                                            }
+
+                                            Component.onCompleted: {
+                                                if (shotPath !== "" && root.isOpen) shotProc.running = true;
                                             }
 
                                             Image {
