@@ -56,7 +56,7 @@ REQUIRED_PKGS=(
     "imagemagick" "file"
     "ffmpeg" "fastfetch" "quickshell" "waybar" "btop" "cava" "nautilus" "kdialog"
     "grim" "playerctl" "satty" "xdg-desktop-portal-gtk" "power-profiles-daemon" "qt6-wayland" "python-evdev"
-    "qt6ct" "adwaita-icon-theme" "gpu-screen-recorder" "wf-recorder" "adw-gtk-theme"
+    "qt6ct" "adwaita-icon-theme" "papirus-icon-theme" "gpu-screen-recorder" "wf-recorder" "adw-gtk-theme"
 )
 
 FAILED_PKGS=()
@@ -133,6 +133,13 @@ install_fonts() {
         rm -rf "$font_cache"
     fi
 
+    local bundled_fonts="${SERPANTINUM_DIR:-}/assets/fonts"
+    if [ -n "$bundled_fonts" ] && [ -d "$bundled_fonts" ]; then
+        local serp_fonts_dir="$HOME/.local/share/fonts/serpantinum"
+        mkdir -p "$serp_fonts_dir"
+        cp -rn "$bundled_fonts/"* "$serp_fonts_dir/" 2>/dev/null || cp -r "$bundled_fonts/"* "$serp_fonts_dir/" 2>/dev/null || true
+    fi
+
     find "$HOME/.local/share/fonts" -type f -exec chmod 644 {} \; 2>/dev/null || true
     find "$HOME/.local/share/fonts" -type d -exec chmod 755 {} \; 2>/dev/null || true
 
@@ -143,14 +150,24 @@ install_fonts() {
 
 configure_qt_icon_theme() {
     local icon_theme="Adwaita"
+    local candidate
+    for candidate in WhiteSur-dark WhiteSur Papirus-Dark Papirus Adwaita; do
+        if [ -d "/usr/share/icons/$candidate" ] || [ -d "$HOME/.local/share/icons/$candidate" ]; then
+            icon_theme="$candidate"
+            break
+        fi
+    done
+
     local config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
     local qtct
 
-    for qtct in qt6ct; do
+    for qtct in qt6ct qt5ct; do
         local conf="$config_home/$qtct/$qtct.conf"
         [ -d "$config_home/$qtct" ] || mkdir -p "$config_home/$qtct" 2>/dev/null || continue
         if [ ! -f "$conf" ]; then
             printf '[Appearance]\nicon_theme=%s\n' "$icon_theme" > "$conf"
+        elif grep -q '^icon_theme=Adwaita$' "$conf" && [ "$icon_theme" != "Adwaita" ]; then
+            sed -i "s|^icon_theme=.*|icon_theme=$icon_theme|" "$conf"
         elif grep -q '^icon_theme=.\+' "$conf"; then
             continue
         elif grep -q '^icon_theme=' "$conf"; then
@@ -161,6 +178,17 @@ configure_qt_icon_theme() {
             printf '\n[Appearance]\nicon_theme=%s\n' "$icon_theme" >> "$conf"
         fi
     done
+
+    if command -v gsettings &>/dev/null; then
+        gsettings set org.gnome.desktop.interface icon-theme "$icon_theme" >/dev/null 2>&1 || true
+    fi
+    local gtk3_ini="$config_home/gtk-3.0/settings.ini"
+    mkdir -p "$(dirname "$gtk3_ini")" 2>/dev/null || true
+    if [ ! -f "$gtk3_ini" ]; then
+        printf '[Settings]\ngtk-icon-theme-name=%s\n' "$icon_theme" > "$gtk3_ini"
+    elif ! grep -q '^gtk-icon-theme-name=' "$gtk3_ini"; then
+        printf 'gtk-icon-theme-name=%s\n' "$icon_theme" >> "$gtk3_ini"
+    fi
 
     local env_dir="$config_home/environment.d"
     local env_file="$env_dir/serpantinum-qt.conf"

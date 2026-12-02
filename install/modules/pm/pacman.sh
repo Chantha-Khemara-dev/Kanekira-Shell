@@ -6,7 +6,7 @@ PM_EXTRA_PKGS=(
     qt6-multimedia-ffmpeg qt6-webengine
     awww hyprpicker capitaine-cursors
     eza fzf python-gobject polkit-kde-agent
-    xwayland-satellite ttf-jetbrains-mono-nerd noto-fonts otf-font-awesome
+    xwayland-satellite ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono ttf-material-symbols-variable noto-fonts otf-font-awesome
     telegram-desktop kcalc kmag mission-center
     vscodium heroic-games-launcher wayland-boomer-git firefox xdg-utils
 )
