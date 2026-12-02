@@ -338,7 +338,7 @@
     "timeShowDate": true,
     "sysmonStyle": "wave",
     "batStyle": "classic",
-    "hideEmptyWorkspaces": false,
+    "hideEmptyWorkspaces": true,
     "workspaces": {
       "perMonitorNumbering": false,
       "monitors": {
