@@ -82,6 +82,18 @@ Item {
 
         Keys.onUpPressed: list.currentList?.decrementCurrentIndex()
         Keys.onDownPressed: list.currentList?.incrementCurrentIndex()
+        Keys.onLeftPressed: event => {
+            if (list.showWallpapers) {
+                list.currentList?.decrementCurrentIndex();
+                event.accepted = true;
+            }
+        }
+        Keys.onRightPressed: event => {
+            if (list.showWallpapers) {
+                list.currentList?.incrementCurrentIndex();
+                event.accepted = true;
+            }
+        }
 
         Keys.onEscapePressed: root.screenState.launcher = false
 
