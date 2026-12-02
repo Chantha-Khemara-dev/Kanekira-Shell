@@ -150,7 +150,6 @@ PageBase {
                             root.nState.openSubPage(2); // Category page
                         } else {
                             Wallpapers.setWallpaper(modelData.path);
-                            root.nState.closeSubPage();
                         }
                     }
                 }

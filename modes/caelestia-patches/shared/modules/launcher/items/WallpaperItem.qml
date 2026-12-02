@@ -41,7 +41,6 @@ Item {
         radius: Tokens.rounding.large
         onClicked: {
             Wallpapers.setWallpaper(root.modelData.path);
-            root.screenState.launcher = false;
         }
     }
 
