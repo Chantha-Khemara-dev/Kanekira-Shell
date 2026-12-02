@@ -158,11 +158,12 @@ Scope {
                 card.forceActiveFocus();
             })
 
-            readonly property real tileWidth: root.s(184)
-            readonly property real tileSpacing: root.s(10)
-            readonly property real pad: root.s(16)
+            readonly property real tileWidth: root.s(420)
+            readonly property real tileHeight: root.s(290)
+            readonly property real tileSpacing: root.s(18)
+            readonly property real pad: root.s(22)
             readonly property real contentW: root.windows.length === 0
-                ? root.s(260)
+                ? root.s(300)
                 : (root.windows.length * tileWidth + Math.max(0, root.windows.length - 1) * tileSpacing)
 
             Rectangle {
@@ -178,9 +179,9 @@ Scope {
                 Rectangle {
                     id: card
                     anchors.centerIn: parent
-                    width: Math.max(root.s(300), Math.min(parent.width - root.s(64), switcherWin.contentW + switcherWin.pad * 2))
-                    height: root.s(226)
-                    radius: root.s(20)
+                    width: Math.max(root.s(360), Math.min(parent.width - root.s(48), switcherWin.contentW + switcherWin.pad * 2))
+                    height: switcherWin.tileHeight + root.s(76)
+                    radius: root.s(24)
                     color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.84)
                     border.width: 1
                     border.color: Qt.rgba(1, 1, 1, 0.14)
@@ -430,22 +431,55 @@ Scope {
                                             }
                                         }
 
-                                        // Center Icon Halo + Window Title
+                                        // Center Live Window Preview (with Icon fallback while loading)
                                         Rectangle {
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             radius: root.s(12)
+                                            clip: true
                                             color: itemTile.isSelected
                                                 ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.08)
                                                 : Qt.rgba(1, 1, 1, 0.03)
                                             border.width: 1
                                             border.color: itemTile.isSelected
-                                                ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.22)
-                                                : Qt.rgba(1, 1, 1, 0.05)
+                                                ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.25)
+                                                : Qt.rgba(1, 1, 1, 0.06)
+
+                                            readonly property string shotPath: (itemTile.modelData.niriId && itemTile.modelData.niriId !== "")
+                                                ? (Quickshell.env("XDG_RUNTIME_DIR") + "/serp-altshot-" + itemTile.modelData.niriId + ".png")
+                                                : ""
+                                            property int shotRev: 0
+
+                                            Process {
+                                                id: shotProc
+                                                running: parent.shotPath !== "" && root.isOpen
+                                                command: [
+                                                    Caching.serpantinumDir + "/scripts/niri-window-shot",
+                                                    String(itemTile.modelData.niriId || ""),
+                                                    parent.shotPath,
+                                                    "560"
+                                                ]
+                                                onExited: (code) => {
+                                                    if (code === 0) parent.shotRev++;
+                                                }
+                                            }
+
+                                            Image {
+                                                id: livePreviewImg
+                                                anchors.fill: parent
+                                                anchors.margins: root.s(2)
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                cache: false
+                                                smooth: true
+                                                source: (parent.shotRev > 0 && parent.shotPath !== "") ? ("file://" + parent.shotPath + "?rev=" + parent.shotRev) : ""
+                                                visible: status === Image.Ready
+                                            }
 
                                             ColumnLayout {
+                                                visible: !livePreviewImg.visible
                                                 anchors.fill: parent
-                                                anchors.margins: root.s(8)
+                                                anchors.margins: root.s(12)
                                                 spacing: root.s(8)
 
                                                 Item { Layout.fillHeight: true }
@@ -453,8 +487,8 @@ Scope {
                                                 Image {
                                                     id: bigIco
                                                     Layout.alignment: Qt.AlignHCenter
-                                                    Layout.preferredWidth: root.s(46)
-                                                    Layout.preferredHeight: root.s(46)
+                                                    Layout.preferredWidth: root.s(54)
+                                                    Layout.preferredHeight: root.s(54)
                                                     source: itemTile.modelData.appClass ? Quickshell.iconPath(itemTile.modelData.appClass.toLowerCase(), true) : ""
                                                     fillMode: Image.PreserveAspectFit
                                                     visible: status === Image.Ready
@@ -465,7 +499,7 @@ Scope {
                                                     Layout.alignment: Qt.AlignHCenter
                                                     text: "󰖯"
                                                     font.family: ThemeBackend.iconFont
-                                                    font.pixelSize: root.s(36)
+                                                    font.pixelSize: root.s(42)
                                                     color: ThemeBackend.sapphire
                                                 }
 
@@ -477,11 +511,37 @@ Scope {
                                                     maximumLineCount: 2
                                                     wrapMode: Text.Wrap
                                                     font.family: ThemeBackend.fontFamily
-                                                    font.pixelSize: root.s(10)
+                                                    font.pixelSize: root.s(11)
                                                     color: itemTile.isSelected ? ThemeBackend.text : ThemeBackend.subtext0
                                                 }
 
                                                 Item { Layout.fillHeight: true }
+                                            }
+
+                                            // Subtle bottom title overlay when live preview is shown
+                                            Rectangle {
+                                                visible: livePreviewImg.visible
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                height: root.s(28)
+                                                gradient: Gradient {
+                                                    GradientStop { position: 0.0; color: "transparent" }
+                                                    GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
+                                                }
+                                                Text {
+                                                    anchors.left: parent.left
+                                                    anchors.right: parent.right
+                                                    anchors.bottom: parent.bottom
+                                                    anchors.leftMargin: root.s(8)
+                                                    anchors.rightMargin: root.s(8)
+                                                    anchors.bottomMargin: root.s(5)
+                                                    text: itemTile.modelData.title
+                                                    elide: Text.ElideRight
+                                                    font.family: ThemeBackend.fontFamily
+                                                    font.pixelSize: root.s(10)
+                                                    color: "#f4f6fb"
+                                                }
                                             }
                                         }
                                     }
