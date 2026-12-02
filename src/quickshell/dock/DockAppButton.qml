@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import Qt5Compat.GraphicalEffects
 import "../"
 import "../reusables"
 import "../bar/faces/tray"
@@ -232,15 +233,25 @@ Item {
                 }
             }
 
-            MultiEffect {
-                id: tintedAppIcon
+            Loader {
+                id: tintedAppIconLoader
                 anchors.fill: appIcon
-                source: appIcon
-                visible: dockWindow.dockTintAppIcons && appIcon.source !== "" && appIcon.status === Image.Ready && !appIcon.failedLoad
-                saturation: -0.22
-                colorization: 0.35
-                colorizationColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.mauve) ? ThemeBackend.mauve : "#cba6f7"
-                brightness: 0.04
+                active: dockWindow.dockTintAppIcons && appIcon.source !== "" && appIcon.status === Image.Ready && !appIcon.failedLoad
+                sourceComponent: Item {
+                    Desaturate {
+                        id: desaturatedAppIcon
+                        visible: false
+                        anchors.fill: parent
+                        source: appIcon
+                        desaturation: 0.8
+                    }
+                    ColorOverlay {
+                        anchors.fill: desaturatedAppIcon
+                        source: desaturatedAppIcon
+                        readonly property color accent: (typeof ThemeBackend !== "undefined" && ThemeBackend.mauve) ? ThemeBackend.mauve : "#cba6f7"
+                        color: Qt.rgba(accent.r, accent.g, accent.b, 0.10)
+                    }
+                }
             }
 
             Text {
