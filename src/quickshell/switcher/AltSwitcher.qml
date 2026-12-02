@@ -187,10 +187,7 @@ Scope {
                     Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 1.05 } }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        acceptedButtons: Qt.LeftButton
-                        onClicked: function(m) { m.accepted = true; }
+                    WheelHandler {
                         onWheel: function(wheel) {
                             let d = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
                             if (d > 0) root.prev();
@@ -222,7 +219,37 @@ Scope {
                         contentWidth: Math.max(width, rowList.width)
                         contentHeight: height
                         clip: true
-                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: true
+                        flickableDirection: Flickable.HorizontalFlick
+                        boundsBehavior: Flickable.DragAndOvershootBounds
+                        flickDeceleration: 3200
+                        maximumFlickVelocity: 2600
+                        property bool userInteracted: false
+
+                        onDraggingChanged: {
+                            if (dragging) {
+                                scrollAnim.stop();
+                                userInteracted = true;
+                            } else if (!flicking && userInteracted) {
+                                snapToCenter();
+                            }
+                        }
+
+                        onFlickingChanged: {
+                            if (!flicking && !dragging && userInteracted) {
+                                snapToCenter();
+                            }
+                        }
+
+                        function snapToCenter() {
+                            userInteracted = false;
+                            if (root.windows.length <= 0) return;
+                            let step = switcherWin.tileWidth + switcherWin.tileSpacing;
+                            let center = flick.contentX + (flick.width - switcherWin.tileWidth) / 2;
+                            let idx = Math.max(0, Math.min(root.windows.length - 1, Math.round(center / step)));
+                            if (root.selectedIndex !== idx) root.selectedIndex = idx;
+                            else syncScroll(false);
+                        }
 
                         NumberAnimation {
                             id: scrollAnim
@@ -297,18 +324,21 @@ Scope {
                                         ? Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.92)
                                         : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.76)
                                     border.width: isSelected ? 2 : 1
-                                    border.color: isSelected ? ThemeBackend.sapphire : Qt.rgba(1, 1, 1, 0.12)
-                                    scale: isSelected ? 1.0 : 0.95
+                                    border.color: isSelected
+                                        ? ThemeBackend.sapphire
+                                        : (tileHover.hovered ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.45) : Qt.rgba(1, 1, 1, 0.12))
+                                    scale: isSelected ? 1.0 : 0.94
 
-                                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                    Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack; easing.overshoot: 1.05 } }
                                     Behavior on color { ColorAnimation { duration: 140 } }
 
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        hoverEnabled: true
+                                    HoverHandler {
+                                        id: tileHover
                                         cursorShape: Qt.PointingHandCursor
-                                        onEntered: root.selectedIndex = itemTile.index
-                                        onClicked: {
+                                    }
+
+                                    TapHandler {
+                                        onTapped: {
                                             root.selectedIndex = itemTile.index;
                                             root.confirmSelection();
                                         }
