@@ -37,7 +37,9 @@ Scope {
     function confirmSelection() {
         if (root.windows.length > 0 && root.selectedIndex >= 0 && root.selectedIndex < root.windows.length) {
             let winObj = root.windows[root.selectedIndex];
-            if (winObj && winObj.address) {
+            if (winObj && winObj.niriId !== undefined && winObj.niriId !== "") {
+                Quickshell.execDetached(["niri", "msg", "action", "focus-window", "--id", String(winObj.niriId)]);
+            } else if (winObj && winObj.address) {
                 Quickshell.execDetached([
                     "bash", "-c",
                     "export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; " +
@@ -63,8 +65,9 @@ Scope {
         property int pendingStep: 1
         command: [
             "bash", "-c",
-            "export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; " +
-            "hyprctl clients -j 2>/dev/null || echo '[]'"
+            "if [ -n \"$NIRI_SOCKET\" ]; then niri msg -j windows 2>/dev/null || echo '[]'; " +
+            "else export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; " +
+            "hyprctl clients -j 2>/dev/null || echo '[]'; fi"
         ]
         stdout: SplitParser {
             splitMarker: ""
@@ -74,14 +77,27 @@ Scope {
             try {
                 let list = JSON.parse(clientsProc.buf || "[]");
                 if (!Array.isArray(list)) list = [];
-                let filtered = list.filter(c => c && c.workspace && c.workspace.id > 0 && c.workspace.id !== 99);
-                filtered.sort((a, b) => Number(a.focusHistoryID || 999) - Number(b.focusHistoryID || 999));
-                root.windows = filtered.map(c => ({
-                    address: String(c.address || ""),
-                    title: String(c.title || c.class || "Window"),
-                    appClass: String(c.class || "App"),
-                    wsName: String(c.workspace.name || c.workspace.id || "")
-                }));
+                if (list.length > 0 && list[0] && list[0].app_id !== undefined) {
+                    // Niri windows JSON
+                    list.sort((a, b) => (b.is_focused ? 1 : 0) - (a.is_focused ? 1 : 0));
+                    root.windows = list.map(c => ({
+                        niriId: String(c.id || ""),
+                        address: "",
+                        title: String(c.title || c.app_id || "Window"),
+                        appClass: String(c.app_id || "App"),
+                        wsName: String(c.workspace_id || "")
+                    }));
+                } else {
+                    let filtered = list.filter(c => c && c.workspace && c.workspace.id > 0 && c.workspace.id !== 99);
+                    filtered.sort((a, b) => Number(a.focusHistoryID || 999) - Number(b.focusHistoryID || 999));
+                    root.windows = filtered.map(c => ({
+                        niriId: "",
+                        address: String(c.address || ""),
+                        title: String(c.title || c.class || "Window"),
+                        appClass: String(c.class || "App"),
+                        wsName: String(c.workspace.name || c.workspace.id || "")
+                    }));
+                }
                 if (root.windows.length > 1) {
                     root.selectedIndex = (clientsProc.pendingStep >= 0) ? 1 : (root.windows.length - 1);
                 } else {

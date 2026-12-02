@@ -114,18 +114,18 @@ overview {
 }
 
 recent-windows {
-    open-delay-ms 120
-    debounce-ms 750
+    open-delay-ms 80
+    debounce-ms 600
 
     highlight {
-        active-color "#e5989bff"
-        urgent-color "#ffb4abff"
-        padding 18
-        corner-radius 14
+        active-color "#89b4faee"
+        urgent-color "#f38ba8ff"
+        padding 14
+        corner-radius 18
     }
 
     previews {
-        max-height 520
-        max-scale 0.55
+        max-height 420
+        max-scale 0.45
     }
 }
