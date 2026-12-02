@@ -65,7 +65,11 @@ Scope {
         property int pendingStep: 1
         command: [
             "bash", "-c",
-            "if [ -n \"$NIRI_SOCKET\" ]; then niri msg -j windows 2>/dev/null || echo '[]'; " +
+            "if [ -n \"$NIRI_SOCKET\" ]; then " +
+            "python3 -c 'import json,subprocess; " +
+            "ws={w[\"id\"]:w.get(\"idx\",w[\"id\"]) for w in json.loads(subprocess.check_output([\"niri\",\"msg\",\"-j\",\"workspaces\"]))}; " +
+            "wins=json.loads(subprocess.check_output([\"niri\",\"msg\",\"-j\",\"windows\"])); " +
+            "print(json.dumps([{**c,\"ws_idx\":ws.get(c.get(\"workspace_id\"),c.get(\"workspace_id\",\"\"))} for c in wins]))' 2>/dev/null || echo '[]'; " +
             "else export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; " +
             "hyprctl clients -j 2>/dev/null || echo '[]'; fi"
         ]
@@ -77,6 +81,13 @@ Scope {
             try {
                 let list = JSON.parse(clientsProc.buf || "[]");
                 if (!Array.isArray(list)) list = [];
+                let cleanApp = function(raw) {
+                    let s = String(raw || "App");
+                    if (s.indexOf("chrome-") === 0) return "Chrome";
+                    let parts = s.split(".");
+                    if (parts.length >= 3) return parts[parts.length - 1];
+                    return s;
+                };
                 if (list.length > 0 && list[0] && list[0].app_id !== undefined) {
                     // Niri windows JSON
                     list.sort((a, b) => (b.is_focused ? 1 : 0) - (a.is_focused ? 1 : 0));
@@ -85,7 +96,8 @@ Scope {
                         address: "",
                         title: String(c.title || c.app_id || "Window"),
                         appClass: String(c.app_id || "App"),
-                        wsName: String(c.workspace_id || "")
+                        displayApp: cleanApp(c.app_id),
+                        wsName: String(c.ws_idx !== undefined ? c.ws_idx : (c.workspace_id || ""))
                     }));
                 } else {
                     let filtered = list.filter(c => c && c.workspace && c.workspace.id > 0 && c.workspace.id !== 99);
@@ -95,6 +107,7 @@ Scope {
                         address: String(c.address || ""),
                         title: String(c.title || c.class || "Window"),
                         appClass: String(c.class || "App"),
+                        displayApp: cleanApp(c.class),
                         wsName: String(c.workspace.name || c.workspace.id || "")
                     }));
                 }
@@ -145,16 +158,16 @@ Scope {
                 card.forceActiveFocus();
             })
 
-            readonly property real tileWidth: root.s(196)
-            readonly property real tileSpacing: root.s(12)
-            readonly property real pad: root.s(18)
+            readonly property real tileWidth: root.s(184)
+            readonly property real tileSpacing: root.s(10)
+            readonly property real pad: root.s(16)
             readonly property real contentW: root.windows.length === 0
-                ? root.s(280)
+                ? root.s(260)
                 : (root.windows.length * tileWidth + Math.max(0, root.windows.length - 1) * tileSpacing)
 
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(0.02, 0.03, 0.05, switcherWin._ready ? 0.50 : 0.0)
+                color: Qt.rgba(0.02, 0.03, 0.05, switcherWin._ready ? 0.45 : 0.0)
                 Behavior on color { ColorAnimation { duration: 140 } }
 
                 MouseArea {
@@ -165,12 +178,12 @@ Scope {
                 Rectangle {
                     id: card
                     anchors.centerIn: parent
-                    width: Math.max(root.s(360), Math.min(parent.width - root.s(64), switcherWin.contentW + switcherWin.pad * 2))
-                    height: root.s(250)
-                    radius: root.s(24)
-                    color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.86)
+                    width: Math.max(root.s(300), Math.min(parent.width - root.s(64), switcherWin.contentW + switcherWin.pad * 2))
+                    height: root.s(226)
+                    radius: root.s(20)
+                    color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.84)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.16)
+                    border.color: Qt.rgba(1, 1, 1, 0.14)
                     focus: true
 
                     opacity: switcherWin._ready ? 1.0 : 0.0
@@ -266,10 +279,10 @@ Scope {
                         Item { Layout.fillWidth: true }
 
                         Text {
-                            text: "Scroll · Arrows · Click / Enter · Esc"
+                            text: "Scroll · Click · Enter"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(10)
-                            color: ThemeBackend.overlay0
+                            color: Qt.rgba(ThemeBackend.subtext0.r, ThemeBackend.subtext0.g, ThemeBackend.subtext0.b, 0.65)
                         }
                     }
 
@@ -390,7 +403,7 @@ Scope {
 
                                             Text {
                                                 Layout.fillWidth: true
-                                                text: itemTile.modelData.appClass
+                                                text: itemTile.modelData.displayApp || itemTile.modelData.appClass
                                                 elide: Text.ElideRight
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: root.s(11)
@@ -423,12 +436,12 @@ Scope {
                                             Layout.fillHeight: true
                                             radius: root.s(12)
                                             color: itemTile.isSelected
-                                                ? Qt.rgba(0.04, 0.05, 0.08, 0.78)
-                                                : Qt.rgba(0.04, 0.05, 0.08, 0.55)
+                                                ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.08)
+                                                : Qt.rgba(1, 1, 1, 0.03)
                                             border.width: 1
                                             border.color: itemTile.isSelected
-                                                ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.30)
-                                                : Qt.rgba(1, 1, 1, 0.06)
+                                                ? Qt.rgba(ThemeBackend.sapphire.r, ThemeBackend.sapphire.g, ThemeBackend.sapphire.b, 0.22)
+                                                : Qt.rgba(1, 1, 1, 0.05)
 
                                             ColumnLayout {
                                                 anchors.fill: parent
