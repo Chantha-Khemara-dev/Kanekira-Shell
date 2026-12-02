@@ -154,7 +154,7 @@ Item {
         if (autoWorkspaceCount) {
             if (Compositor.name === "niri") {
                 let nCount = Math.max(niriMaxWorkspaceIndex + 1, activeIndex + 1);
-                return Math.max(1, Math.min(9, nCount));
+                return Math.max(1, Math.min(24, nCount));
             }
             if (Compositor.name === "hyprland") {
                 let maxIdx = Math.max(0, activeIndex);
@@ -178,7 +178,7 @@ Item {
         if (Compositor.name === "niri" && niriMaxWorkspaceIndex >= count) count = niriMaxWorkspaceIndex + 1;
         if (Compositor.name === "mango" && mangoTagCount > 0) count = Math.min(count, mangoTagCount);
         if (blockSize > 0) count = Math.min(count, blockSize);
-        return Math.max(2, Math.min(9, count));
+        return Math.max(2, Math.min(Compositor.name === "niri" ? 24 : 9, count));
     }
 
     property bool hideEmptyWorkspaces: {
@@ -346,9 +346,32 @@ Item {
         }
     }
 
-    property real targetLength: (moduleActive && workspaceCount > 0 && faceLoader.item) ? (isVertical ? faceLoader.item.implicitHeight : faceLoader.item.implicitWidth) + s(isCompact ? 18 : 22) : 0
+    readonly property real maxFaceLength: s(isCompact ? 210 : 240)
+    readonly property real rawFaceLength: faceLoader.item ? (isVertical ? faceLoader.item.implicitHeight : faceLoader.item.implicitWidth) : 0
+    readonly property real clampedFaceLength: Math.min(rawFaceLength, maxFaceLength)
+    property real targetLength: (moduleActive && workspaceCount > 0 && faceLoader.item) ? clampedFaceLength + s(isCompact ? 18 : 22) : 0
     implicitWidth: isVertical ? (parent ? parent.width : 0) : targetLength
     implicitHeight: isVertical ? targetLength : (parent ? parent.height : 0)
+
+    function syncFaceScroll() {
+        if (!faceLoader.item || rawFaceLength <= maxFaceLength + 1 || shownCount <= 0) {
+            faceFlick.contentX = 0;
+            faceFlick.contentY = 0;
+            return;
+        }
+        let pos = shownIndices.indexOf(activeIndex);
+        if (pos < 0) pos = Math.max(0, Math.min(shownCount - 1, activeIndex));
+        let itemStep = rawFaceLength / shownCount;
+        let target = pos * itemStep - (maxFaceLength - itemStep) / 2;
+        let maxScroll = Math.max(0, rawFaceLength - maxFaceLength);
+        target = Math.max(0, Math.min(maxScroll, target));
+        if (isVertical) faceFlick.contentY = target;
+        else faceFlick.contentX = target;
+    }
+
+    onActiveIndexChanged: syncFaceScroll()
+    onShownCountChanged: syncFaceScroll()
+    onRawFaceLengthChanged: syncFaceScroll()
 
     property int lastWheelAction: 0
 
@@ -372,7 +395,7 @@ Item {
             if (root.workspaceCount <= 1) return;
 
             if (Compositor.name === "niri") {
-                if (dir < 0 && root.activeIndex >= 8) return;
+                if (dir < 0 && root.activeIndex >= root.workspaceCount - 1) return;
                 if (dir > 0 && root.activeIndex <= 0) return;
                 Quickshell.execDetached(["niri", "msg", "action",
                     dir > 0 ? "focus-workspace-up" : "focus-workspace-down"]);
@@ -388,19 +411,33 @@ Item {
         }
     }
 
-    Loader {
-        id: faceLoader
+    Flickable {
+        id: faceFlick
         z: 2
+        clip: true
+        interactive: false
         anchors.left: root.isVertical ? undefined : parent.left
         anchors.leftMargin: root.isVertical ? 0 : s(isCompact ? 18 : 22) / 2
         anchors.verticalCenter: root.isVertical ? undefined : parent.verticalCenter
         anchors.top: root.isVertical ? parent.top : undefined
         anchors.topMargin: root.isVertical ? s(isCompact ? 18 : 22) / 2 : 0
         anchors.horizontalCenter: root.isVertical ? parent.horizontalCenter : undefined
-        source: BarModuleRegistry.variantFaceFile("workspaces", root.workspacesStyle)
-        onLoaded: {
-            attachModel();
-            attachTimer.restart();
+        width: root.isVertical ? (faceLoader.item ? faceLoader.item.implicitWidth : 0) : root.clampedFaceLength
+        height: root.isVertical ? root.clampedFaceLength : (faceLoader.item ? faceLoader.item.implicitHeight : 0)
+        contentWidth: faceLoader.item ? faceLoader.item.implicitWidth : 0
+        contentHeight: faceLoader.item ? faceLoader.item.implicitHeight : 0
+
+        Behavior on contentX { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+        Behavior on contentY { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
+        Loader {
+            id: faceLoader
+            source: BarModuleRegistry.variantFaceFile("workspaces", root.workspacesStyle)
+            onLoaded: {
+                attachModel();
+                attachTimer.restart();
+                root.syncFaceScroll();
+            }
         }
     }
 
