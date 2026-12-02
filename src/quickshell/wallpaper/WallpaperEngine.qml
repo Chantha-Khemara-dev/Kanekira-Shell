@@ -1211,16 +1211,27 @@ ShellRoot {
                                 asynchronous: true
                                 cache: false
                                 smooth: true
-                                sourceSize.width: parent.width > 0 ? Math.max(1, Math.round(parent.width / 12)) : 0
-                                sourceSize.height: parent.height > 0 ? Math.max(1, Math.round(parent.height / 12)) : 0
+                                visible: false
+                                sourceSize.width: parent.width > 0 ? Math.max(1, Math.round(parent.width / 4)) : 0
+                                sourceSize.height: parent.height > 0 ? Math.max(1, Math.round(parent.height / 4)) : 0
                                 source: backdropWin.activeIsVideo
                                     ? (backdropWin.activeSnapReady ? ("file://" + backdropWin.activeSnapPath + "?rev=" + backdropWin.activeSnapRev) : ("file://" + barWindow.wpMonitorSnapshotPath))
                                     : (backdropWin.activePath ? ("file://" + backdropWin.activePath) : "")
                             }
 
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: backdropImg
+                                blurEnabled: true
+                                blur: 1.0
+                                blurMax: 64
+                                blurMultiplier: 1.4
+                                autoPaddingEnabled: false
+                            }
+
                             Rectangle {
                                 anchors.fill: parent
-                                color: Qt.rgba(0, 0, 0, 0.30)
+                                color: Qt.rgba(0.04, 0.04, 0.07, 0.42)
                             }
                         }
                     }
