@@ -433,6 +433,7 @@ Scope {
 
                                         // Center Live Window Preview (with Icon fallback while loading)
                                         Rectangle {
+                                            id: previewFrame
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             radius: root.s(12)
@@ -446,21 +447,21 @@ Scope {
                                                 : Qt.rgba(1, 1, 1, 0.06)
 
                                             readonly property string shotPath: (itemTile.modelData.niriId && itemTile.modelData.niriId !== "")
-                                                ? (Quickshell.env("XDG_RUNTIME_DIR") + "/serp-altshot-" + itemTile.modelData.niriId + ".png")
+                                                ? ((Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/serp-altshot-" + itemTile.modelData.niriId + ".png")
                                                 : ""
                                             property int shotRev: 0
 
                                             Process {
                                                 id: shotProc
-                                                running: parent.shotPath !== "" && root.isOpen
+                                                running: previewFrame.shotPath !== "" && root.isOpen
                                                 command: [
-                                                    Caching.serpantinumDir + "/scripts/niri-window-shot",
+                                                    "/home/kanekira/.config/quickshell/serpantinum/src/scripts/niri-window-shot",
                                                     String(itemTile.modelData.niriId || ""),
-                                                    parent.shotPath,
+                                                    previewFrame.shotPath,
                                                     "560"
                                                 ]
                                                 onExited: (code) => {
-                                                    if (code === 0) parent.shotRev++;
+                                                    if (code === 0) previewFrame.shotRev++;
                                                 }
                                             }
 
@@ -472,7 +473,7 @@ Scope {
                                                 asynchronous: true
                                                 cache: false
                                                 smooth: true
-                                                source: (parent.shotRev > 0 && parent.shotPath !== "") ? ("file://" + parent.shotPath + "?rev=" + parent.shotRev) : ""
+                                                source: (previewFrame.shotRev > 0 && previewFrame.shotPath !== "") ? ("file://" + previewFrame.shotPath + "?rev=" + previewFrame.shotRev) : ""
                                                 visible: status === Image.Ready
                                             }
 
