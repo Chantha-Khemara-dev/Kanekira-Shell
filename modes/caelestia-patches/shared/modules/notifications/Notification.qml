@@ -17,7 +17,15 @@ StyledRect {
 
     required property NotifData modelData
     readonly property bool hasImage: modelData.image.length > 0
-    readonly property bool hasAppIcon: modelData.appIcon.length > 0
+    readonly property string resolvedAppIcon: {
+        const ic = modelData.appIcon;
+        if (!ic)
+            return "";
+        if (ic.startsWith("/") || ic.startsWith("file://") || ic.startsWith("image://"))
+            return ic;
+        return Quickshell.iconPath(ic, true);
+    }
+    readonly property bool hasAppIcon: resolvedAppIcon.length > 0
     readonly property int bodyTextFormat: /[<*_`#\[\]]/.test(modelData.body) ? Text.MarkdownText : Text.PlainText
     readonly property int nonAnimHeight: Math.max(TokenConfig.sizes.notifs.image, summary.implicitHeight + (root.expanded ? Tokens.spacing.extraSmall * 2 + appName.height + body.height + actions.height + actions.anchors.topMargin : bodyPreview.implicitHeight + 2)) + inner.anchors.margins * 2
     property bool expanded: Config.notifs.openExpanded
@@ -161,7 +169,7 @@ StyledRect {
 
                         sourceComponent: ColouredIcon {
                             anchors.fill: parent
-                            source: Quickshell.iconPath(root.modelData.appIcon)
+                            source: root.resolvedAppIcon
                             colour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onError : root.modelData.urgency === NotificationUrgency.Low ? Colours.palette.m3onSurface : Colours.palette.m3onSecondaryContainer
                             layer.enabled: root.modelData.appIcon.endsWith("symbolic")
                         }
