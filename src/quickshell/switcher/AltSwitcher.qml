@@ -89,8 +89,15 @@ Scope {
                     return s;
                 };
                 if (list.length > 0 && list[0] && list[0].app_id !== undefined) {
-                    // Niri windows JSON
-                    list.sort((a, b) => (b.is_focused ? 1 : 0) - (a.is_focused ? 1 : 0));
+                    // Niri windows JSON — sort by workspace index ascending, then window id
+                    list.sort((a, b) => {
+                        let wa = Number(a.ws_idx !== undefined ? a.ws_idx : 999);
+                        let wb = Number(b.ws_idx !== undefined ? b.ws_idx : 999);
+                        if (wa !== wb) return wa - wb;
+                        return Number(a.id || 0) - Number(b.id || 0);
+                    });
+                    let focusedIdx = list.findIndex(c => Boolean(c.is_focused));
+                    if (focusedIdx < 0) focusedIdx = 0;
                     root.windows = list.map(c => ({
                         niriId: String(c.id || ""),
                         address: "",
@@ -99,9 +106,22 @@ Scope {
                         displayApp: cleanApp(c.app_id),
                         wsName: String(c.ws_idx !== undefined ? c.ws_idx : (c.workspace_id || ""))
                     }));
+                    if (root.windows.length > 1) {
+                        let step = clientsProc.pendingStep >= 0 ? 1 : -1;
+                        root.selectedIndex = (focusedIdx + step + root.windows.length) % root.windows.length;
+                    } else {
+                        root.selectedIndex = 0;
+                    }
                 } else {
                     let filtered = list.filter(c => c && c.workspace && c.workspace.id > 0 && c.workspace.id !== 99);
-                    filtered.sort((a, b) => Number(a.focusHistoryID || 999) - Number(b.focusHistoryID || 999));
+                    filtered.sort((a, b) => {
+                        let wa = Number(a.workspace.id || 999);
+                        let wb = Number(b.workspace.id || 999);
+                        if (wa !== wb) return wa - wb;
+                        return Number(a.focusHistoryID || 999) - Number(b.focusHistoryID || 999);
+                    });
+                    let focusedIdx = filtered.findIndex(c => Number(c.focusHistoryID) === 0);
+                    if (focusedIdx < 0) focusedIdx = 0;
                     root.windows = filtered.map(c => ({
                         niriId: "",
                         address: String(c.address || ""),
@@ -110,11 +130,12 @@ Scope {
                         displayApp: cleanApp(c.class),
                         wsName: String(c.workspace.name || c.workspace.id || "")
                     }));
-                }
-                if (root.windows.length > 1) {
-                    root.selectedIndex = (clientsProc.pendingStep >= 0) ? 1 : (root.windows.length - 1);
-                } else {
-                    root.selectedIndex = 0;
+                    if (root.windows.length > 1) {
+                        let step = clientsProc.pendingStep >= 0 ? 1 : -1;
+                        root.selectedIndex = (focusedIdx + step + root.windows.length) % root.windows.length;
+                    } else {
+                        root.selectedIndex = 0;
+                    }
                 }
             } catch (e) {
                 root.windows = [];
@@ -165,12 +186,26 @@ Scope {
             readonly property int maxVisibleTiles: Math.max(1, Math.min(5, root.windows.length))
 
             Rectangle {
+                id: backdrop
                 anchors.fill: parent
                 color: "transparent"
+
+                property real lastWheelTime: 0
+                function handleWheelEvent(wheel) {
+                    let d = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
+                    if (d === 0) return;
+                    let now = Date.now();
+                    if (now - lastWheelTime < 90) return;
+                    lastWheelTime = now;
+                    if (d > 0) root.prev();
+                    else root.next();
+                    wheel.accepted = true;
+                }
 
                 MouseArea {
                     anchors.fill: parent
                     onClicked: root.close()
+                    onWheel: wheel => backdrop.handleWheelEvent(wheel)
                 }
 
                 Item {
@@ -188,12 +223,7 @@ Scope {
                     Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.05 } }
 
                     WheelHandler {
-                        onWheel: function(wheel) {
-                            let d = wheel.angleDelta.y !== 0 ? wheel.angleDelta.y : wheel.angleDelta.x;
-                            if (d > 0) root.prev();
-                            else if (d < 0) root.next();
-                            wheel.accepted = true;
-                        }
+                        onWheel: wheel => backdrop.handleWheelEvent(wheel)
                     }
 
                     Keys.onPressed: function(event) {
@@ -236,6 +266,10 @@ Scope {
                         maximumFlickVelocity: 2500
                         interactive: root.windows.length > 1
                         clip: false
+
+                        WheelHandler {
+                            onWheel: wheel => backdrop.handleWheelEvent(wheel)
+                        }
 
                         Component.onCompleted: {
                             if (root.selectedIndex >= 0 && root.selectedIndex < root.windows.length)
