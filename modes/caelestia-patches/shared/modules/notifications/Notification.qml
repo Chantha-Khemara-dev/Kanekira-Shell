@@ -25,7 +25,9 @@ StyledRect {
             return ic;
         return Quickshell.iconPath(ic, true);
     }
-    readonly property bool hasAppIcon: resolvedAppIcon.length > 0
+    property bool iconFailed: false
+    onResolvedAppIconChanged: iconFailed = false
+    readonly property bool hasAppIcon: resolvedAppIcon.length > 0 && !iconFailed
     readonly property int bodyTextFormat: /[<*_`#\[\]]/.test(modelData.body) ? Text.MarkdownText : Text.PlainText
     readonly property int nonAnimHeight: Math.max(TokenConfig.sizes.notifs.image, summary.implicitHeight + (root.expanded ? Tokens.spacing.extraSmall * 2 + appName.height + body.height + actions.height + actions.anchors.topMargin : bodyPreview.implicitHeight + 2)) + inner.anchors.margins * 2
     property bool expanded: Config.notifs.openExpanded
@@ -170,6 +172,9 @@ StyledRect {
                         sourceComponent: ColouredIcon {
                             anchors.fill: parent
                             source: root.resolvedAppIcon
+                            opacity: status === Image.Ready ? 1 : 0
+                            onStatusChanged: if (status === Image.Error)
+                                root.iconFailed = true
                             colour: root.modelData.urgency === NotificationUrgency.Critical ? Colours.palette.m3onError : root.modelData.urgency === NotificationUrgency.Low ? Colours.palette.m3onSurface : Colours.palette.m3onSecondaryContainer
                             layer.enabled: root.modelData.appIcon.endsWith("symbolic")
                         }

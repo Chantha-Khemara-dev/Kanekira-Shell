@@ -30,6 +30,8 @@ StyledRect {
             return rawAppIcon;
         return Quickshell.iconPath(rawAppIcon, true);
     }
+    property bool iconFailed: false
+    onAppIconChanged: iconFailed = false
     readonly property int urgency: {
         if (activeNotifs.find(n => n.urgency === NotificationUrgency.Critical))
             return NotificationUrgency.Critical;
@@ -109,6 +111,9 @@ StyledRect {
                 ColouredIcon {
                     implicitSize: Math.round(TokenConfig.sizes.notifs.image * 0.6)
                     source: root.appIcon
+                    opacity: status === Image.Ready ? 1 : 0
+                    onStatusChanged: if (status === Image.Error)
+                        root.iconFailed = true
                     colour: root.urgency === NotificationUrgency.Critical ? Colours.palette.m3onError : root.urgency === NotificationUrgency.Low ? Colours.palette.m3onSurface : Colours.palette.m3onSecondaryContainer
                     layer.enabled: root.rawAppIcon.endsWith("symbolic")
                 }
@@ -133,7 +138,7 @@ StyledRect {
                     asynchronous: true
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: sourceComponent === materialIconComp ? 1 : 0
-                    sourceComponent: root.image ? imageComp : root.appIcon ? appIconComp : materialIconComp
+                    sourceComponent: root.image ? imageComp : (root.appIcon && !root.iconFailed) ? appIconComp : materialIconComp
                 }
             }
 
@@ -141,7 +146,7 @@ StyledRect {
                 asynchronous: true
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                active: root.appIcon && root.image
+                active: root.appIcon && !root.iconFailed && root.image
 
                 sourceComponent: StyledRect {
                     implicitWidth: Tokens.sizes.notifs.badge
@@ -154,6 +159,9 @@ StyledRect {
                         anchors.centerIn: parent
                         implicitSize: Math.round(Tokens.sizes.notifs.badge * 0.6)
                         source: root.appIcon
+                        opacity: status === Image.Ready ? 1 : 0
+                        onStatusChanged: if (status === Image.Error)
+                            root.iconFailed = true
                         colour: root.urgency === NotificationUrgency.Critical ? Colours.palette.m3onError : root.urgency === NotificationUrgency.Low ? Colours.palette.m3onSurface : Colours.palette.m3onSecondaryContainer
                         layer.enabled: root.rawAppIcon.endsWith("symbolic")
                     }
