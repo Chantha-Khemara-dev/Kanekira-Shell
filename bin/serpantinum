@@ -10,10 +10,22 @@ source "$SERPANTINUM_DIR/scripts/caching.sh"
 source "$SERPANTINUM_DIR/scripts/config.sh"
 source "$SERPANTINUM_DIR/scripts/i18n.sh"
 
+resolve_caelestia_qml() {
+    if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -z "${NIRI_SOCKET:-}" ] && [ -f "$HOME/.local/share/caelestia-niri/upstream/shell.qml" ]; then
+        printf '%s' "$HOME/.local/share/caelestia-niri/upstream/shell.qml"
+    elif [ -f "$SHELL_ROOT/modes/caelestia/shell.qml" ]; then
+        printf '%s' "$SHELL_ROOT/modes/caelestia/shell.qml"
+    else
+        printf '%s' "$HOME/.local/share/caelestia-niri/run/shell.qml"
+    fi
+}
+
 if [ -z "$MAIN_QML" ]; then
     _active_mode="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
     if [ "$_active_mode" = "win11" ]; then
         export MAIN_QML="$SHELL_ROOT/modes/win11/shell.qml"
+    elif [ "$_active_mode" = "caelestia" ]; then
+        export MAIN_QML="$(resolve_caelestia_qml)"
     else
         export MAIN_QML="$(find "$SERPANTINUM_DIR/quickshell" -type f \( -name "Shell.qml" -o -name "Bar.qml" \) 2>/dev/null | head -n 1)"
     fi
@@ -179,7 +191,7 @@ show_ipc_help() {
 
 ensure_daemon() {
     local active_mode="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null | tr -d '[:space:]')"
-    if [ "$active_mode" = "win11" ]; then
+    if [ "$active_mode" = "win11" ] || [ "$active_mode" = "caelestia" ]; then
         return 0
     fi
 
@@ -747,6 +759,8 @@ if [[ "$1" == "ipc" ]]; then
     _active_mode="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
     if [ "$_active_mode" = "win11" ]; then
         SHELL_QML="$SHELL_ROOT/modes/win11/shell.qml"
+    elif [ "$_active_mode" = "caelestia" ]; then
+        SHELL_QML="$(resolve_caelestia_qml)"
     else
         SHELL_QML=$(find "$SERPANTINUM_DIR/quickshell" -type f -name "Shell.qml" 2>/dev/null | head -n 1)
     fi

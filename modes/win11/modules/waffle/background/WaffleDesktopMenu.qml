@@ -158,7 +158,10 @@ Scope {
                     Quickshell.execDetached([Quickshell.shellPath("scripts/inir"), "settings"])
                     break
                 case "switch_serp":
-                    Quickshell.execDetached([home + "/.local/bin/hypr-mode-toggle.sh"])
+                    Quickshell.execDetached([home + "/.local/bin/hypr-mode-toggle.sh", "serpantinum"])
+                    break
+                case "switch_caelestia":
+                    Quickshell.execDetached([home + "/.local/bin/hypr-mode-toggle.sh", "caelestia"])
                     break
                 }
             }
@@ -200,7 +203,8 @@ Scope {
                 { type: "sep" },
                 { type: "item", id: "display", label: "Display settings", icon: "󰍹", iconColor: "#60cdff", action: "display" },
                 { type: "item", id: "personalize", label: "Personalize", icon: "󰏘", iconColor: "#cba6f7", action: "personalize" },
-                { type: "item", id: "switch_serp", label: "Switch to Serpantinum", icon: "󰔡", iconColor: "#f5c2e7", action: "switch_serp" }
+                { type: "item", id: "switch_serp", label: "Switch to Serpantinum", icon: "󰔡", iconColor: "#f5c2e7", action: "switch_serp" },
+                { type: "item", id: "switch_caelestia", label: "Switch to Caelestia", icon: "󰔉", iconColor: "#b4befe", action: "switch_caelestia" }
             ]
 
             // Click anywhere outside closes (right-click repositions like real Windows)

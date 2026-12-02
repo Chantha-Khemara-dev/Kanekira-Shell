@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
-# Unified startup launcher for Kanekira-Shell 2-Mode UI
-# Reads $XDG_CONFIG_HOME/serpantinum/active-mode ("serpantinum" or "win11")
+# Unified startup launcher for Kanekira-Shell 3-Mode UI
+# Reads $XDG_CONFIG_HOME/serpantinum/active-mode ("serpantinum", "win11", or "caelestia")
 
 resolve_shell_root() {
     if [[ -n "${SERPANTINUM_ROOT:-}" && -d "$SERPANTINUM_ROOT/src/quickshell" ]]; then
@@ -29,6 +29,17 @@ resolve_shell_root() {
 SHELL_ROOT="$(resolve_shell_root)"
 ACTIVE_MODE_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode"
 WIN11_QML="$SHELL_ROOT/modes/win11/shell.qml"
+resolve_caelestia_qml() {
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -z "${NIRI_SOCKET:-}" ]] && [[ -f "$HOME/.local/share/caelestia-niri/upstream/shell.qml" ]]; then
+        printf '%s' "$HOME/.local/share/caelestia-niri/upstream/shell.qml"
+    elif [[ -f "$SHELL_ROOT/modes/caelestia/shell.qml" ]]; then
+        printf '%s' "$SHELL_ROOT/modes/caelestia/shell.qml"
+    else
+        printf '%s' "$HOME/.local/share/caelestia-niri/run/shell.qml"
+    fi
+}
+CAELESTIA_QML="$(resolve_caelestia_qml)"
+CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinumd")"
 
@@ -42,6 +53,41 @@ if [[ "$MODE" == "win11" ]]; then
     export QT_SCALE_FACTOR=1
     export QT_SCALE_FACTOR_ROUNDING_POLICY=RoundPreferFloor
     exec "$QS_BIN" -p "$WIN11_QML" >/tmp/hypr-win11.log 2>&1
+elif [[ "$MODE" == "caelestia" ]]; then
+    if pgrep -f "[m]odes/caelestia/shell\.qml" >/dev/null 2>&1 ||
+       pgrep -f "[c]aelestia-niri/run/shell\.qml" >/dev/null 2>&1 ||
+       pgrep -f "[c]aelestia-niri/upstream/shell\.qml" >/dev/null 2>&1; then
+        exit 0
+    fi
+    if [[ -r /sys/class/drm/renderD128/device/vendor ]]; then
+        _v128="$(cat /sys/class/drm/renderD128/device/vendor 2>/dev/null || true)"
+        _v129="$(cat /sys/class/drm/renderD129/device/vendor 2>/dev/null || true)"
+        if [[ "$_v128" != "0x10de" && "$_v129" == "0x10de" ]] || [[ "$_v128" == "0x10de" && -n "$_v129" && "$_v129" != "0x10de" ]]; then
+            export VK_LOADER_DRIVERS_DISABLE="*nvidia*,*nouveau*"
+        fi
+        if [[ "$_v128" == "0x10de" ]]; then
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="none"
+        else
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="vaapi"
+            [[ "$_v128" == "0x8086" ]] && export LIBVA_DRIVER_NAME="${LIBVA_DRIVER_NAME:-iHD}"
+        fi
+    else
+        export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="vaapi"
+    fi
+    export VDPAU_DRIVER="none"
+    export CUDA_VISIBLE_DEVICES=""
+    export QT_FFMPEG_DISABLE_ENCODER_PROBE="1"
+    export QT_FFMPEG_ENCODING_HW_DEVICE_TYPES="none"
+    export QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-opengl}"
+    export QSG_RENDER_LOOP="basic"
+    export MALLOC_ARENA_MAX="2"
+    export QT_IMAGEIO_MAXALLOC="128"
+    export QML_IMPORT_PATH="$CAELESTIA_PFX/qml:$CAELESTIA_PFX/lib/qt6/qml:$CAELESTIA_PFX/lib64/qt6/qml"
+    export LD_LIBRARY_PATH="$CAELESTIA_PFX/lib:$CAELESTIA_PFX/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export CAELESTIA_LIB_DIR="$CAELESTIA_PFX/lib/caelestia"
+    export QS_DISABLE_CRASH_HANDLER=1
+    export LC_TIME="${LC_TIME:-en_GB.UTF-8}"
+    exec "$QS_BIN" -p "$CAELESTIA_QML" >/tmp/hypr-caelestia.log 2>&1
 else
     pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 && exit 0
     export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"

@@ -363,18 +363,33 @@ GuideTab {
                 spacing: rootObj.s(12)
 
                 ClickButton {
-                    Layout.preferredWidth: rootObj.s(220)
+                    Layout.preferredWidth: rootObj.s(195)
                     Layout.preferredHeight: rootObj.s(42)
-                    horizontalPadding: rootObj.s(14)
+                    horizontalPadding: rootObj.s(12)
                     cornerRadius: ThemeBackend.borderRadius
                     buttonText: "Windows 11 UI (Mode 2)"
-                    textFontSize: rootObj.s(13)
+                    textFontSize: rootObj.s(12)
                     buttonIcon: "󰖳"
-                    iconFontSize: rootObj.s(16)
+                    iconFontSize: rootObj.s(15)
                     accentColor: ThemeBackend.mauve
                     textColor: ThemeBackend.crust
 
-                    onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"])
+                    onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "win11"])
+                }
+
+                ClickButton {
+                    Layout.preferredWidth: rootObj.s(195)
+                    Layout.preferredHeight: rootObj.s(42)
+                    horizontalPadding: rootObj.s(12)
+                    cornerRadius: ThemeBackend.borderRadius
+                    buttonText: "Caelestia Shell (Mode 3)"
+                    textFontSize: rootObj.s(12)
+                    buttonIcon: "󰔉"
+                    iconFontSize: rootObj.s(15)
+                    accentColor: ThemeBackend.blue
+                    textColor: ThemeBackend.crust
+
+                    onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "caelestia"])
                 }
 
                 ClickButton {

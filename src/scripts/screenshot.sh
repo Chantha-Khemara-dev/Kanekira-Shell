@@ -39,11 +39,17 @@ while [[ "$#" -gt 0 ]]; do
     esac
 done
 
-# In Windows 11 mode, route interactive screenshot / OCR to Win11's built-in region selector
+# In Windows 11 / Caelestia mode, route interactive screenshot to the active shell's region picker
 _SCRIPT_DIR="$(cd -- "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd -P)"
 _SHELL_ROOT="$(dirname "$(dirname "$_SCRIPT_DIR")")"
 _WIN11_QML="$_SHELL_ROOT/modes/win11/shell.qml"
+_CAELESTIA_QML="$_SHELL_ROOT/modes/caelestia/shell.qml"
 _ACTIVE_MODE="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
+if [ "$_ACTIVE_MODE" = "caelestia" ] || [[ "${MAIN_QML:-}" == */modes/caelestia/shell.qml ]]; then
+    if [ "$RECORD_MODE" = false ] && [ "$FULL_MODE" = false ] && [ "$SCAN_QR_MODE" = false ] && [ "$OCR_MODE" = false ] && [ -z "$GEOMETRY" ]; then
+        exec quickshell -p "$_CAELESTIA_QML" ipc call picker openFreeze
+    fi
+fi
 if [ "$_ACTIVE_MODE" = "win11" ] || [[ "${MAIN_QML:-}" == */modes/win11/shell.qml ]]; then
     if [ "$RECORD_MODE" = false ] && [ "$FULL_MODE" = false ] && [ "$SCAN_QR_MODE" = false ] && [ -z "$GEOMETRY" ]; then
         if [ "$OCR_MODE" = true ]; then

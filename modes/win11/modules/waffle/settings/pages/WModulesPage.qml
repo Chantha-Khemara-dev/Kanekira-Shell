@@ -89,15 +89,16 @@ WSettingsPage {
         WSettingsDropdown {
             label: Translation.tr("Desktop UI Mode")
             icon: "panel-left-expand"
-            description: Translation.tr("Switch between Serpantinum and Windows 11 UI (Shortcut: Win + Shift + W)")
+            description: Translation.tr("Switch between Serpantinum, Windows 11 UI and Caelestia Shell (Shortcut: Win + Shift + W)")
             currentValue: "win11"
             options: [
                 { value: "serpantinum", displayName: Translation.tr("Serpantinum (Mode 1)") },
-                { value: "win11", displayName: Translation.tr("Windows 11 UI (Mode 2)") }
+                { value: "win11", displayName: Translation.tr("Windows 11 UI (Mode 2)") },
+                { value: "caelestia", displayName: Translation.tr("Caelestia Shell (Mode 3)") }
             ]
             onSelected: newValue => {
-                if (newValue === "serpantinum") {
-                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"])
+                if (newValue === "serpantinum" || newValue === "caelestia") {
+                    Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", newValue])
                 }
             }
         }

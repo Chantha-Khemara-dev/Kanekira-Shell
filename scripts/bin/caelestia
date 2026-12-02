@@ -1,0 +1,268 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Niri-compatible Caelestia CLI wrapper backed by real caelestia-dots/cli
+
+CLI_PFX="${CAELESTIA_CLI_PFX:-$HOME/.local/opt/caelestia-cli}"
+CLI_BIN="$CLI_PFX/bin/caelestia"
+CLI_PY="$CLI_PFX/bin/python"
+CAELESTIA_PFX="${CAELESTIA_PFX:-$HOME/.local/opt/caelestia-niri}"
+QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
+
+resolve_caelestia_qml() {
+    if [ -n "${CAELESTIA_QML:-}" ] && [ -f "$CAELESTIA_QML" ]; then
+        printf '%s' "$CAELESTIA_QML"
+    elif [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ -z "${NIRI_SOCKET:-}" ] && [ -f "$HOME/.local/share/caelestia-niri/upstream/shell.qml" ]; then
+        printf '%s' "$HOME/.local/share/caelestia-niri/upstream/shell.qml"
+    elif [ -f "$HOME/.config/quickshell/serpantinum/modes/caelestia/shell.qml" ]; then
+        printf '%s' "$HOME/.config/quickshell/serpantinum/modes/caelestia/shell.qml"
+    elif [ -f "$HOME/.local/share/serpantinum/modes/caelestia/shell.qml" ]; then
+        printf '%s' "$HOME/.local/share/serpantinum/modes/caelestia/shell.qml"
+    else
+        printf '%s' "$HOME/.local/share/caelestia-niri/run/shell.qml"
+    fi
+}
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia"
+WP_STATE_DIR="$STATE_DIR/wallpaper"
+WP_PATH_FILE="$WP_STATE_DIR/path.txt"
+WP_CUR_LINK="$WP_STATE_DIR/current"
+WP_THUMB_FILE="$WP_STATE_DIR/thumbnail.jpg"
+SCHEME_FILE="$STATE_DIR/scheme.json"
+SERP_WP_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum/wallpaper"
+WALLS_DIR="${CAELESTIA_WALLPAPERS_DIR:-$HOME/Pictures/Wallpapers}"
+RECORD_PID_FILE="${XDG_RUNTIME_DIR:-/tmp}/caelestia-record.pid"
+RECORD_PAUSED_FILE="${XDG_RUNTIME_DIR:-/tmp}/caelestia-record.paused"
+RECORD_DIR="${CAELESTIA_RECORDINGS_DIR:-$HOME/Videos/Recordings}"
+
+mkdir -p "$WP_STATE_DIR" "$SERP_WP_CACHE"
+
+is_video_file() {
+    case "${1,,}" in
+        *.mp4|*.mkv|*.webm|*.mov|*.avi) return 0 ;;
+        *) return 1 ;;
+    esac
+}
+
+make_thumb() {
+    local src="$1"
+    local dest="$2"
+    local thumb_cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/caelestia/video-thumbs"
+    if is_video_file "$src"; then
+        ffmpeg -y -loglevel error -ss 00:00:01 -i "$src" -vframes 1 -vf "scale=360:-2" -q:v 4 "$dest" >/dev/null 2>&1 ||
+            ffmpeg -y -loglevel error -i "$src" -vframes 1 -vf "scale=360:-2" -q:v 4 "$dest" >/dev/null 2>&1
+        if [ -s "$dest" ]; then
+            local walls_prefix="${WALLS_DIR%/}/"
+            local rel="${src#"$walls_prefix"}"
+            [ "$rel" = "$src" ] && rel="$(basename "$src")"
+            local cached_thumb="$thumb_cache_dir/${rel//\//__}.jpg"
+            if [ ! -s "$cached_thumb" ]; then
+                mkdir -p "$thumb_cache_dir"
+                cp -f "$dest" "$cached_thumb" >/dev/null 2>&1 || true
+            fi
+            return 0
+        fi
+    elif [ -x "$CLI_PY" ]; then
+        "$CLI_PY" - "$src" "$dest" <<'PYEOF' >/dev/null 2>&1 && return 0
+import sys
+from PIL import Image
+with Image.open(sys.argv[1]) as im:
+    im.thumbnail((1280, 1280))
+    im.convert("RGB").save(sys.argv[2], "JPEG", quality=90)
+PYEOF
+    fi
+    cp -f "$src" "$dest" >/dev/null 2>&1 || true
+}
+
+sync_serpantinum_cache() {
+    local wp="$1"
+    [ -f "$wp" ] || return 0
+    local name
+    name="$(basename "$wp")"
+    local found=0
+    for f in "$SERP_WP_CACHE"/current_*; do
+        [ -e "$f" ] || continue
+        case "$f" in
+            *_name|*.png|*.jpg|*.json|*search_session*) continue ;;
+        esac
+        printf '%s' "$wp" > "$f"
+        printf '%s' "$name" > "${f}_name"
+        found=1
+    done
+    if [ "$found" -eq 0 ]; then
+        printf '%s' "$wp" > "$SERP_WP_CACHE/current_eDP-1"
+        printf '%s' "$name" > "$SERP_WP_CACHE/current_eDP-1_name"
+    fi
+}
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+    scheme)
+        if [ -x "$CLI_BIN" ]; then
+            exec "$CLI_BIN" scheme "$@"
+        fi
+        exit 0
+        ;;
+    wallpaper)
+        wp_file=""
+        do_random=false
+        preview_file=""
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                -f|--file) wp_file="${2:-}"; shift 2 ;;
+                -r|--random) do_random=true; shift ;;
+                -p|--preview) preview_file="${2:-}"; shift 2 ;;
+                --no-smart|-n|--no-color) shift ;;
+                *) shift ;;
+            esac
+        done
+
+        if [ -n "$preview_file" ]; then
+            tmp_thumb=""
+            img_for_preview="$preview_file"
+            if is_video_file "$preview_file"; then
+                tmp_thumb="/tmp/caelestia-preview-$$.jpg"
+                if make_thumb "$preview_file" "$tmp_thumb" && [ -s "$tmp_thumb" ]; then
+                    img_for_preview="$tmp_thumb"
+                else
+                    rm -f "$tmp_thumb"
+                    tmp_thumb=""
+                fi
+            fi
+
+            preview_ok=false
+            if [ -x "$CLI_PY" ] && [ -f "$img_for_preview" ]; then
+                if "$CLI_PY" - "$img_for_preview" <<'PYEOF' 2>/dev/null
+import json
+import sys
+from pathlib import Path
+from caelestia.utils.material import get_colours_for_image
+from caelestia.utils.scheme import get_scheme
+
+s = get_scheme()
+cols = get_colours_for_image(Path(sys.argv[1]), s)
+print(json.dumps({
+    "name": "dynamic",
+    "flavour": "default",
+    "mode": s.mode,
+    "variant": s.variant,
+    "colours": cols,
+}))
+PYEOF
+                then
+                    preview_ok=true
+                fi
+            fi
+            [ -n "$tmp_thumb" ] && rm -f "$tmp_thumb"
+            if [ "$preview_ok" = false ] && [ -f "$SCHEME_FILE" ]; then
+                cat "$SCHEME_FILE"
+            fi
+            exit 0
+        fi
+
+        if [ "$do_random" = true ] && [ -d "$WALLS_DIR" ]; then
+            wp_file="$(find "$WALLS_DIR" -maxdepth 3 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' \) 2>/dev/null | shuf -n 1 || true)"
+        fi
+
+        if [ -n "$wp_file" ] && [ -e "$wp_file" ]; then
+            wp_real="$(realpath "$wp_file")"
+            printf '%s\n' "$wp_real" > "$WP_PATH_FILE"
+            ln -sfn "$wp_real" "$WP_CUR_LINK"
+            sync_serpantinum_cache "$wp_real"
+            make_thumb "$wp_real" "$WP_THUMB_FILE"
+
+            if [ -f "$SCHEME_FILE" ] && [ -x "$CLI_BIN" ]; then
+                cur_scheme="$("$CLI_PY" - "$SCHEME_FILE" <<'PYEOF' 2>/dev/null || true
+import json, sys
+try:
+    print(json.load(open(sys.argv[1])).get("name", ""))
+except Exception:
+    pass
+PYEOF
+)"
+                if [ "$cur_scheme" = "dynamic" ]; then
+                    "$CLI_BIN" scheme set -n dynamic >/dev/null 2>&1 || true
+                fi
+            fi
+        fi
+        exit 0
+        ;;
+    record)
+        pause_toggle=false
+        use_region=false
+        use_audio=false
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                -p|--pause) pause_toggle=true; shift ;;
+                -s|--region) use_region=true; shift ;;
+                -r|--sound) use_audio=true; shift ;;
+                *) shift ;;
+            esac
+        done
+
+        rec_pid=""
+        if [ -f "$RECORD_PID_FILE" ]; then
+            rec_pid="$(cat "$RECORD_PID_FILE" 2>/dev/null || true)"
+            if [ -n "$rec_pid" ] && ! kill -0 "$rec_pid" 2>/dev/null; then
+                rm -f "$RECORD_PID_FILE" "$RECORD_PAUSED_FILE"
+                rec_pid=""
+            fi
+        fi
+
+        if [ -n "$rec_pid" ]; then
+            if [ "$pause_toggle" = true ]; then
+                if [ -f "$RECORD_PAUSED_FILE" ]; then
+                    kill -CONT "$rec_pid" 2>/dev/null || true
+                    rm -f "$RECORD_PAUSED_FILE"
+                    notify-send -a "Caelestia" "Screen Recording" "Resumed recording" 2>/dev/null || true
+                else
+                    kill -STOP "$rec_pid" 2>/dev/null || true
+                    touch "$RECORD_PAUSED_FILE"
+                    notify-send -a "Caelestia" "Screen Recording" "Paused recording" 2>/dev/null || true
+                fi
+            else
+                [ -f "$RECORD_PAUSED_FILE" ] && kill -CONT "$rec_pid" 2>/dev/null || true
+                kill -INT "$rec_pid" 2>/dev/null || true
+                rm -f "$RECORD_PID_FILE" "$RECORD_PAUSED_FILE"
+                notify-send -a "Caelestia" "Screen Recording" "Recording saved to $RECORD_DIR" 2>/dev/null || true
+            fi
+            exit 0
+        fi
+
+        if [ "$pause_toggle" = true ]; then
+            exit 0
+        fi
+
+        mkdir -p "$RECORD_DIR"
+        out_file="$RECORD_DIR/recording-$(date +%Y%m%d-%H%M%S).mp4"
+        rec_args=(-f "$out_file")
+        if [ "$use_region" = true ] && command -v slurp >/dev/null 2>&1; then
+            geom="$(slurp 2>/dev/null || true)"
+            [ -n "$geom" ] || exit 1
+            rec_args+=(-g "$geom")
+        fi
+        [ "$use_audio" = true ] && rec_args+=(-a)
+
+        nohup wf-recorder "${rec_args[@]}" </dev/null >/dev/null 2>&1 &
+        echo "$!" > "$RECORD_PID_FILE"
+        disown || true
+        rm -f "$RECORD_PAUSED_FILE"
+        notify-send -a "Caelestia" "Screen Recording" "Recording started -> $(basename "$out_file")" 2>/dev/null || true
+        exit 0
+        ;;
+    shell)
+        exec env \
+            QML_IMPORT_PATH="$CAELESTIA_PFX/qml:$CAELESTIA_PFX/lib/qt6/qml:$CAELESTIA_PFX/lib64/qt6/qml" \
+            LD_LIBRARY_PATH="$CAELESTIA_PFX/lib:$CAELESTIA_PFX/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+            CAELESTIA_LIB_DIR="$CAELESTIA_PFX/lib/caelestia" \
+            "$QS_BIN" -p "$(resolve_caelestia_qml)" ipc call "$@"
+        ;;
+    *)
+        if [ -x "$CLI_BIN" ] && [ -n "$cmd" ]; then
+            exec "$CLI_BIN" "$cmd" "$@"
+        fi
+        exit 0
+        ;;
+esac

@@ -71,3 +71,11 @@ hl.window_rule({
   match = { class = "spotify" },
   opacity = "1 1",
 })
+
+-- ── Layer Rules (3-Mode Switcher & Caelestia Drawers) ──
+hl.layer_rule({
+  name = "hypr-mode-switcher-blur",
+  match = { namespace = "^(hypr-mode-switcher|caelestia-drawers)$" },
+  blur = true,
+  ignore_alpha = 0.05,
+})

@@ -15,19 +15,20 @@ ShellRoot {
     readonly property string targetMode: Quickshell.env("HYPR_TARGET_MODE") || "win11"
     readonly property string bgImagePath: Quickshell.env("HYPR_TRANSITION_BG") || ""
     readonly property bool isWin11: targetMode === "win11"
+    readonly property bool isCaelestia: targetMode === "caelestia"
 
     readonly property color snapBg0: "#11131a"
-    readonly property color snapAccent: isWin11 ? "#60cdff" : "#cba6f7"
+    readonly property color snapAccent: isWin11 ? "#60cdff" : (isCaelestia ? "#b4befe" : "#cba6f7")
 
-    readonly property string repoDir: Quickshell.env("HOME") + "/.config/quickshell/serpantinum"
     readonly property string iconSource: isWin11
-        ? ("file://" + repoDir + "/modes/win11/modules/waffle/assets/icons/fluent/start-here.svg")
-        : ("file://" + repoDir + "/src/assets/logo.svg")
-    readonly property string modeTitle: isWin11 ? "Windows 11 UI" : "Serpantinum UI"
-    readonly property string modeSubtitle: isWin11 ? "Switching to Mode 2..." : "Switching to Mode 1..."
+        ? Quickshell.shellPath("../win11/modules/waffle/assets/icons/fluent/start-here.svg")
+        : (isCaelestia
+            ? Quickshell.shellPath("../mode-switcher/assets/caelestia-logo.svg")
+            : Quickshell.shellPath("../../src/assets/logo.svg"))
+    readonly property string modeTitle: isWin11 ? "Windows 11" : (isCaelestia ? "Caelestia" : "Serpantinum")
 
     // The Serpantinum logo has more padding inside its SVG, so it gets a bigger box
-    readonly property int iconSize: isWin11 ? 88 : 108
+    readonly property int iconSize: isWin11 ? 88 : (isCaelestia ? 92 : 108)
 
     // ── Animated state ──
     // The curtain starts as an exact copy of the screen (the grim snapshot), so it
@@ -210,34 +211,22 @@ ShellRoot {
                             sourceSize: Qt.size(root.iconSize * 2, root.iconSize * 2)
                             smooth: true
                             mipmap: true
-                            layer.enabled: root.isWin11
+                            layer.enabled: !root.isWin11
                             layer.effect: MultiEffect {
+                                brightness: 1.0
                                 colorization: 1.0
                                 colorizationColor: root.snapAccent
                             }
                         }
                     }
 
-                    Column {
+                    Text {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 4
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.modeTitle
-                            color: "#f5f7ff"
-                            font.pixelSize: 20
-                            font.weight: Font.DemiBold
-                            renderType: Text.NativeRendering
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: root.modeSubtitle
-                            color: "#b8c0d4"
-                            font.pixelSize: 13
-                            renderType: Text.NativeRendering
-                        }
+                        text: root.modeTitle
+                        color: "#f5f7ff"
+                        font.pixelSize: 20
+                        font.weight: Font.DemiBold
+                        renderType: Text.NativeRendering
                     }
                 }
             }

@@ -115,17 +115,25 @@ WSettingsPage {
         }
     }
 
-    // 2-Mode UI Switcher
+    // 3-Mode UI Switcher
     WSettingsCard {
         title: Translation.tr("UI Mode")
         icon: "desktop"
 
         WSettingsButton {
             label: Translation.tr("Switch to Serpantinum UI (Mode 1)")
-            description: Translation.tr("Shortcut: Win + Shift + W — Toggle between Windows 11 UI and Serpantinum")
+            description: Translation.tr("Shortcut: Win + Shift + W — Cycle between Serpantinum, Windows 11 UI and Caelestia")
             icon: "arrow-sync"
             buttonText: Translation.tr("Switch")
-            onButtonClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"])
+            onButtonClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "serpantinum"])
+        }
+
+        WSettingsButton {
+            label: Translation.tr("Switch to Caelestia Shell (Mode 3)")
+            description: Translation.tr("Switch directly to the full Caelestia Shell")
+            icon: "arrow-sync"
+            buttonText: Translation.tr("Switch")
+            onButtonClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "caelestia"])
         }
     }
 

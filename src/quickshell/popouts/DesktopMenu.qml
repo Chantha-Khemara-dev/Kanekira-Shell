@@ -819,7 +819,7 @@ PanelWindow {
                             cornerRadius: desktopMenuWindow.s(8)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
-                            buttonIcon: "󰔡"
+                            buttonIcon: "󰖳"
                             iconFontSize: desktopMenuWindow.s(15)
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Switch to Windows 11"
@@ -828,7 +828,27 @@ PanelWindow {
                             textColor: ThemeBackend.text
                             onClicked: {
                                 DesktopMenuController.hide();
-                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"]);
+                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "win11"]);
+                            }
+                        }
+
+                        ClickButton {
+                            visible: !desktopMenuWindow.isWidgetMode
+                            width: parent.width
+                            height: desktopMenuWindow.s(30)
+                            cornerRadius: desktopMenuWindow.s(8)
+                            contentAlignment: Qt.AlignLeft
+                            horizontalPadding: desktopMenuWindow.s(10)
+                            buttonIcon: "󰔉"
+                            iconFontSize: desktopMenuWindow.s(15)
+                            textFontSize: desktopMenuWindow.s(12)
+                            buttonText: "Switch to Caelestia"
+                            accentColor: desktopMenuWindow.buttonColor
+                            bgOpacity: ThemeBackend.elementOpacity
+                            textColor: ThemeBackend.text
+                            onClicked: {
+                                DesktopMenuController.hide();
+                                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "caelestia"]);
                             }
                         }
                     }

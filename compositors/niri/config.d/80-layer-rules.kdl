@@ -30,6 +30,21 @@ layer-rule {
     place-within-backdrop true
 }
 
+// Real Caelestia wallpaper surface in Niri overview backdrop.
+layer-rule {
+    match namespace="^caelestia-background$"
+    place-within-backdrop true
+}
+
+// Blur behind Win+Shift+W UI Mode Switcher overlay.
+layer-rule {
+    match namespace="^hypr-mode-switcher$"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
 // iNiR "waffle" family backdrop (wallpaper surface).
 layer-rule {
     match namespace="quickshell:wBackdrop"

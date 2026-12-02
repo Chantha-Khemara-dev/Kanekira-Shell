@@ -18,3 +18,6 @@ scripts/__pycache__/
 
 # Rust build output
 src/rust-helper/target/
+
+# Local user symlink for built caelestia-niri runtime (created by installer)
+modes/caelestia

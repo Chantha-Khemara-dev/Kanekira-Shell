@@ -234,7 +234,7 @@ configure_vulkan() {
 }
 if [ "$COMMAND" == "start" ]; then
     ACTIVE_MODE="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null | tr -d '[:space:]')"
-    if [ "$ACTIVE_MODE" = "win11" ]; then
+    if [ "$ACTIVE_MODE" = "win11" ] || [ "$ACTIVE_MODE" = "caelestia" ]; then
         exit 0
     fi
 

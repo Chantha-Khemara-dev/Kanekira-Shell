@@ -8,6 +8,12 @@ fi
 
 source "$SCRIPT_DIR/caching.sh" 2>/dev/null || true
 
+_SHELL_ROOT="$(dirname "$(dirname "$SCRIPT_DIR")")"
+_ACTIVE_MODE="$(tr -d '[:space:]' < "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null)"
+if [ "$_ACTIVE_MODE" = "caelestia" ] || [[ "${MAIN_QML:-}" == */modes/caelestia/shell.qml ]]; then
+    exec quickshell -p "$_SHELL_ROOT/modes/caelestia/shell.qml" ipc call nexus open
+fi
+
 ACTION="toggle"
 case "$1" in
     open|toggle|close) ACTION="$1"; shift ;;

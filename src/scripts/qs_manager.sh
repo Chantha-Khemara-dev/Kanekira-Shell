@@ -67,6 +67,61 @@ _is_win11_mode() {
     [[ "$mode" == "win11" ]]
 }
 
+_is_caelestia_mode() {
+    if [[ "$MAIN_QML" == */modes/caelestia/shell.qml ]]; then
+        return 0
+    fi
+    local mode_file="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode"
+    local mode
+    mode="$(tr -d '[:space:]' < "$mode_file" 2>/dev/null)"
+    [[ "$mode" == "caelestia" ]]
+}
+
+_send_caelestia_ipc() {
+    local action="$1"
+    local target="$2"
+    local cae_qml="$SHELL_ROOT/modes/caelestia/shell.qml"
+    local cae_pfx="$HOME/.local/opt/caelestia-niri"
+    export QML_IMPORT_PATH="$cae_pfx/qml:$cae_pfx/lib/qt6/qml:$cae_pfx/lib64/qt6/qml"
+    export LD_LIBRARY_PATH="$cae_pfx/lib:$cae_pfx/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export CAELESTIA_LIB_DIR="$cae_pfx/lib/caelestia"
+
+    local t="${target,,}"
+    local drawer=""
+    case "$t" in
+        launcher|start|app-launcher|search|wallpaper|wallpapers) drawer="launcher" ;;
+        dashboard) drawer="dashboard" ;;
+        sidebar|control-center|controlcenter|quicksettings|quick-settings|notifications|notification|notification-center) drawer="sidebar" ;;
+        system|utilities) drawer="utilities" ;;
+        session|exit) drawer="session" ;;
+        settings) quickshell -p "$cae_qml" ipc call nexus open 2>&1; return $? ;;
+        clipboard) quickshell -p "$cae_qml" ipc call drawers toggle launcher 2>&1; return $? ;;
+        overlay) return 0 ;;
+    esac
+
+    if [[ -n "$drawer" ]]; then
+        local is_open
+        is_open="$(quickshell -p "$cae_qml" ipc call drawers isOpen "$drawer" 2>/dev/null | tr -d '[:space:]')"
+        if [[ "$action" == "open" && "$is_open" == "1" ]]; then
+            return 0
+        elif [[ "$action" == "close" && "$is_open" == "0" ]]; then
+            return 0
+        fi
+        quickshell -p "$cae_qml" ipc call drawers toggle "$drawer" 2>&1
+        return $?
+    fi
+
+    if [[ "$action" == "close" ]]; then
+        for d in launcher dashboard sidebar utilities session; do
+            if [[ "$(quickshell -p "$cae_qml" ipc call drawers isOpen "$d" 2>/dev/null | tr -d '[:space:]')" == "1" ]]; then
+                quickshell -p "$cae_qml" ipc call drawers toggle "$d" >/dev/null 2>&1 || true
+            fi
+        done
+        return 0
+    fi
+    return 0
+}
+
 _resolve_win11_target() {
     local raw_target="$1"
     local action="$2"
@@ -160,7 +215,10 @@ send_qs_ipc() {
     local out=""
     local rc=0
 
-    if _is_win11_mode; then
+    if _is_caelestia_mode; then
+        out="$(_send_caelestia_ipc "$action" "$target")"
+        rc=$?
+    elif _is_win11_mode; then
         local win11_qml="${MAIN_QML:-$SHELL_ROOT/modes/win11/shell.qml}"
 
         if [[ "$action" == "close" && -z "$target" ]]; then

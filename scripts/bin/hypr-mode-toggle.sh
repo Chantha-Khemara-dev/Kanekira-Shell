@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
-# Unified 2-Mode UI Toggle for Hyprland / Niri
-# Mode 1: Serpantinum UI ($SHELL_ROOT/src/quickshell/Shell.qml)
-# Mode 2: Windows 11 UI  ($SHELL_ROOT/modes/win11/shell.qml)
+# Unified 3-Mode UI Switcher for Hyprland / Niri
+# Mode 1: Serpantinum UI  ($SHELL_ROOT/src/quickshell/Shell.qml)
+# Mode 2: Windows 11 UI   ($SHELL_ROOT/modes/win11/shell.qml)
+# Mode 3: Caelestia Shell ($SHELL_ROOT/modes/caelestia/shell.qml)
 
 resolve_shell_root() {
     if [[ -n "${SERPANTINUM_ROOT:-}" && -d "$SERPANTINUM_ROOT/src/quickshell" ]]; then
@@ -30,24 +31,73 @@ resolve_shell_root() {
 SHELL_ROOT="$(resolve_shell_root)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum"
 WIN11_QML="$SHELL_ROOT/modes/win11/shell.qml"
+resolve_caelestia_qml() {
+    if [[ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" && -z "${NIRI_SOCKET:-}" ]] && [[ -f "$HOME/.local/share/caelestia-niri/upstream/shell.qml" ]]; then
+        printf '%s' "$HOME/.local/share/caelestia-niri/upstream/shell.qml"
+    elif [[ -f "$SHELL_ROOT/modes/caelestia/shell.qml" ]]; then
+        printf '%s' "$SHELL_ROOT/modes/caelestia/shell.qml"
+    else
+        printf '%s' "$HOME/.local/share/caelestia-niri/run/shell.qml"
+    fi
+}
+CAELESTIA_QML="$(resolve_caelestia_qml)"
+CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
 TRANSITION_QML="$SHELL_ROOT/modes/transition/shell.qml"
+PICKER_QML="$SHELL_ROOT/modes/mode-switcher/shell.qml"
 WIN11_CFG="$CONFIG_DIR/win11-config.json"
 ACTIVE_MODE_FILE="$CONFIG_DIR/active-mode"
+CAELESTIA_WP_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/caelestia/wallpaper/path.txt"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinumd")"
 LOCK_FILE="/tmp/hypr-mode-switch.lock"
 
 mkdir -p "$CONFIG_DIR"
 
+is_win11_running() {
+    pgrep -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1
+}
+
+is_caelestia_running() {
+    pgrep -f "[m]odes/caelestia/shell\.qml" >/dev/null 2>&1 ||
+        pgrep -f "[c]aelestia-niri/run/shell\.qml" >/dev/null 2>&1 ||
+        pgrep -f "[c]aelestia-niri/upstream/shell\.qml" >/dev/null 2>&1
+}
+
+is_serpantinum_running() {
+    pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1
+}
+
+# Toggle 3-card interactive mode picker when called with no args or 'picker'
+if [[ "${1:-}" == "" || "${1:-}" == "picker" || "${1:-}" == "--picker" ]]; then
+    if pgrep -f "[s]erpantinum/modes/mode-switcher/shell\.qml" >/dev/null 2>&1; then
+        pkill -TERM -f "[s]erpantinum/modes/mode-switcher/shell\.qml" >/dev/null 2>&1 || true
+        exit 0
+    fi
+    CUR_MODE="$(tr -d '[:space:]' < "$ACTIVE_MODE_FILE" 2>/dev/null || echo "serpantinum")"
+    if is_caelestia_running; then
+        CUR_MODE="caelestia"
+    elif is_win11_running; then
+        CUR_MODE="win11"
+    elif is_serpantinum_running; then
+        CUR_MODE="serpantinum"
+    fi
+    export VK_LOADER_DRIVERS_DISABLE="*nvidia*,*nouveau*"
+    export VDPAU_DRIVER="none"
+    export CUDA_VISIBLE_DEVICES=""
+    export QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-opengl}"
+    export QSG_RENDER_LOOP="basic"
+    HYPR_CURRENT_MODE="$CUR_MODE" setsid -f "$QS_BIN" -p "$PICKER_QML" </dev/null >/tmp/hypr-mode-switcher.log 2>&1
+    exit 0
+fi
+
+# Close any open mode picker before starting a mode switch
+pkill -TERM -f "[s]erpantinum/modes/mode-switcher/shell\.qml" >/dev/null 2>&1 || true
+
 # Prevent rapid double-presses while switching (close fd 9 on all children!)
 exec 9>"$LOCK_FILE"
 if ! flock -n 9; then
     exit 0
 fi
-
-is_win11_running() {
-    pgrep -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1
-}
 
 has_layer() {
     local ns="$1"
@@ -65,11 +115,10 @@ wait_for_transition_mapped() {
         has_layer "hypr-mode-transition" && break
         sleep 0.05
     done
-    # Let the 140ms _overlayOpacity fade-in finish so the curtain is 100% opaque
     sleep 0.20
 }
 
-# Wait cleanly for an old shell process pattern to exit (avoids overlap & GPU contention)
+# Wait cleanly for an old shell process pattern to exit
 wait_proc_exit() {
     local pat="$1" i
     for i in $(seq 1 30); do
@@ -80,14 +129,11 @@ wait_proc_exit() {
     sleep 0.05
 }
 
-# Check if the current wallpaper is a video (needs a brief extra settle for first decoded frame)
 is_video_wallpaper() {
     local wp="$1"
     [[ "${wp,,}" =~ \.(mp4|webm|mkv|mov|m4v|gif)$ ]]
 }
 
-# Wait until the new shell has mapped both its wallpaper and bar layers on Niri/Hyprland,
-# then give it a moment to paint its first frame so the curtain never reveals a black desktop.
 wait_for_shell_ready() {
     local wp_ns="$1" bar_ns="$2" wp_path="$3" i
     for i in $(seq 1 60); do
@@ -95,7 +141,6 @@ wait_for_shell_ready() {
             if [[ -z "$bar_ns" ]] || has_layer "$bar_ns"; then
                 break
             fi
-            # If bar is disabled (e.g. waybar engine), don't stall forever once wallpaper is up
             if (( i >= 28 )); then
                 break
             fi
@@ -109,30 +154,162 @@ wait_for_shell_ready() {
     fi
 }
 
-if is_win11_running; then
-    TARGET_MODE="normal"
-else
-    TARGET_MODE="win11"
+get_active_wallpaper() {
+    CAELESTIA_WP_FILE="$CAELESTIA_WP_FILE" WIN11_CFG="$WIN11_CFG" CURRENT_MODE="${CURRENT_MODE:-}" python3 -c '
+import json, os, glob
+
+def read_caelestia():
+    p = os.environ.get("CAELESTIA_WP_FILE", "")
+    if p and os.path.isfile(p):
+        wp = open(p, "r", encoding="utf-8", errors="ignore").read().strip()
+        if wp and os.path.isfile(wp) and "/modes/caelestia/assets/wallpaper." not in wp:
+            return wp
+    return ""
+
+def read_serp():
+    cache = os.path.expanduser("~/.cache/serpantinum/wallpaper")
+    for fpath in sorted(glob.glob(os.path.join(cache, "current_*"))):
+        if fpath.endswith(("_name", ".png", ".jpg", ".json")) or "search_session" in fpath:
+            continue
+        val = open(fpath, "r", encoding="utf-8", errors="ignore").read().strip()
+        if val and os.path.isfile(val):
+            return val
+    return ""
+
+def read_win11():
+    p = os.environ.get("WIN11_CFG", "")
+    if p and os.path.isfile(p):
+        try:
+            d = json.load(open(p, "r", encoding="utf-8"))
+            wp = str(d.get("background", {}).get("wallpaperPath") or "").replace("file://", "").strip()
+            if wp and os.path.isfile(wp):
+                return wp
+        except Exception:
+            pass
+    return ""
+
+cur = os.environ.get("CURRENT_MODE", "")
+order = [read_caelestia, read_serp, read_win11] if cur == "caelestia" else ([read_win11, read_serp, read_caelestia] if cur == "win11" else [read_serp, read_win11, read_caelestia])
+for fn in order:
+    w = fn()
+    if w:
+        print(w)
+        raise SystemExit(0)
+' 2>/dev/null 9>&- || true
+}
+
+sync_caelestia_wp_to_serp() {
+    local wp="$1"
+    [[ -n "$wp" && -f "$wp" ]] || return 0
+    local cache="$HOME/.cache/serpantinum/wallpaper"
+    local name
+    name="$(basename "$wp")"
+    mkdir -p "$cache"
+    local found=0 f
+    for f in "$cache"/current_*; do
+        [[ -e "$f" ]] || continue
+        case "$f" in
+            *_name|*.png|*.jpg|*.json|*search_session*) continue ;;
+        esac
+        printf '%s' "$wp" > "$f"
+        printf '%s' "$name" > "${f}_name"
+        found=1
+    done
+    if [[ "$found" -eq 0 ]]; then
+        printf '%s' "$wp" > "$cache/current_eDP-1"
+        printf '%s' "$name" > "$cache/current_eDP-1_name"
+    fi
+}
+
+CURRENT_MODE="$(tr -d '[:space:]' < "$ACTIVE_MODE_FILE" 2>/dev/null || true)"
+if is_caelestia_running; then
+    CURRENT_MODE="caelestia"
+elif is_win11_running; then
+    CURRENT_MODE="win11"
+elif is_serpantinum_running; then
+    CURRENT_MODE="serpantinum"
 fi
 
-# 1. Capture a fast low-res snapshot for the blurred frosted curtain, then show Fluent Acrylic overlay
+REQUESTED="${1:-}"
+case "${REQUESTED,,}" in
+    serpantinum|normal|mode1)
+        TARGET_MODE="normal"
+        ;;
+    win11|windows|mode2)
+        TARGET_MODE="win11"
+        ;;
+    caelestia|mode3)
+        TARGET_MODE="caelestia"
+        ;;
+    ""|cycle|toggle)
+        case "$CURRENT_MODE" in
+            win11) TARGET_MODE="caelestia" ;;
+            caelestia) TARGET_MODE="normal" ;;
+            *) TARGET_MODE="win11" ;;
+        esac
+        ;;
+    *)
+        echo "Usage: $0 [serpantinum|win11|caelestia|cycle]" >&2
+        exit 2
+        ;;
+esac
+
+if [[ "$TARGET_MODE" == "normal" && "$CURRENT_MODE" == "serpantinum" ]] && is_serpantinum_running; then
+    exit 0
+elif [[ "$TARGET_MODE" == "win11" && "$CURRENT_MODE" == "win11" ]] && is_win11_running; then
+    exit 0
+elif [[ "$TARGET_MODE" == "caelestia" && "$CURRENT_MODE" == "caelestia" ]] && is_caelestia_running; then
+    exit 0
+fi
+
+# 1. Snapshot and show transition curtain
 BG_SNAP="/tmp/hypr-transition-bg.png"
 grim -s 0.35 "$BG_SNAP" >/dev/null 2>&1 9>&- || BG_SNAP=""
 
 pkill -f "[s]erpantinum/modes/transition/shell\.qml" >/dev/null 2>&1 || true
-HYPR_TARGET_MODE="$TARGET_MODE" HYPR_TRANSITION_BG="$BG_SNAP" nohup "$QS_BIN" -p "$TRANSITION_QML" >/tmp/hypr-transition.log 2>&1 9>&- &
-TRANSITION_PID=$!
-disown
+HYPR_TARGET_MODE="$TARGET_MODE" HYPR_TRANSITION_BG="$BG_SNAP" setsid -f "$QS_BIN" -p "$TRANSITION_QML" </dev/null >/tmp/hypr-transition.log 2>&1 9>&-
+sleep 0.05
+TRANSITION_PID="$(pgrep -nf "[s]erpantinum/modes/transition/shell\.qml" || true)"
 
-# Wait until the curtain is actually mapped and opaque on Niri/Hyprland
 wait_for_transition_mapped
 
 SYNCED_WP=""
 
+stop_serpantinum() {
+    if is_serpantinum_running || pgrep -f "[s]erpantinumd" >/dev/null 2>&1; then
+        if command -v serpantinum >/dev/null 2>&1; then
+            serpantinum kill >/dev/null 2>&1 9>&- || true
+        fi
+        pkill -TERM -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 || true
+        pkill -TERM -f "[s]erpantinumd" >/dev/null 2>&1 || true
+        wait_proc_exit "[s]erpantinum/src/quickshell/Shell\.qml"
+    fi
+}
+
+stop_win11() {
+    if is_win11_running || pgrep -f "[s]erpantinum/modes/win11/" >/dev/null 2>&1; then
+        pkill -TERM -f "[s]erpantinum/modes/win11/" >/dev/null 2>&1 || true
+        wait_proc_exit "[s]erpantinum/modes/win11/"
+    fi
+}
+
+stop_caelestia() {
+    if is_caelestia_running; then
+        pkill -TERM -f "[m]odes/caelestia/shell\.qml" >/dev/null 2>&1 || true
+        pkill -TERM -f "[c]aelestia-niri/run/shell\.qml" >/dev/null 2>&1 || true
+        pkill -TERM -f "[c]aelestia-niri/upstream/shell\.qml" >/dev/null 2>&1 || true
+        wait_proc_exit "[m]odes/caelestia/shell\.qml"
+        wait_proc_exit "[c]aelestia-niri/run/shell\.qml"
+        wait_proc_exit "[c]aelestia-niri/upstream/shell\.qml"
+    fi
+    pkill -TERM -f "[c]aelestia-winshot-" >/dev/null 2>&1 || true
+}
+
 # 2. Swap shells behind the transition overlay
 if [[ "$TARGET_MODE" == "normal" ]]; then
-    # Mode 2 (Windows 11) -> Mode 1 (Serpantinum)
-    SYNCED_WP="$(WIN11_CFG="$WIN11_CFG" python3 -c '
+    # Sync Win11 wallpaper if coming from Win11
+    if is_win11_running; then
+        SYNCED_WP="$(WIN11_CFG="$WIN11_CFG" python3 -c '
 import json, os, glob
 p = os.environ["WIN11_CFG"]
 cache = os.path.expanduser("~/.cache/serpantinum/wallpaper")
@@ -155,27 +332,31 @@ try:
 except Exception:
     pass
 ' 2>/dev/null 9>&- || true)"
+    fi
 
-    pkill -TERM -f "[s]erpantinum/modes/win11/" >/dev/null 2>&1 || true
-    wait_proc_exit "[s]erpantinum/modes/win11/"
+    if is_caelestia_running && [[ -f "$CAELESTIA_WP_FILE" ]]; then
+        SYNCED_WP="$(tr -d '\r\n' < "$CAELESTIA_WP_FILE" 2>/dev/null || true)"
+        [[ -f "$SYNCED_WP" ]] && sync_caelestia_wp_to_serp "$SYNCED_WP"
+    fi
+
+    stop_win11
+    stop_caelestia
 
     echo "serpantinum" > "$ACTIVE_MODE_FILE"
     export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"
     export QT_STYLE_OVERRIDE="${QT_STYLE_OVERRIDE:-Darkly}"
-    nohup "$SERPANTINUMD_BIN" >/tmp/serpantinum.log 2>&1 9>&- &
-    disown
+    setsid -f "$SERPANTINUMD_BIN" </dev/null >/tmp/serpantinum.log 2>&1 9>&-
 
     wait_for_shell_ready "wallpaper-bg" "quickshell" "$SYNCED_WP"
-else
-    # Mode 1 (Serpantinum) -> Mode 2 (Windows 11 UI)
-    if command -v serpantinum >/dev/null 2>&1; then
-        serpantinum kill >/dev/null 2>&1 9>&- || true
-    fi
-    pkill -TERM -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 || true
-    pkill -TERM -f "[s]erpantinumd" >/dev/null 2>&1 || true
-    wait_proc_exit "[s]erpantinum/src/quickshell/Shell\.qml"
 
-    # Always enforce Windows 11 UI (waffle) only AND sync Serpantinum current wallpaper into win11-config.json
+elif [[ "$TARGET_MODE" == "win11" ]]; then
+    if is_caelestia_running && [[ -f "$CAELESTIA_WP_FILE" ]]; then
+        _cae_wp="$(tr -d '\r\n' < "$CAELESTIA_WP_FILE" 2>/dev/null || true)"
+        [[ -f "$_cae_wp" ]] && sync_caelestia_wp_to_serp "$_cae_wp"
+    fi
+    stop_serpantinum
+    stop_caelestia
+
     SYNCED_WP="$(WIN11_CFG="$WIN11_CFG" python3 -c '
 import json, os, glob
 p = os.environ["WIN11_CFG"]
@@ -217,16 +398,65 @@ except Exception:
     export QT_SCALE_FACTOR_ROUNDING_POLICY=RoundPreferFloor
     export MALLOC_ARENA_MAX=2
     export QT_IMAGEIO_MAXALLOC=128
-    nohup "$QS_BIN" -p "$WIN11_QML" >/tmp/hypr-win11.log 2>&1 9>&- &
-    disown
+    setsid -f "$QS_BIN" -p "$WIN11_QML" </dev/null >/tmp/hypr-win11.log 2>&1 9>&-
 
     wait_for_shell_ready "quickshell:wBackground" "quickshell:bar" "$SYNCED_WP"
+
+else
+    # Mode 3 (Real Caelestia Shell)
+    SYNCED_WP="$(get_active_wallpaper)"
+    stop_serpantinum
+    stop_win11
+
+    if [[ -n "$SYNCED_WP" && -f "$SYNCED_WP" ]]; then
+        mkdir -p "$(dirname "$CAELESTIA_WP_FILE")"
+        printf '%s\n' "$SYNCED_WP" > "$CAELESTIA_WP_FILE"
+        ln -sfn "$SYNCED_WP" "$(dirname "$CAELESTIA_WP_FILE")/current"
+    fi
+
+    echo "caelestia" > "$ACTIVE_MODE_FILE"
+    # Keep Qt RHI + FFmpeg hardware decode on Intel iGPU (prevent NVIDIA CUDA thread / memory bloat)
+    if [[ -r /sys/class/drm/renderD128/device/vendor ]]; then
+        _v128="$(cat /sys/class/drm/renderD128/device/vendor 2>/dev/null || true)"
+        _v129="$(cat /sys/class/drm/renderD129/device/vendor 2>/dev/null || true)"
+        if [[ "$_v128" != "0x10de" && "$_v129" == "0x10de" ]] || [[ "$_v128" == "0x10de" && -n "$_v129" && "$_v129" != "0x10de" ]]; then
+            export VK_LOADER_DRIVERS_DISABLE="*nvidia*,*nouveau*"
+        fi
+        if [[ "$_v128" == "0x10de" ]]; then
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="none"
+        else
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="vaapi"
+            [[ "$_v128" == "0x8086" ]] && export LIBVA_DRIVER_NAME="${LIBVA_DRIVER_NAME:-iHD}"
+        fi
+    else
+        export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="vaapi"
+    fi
+    export VDPAU_DRIVER="none"
+    export CUDA_VISIBLE_DEVICES=""
+    export QT_FFMPEG_DISABLE_ENCODER_PROBE="1"
+    export QT_FFMPEG_ENCODING_HW_DEVICE_TYPES="none"
+    export QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-opengl}"
+    export QSG_RENDER_LOOP="basic"
+    export MALLOC_ARENA_MAX="2"
+    export QT_IMAGEIO_MAXALLOC="128"
+    export QML_IMPORT_PATH="$CAELESTIA_PFX/qml:$CAELESTIA_PFX/lib/qt6/qml:$CAELESTIA_PFX/lib64/qt6/qml"
+    export LD_LIBRARY_PATH="$CAELESTIA_PFX/lib:$CAELESTIA_PFX/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export CAELESTIA_LIB_DIR="$CAELESTIA_PFX/lib/caelestia"
+    export QS_DISABLE_CRASH_HANDLER=1
+    export LC_TIME="${LC_TIME:-en_GB.UTF-8}"
+    setsid -f "$QS_BIN" -p "$CAELESTIA_QML" </dev/null >/tmp/hypr-caelestia.log 2>&1 9>&-
+
+    wait_for_shell_ready "caelestia-background" "caelestia-drawers" "$SYNCED_WP"
+
+    if [[ -n "$SYNCED_WP" && -f "$SYNCED_WP" ]]; then
+        "$QS_BIN" -p "$CAELESTIA_QML" ipc call wallpaper set "$SYNCED_WP" >/dev/null 2>&1 9>&- || true
+    fi
 fi
 
-# 3. Trigger smooth fade-out of the transition overlay and wait for it to finish cleanly
-"$QS_BIN" -p "$TRANSITION_QML" ipc call transition finish >/dev/null 2>&1 9>&- || kill "$TRANSITION_PID" 2>/dev/null || true
+# 3. Fade out the transition curtain
+"$QS_BIN" -p "$TRANSITION_QML" ipc call transition finish >/dev/null 2>&1 9>&- || { [[ -n "$TRANSITION_PID" ]] && kill "$TRANSITION_PID" 2>/dev/null; } || true
 for _ in $(seq 1 16); do
-    kill -0 "$TRANSITION_PID" 2>/dev/null || break
+    [[ -n "$TRANSITION_PID" ]] && kill -0 "$TRANSITION_PID" 2>/dev/null || break
     sleep 0.05
 done
 rm -f "$BG_SNAP" 2>/dev/null || true

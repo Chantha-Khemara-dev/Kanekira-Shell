@@ -663,6 +663,44 @@ deploy_package() {
 
     setup_pam_service
 
+    # Idempotently ensure Niri & Hyprland layer rules include Caelestia & Mode Switcher blur
+    local niri_rules="$HOME/.config/niri/config.d/80-layer-rules.kdl"
+    if [ -f "$niri_rules" ]; then
+        if ! grep -Fq '^caelestia-background$' "$niri_rules" 2>/dev/null; then
+            cat >> "$niri_rules" <<'KDL_CAE'
+
+// Real Caelestia wallpaper surface in Niri overview backdrop.
+layer-rule {
+    match namespace="^caelestia-background$"
+    place-within-backdrop true
+}
+KDL_CAE
+        fi
+        if ! grep -Fq '^hypr-mode-switcher$' "$niri_rules" 2>/dev/null; then
+            cat >> "$niri_rules" <<'KDL_MSW'
+
+// Blur behind Win+Shift+W UI Mode Switcher overlay.
+layer-rule {
+    match namespace="^hypr-mode-switcher$"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+KDL_MSW
+        fi
+    fi
+
+    local hypr_conf="$HOME/.config/hypr/hyprland.conf"
+    if [ -f "$hypr_conf" ] && ! grep -Fq 'hypr-mode-switcher' "$hypr_conf" 2>/dev/null; then
+        cat >> "$hypr_conf" <<'HYPR_RULES'
+
+# Kanekira 3-Mode Switcher & Caelestia blur layer rules
+layerrule = blur, match:namespace ^(hypr-mode-switcher|caelestia-drawers)$
+layerrule = ignorealpha 0.05, match:namespace ^(hypr-mode-switcher|caelestia-drawers)$
+HYPR_RULES
+    fi
+
     if [ "$is_update" != "true" ]; then
         setup_default_fish_shell
     fi

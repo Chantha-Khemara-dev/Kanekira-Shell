@@ -178,14 +178,14 @@ GuideTab {
                 SettingsRow {
                     rootObj: generalTabRoot.rootObj
                     icon: "󰖳"
-                    title: "Desktop UI Mode (2-Mode)"
-                    description: "Active: Serpantinum (Mode 1) • Press Win+Shift+W or click to switch to Windows 11 UI"
+                    title: "Desktop UI Mode (3-Mode)"
+                    description: "Active: Serpantinum (Mode 1) • Press Win+Shift+W to cycle or click to switch shell"
 
                     ClickButton {
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        Layout.preferredWidth: generalTabRoot.rootObj.s(155)
+                        Layout.preferredWidth: generalTabRoot.rootObj.s(135)
                         Layout.preferredHeight: generalTabRoot.rootObj.s(32)
-                        horizontalPadding: generalTabRoot.rootObj.s(12)
+                        horizontalPadding: generalTabRoot.rootObj.s(10)
                         cornerRadius: ThemeBackend.borderRadius
                         buttonText: "Windows 11 UI"
                         textFontSize: generalTabRoot.rootObj.s(11)
@@ -194,7 +194,24 @@ GuideTab {
                         accentColor: ThemeBackend.mauve
                         textColor: ThemeBackend.crust
                         onTriggered: {
-                            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh"]);
+                            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "win11"]);
+                        }
+                    }
+
+                    ClickButton {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        Layout.preferredWidth: generalTabRoot.rootObj.s(135)
+                        Layout.preferredHeight: generalTabRoot.rootObj.s(32)
+                        horizontalPadding: generalTabRoot.rootObj.s(10)
+                        cornerRadius: ThemeBackend.borderRadius
+                        buttonText: "Caelestia Shell"
+                        textFontSize: generalTabRoot.rootObj.s(11)
+                        buttonIcon: "󰔉"
+                        iconFontSize: generalTabRoot.rootObj.s(14)
+                        accentColor: ThemeBackend.blue
+                        textColor: ThemeBackend.crust
+                        onTriggered: {
+                            Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "caelestia"]);
                         }
                     }
                 }
