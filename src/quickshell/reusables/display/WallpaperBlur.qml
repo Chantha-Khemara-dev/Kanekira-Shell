@@ -415,7 +415,7 @@ Item {
                     id: glassTexture
                     anchors.fill: parent
                     sourceItem: (root.liquid && root.consumers > 0) ? rendered : null
-                    live: root.liquid && root.consumers > 0 && root.transitioning
+                    live: root.liquid && (root.consumers > 0 || root.transitioning || root.newIsLive || root.oldIsLive)
                     mipmap: true
                     visible: false
                     smooth: true
