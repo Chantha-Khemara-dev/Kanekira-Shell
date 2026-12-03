@@ -147,7 +147,7 @@ PanelWindow {
 
     readonly property bool isFullscreenActive: isOsdFullscreen || isToplevelFullscreen || isHyprlandFullscreen
 
-    readonly property bool isBarEffectivelyHidden: isFullscreenActive || (barAutohide && !isOpen)
+    readonly property bool isBarEffectivelyHidden: isFullscreenActive || (barAutohide && !isOpen && animProgress <= 0.001)
 
     Component.onDestruction: if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", false)
 

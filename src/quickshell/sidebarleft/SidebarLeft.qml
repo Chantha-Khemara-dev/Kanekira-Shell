@@ -87,7 +87,7 @@ PanelWindow {
         } catch (e) {}
         return false;
     }
-    readonly property bool barReservesSpace: (!barAutohide || isOpen) && !isFullscreenActive
+    readonly property bool barReservesSpace: (!barAutohide || isOpen || closeSequence.running) && !isFullscreenActive
     readonly property real edgeGap: s(10)
     // Small gap between the top bar and the sidebar so the panel does not sit
     // flush against the bar.
