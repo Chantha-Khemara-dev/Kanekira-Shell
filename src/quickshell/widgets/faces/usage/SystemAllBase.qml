@@ -161,7 +161,7 @@ Item {
             ratio: gpu0Val,
             valueText: Math.round(gpu0Val * 100) + "%",
             subText: gpu0Mhz > 0 ? (gpu0Mhz + "MHz") : "UHD",
-            color: ThemeBackend.sky
+            color: ThemeBackend.sapphire
         },
         {
             id: "gpu1",
@@ -170,7 +170,7 @@ Item {
             ratio: gpu1Val,
             valueText: Math.round(gpu1Val * 100) + "%",
             subText: gpu1Temp > 0 ? ("3050 · " + gpu1Temp + "°") : "3050",
-            color: ThemeBackend.lavender
+            color: Qt.lighter(ThemeBackend.mauve, 1.25)
         }
     ]
 }
