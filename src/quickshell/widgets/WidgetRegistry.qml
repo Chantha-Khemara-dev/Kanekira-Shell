@@ -1085,6 +1085,19 @@ QtObject {
                 "default": { file: "faces/user/UserFace.qml", icon: "1", label: I18n.t("widgets.variants.default") }
             }
         },
+        "sysall": {
+            name: "System All",
+            icon: String.fromCodePoint(0xF035B),
+            category: "system",
+            defaultWidth: 340,
+            defaultHeight: 220,
+            defaultVariant: "default",
+            variants: {
+                "default": { file: "faces/usage/SystemAllFace.qml", icon: "1", label: "Bars" },
+                "circles": { file: "faces/usage/SystemAllFaceCircles.qml", icon: "2", label: "Circles" },
+                "compact": { file: "faces/usage/SystemAllFaceCompact.qml", icon: "3", label: "Compact" }
+            }
+        },
         "cpu": {
             name: I18n.t("quickactions.systemusage.cpu"),
             icon: String.fromCodePoint(0xF035B),

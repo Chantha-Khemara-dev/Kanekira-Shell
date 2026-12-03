@@ -181,7 +181,7 @@ Item {
     }
 
     function cardWidthFor(id) {
-        if (id === "music" || id === "visualizer" || id === "cpu" || id === "ram" || id === "disk" || id === "github" || id === "image") {
+        if (id === "sysall" || id === "music" || id === "visualizer" || id === "cpu" || id === "ram" || id === "disk" || id === "github" || id === "image") {
             return s(120);
         }
         if (id === "weather" || id === "timer" || id === "temp" || id === "battery") {
@@ -1085,6 +1085,59 @@ Item {
                                             }
                                         }
 
+                                        // 9b) SYSTEM ALL ("sysall")
+                                        Column {
+                                            anchors.centerIn: parent
+                                            width: parent.width - s(24)
+                                            spacing: s(4)
+                                            visible: tile.wId === "sysall"
+
+                                            Repeater {
+                                                model: [
+                                                    { lbl: "CPU", val: "32%", w: 0.35, col: ThemeBackend.blue },
+                                                    { lbl: "RAM", val: "54%", w: 0.55, col: ThemeBackend.green },
+                                                    { lbl: "TMP", val: "48°", w: 0.48, col: ThemeBackend.peach },
+                                                    { lbl: "DSK", val: "68%", w: 0.68, col: ThemeBackend.mauve },
+                                                    { lbl: "BAT", val: "85%", w: 0.85, col: ThemeBackend.teal }
+                                                ]
+                                                delegate: Row {
+                                                    required property var modelData
+                                                    width: parent.width
+                                                    spacing: s(5)
+                                                    Text {
+                                                        width: s(22)
+                                                        text: modelData.lbl
+                                                        font.family: ThemeBackend.fontFamily
+                                                        font.pixelSize: s(7)
+                                                        font.bold: true
+                                                        color: ThemeBackend.subtext0
+                                                    }
+                                                    Rectangle {
+                                                        width: parent.width - s(48)
+                                                        height: s(4)
+                                                        radius: s(2)
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        color: Qt.rgba(1, 1, 1, 0.12)
+                                                        Rectangle {
+                                                            width: parent.width * modelData.w
+                                                            height: parent.height
+                                                            radius: s(2)
+                                                            color: modelData.col
+                                                        }
+                                                    }
+                                                    Text {
+                                                        width: s(20)
+                                                        horizontalAlignment: Text.AlignRight
+                                                        text: modelData.val
+                                                        font.family: ThemeBackend.fontFamily
+                                                        font.pixelSize: s(7)
+                                                        font.bold: true
+                                                        color: ThemeBackend.text
+                                                    }
+                                                }
+                                            }
+                                        }
+
                                         // 10) GITHUB ("github")
                                         Item {
                                             anchors.fill: parent
@@ -1121,7 +1174,7 @@ Item {
                                                 && tile.wId !== "visualizer" && tile.wId !== "notes" && tile.wId !== "timer"
                                                 && tile.wId !== "text" && tile.wId !== "image" && tile.wId !== "cpu"
                                                 && tile.wId !== "ram" && tile.wId !== "disk" && tile.wId !== "temp"
-                                                && tile.wId !== "battery" && tile.wId !== "github"
+                                                && tile.wId !== "battery" && tile.wId !== "sysall" && tile.wId !== "github"
                                             Rectangle {
                                                 anchors.centerIn: parent
                                                 width: s(42); height: s(42); radius: s(21)
