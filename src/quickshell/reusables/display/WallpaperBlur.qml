@@ -323,18 +323,18 @@ Item {
                         width: root.width + 2 * root.blurPad
                         height: root.height + 2 * root.blurPad
                         visible: false
-                        source: root.liquid ? null : content
+                        source: content
                         autoPaddingEnabled: false
-                        blurEnabled: !root.liquid
+                        blurEnabled: root.blurStrength > 0.001
                         blurMax: 64
-                        blur: Math.min(1.0, root.blurStrength)
+                        blur: Math.min(1.0, root.liquid ? Math.max(0.55, root.blurStrength * 0.85) : root.blurStrength)
                     }
 
                     ShaderEffectSource {
                         id: blurCrop
                         anchors.fill: parent
                         visible: false
-                        sourceItem: root.liquid ? null : blurred
+                        sourceItem: blurred
                         sourceRect: Qt.rect(root.blurPad, root.blurPad, root.width, root.height)
                         smooth: true
                     }
@@ -389,17 +389,17 @@ Item {
                         id: glassEffect
                         anchors.fill: parent
                         visible: root.liquid
-                        src: content
+                        src: root.blurStrength > 0.001 ? blurCrop : content
                         topLeftRadius: root.topLeftRadius
                         topRightRadius: root.topRightRadius
                         bottomLeftRadius: root.bottomLeftRadius
                         bottomRightRadius: root.bottomRightRadius
                         tintColor: ThemeBackend.base
-                        tintAmount: Math.max(root.tint, 0.24) * (1 - 0.45 * root.nest)
-                        frost: root.blurStrength > 0.001 ? Math.max(2.0, root.blurStrength * 4.2) * (1 - 0.4 * root.nest) : 0.0
-                        rim: root.rim * 0.85 * (1 - 0.30 * root.nest)
-                        saturation: 1.40
-                        dispersion: 0.04
+                        tintAmount: Math.max(root.tint, 0.30) * (1 - 0.45 * root.nest)
+                        frost: root.blurStrength > 0.001 ? 0.55 : 0.0
+                        rim: root.rim * 0.50 * (1 - 0.30 * root.nest)
+                        saturation: 1.15
+                        dispersion: 0.015
                         nest: root.nest
                         bezel: root.bezelSize
                         field: root.field

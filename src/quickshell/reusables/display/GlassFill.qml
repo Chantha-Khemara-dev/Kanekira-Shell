@@ -290,10 +290,10 @@ Item {
                 bottomLeftRadius: root.cornerRadius(3)
                 tintColor: root.tintColor
                 tintAmount: root.tintAmount * root.tintStrength * (1 - 0.5 * root.nest)
-                frost: root.nestLevel >= 1 ? Math.min(root.frost, 1.0) : root.frost
-                rim: root.rim * (1 - 0.35 * root.nest)
-                saturation: 1 + (root.saturation - 1) * (1 - root.nest)
-                bezel: Math.max(3, Math.min(14, Math.min(root.width, root.height) * 0.28))
+                frost: root.nestLevel >= 1 ? 0.35 : Math.min(root.frost, 0.65)
+                rim: root.rim * 0.55 * (1 - 0.35 * root.nest)
+                saturation: 1 + (root.saturation - 1) * 0.4 * (1 - root.nest)
+                bezel: Math.max(3, Math.min(12, Math.min(root.width, root.height) * 0.24))
                 thickness: root.thickness >= 0 ? root.thickness : bezel * 0.8
                 sourceRect: root.frameRect
                 cursorPos: root.frameCursor
