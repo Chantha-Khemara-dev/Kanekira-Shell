@@ -1090,7 +1090,7 @@ QtObject {
             icon: String.fromCodePoint(0xF035B),
             category: "system",
             defaultWidth: 340,
-            defaultHeight: 220,
+            defaultHeight: 270,
             defaultVariant: "default",
             variants: {
                 "default": { file: "faces/usage/SystemAllFace.qml", icon: "1", label: "Bars" },

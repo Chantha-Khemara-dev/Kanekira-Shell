@@ -6,31 +6,17 @@ import "../../../"
 SystemAllBase {
     id: root
 
-    minWidth: 320
+    minWidth: 420
     minHeight: 88
 
-    readonly property real cardRadius: s(ThemeBackend.clampedBorderRadius)
-
-    Rectangle {
+    Item {
         id: cardBg
         anchors.fill: parent
-        radius: root.cardRadius
-        color: glassFill.active ? "transparent" : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, ThemeBackend.elementOpacity)
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.12)
-
-        GlassFill {
-            id: glassFill
-            anchors.fill: parent
-            radius: cardBg.radius
-            tintColor: ThemeBackend.surface0
-            tintAmount: ThemeBackend.elementOpacity
-        }
 
         RowLayout {
             anchors.fill: parent
-            anchors.margins: root.s(12)
-            spacing: root.s(8)
+            anchors.margins: root.s(8)
+            spacing: root.s(6)
 
             Repeater {
                 model: root.metrics

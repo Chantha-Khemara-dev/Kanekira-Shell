@@ -7,29 +7,15 @@ SystemAllBase {
     id: root
 
     minWidth: 260
-    minHeight: 190
+    minHeight: 240
 
-    readonly property real cardRadius: s(ThemeBackend.clampedBorderRadius)
-
-    Rectangle {
+    Item {
         id: cardBg
         anchors.fill: parent
-        radius: root.cardRadius
-        color: glassFill.active ? "transparent" : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, ThemeBackend.elementOpacity)
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.12)
-
-        GlassFill {
-            id: glassFill
-            anchors.fill: parent
-            radius: cardBg.radius
-            tintColor: ThemeBackend.surface0
-            tintAmount: ThemeBackend.elementOpacity
-        }
 
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: root.s(14)
+            anchors.margins: root.s(10)
             spacing: root.s(8)
 
             Repeater {
@@ -52,6 +38,8 @@ SystemAllBase {
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: root.s(14)
                                 color: modelData.color
+                                style: Text.Outline
+                                styleColor: Qt.rgba(0, 0, 0, 0.45)
                             }
 
                             Text {
@@ -60,6 +48,8 @@ SystemAllBase {
                                 font.pixelSize: root.s(11)
                                 font.bold: true
                                 color: ThemeBackend.text
+                                style: Text.Outline
+                                styleColor: Qt.rgba(0, 0, 0, 0.45)
                             }
 
                             Text {
@@ -68,6 +58,8 @@ SystemAllBase {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(10)
                                 color: ThemeBackend.subtext0
+                                style: Text.Outline
+                                styleColor: Qt.rgba(0, 0, 0, 0.45)
                             }
 
                             Item { Layout.fillWidth: true }
@@ -78,6 +70,8 @@ SystemAllBase {
                                 font.pixelSize: root.s(11)
                                 font.bold: true
                                 color: ThemeBackend.text
+                                style: Text.Outline
+                                styleColor: Qt.rgba(0, 0, 0, 0.45)
                             }
                         }
 
@@ -85,7 +79,9 @@ SystemAllBase {
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.s(6)
                             radius: root.s(3)
-                            color: Qt.rgba(1, 1, 1, 0.10)
+                            color: Qt.rgba(0, 0, 0, 0.35)
+                            border.width: 1
+                            border.color: Qt.rgba(1, 1, 1, 0.10)
 
                             Rectangle {
                                 width: Math.max(height, parent.width * Math.max(0, Math.min(1, modelData.ratio)))
