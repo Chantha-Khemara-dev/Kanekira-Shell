@@ -691,13 +691,13 @@ layer-rule {
 }
 KDL_MSW
         fi
-        if ! grep -Fq '^(qs-|serpantinum-)' "$niri_rules" 2>/dev/null; then
+        if ! grep -Fq '^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay' "$niri_rules" 2>/dev/null; then
             cat >> "$niri_rules" <<'KDL_NATIVE_GLASS'
 
 // Native live glass for Serpantinum layer-shell surfaces. Blur the actual
 // windows below the panel so app content stays visible and tracks drags.
 layer-rule {
-    match namespace="^(qs-|serpantinum-)"
+    match namespace="^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay|qs-lyrics-picker|qs-overview|qs-altswitcher|qs-closeconfirm|qs-session|serpantinum-sidebar-left|serpantinum-wellbeing-limit)$"
     background-effect {
         blur true
         xray false
