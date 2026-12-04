@@ -210,7 +210,14 @@ Item {
         running: root.active
         onTriggered: {
             root.refreshGeometry();
-            if (root.consumers > 0) root.frame++;
+            // Liquid Glass samples the wallpaper into a texture. Refresh the
+            // texture on every animation frame as well as the geometry so
+            // the refracted image follows a panel/window while it is being
+            // dragged, instead of catching up only after the drag ends.
+            if (root.consumers > 0) {
+                root.frame++;
+                root.refreshTexture();
+            }
         }
     }
 
