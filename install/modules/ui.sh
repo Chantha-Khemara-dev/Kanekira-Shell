@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 
+# ─────────────────────────────────────────────────────────────────────────────
+#  Kanekira-Shell installer UI
+# ─────────────────────────────────────────────────────────────────────────────
+
 RESET=$'\e[0m'
 BOLD=$'\e[1m'
 DIM=$'\e[2m'
@@ -9,6 +13,53 @@ C_GREEN=$'\e[32m'
 C_YELLOW=$'\e[33m'
 C_RED=$'\e[31m'
 C_MAGENTA=$'\e[35m'
+
+UI_TRUECOLOR=false
+case "${COLORTERM,,}" in *truecolor*|*24bit*) UI_TRUECOLOR=true ;; esac
+case "$TERM" in xterm-kitty|foot*|alacritty*|wezterm*|xterm-ghostty) UI_TRUECOLOR=true ;; esac
+
+UI_UTF8=false
+[[ "$(locale charmap 2>/dev/null)" == "UTF-8" ]] && UI_UTF8=true
+
+# Linux virtual console (fresh TTY install): no truecolor, limited glyphs.
+UI_BASIC=false
+[[ "$TERM" == "linux" || "$UI_UTF8" != true ]] && UI_BASIC=true
+[[ "$UI_BASIC" == true ]] && UI_TRUECOLOR=false
+
+_rgb() { printf '\e[38;2;%d;%d;%dm' "$1" "$2" "$3"; }
+
+if [[ "$UI_TRUECOLOR" == true ]]; then
+    U_ACC=$(_rgb 203 166 247)     # mauve
+    U_ACC2=$(_rgb 137 220 235)    # sky
+    U_OK=$(_rgb 166 227 161)
+    U_WARN=$(_rgb 249 226 175)
+    U_ERR=$(_rgb 243 139 168)
+    U_MUTED=$(_rgb 127 132 156)
+    U_BORDER=$(_rgb 88 91 112)
+    U_TEXT=$(_rgb 205 214 244)
+else
+    U_ACC=$'\e[35m'
+    U_ACC2=$'\e[36m'
+    U_OK=$'\e[32m'
+    U_WARN=$'\e[33m'
+    U_ERR=$'\e[31m'
+    U_MUTED=$'\e[90m'
+    U_BORDER=$'\e[90m'
+    U_TEXT=$'\e[97m'
+fi
+
+if [[ "$UI_BASIC" == true ]]; then
+    G_TL="┌"; G_TR="┐"; G_BL="└"; G_BR="┘"
+    G_ON="*"; G_OFF="o"; G_PTR=">"; G_SEC="#"; G_OK="+"; G_WARN="!"; G_DOT="|"; G_RE="~"
+    G_HINT="Up/Down move | Enter select | 1-9 jump | q quit"
+else
+    G_TL="╭"; G_TR="╮"; G_BL="╰"; G_BR="╯"
+    G_ON="●"; G_OFF="○"; G_PTR="❯"; G_SEC="◆"; G_OK="✔"; G_WARN="⚠"; G_DOT="·"; G_RE="↻"
+    G_HINT="↑↓ move  ·  ⏎ select  ·  1-9 jump  ·  q quit"
+fi
+
+UI_W=76
+UI_M=""
 
 ENABLE_TELEMETRY=false
 INSTALL_FULL_WALLPAPERS=true
@@ -29,8 +80,231 @@ CPU_INFO=$(grep -m 1 'model name' /proc/cpuinfo 2>/dev/null | cut -d: -f2 | xarg
 [[ -z "$CPU_INFO" ]] && CPU_INFO="$(t "installer.os.unknown_cpu")"
 
 GPU_RAW=$(lspci -nn 2>/dev/null | grep -iE 'vga|3d|display' || true)
-GPU_INFO=$(echo "$GPU_RAW" | cut -d: -f3 | sed -E 's/ \(rev [0-9a-f]+\)//g' | xargs)
-[[ -z "$GPU_INFO" ]] && GPU_INFO="$(t "installer.os.unknown_gpu")"
+GPU_LIST=()
+while IFS= read -r _gpu; do
+    _gpu=$(printf '%s' "$_gpu" | cut -d: -f3- | sed -E 's/ \(rev [0-9a-f]+\)//g; s/ \[[0-9a-f]{4}:[0-9a-f]{4}\]//g; s/ Corporation//; s/^ +//')
+    [[ -n "$_gpu" ]] && GPU_LIST+=("$_gpu")
+done <<< "$GPU_RAW"
+[[ ${#GPU_LIST[@]} -eq 0 ]] && GPU_LIST=("$(t "installer.os.unknown_gpu")")
+GPU_INFO="${GPU_LIST[0]}"
+
+# ── drawing helpers ──────────────────────────────────────────────────────────
+
+ui_update_margin() {
+    local cols
+    cols=$(tput cols 2>/dev/null || echo 80)
+    [[ "$cols" =~ ^[0-9]+$ ]] || cols=80
+    local pad=$(( (cols - UI_W) / 2 ))
+    (( pad < 0 )) && pad=0
+    printf -v UI_M '%*s' "$pad" ""
+}
+
+# Visible length of a string (ANSI and OSC-8 links stripped).
+vis_len() {
+    local s
+    s=$(printf '%s' "$1" | sed -E $'s/\x1b\\[[0-9;]*m//g; s/\x1b\\]8;;[^\a]*\a//g')
+    printf '%d' "${#s}"
+}
+
+trunc() {
+    local s="$1" n="$2"
+    if (( ${#s} > n )); then
+        printf '%s…' "${s:0:$(( n - 1 ))}"
+    else
+        printf '%s' "$s"
+    fi
+}
+
+repeat_char() {
+    local ch="$1" n="$2" out=""
+    (( n <= 0 )) && return
+    printf -v out '%*s' "$n" ""
+    printf '%s' "${out// /$ch}"
+}
+
+# Gradient-coloured text (falls back to a single accent colour).
+grad() {
+    local s="$1"
+    if [[ "$UI_TRUECOLOR" != true ]]; then
+        printf '%s%s%s' "$U_ACC" "$s" "$RESET"
+        return
+    fi
+    local r1=$2 g1=$3 b1=$4 r2=$5 g2=$6 b2=$7
+    local n=${#s} i r g b out="" ch
+    (( n < 2 )) && n=2
+    for (( i = 0; i < ${#s}; i++ )); do
+        ch="${s:i:1}"
+        if [[ "$ch" == " " ]]; then out+=" "; continue; fi
+        r=$(( r1 + (r2 - r1) * i / (n - 1) ))
+        g=$(( g1 + (g2 - g1) * i / (n - 1) ))
+        b=$(( b1 + (b2 - b1) * i / (n - 1) ))
+        out+=$'\e[38;2;'"$r;$g;$b"'m'"$ch"
+    done
+    printf '%s%s' "$out" "$RESET"
+}
+
+box_top() {
+    local title="$1"
+    local inner=$(( UI_W - 2 ))
+    if [[ -n "$title" ]]; then
+        local tl
+        tl=$(vis_len "$title")
+        printf '\r\033[K%s%s%s─ %s%s%s %s%s%s\n' "$UI_M" "$U_BORDER" "$G_TL" "$BOLD$U_ACC" "$title" "$RESET" "$U_BORDER" "$(repeat_char ─ $(( inner - tl - 3 )))$G_TR" "$RESET"
+    else
+        printf '\r\033[K%s%s%s%s%s%s\n' "$UI_M" "$U_BORDER" "$G_TL" "$(repeat_char ─ "$inner")" "$G_TR" "$RESET"
+    fi
+}
+
+box_line() {
+    local content="$1"
+    local inner=$(( UI_W - 4 ))
+    local l
+    l=$(vis_len "$content")
+    local pad=$(( inner - l ))
+    (( pad < 0 )) && pad=0
+    printf '\r\033[K%s%s│%s %s%*s %s│%s\n' "$UI_M" "$U_BORDER" "$RESET" "$content" "$pad" "" "$U_BORDER" "$RESET"
+}
+
+box_sep() {
+    printf '\r\033[K%s%s├%s┤%s\n' "$UI_M" "$U_BORDER" "$(repeat_char ─ $(( UI_W - 2 )))" "$RESET"
+}
+
+box_bottom() {
+    printf '\r\033[K%s%s%s%s%s%s\n' "$UI_M" "$U_BORDER" "$G_BL" "$(repeat_char ─ $(( UI_W - 2 )))" "$G_BR" "$RESET"
+}
+
+kv() {
+    # kv <label> <value> [label-width]
+    local w="${3:-9}"
+    printf '%s%-*s%s %s%s%s' "$U_MUTED" "$w" "$1" "$RESET" "$U_TEXT" "$2" "$RESET"
+}
+
+pill_on()  { printf '%s%s %s%s' "$U_OK" "$G_ON" "$1" "$RESET"; }
+pill_off() { printf '%s%s %s%s' "$U_MUTED" "$G_OFF" "$1" "$RESET"; }
+
+strip_label() {
+    # "=== Title ===" -> "Title", " (installed)" -> "installed", "User:" -> "User"
+    local s="$1"
+    s="${s//=/}"; s="${s//(/}"; s="${s//)/}"; s="${s%:}"
+    s="$(printf '%s' "$s" | xargs)"
+    printf '%s' "$s"
+}
+
+section_header() {
+    printf '\r\033[K%s  %s%s %s%s\n' "$UI_M" "$BOLD$U_ACC" "$G_SEC" "$1" "$RESET"
+    printf '\r\033[K%s  %s%s%s\n' "$UI_M" "$U_BORDER" "$(repeat_char ─ $(( UI_W - 4 )))" "$RESET"
+}
+
+ui_error() {
+    printf '\n\r\033[K%s  %s%s %s%s\n' "$UI_M" "$BOLD$U_ERR" "$G_WARN" "$1" "$RESET"
+}
+
+# render_menu <cursor> <divider-index|-1> <items...>
+# Item format: "N. label" optionally followed by a TAB and a status string.
+# Sets RENDERED_LINES to the number of lines printed.
+RENDERED_LINES=0
+render_menu() {
+    local cursor="$1" divider="$2"
+    shift 2
+    local items=("$@")
+    local col=46
+    local lines=0 i
+
+    for i in "${!items[@]}"; do
+        if [[ "$i" -eq "$divider" ]]; then
+            printf '\r\033[K%s    %s%s%s\n' "$UI_M" "$U_BORDER" "$(repeat_char ┄ $(( UI_W - 8 )))" "$RESET"
+            lines=$(( lines + 1 ))
+        fi
+
+        local raw="${items[$i]}"
+        local main="${raw%%$'\t'*}"
+        local status=""
+        [[ "$raw" == *$'\t'* ]] && status="${raw#*$'\t'}"
+        local num="${main%%. *}"
+        local label="${main#*. }"
+
+        local ll pad
+        ll=$(vis_len "$label")
+        pad=$(( col - ll ))
+        (( pad < 1 )) && pad=1
+
+        if [[ "$i" -eq "$cursor" ]]; then
+            printf '\r\033[K%s  %s%s %s%s  %s%s%*s%s\n' "$UI_M" "$BOLD$U_ACC" "$G_PTR" "$num" "$RESET" "$BOLD" "$label$RESET" "$pad" "" "$status"
+        else
+            printf '\r\033[K%s    %s%s%s  %s%*s%s\n' "$UI_M" "$U_MUTED" "$num" "$RESET" "$label$RESET" "$pad" "" "$status"
+        fi
+        lines=$(( lines + 1 ))
+    done
+
+    printf '\r\033[K\n'
+    printf '\r\033[K%s  %s%s%s\n' "$UI_M" "$U_MUTED" "$G_HINT" "$RESET"
+    RENDERED_LINES=$(( lines + 2 ))
+}
+
+LOGO_LINES=(
+"██╗  ██╗ █████╗ ███╗   ██╗███████╗██╗  ██╗██╗██████╗  █████╗ "
+"██║ ██╔╝██╔══██╗████╗  ██║██╔════╝██║ ██╔╝██║██╔══██╗██╔══██╗"
+"█████╔╝ ███████║██╔██╗ ██║█████╗  █████╔╝ ██║██████╔╝███████║"
+"██╔═██╗ ██╔══██║██║╚██╗██║██╔══╝  ██╔═██╗ ██║██╔══██╗██╔══██║"
+"██║  ██╗██║  ██║██║ ╚████║███████╗██║  ██╗██║██║  ██║██║  ██║"
+"╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝"
+)
+
+draw_logo() {
+    local lpad=$(( (UI_W - 61) / 2 ))
+    local sp
+    printf -v sp '%*s' "$lpad" ""
+    # vertical gradient: mauve -> sky
+    local stops=("203 166 247" "190 175 245" "176 186 242" "162 198 240" "149 209 237" "137 220 235")
+    local i
+    for i in "${!LOGO_LINES[@]}"; do
+        read -r r g b <<< "${stops[$i]}"
+        local r2=$(( r - 25 < 0 ? 0 : r - 25 )) g2=$(( g + 20 > 255 ? 255 : g + 20 )) b2=$b
+        printf '\r\033[K%s%s%s\n' "$UI_M" "$sp" "$(grad "${LOGO_LINES[$i]}" "$r" "$g" "$b" "$r2" "$g2" "$b2")"
+    done
+}
+
+mode_label() {
+    case "$INSTALL_STATE" in
+        fresh)   t "installer.ui.mode_fresh" ;;
+        current) t "installer.ui.mode_current" ;;
+        legacy)  t "installer.ui.mode_legacy" ;;
+        *)       printf '%s' "$INSTALL_STATE" ;;
+    esac
+}
+
+draw_banner() {
+    clear
+    ui_update_margin
+    printf '\n'
+    draw_logo
+
+    local tagline
+    tagline="Dual-Mode Desktop Shell  $G_DOT  Serpantinum + Windows 11 UI"
+    local tl=${#tagline}
+    printf '\r\033[K%s%*s%s%s%s\n\n' "$UI_M" $(( (UI_W - tl) / 2 )) "" "$U_MUTED" "$tagline" "$RESET"
+
+    local OSC8_GH=$'\e]8;;https://github.com/'"${REPO_SLUG}"$'\a'
+    local OSC8_END=$'\e]8;;\a'
+    local vw=$(( UI_W - 4 - 10 ))
+
+    box_top "$(t "installer.ui.section_system")"
+    box_line "$(kv "$(strip_label "$(t "installer.ui.user")")" "$(trunc "$USER_NAME" $vw)")"
+    box_line "$(kv "$(strip_label "$(t "installer.ui.os")")" "$(trunc "$OS_NAME" $vw)")"
+    box_line "$(kv "$(strip_label "$(t "installer.ui.cpu")")" "$(trunc "$CPU_INFO" $vw)")"
+    local gi glabel
+    for gi in "${!GPU_LIST[@]}"; do
+        glabel=""
+        [[ "$gi" -eq 0 ]] && glabel="$(strip_label "$(t "installer.ui.gpu")")"
+        box_line "$(kv "$glabel" "$(trunc "${GPU_LIST[$gi]}" $vw)")"
+    done
+    box_sep
+    local ver_str="${TARGET_VERSION:-?}  ${U_MUTED}(${TARGET_COMMIT:-?})${RESET}"
+    box_line "$(kv "Version" "$ver_str")    $(kv "Mode" "${U_ACC2}$(mode_label)${RESET}" 5)"
+    box_line "$(kv "GitHub" "${OSC8_GH}${U_ACC2}github.com/${REPO_SLUG}${RESET}${OSC8_END}")"
+    box_bottom
+    printf '\n'
+}
 
 cleanup_terminal() {
     printf "\e[?25h" 2>/dev/null || true
@@ -127,33 +401,6 @@ init_compositor_detection() {
         fi
     fi
 }
-
-draw_banner() {
-    clear
-    printf "%s%s" "$BOLD" "$C_CYAN"
-    cat << "EOF"
-██╗  ██╗ █████╗ ███╗   ██╗███████╗██╗  ██╗██╗██████╗  █████╗ 
-██║ ██╔╝██╔══██╗████╗  ██║██╔════╝██║ ██╔╝██║██╔══██╗██╔══██╗
-█████╔╝ ███████║██╔██╗ ██║█████╗  █████╔╝ ██║██████╔╝███████║
-██╔═██╗ ██╔══██║██║╚██╗██║██╔══╝  ██╔═██╗ ██║██╔══██╗██╔══██║
-██║  ██╗██║  ██║██║ ╚████║███████╗██║  ██╗██║██║  ██║██║  ██║
-╚═╝  ╚═╝╚═╝  ╚═╝╚═╝  ╚═══╝╚══════╝╚═╝  ╚═╝╚═╝╚═╝  ╚═╝╚═╝  ╚═╝
-EOF
-    printf "%s\n" "$RESET"
-
-    local OSC8_GH=$'\e]8;;https://github.com/'"${REPO_SLUG}"$'\a'
-    local OSC8_END=$'\e]8;;\a'
-
-    printf "\033[K%s--------------------------------------------------------------------------------%s\n" "$C_BLUE" "$RESET"
-    printf "\033[K%s%s $(t "installer.ui.github")%s   %shttps://github.com/%s%s\n" "$BOLD" "$C_GREEN" "$RESET" "$OSC8_GH" "$REPO_SLUG" "$OSC8_END"
-    printf "\033[K%s--------------------------------------------------------------------------------%s\n" "$C_BLUE" "$RESET"
-    printf "\033[K%s $(t "installer.ui.user")%s %-25s | %s$(t "installer.ui.os")%s %s\n" "$BOLD" "$RESET" "$USER_NAME" "$BOLD" "$RESET" "$OS_NAME"
-    printf "\033[K%s $(t "installer.ui.cpu")%s  %-25s | %s$(t "installer.ui.gpu")%s %s\n" "$BOLD" "$RESET" "$CPU_INFO" "$BOLD" "$RESET" "$GPU_INFO"
-    printf "\033[K%s--------------------------------------------------------------------------------%s\n" "$C_BLUE" "$RESET"
-    printf "\033[K%s $(t "installer.ui.target_version")%s %-10s (%-7s) | %s$(t "installer.ui.install_mode")%s %s\n" "$BOLD" "$RESET" "$TARGET_VERSION" "$TARGET_COMMIT" "$BOLD" "$RESET" "$INSTALL_STATE"
-    printf "\033[K%s================================================================================%s\n\n" "$C_BLUE" "$RESET"
-}
-
 show_package_overview() {
     local target_list=("${REQUIRED_PKGS[@]}")
     for comp in "${SELECTED_COMPOSITORS[@]}"; do
@@ -207,150 +454,85 @@ remove_compositor() {
     SELECTED_COMPOSITORS=("${updated[@]}")
 }
 
+comp_item() {
+    # comp_item <num> <id> <label> <installed:true|false>
+    local num="$1" id="$2" label="$3" inst="$4"
+    local box="${U_MUTED}${G_OFF}${RESET}"
+    [[ " ${SELECTED_COMPOSITORS[*]} " =~ " $id " ]] && box="${U_OK}${G_ON}${RESET}"
+    local st
+    if [[ "$inst" == true ]]; then
+        st="${U_OK}$(strip_label "$(t "installer.ui.installed")")${RESET}"
+    else
+        st="${U_MUTED}$(strip_label "$(t "installer.ui.not_installed")")${RESET}"
+    fi
+    printf '%s. %s  %s\t%s' "$num" "$box" "$label" "$st"
+}
+
 manage_compositors_menu() {
     draw_banner
     stty -echo 2>/dev/null || true
     printf "\e[?25l"
-    printf "%s%s$(t "installer.ui.compositors_title")%s\n\n" "$BOLD" "$C_CYAN" "$RESET"
+    section_header "$(strip_label "$(t "installer.ui.compositors_title")")"
+    printf '\n'
 
     local cursor=0
     local rendered_lines=0
 
     while true; do
-        local status_hypr="$(t "installer.ui.not_installed")"
-        local status_niri="$(t "installer.ui.not_installed")"
-        local status_sway="$(t "installer.ui.not_installed")"
-        local status_mango="$(t "installer.ui.not_installed")"
-
-        if command -v hyprland &>/dev/null || pm_is_installed hyprland; then
-            status_hypr="$(t "installer.ui.installed")"
-        fi
-        if command -v niri &>/dev/null || pm_is_installed niri; then
-            status_niri="$(t "installer.ui.installed")"
-        fi
-        if command -v sway &>/dev/null || pm_is_installed sway; then
-            status_sway="$(t "installer.ui.installed")"
-        fi
-        if command -v mango &>/dev/null || pm_is_installed "$(compositor_package_name mango)"; then
-            status_mango="$(t "installer.ui.installed")"
-        fi
-
-        local S_HYPR="${DIM}[ ]${RESET}"
-        local S_NIRI="${DIM}[ ]${RESET}"
-        local S_SWAY="${DIM}[ ]${RESET}"
-        local S_MANGO="${DIM}[ ]${RESET}"
-
-        [[ " ${SELECTED_COMPOSITORS[*]} " =~ " hyprland " ]] && S_HYPR="${C_GREEN}[✓]${RESET}"
-        [[ " ${SELECTED_COMPOSITORS[*]} " =~ " niri " ]] && S_NIRI="${C_GREEN}[✓]${RESET}"
-        [[ " ${SELECTED_COMPOSITORS[*]} " =~ " sway " ]] && S_SWAY="${C_GREEN}[✓]${RESET}"
-        [[ " ${SELECTED_COMPOSITORS[*]} " =~ " mango " ]] && S_MANGO="${C_GREEN}[✓]${RESET}"
+        local i_hypr=false i_niri=false i_sway=false i_mango=false
+        { command -v hyprland &>/dev/null || pm_is_installed hyprland; } && i_hypr=true
+        { command -v niri &>/dev/null || pm_is_installed niri; } && i_niri=true
+        { command -v sway &>/dev/null || pm_is_installed sway; } && i_sway=true
+        { command -v mango &>/dev/null || pm_is_installed "$(compositor_package_name mango)"; } && i_mango=true
 
         local items=(
-            "1. $S_HYPR Hyprland $status_hypr"
-            "2. $S_NIRI Niri $status_niri"
-            "3. $S_SWAY Sway $status_sway"
-            "4. $S_MANGO Mango $status_mango"
-            "5. ${BOLD}${C_GREEN}$(t "installer.ui.done")${RESET}"
+            "$(comp_item 1 hyprland Hyprland "$i_hypr")"
+            "$(comp_item 2 niri Niri "$i_niri")"
+            "$(comp_item 3 sway Sway "$i_sway")"
+            "$(comp_item 4 mango Mango "$i_mango")"
+            "5. ${U_OK}${G_OK} $(t "installer.ui.done")${RESET}"
         )
 
         if [ "$rendered_lines" -gt 0 ]; then
             printf "\033[%dA" "$rendered_lines"
         fi
-
-        for i in "${!items[@]}"; do
-            if [ "$i" -eq "$cursor" ]; then
-                printf "\r\033[K%s%s ▸ %s%s\n" "$BOLD" "$C_CYAN" "$RESET" "${items[$i]}"
-            else
-                printf "\r\033[K    %s\n" "${items[$i]}"
-            fi
-        done
-        rendered_lines=${#items[@]}
+        render_menu "$cursor" 4 "${items[@]}"
+        rendered_lines=$RENDERED_LINES
 
         local key
         key=$(read_key)
 
+        local toggle=""
         case "$key" in
             UP|[kK])
-                if [ "$cursor" -gt 0 ]; then
-                    cursor=$(( cursor - 1 ))
-                else
-                    cursor=$(( ${#items[@]} - 1 ))
-                fi
+                if [ "$cursor" -gt 0 ]; then cursor=$(( cursor - 1 )); else cursor=$(( ${#items[@]} - 1 )); fi
                 ;;
             DOWN|[jJ])
-                if [ "$cursor" -lt $(( ${#items[@]} - 1 )) ]; then
-                    cursor=$(( cursor + 1 ))
-                else
-                    cursor=0
-                fi
+                if [ "$cursor" -lt $(( ${#items[@]} - 1 )) ]; then cursor=$(( cursor + 1 )); else cursor=0; fi
                 ;;
-            "1")
-                if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " hyprland " ]]; then
-                    remove_compositor "hyprland"
-                else
-                    SELECTED_COMPOSITORS+=("hyprland")
-                fi
-                ;;
-            "2")
-                if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " niri " ]]; then
-                    remove_compositor "niri"
-                else
-                    SELECTED_COMPOSITORS+=("niri")
-                fi
-                ;;
-            "3")
-                if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " sway " ]]; then
-                    remove_compositor "sway"
-                else
-                    SELECTED_COMPOSITORS+=("sway")
-                fi
-                ;;
-            "4")
-                if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " mango " ]]; then
-                    remove_compositor "mango"
-                else
-                    SELECTED_COMPOSITORS+=("mango")
-                fi
-                ;;
-            "5"|ESC|[qQ])
-                break
-                ;;
+            "1") toggle=hyprland ;;
+            "2") toggle=niri ;;
+            "3") toggle=sway ;;
+            "4") toggle=mango ;;
+            "5"|ESC|[qQ]) break ;;
             ENTER|SPACE)
                 case "$cursor" in
-                    0)
-                        if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " hyprland " ]]; then
-                            remove_compositor "hyprland"
-                        else
-                            SELECTED_COMPOSITORS+=("hyprland")
-                        fi
-                        ;;
-                    1)
-                        if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " niri " ]]; then
-                            remove_compositor "niri"
-                        else
-                            SELECTED_COMPOSITORS+=("niri")
-                        fi
-                        ;;
-                    2)
-                        if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " sway " ]]; then
-                            remove_compositor "sway"
-                        else
-                            SELECTED_COMPOSITORS+=("sway")
-                        fi
-                        ;;
-                    3)
-                        if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " mango " ]]; then
-                            remove_compositor "mango"
-                        else
-                            SELECTED_COMPOSITORS+=("mango")
-                        fi
-                        ;;
-                    4)
-                        break
-                        ;;
+                    0) toggle=hyprland ;;
+                    1) toggle=niri ;;
+                    2) toggle=sway ;;
+                    3) toggle=mango ;;
+                    4) break ;;
                 esac
                 ;;
         esac
+
+        if [[ -n "$toggle" ]]; then
+            if [[ " ${SELECTED_COMPOSITORS[*]} " =~ " $toggle " ]]; then
+                remove_compositor "$toggle"
+            else
+                SELECTED_COMPOSITORS+=("$toggle")
+            fi
+        fi
     done
 }
 
@@ -358,7 +540,7 @@ manage_sddm_menu() {
     draw_banner
     stty -echo 2>/dev/null || true
     printf "\e[?25l"
-    printf "%s%s$(t "installer.ui.sddm_title")%s\n\n" "$BOLD" "$C_CYAN" "$RESET"
+    section_header "$(strip_label "$(t "installer.ui.sddm_title")")"
 
     local current_dm=""
     local dms=("gdm" "gdm3" "lightdm" "sddm" "lxdm" "lxdm-gtk3" "ly")
@@ -370,78 +552,60 @@ manage_sddm_menu() {
     done
 
     if [ -n "$current_dm" ]; then
-        printf "$(t "installer.ui.sddm_detected_active" "dm=${BOLD}${C_YELLOW}%s${RESET}")\n\n" "$current_dm"
+        printf '\r\033[K%s  %s%s\n\n' "$UI_M" "$U_MUTED" "$(t "installer.ui.sddm_detected_active" "dm=${RESET}${BOLD}${U_WARN}${current_dm}${RESET}")"
     else
-        printf "%s\n\n" "$(t "installer.ui.sddm_detected_none")"
+        printf '\r\033[K%s  %s%s%s\n\n' "$UI_M" "$U_MUTED" "$(t "installer.ui.sddm_detected_none")" "$RESET"
     fi
 
     local cursor=0
     local rendered_lines=0
 
     while true; do
-        local S_SDDM="${DIM}[Disabled]${RESET}"
-        local S_RDM="${DIM}[No]${RESET}"
-        local S_WAY="${DIM}[X11/Default]${RESET}"
-
-        [ "$OPT_SDDM" = true ] && S_SDDM="${C_GREEN}[Enabled]${RESET}"
-        [ "$REPLACE_DM" = true ] && S_RDM="${C_GREEN}[Yes]${RESET}"
-        [ "$SDDM_WAYLAND" = true ] && S_WAY="${C_GREEN}[Wayland]${RESET}"
+        local S_SDDM S_RDM S_WAY
+        if [ "$OPT_SDDM" = true ]; then S_SDDM=$(pill_on "$(t "installer.ui.status_enabled")"); else S_SDDM=$(pill_off "$(t "installer.ui.status_disabled")"); fi
+        if [ "$REPLACE_DM" = true ]; then S_RDM=$(pill_on "$(t "installer.ui.status_yes")"); else S_RDM=$(pill_off "$(t "installer.ui.status_no")"); fi
+        if [ "$SDDM_WAYLAND" = true ]; then S_WAY=$(pill_on "$(t "installer.ui.status_wayland")"); else S_WAY=$(pill_off "$(t "installer.ui.status_x11")"); fi
 
         local items=()
-        items+=("1. $(t "installer.ui.sddm_opt_install") $S_SDDM")
+        items+=("1. $(t "installer.ui.sddm_opt_install")"$'\t'"$S_SDDM")
         if [ -n "$current_dm" ] && [ "$current_dm" != "sddm" ]; then
-            items+=("2. $(t "installer.ui.sddm_opt_disable" "dm=$current_dm") $S_RDM")
+            items+=("2. $(t "installer.ui.sddm_opt_disable" "dm=$current_dm")"$'\t'"$S_RDM")
         fi
-        items+=("3. $(t "installer.ui.sddm_opt_wayland") $S_WAY")
-        items+=("4. ${BOLD}${C_GREEN}$(t "installer.ui.done")${RESET}")
+        items+=("3. $(t "installer.ui.sddm_opt_wayland")"$'\t'"$S_WAY")
+        items+=("4. ${U_OK}${G_OK} $(t "installer.ui.done")${RESET}")
 
         if [ "$rendered_lines" -gt 0 ]; then
             printf "\033[%dA" "$rendered_lines"
         fi
-
-        for i in "${!items[@]}"; do
-            if [ "$i" -eq "$cursor" ]; then
-                printf "\r\033[K%s%s ▸ %s%s\n" "$BOLD" "$C_CYAN" "$RESET" "${items[$i]}"
-            else
-                printf "\r\033[K    %s\n" "${items[$i]}"
-            fi
-        done
-        rendered_lines=${#items[@]}
+        render_menu "$cursor" $(( ${#items[@]} - 1 )) "${items[@]}"
+        rendered_lines=$RENDERED_LINES
 
         local key
         key=$(read_key)
 
         case "$key" in
             UP|[kK])
-                if [ "$cursor" -gt 0 ]; then
-                    cursor=$(( cursor - 1 ))
-                else
-                    cursor=$(( ${#items[@]} - 1 ))
-                fi
+                if [ "$cursor" -gt 0 ]; then cursor=$(( cursor - 1 )); else cursor=$(( ${#items[@]} - 1 )); fi
                 ;;
             DOWN|[jJ])
-                if [ "$cursor" -lt $(( ${#items[@]} - 1 )) ]; then
-                    cursor=$(( cursor + 1 ))
-                else
-                    cursor=0
-                fi
+                if [ "$cursor" -lt $(( ${#items[@]} - 1 )) ]; then cursor=$(( cursor + 1 )); else cursor=0; fi
                 ;;
             ENTER|SPACE)
-                local selected_str="${items[$cursor]}"
+                local selected_str="${items[$cursor]%%$'\t'*}"
                 case "$selected_str" in
-                    *"1."*)
+                    "1."*)
                         OPT_SDDM=$([ "$OPT_SDDM" = true ] && echo false || echo true)
                         if [ "$OPT_SDDM" = true ] && [ -n "$current_dm" ] && [ "$current_dm" != "sddm" ]; then
                             REPLACE_DM=true
                         fi
                         ;;
-                    *"2."*)
+                    "2."*)
                         REPLACE_DM=$([ "$REPLACE_DM" = true ] && echo false || echo true)
                         ;;
-                    *"3."*)
+                    "3."*)
                         SDDM_WAYLAND=$([ "$SDDM_WAYLAND" = true ] && echo false || echo true)
                         ;;
-                    *"4."*)
+                    "4."*)
                         break
                         ;;
                 esac
@@ -453,6 +617,22 @@ manage_sddm_menu() {
     done
 }
 
+# Returns 0 to proceed, 1 to stay in the menu (no compositor chosen).
+ui_require_compositor() {
+    if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
+        ui_error "$(t "installer.ui.error_no_compositor")"
+        sleep 1.5
+        return 1
+    fi
+    return 0
+}
+
+ui_exit() {
+    cleanup_terminal
+    clear
+    exit 0
+}
+
 run_installer_ui() {
     local cursor=0
 
@@ -460,85 +640,65 @@ run_installer_ui() {
         draw_banner
         stty -echo 2>/dev/null || true
         printf "\e[?25l"
+        section_header "$(t "installer.ui.section_config")"
 
         local rendered_lines=0
 
         while true; do
-            local COMP_MENU_ITEM=""
-            if [ "$MULTIPLE_COMPOSITORS_DETECTED" = true ]; then
-                if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                    COMP_MENU_ITEM="${C_RED}$(t "installer.ui.target_compositor_none")${RESET}"
-                else
-                    COMP_MENU_ITEM="${C_GREEN}$(t "installer.ui.target_compositor_selected" "comps=$(IFS=, ; echo "${SELECTED_COMPOSITORS[*]}")")${RESET}"
-                fi
-            elif [ "$UNSUPPORTED_COMPOSITOR_DETECTED" = true ]; then
-                if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                    COMP_MENU_ITEM="${C_RED}$(t "installer.ui.target_compositor_req" "label=${DETECTED_COMPOSITOR_LABEL}")${RESET}"
-                else
-                    COMP_MENU_ITEM="$(t "installer.ui.target_compositor_label" "comps=$(IFS=, ; echo "${SELECTED_COMPOSITORS[*]}")")"
-                fi
+            local comps_csv
+            comps_csv="$(IFS=, ; echo "${SELECTED_COMPOSITORS[*]}")"
+            local COMP_STATUS
+            if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
+                COMP_STATUS="${U_ERR}${G_WARN} $(t "installer.ui.status_none_selected")${RESET}"
             else
-                if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                    COMP_MENU_ITEM="${C_RED}$(t "installer.ui.target_compositor_req" "label=${DETECTED_COMPOSITOR_LABEL}")${RESET}"
-                else
-                    COMP_MENU_ITEM="$(t "installer.ui.target_compositor_label" "comps=$(IFS=, ; echo "${SELECTED_COMPOSITORS[*]}")")"
-                fi
+                COMP_STATUS="$(pill_on "${comps_csv//,/, }")"
             fi
 
-            local S_SDDM="${DIM}[OFF]${RESET}"
-            local S_TEL="${DIM}[OFF]${RESET}"
-            local S_WP="${DIM}[3 Random]${RESET}"
+            local S_SDDM S_TEL S_WP
+            if [ "$OPT_SDDM" = true ]; then S_SDDM=$(pill_on "$(t "installer.ui.status_enabled")"); else S_SDDM=$(pill_off "$(t "installer.ui.status_disabled")"); fi
+            if [ "$ENABLE_TELEMETRY" = true ]; then S_TEL=$(pill_on "$(t "installer.ui.status_enabled")"); else S_TEL=$(pill_off "$(t "installer.ui.status_disabled")"); fi
+            if [ "$INSTALL_FULL_WALLPAPERS" = true ]; then S_WP=$(pill_on "$(t "installer.ui.status_full_pack")"); else S_WP=$(pill_off "$(t "installer.ui.status_random_pack")"); fi
 
-            [ "$OPT_SDDM" = true ] && S_SDDM="${C_GREEN}[ON]${RESET}"
-            [ "$ENABLE_TELEMETRY" = true ] && S_TEL="${C_GREEN}[ON]${RESET}"
-            [ "$INSTALL_FULL_WALLPAPERS" = true ] && S_WP="${C_GREEN}[Full Pack]${RESET}"
+            local comp_label
+            comp_label="$(t "installer.ui.target_compositor_label" "comps=")"
+            comp_label="${comp_label%% (*}"
 
             local items=()
             items+=("1. $(t "installer.ui.menu_overview" "count=${#REQUIRED_PKGS[@]}")")
-            items+=("2. $COMP_MENU_ITEM")
-            items+=("3. $(t "installer.ui.menu_sddm") $S_SDDM")
-            items+=("4. $(t "installer.ui.menu_wallpapers") $S_WP")
-            items+=("5. $(t "installer.ui.menu_telemetry") $S_TEL")
+            items+=("2. ${comp_label}"$'\t'"$COMP_STATUS")
+            items+=("3. $(t "installer.ui.menu_sddm")"$'\t'"$S_SDDM")
+            items+=("4. $(t "installer.ui.menu_wallpapers")"$'\t'"$S_WP")
+            items+=("5. $(t "installer.ui.menu_telemetry")"$'\t'"$S_TEL")
 
             if [[ "$INSTALL_STATE" == "current" ]]; then
-                items+=("6. ${BOLD}${C_GREEN}$(t "installer.ui.menu_update")${RESET}")
-                items+=("7. ${BOLD}${C_YELLOW}$(t "installer.ui.menu_reinstall")${RESET}")
-                items+=("8. ${DIM}$(t "installer.ui.menu_exit")${RESET}")
+                items+=("6. ${U_OK}${G_OK} $(t "installer.ui.menu_update")${RESET}")
+                items+=("7. ${U_WARN}${G_RE} $(t "installer.ui.menu_reinstall")${RESET}")
+                items+=("8. ${U_MUTED}$(t "installer.ui.menu_exit")${RESET}")
             else
-                items+=("6. ${BOLD}${C_GREEN}$(t "installer.ui.menu_install")${RESET}")
-                items+=("7. ${DIM}$(t "installer.ui.menu_exit")${RESET}")
+                items+=("6. ${U_OK}${G_OK} $(t "installer.ui.menu_install")${RESET}")
+                items+=("7. ${U_MUTED}$(t "installer.ui.menu_exit")${RESET}")
             fi
 
             if [ "$rendered_lines" -gt 0 ]; then
                 printf "\033[%dA" "$rendered_lines"
             fi
-
-            for i in "${!items[@]}"; do
-                if [ "$i" -eq "$cursor" ]; then
-                    printf "\r\033[K%s%s ▸ %s%s\n" "$BOLD" "$C_CYAN" "$RESET" "${items[$i]}"
-                else
-                    printf "\r\033[K    %s\n" "${items[$i]}"
-                fi
-            done
-            rendered_lines=${#items[@]}
+            render_menu "$cursor" 5 "${items[@]}"
+            rendered_lines=$RENDERED_LINES
 
             local key
             key=$(read_key)
 
+            # Map ENTER/SPACE on the highlighted row to its number key.
+            if [[ "$key" == ENTER || "$key" == SPACE ]]; then
+                key="${items[$cursor]%%.*}"
+            fi
+
             case "$key" in
                 UP|[kK])
-                    if [ "$cursor" -gt 0 ]; then
-                        cursor=$(( cursor - 1 ))
-                    else
-                        cursor=$(( ${#items[@]} - 1 ))
-                    fi
+                    if [ "$cursor" -gt 0 ]; then cursor=$(( cursor - 1 )); else cursor=$(( ${#items[@]} - 1 )); fi
                     ;;
                 DOWN|[jJ])
-                    if [ "$cursor" -lt $(( ${#items[@]} - 1 )) ]; then
-                        cursor=$(( cursor + 1 ))
-                    else
-                        cursor=0
-                    fi
+                    if [ "$cursor" -lt $(( ${#items[@]} - 1 )) ]; then cursor=$(( cursor + 1 )); else cursor=0; fi
                     ;;
                 "1")
                     show_package_overview
@@ -559,98 +719,26 @@ run_installer_ui() {
                     ENABLE_TELEMETRY=$([ "$ENABLE_TELEMETRY" = true ] && echo false || echo true)
                     ;;
                 "6")
-                    if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                        printf "\n%s[!] %s%s\n" "$C_RED" "$(t "installer.ui.error_no_compositor")" "$RESET"
-                        sleep 1.5
-                        break
-                    fi
+                    ui_require_compositor || break
                     IS_REINSTALL=false
                     cleanup_terminal
                     return 0
                     ;;
                 "7")
                     if [[ "$INSTALL_STATE" == "current" ]]; then
-                        if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                            printf "\n%s[!] %s%s\n" "$C_RED" "$(t "installer.ui.error_no_compositor")" "$RESET"
-                            sleep 1.5
-                            break
-                        fi
+                        ui_require_compositor || break
                         IS_REINSTALL=true
                         cleanup_terminal
                         return 0
                     else
-                        cleanup_terminal
-                        clear
-                        exit 0
+                        ui_exit
                     fi
                     ;;
                 "8")
-                    if [[ "$INSTALL_STATE" == "current" ]]; then
-                        cleanup_terminal
-                        clear
-                        exit 0
-                    fi
+                    [[ "$INSTALL_STATE" == "current" ]] && ui_exit
                     ;;
                 ESC|[qQ])
-                    cleanup_terminal
-                    clear
-                    exit 0
-                    ;;
-                ENTER|SPACE)
-                    local sel="${items[$cursor]}"
-                    case "$sel" in
-                        *"1."*)
-                            show_package_overview
-                            break
-                            ;;
-                        *"2."*)
-                            manage_compositors_menu
-                            break
-                            ;;
-                        *"3."*)
-                            manage_sddm_menu
-                            break
-                            ;;
-                        *"4."*)
-                            INSTALL_FULL_WALLPAPERS=$([ "$INSTALL_FULL_WALLPAPERS" = true ] && echo false || echo true)
-                            ;;
-                        *"5."*)
-                            ENABLE_TELEMETRY=$([ "$ENABLE_TELEMETRY" = true ] && echo false || echo true)
-                            ;;
-                        *"6."*)
-                            if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                                printf "\n%s[!] %s%s\n" "$C_RED" "$(t "installer.ui.error_no_compositor")" "$RESET"
-                                sleep 1.5
-                                break
-                            fi
-                            IS_REINSTALL=false
-                            cleanup_terminal
-                            return 0
-                            ;;
-                        *"7."*)
-                            if [[ "$INSTALL_STATE" == "current" ]]; then
-                                if [ ${#SELECTED_COMPOSITORS[@]} -eq 0 ]; then
-                                    printf "\n%s[!] %s%s\n" "$C_RED" "$(t "installer.ui.error_no_compositor")" "$RESET"
-                                    sleep 1.5
-                                    break
-                                fi
-                                IS_REINSTALL=true
-                                cleanup_terminal
-                                return 0
-                            else
-                                cleanup_terminal
-                                clear
-                                exit 0
-                            fi
-                            ;;
-                        *"8."*)
-                            if [[ "$INSTALL_STATE" == "current" ]]; then
-                                cleanup_terminal
-                                clear
-                                exit 0
-                            fi
-                            ;;
-                    esac
+                    ui_exit
                     ;;
             esac
         done
@@ -662,23 +750,29 @@ draw_completion_screen() {
     local target_commit="$2"
     cleanup_terminal
     clear 2>/dev/null || true
-    printf "%s%s" "$BOLD" "$C_GREEN"
-    cat << "EOF"
- ___ _  _ ___ _____ _   _     _ _____ ___ ___  _  _    ___ ___  __  __ ___ _    ___ _____ ___ 
-|_ _| \| / __|_   _/_\ | |   /_\_   _|_ _/ _ \| \| |  / __/ _ \ | \/  | _ \ |  | __|_   _| __|
- | || .` \__ \ | |/ _ \| |__| _ \| |  | | (_) | .` | | (_| (_) | |\/| |  _/ |__| _|  | | | _| 
-|___|_|\_|___/ |_/_/ \_\____/_/ \_\_| |___\___/|_|\_|  \___\___/|_|  |_|_| |____|___| |_| |___|
-EOF
-    printf "%s\n\n" "$RESET"
-    printf "%s%s  Kanekira-Shell — Dual-Mode Desktop Shell (Serpantinum + Windows 11 UI)%s\n\n" "$BOLD" "$C_CYAN" "$RESET"
-    printf "%s%s%s\n" "$C_GREEN" "$(t "installer.ui.installed_success" "ver=$target_ver" "commit=$target_commit")" "$RESET"
+    ui_update_margin
+    printf '\n'
+    draw_logo
+    printf '\n'
+
+    local ok_msg
+    ok_msg="$(t "installer.ui.installed_success" "ver=$target_ver" "commit=$target_commit")"
+    ok_msg="${ok_msg#✔ }"
+
+    box_top "${G_OK} Done"
+    box_line "${BOLD}${U_OK}${G_OK} ${ok_msg}${RESET}"
     if [ ${#FAILED_PKGS[@]} -gt 0 ]; then
-        printf "\n%s%s%s%s\n" "$BOLD" "$C_RED" "$(t "installer.ui.failed_packages")" "$RESET"
+        box_sep
+        box_line "${BOLD}${U_ERR}${G_WARN} $(t "installer.ui.failed_packages")${RESET}"
+        local fp
         for fp in "${FAILED_PKGS[@]}"; do
-            printf "  - %s%s%s\n" "$C_YELLOW" "$fp" "$RESET"
+            box_line "   ${U_WARN}${G_DOT} ${fp}${RESET}"
         done
     fi
-    printf "\n%s\n\n" "$(t "installer.ui.restart_prompt")"
+    box_sep
+    box_line "${U_MUTED}$(trunc "$(t "installer.ui.restart_prompt")" $(( UI_W - 6 )))${RESET}"
+    box_bottom
+    printf '\n'
 
     if [[ "${AUTO_YES:-false}" == true ]]; then
         return 0
@@ -686,7 +780,7 @@ EOF
 
     local restart_choice=""
     local prompt_msg
-    prompt_msg="$(t "installer.ui.ask_reboot")"
+    prompt_msg="${UI_M}  ${BOLD}${U_ACC}${G_PTR}${RESET} $(t "installer.ui.ask_reboot")"
 
     if [ -t 0 ]; then
         read -r -p "$prompt_msg" restart_choice
