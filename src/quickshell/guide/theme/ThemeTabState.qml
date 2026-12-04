@@ -535,6 +535,16 @@ GuideTab {
             current.colors = modelData.colors;
         }
 
+        // Aurora Glass is a complete UI preset: keep the palette and its
+        // intended glass treatment together so it looks consistent when
+        // selected from Settings instead of requiring manual tuning.
+        if (modelData.name === "Aurora Glass") {
+            current.borderRadius = 14;
+            current.elementOpacity = 88;
+            current.blurBackground = true;
+            current.blurStyle = "liquid";
+        }
+
         Config.setSetting("theme", current);
         AppTheming.requestColorSchemeSync();
 

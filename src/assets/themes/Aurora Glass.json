@@ -1,0 +1,28 @@
+{
+  "name": "Aurora Glass",
+  "isColorFocused": true,
+  "colors": {
+    "base": "#081713",
+    "mantle": "#06120f",
+    "crust": "#030b08",
+    "text": "#e8fff5",
+    "subtext0": "#a9d8c4",
+    "subtext1": "#c8f0df",
+    "surface0": "#10261e",
+    "surface1": "#17382b",
+    "surface2": "#22513d",
+    "overlay0": "#477c64",
+    "overlay1": "#62a384",
+    "overlay2": "#82c5a3",
+    "blue": "#8ed8ff",
+    "sapphire": "#6edbd0",
+    "peach": "#ffbe86",
+    "green": "#77e6a4",
+    "red": "#ff7f9f",
+    "mauve": "#9fe8d2",
+    "pink": "#f3b6e8",
+    "yellow": "#e8e88b",
+    "maroon": "#c77b9e",
+    "teal": "#66e0c4"
+  }
+}
