@@ -1440,9 +1440,11 @@ PanelWindow {
             topRightRadius: (flatCorners && (launcherWindow.attachEdge === "top" || launcherWindow.attachEdge === "right")) ? 0 : container.dynamicCornerRadius
             bottomLeftRadius: (flatCorners && (launcherWindow.attachEdge === "bottom" || launcherWindow.attachEdge === "left")) ? 0 : container.dynamicCornerRadius
             bottomRightRadius: (flatCorners && (launcherWindow.attachEdge === "bottom" || launcherWindow.attachEdge === "right")) ? 0 : container.dynamicCornerRadius
-            color: "transparent"
+            // Keep the launcher readable while letting the compositor's
+            // backdrop blur show through in every non-festive mode.
+            color: Qt.alpha(ThemeBackend.base, ThemeBackend.glassActive ? 0.30 : 0.62)
             border.width: launcherWindow.isCentered ? 1 : 0
-            border.color: Qt.alpha(ThemeBackend.text, 0.11)
+            border.color: Qt.alpha(ThemeBackend.text, 0.16)
             clip: true
 
             readonly property var activeTabSegment: {
