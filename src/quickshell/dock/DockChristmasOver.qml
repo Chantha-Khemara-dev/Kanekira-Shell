@@ -8,6 +8,14 @@ Item {
     id: decor
     required property var dockWindow
     property real dockRadius: ThemeBackend.borderRadius
+    // Per-corner radii (-1 = use dockRadius) and the screen edge the dock is attached to ("" = none).
+    property real radiusTL: -1
+    property real radiusTR: -1
+    property real radiusBR: -1
+    property real radiusBL: -1
+    property string openEdge: ""
+    // Concave fillet radius where the dock meets the screen edge (0 = none).
+    property real flare: 0
     property bool hasBackground: true
     property bool running: Festive.decorations && dockWindow.visible
     anchors.fill: parent
@@ -112,35 +120,112 @@ Item {
     SettledCanvas {
         id: ringCanvas
         visible: decor.hasBackground
-        targetWidth: decor.width
+        readonly property bool flareH: decor.flare > 0.5 && (decor.openEdge === "bottom" || decor.openEdge === "top")
+        readonly property real flareX: flareH ? decor.flare : 0
+        x: -flareX
+        targetWidth: decor.width + flareX * 2
         targetHeight: decor.height
         opacity: 0.45
+        property real flr: flareX
+        onFlrChanged: requestPaint()
         property real rad: decor.dockRadius
+        property real rTL: decor.radiusTL
+        property real rTR: decor.radiusTR
+        property real rBR: decor.radiusBR
+        property real rBL: decor.radiusBL
+        property string openEdge: decor.openEdge
         property real unit: decor.u
         property color cream: Festive.cream
         property color red: Festive.red
         onVisibleChanged: if (visible) requestPaint()
         onRadChanged: requestPaint()
+        onRTLChanged: requestPaint()
+        onRTRChanged: requestPaint()
+        onRBRChanged: requestPaint()
+        onRBLChanged: requestPaint()
+        onOpenEdgeChanged: requestPaint()
         onUnitChanged: requestPaint()
         onCreamChanged: requestPaint()
         onRedChanged: requestPaint()
+
+        // Traces the outline with per-corner radii. When the dock is attached to a
+        // screen edge, that edge is left open so no border is drawn against the screen.
+        function tracePath(ctx, x, y, w, h, lw) {
+            let maxR = Math.min(w / 2, h / 2);
+            let clampR = function(v) { return Math.max(0, Math.min((v >= 0 ? v : rad) - lw / 2, maxR)); };
+            let P = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+            let R = [clampR(rTL), clampR(rTR), clampR(rBR), clampR(rBL)];
+            let edgeIdx = ({ top: 0, right: 1, bottom: 2, left: 3 })[openEdge];
+            ctx.beginPath();
+            if (edgeIdx === undefined) {
+                ctx.moveTo((P[0][0] + P[1][0]) / 2, P[0][1]);
+                for (let i = 1; i <= 4; i++) {
+                    let c = i % 4, n = (i + 1) % 4;
+                    ctx.arcTo(P[c][0], P[c][1], P[n][0], P[n][1], R[c]);
+                }
+                ctx.closePath();
+                return;
+            }
+            let k = edgeIdx;
+            let s = P[(k + 1) % 4];
+            let c1 = (k + 2) % 4, c2 = (k + 3) % 4;
+            ctx.moveTo(s[0], s[1]);
+            ctx.arcTo(P[c1][0], P[c1][1], P[c2][0], P[c2][1], R[c1]);
+            ctx.arcTo(P[c2][0], P[c2][1], P[k][0], P[k][1], R[c2]);
+            ctx.lineTo(P[k][0], P[k][1]);
+        }
+
         onPaint: {
             let ctx = getContext("2d");
             ctx.reset();
             if (width <= 0 || height <= 0 || !visible) return;
             let lw = Math.max(1, unit * 1.1);
-            let r = Math.max(0, Math.min(rad, width / 2, height / 2) - lw / 2);
-            let x = lw / 2, y = lw / 2, w = width - lw, h = height - lw;
             ctx.lineWidth = lw;
-            ctx.beginPath();
-            ctx.roundedRect(x, y, w, h, r, r);
+            let d = Math.max(2, unit * 2.8);
+
+            if (flr > 0.5) {
+                // Attached horizontal dock: outline flares into the screen edge with concave fillets.
+                let W = width, H = height, f = flr;
+                ctx.save();
+                let rTop1 = rTL, rTop2 = rTR;
+                if (openEdge === "top") {
+                    ctx.translate(0, H);
+                    ctx.scale(1, -1);
+                    rTop1 = rBL; rTop2 = rBR;
+                }
+                let x0 = f + lw / 2, x1 = W - f - lw / 2, y0 = lw / 2;
+                let fe = Math.min(f, H - y0);
+                let maxR = Math.max(0, Math.min((x1 - x0) / 2, H - y0 - fe));
+                let r1 = Math.max(0, Math.min((rTop1 >= 0 ? rTop1 : rad) - lw / 2, maxR));
+                let r2 = Math.max(0, Math.min((rTop2 >= 0 ? rTop2 : rad) - lw / 2, maxR));
+                let path = function() {
+                    ctx.beginPath();
+                    ctx.moveTo(x0 - fe, H);
+                    ctx.arcTo(x0, H, x0, H - fe, fe);
+                    ctx.arcTo(x0, y0, x0 + r1, y0, r1);
+                    ctx.arcTo(x1, y0, x1, y0 + r2, r2);
+                    ctx.arcTo(x1, H, x1 + fe, H, fe);
+                    ctx.lineTo(x1 + fe, H);
+                };
+                path();
+                ctx.strokeStyle = cream;
+                ctx.stroke();
+                ctx.setLineDash([d, d]);
+                ctx.lineDashOffset = 0;
+                path();
+                ctx.strokeStyle = red;
+                ctx.stroke();
+                ctx.restore();
+                return;
+            }
+
+            let x = lw / 2, y = lw / 2, w = width - lw, h = height - lw;
+            tracePath(ctx, x, y, w, h, lw);
             ctx.strokeStyle = cream;
             ctx.stroke();
-            let d = Math.max(2, unit * 2.8);
             ctx.setLineDash([d, d]);
             ctx.lineDashOffset = 0;
-            ctx.beginPath();
-            ctx.roundedRect(x, y, w, h, r, r);
+            tracePath(ctx, x, y, w, h, lw);
             ctx.strokeStyle = red;
             ctx.stroke();
         }

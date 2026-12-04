@@ -10,6 +10,7 @@ SettingsBlob {
     required property var tab
     readonly property var rootObj: tab.rootObj
     property alias fontDropdown: fontDropdown
+    property alias khmerFontDropdown: khmerFontDropdown
 
     SettingsRow {
         rootObj: section.tab.rootObj
@@ -113,6 +114,59 @@ SettingsBlob {
             }
             onClicked: {
                 section.tab.loadAvailableFonts();
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
+        settingId: "khmer_font"
+        icon: "󰗊"
+        title: I18n.t("guide.theme.khmer_font.title", "Khmer font")
+        description: I18n.t("guide.theme.khmer_font.desc", "Choose the Khmer font used by serpantinum (restart shell to apply)")
+        searchKeywords: "khmer font typeface family typography text ខ្មែរ"
+
+        IconButton {
+            Layout.preferredWidth: rootObj.s(32)
+            Layout.preferredHeight: rootObj.s(32)
+            Layout.alignment: Qt.AlignVCenter
+            cornerRadius: rootObj.s(6)
+            buttonIcon: "󰑓"
+            iconFontSize: rootObj.s(14)
+            accentColor: section.tab.khmerFontNeedsRestart ? ThemeBackend.mauve : ThemeBackend.surface0
+            textColor: section.tab.khmerFontNeedsRestart
+                ? ThemeBackend.crust
+                : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2)
+            onClicked: section.tab.restartShellForKhmerFont()
+        }
+
+        Dropdown {
+            id: khmerFontDropdown
+            Layout.preferredWidth: rootObj.s(220)
+            Layout.preferredHeight: rootObj.s(32)
+            Layout.alignment: Qt.AlignVCenter
+            options: section.tab.availableKhmerFonts
+            currentIndex: options.indexOf(section.tab.currentKhmerFontFamily) >= 0 ? options.indexOf(section.tab.currentKhmerFontFamily) : 0
+            placeholderText: I18n.t("guide.theme.khmer_font.select", "Select...")
+            fontFamily: ThemeBackend.fontFamily
+            useOptionAsFontFamily: true
+            accentColor: ThemeBackend.mauve
+            baseColor: ThemeBackend.surface0
+            hoverColor: ThemeBackend.surface1
+            dropdownColor: ThemeBackend.surface0
+            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+            textColor: ThemeBackend.text
+            activeTextColor: ThemeBackend.crust
+            cornerRadius: ThemeBackend.borderRadius
+            fontPixelSize: rootObj.s(11)
+            onValueChanged: function(index, value) {
+                if (value && value !== section.tab.currentKhmerFontFamily) {
+                    section.tab.currentKhmerFontFamily = value;
+                    section.tab.updateKhmerFontSetting();
+                }
+            }
+            onClicked: {
+                section.tab.loadAvailableKhmerFonts();
             }
         }
     }

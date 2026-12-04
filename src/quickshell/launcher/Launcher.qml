@@ -102,6 +102,7 @@ PanelWindow {
     property string tabAppsTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_applications", "Applications") : "Applications"
     property string tabFilesTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_files", "Files") : "Files"
     property string tabEmojisTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_emojis", "Emojis") : "Emojis"
+    property string tabSongsTitle: (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_songs", "Find Song") : "Find Song"
 
     function saveLastTab() {
         if (lastTabWatcher.path !== "") {
@@ -114,10 +115,15 @@ PanelWindow {
         if (tabSwitch.currentIndex !== currentTabIndex) {
             tabSwitch.currentIndex = currentTabIndex;
         }
+        if (currentTabIndex !== 3 && typeof songRecognizeLoader !== "undefined" && songRecognizeLoader.item) {
+            songRecognizeLoader.item.stopListening();
+        }
         if (currentTabIndex === 0) {
             executeFilter(searchInput.text);
         } else if (currentTabIndex === 1) {
             executeFileSearch(searchInput.text);
+        } else if (currentTabIndex === 3) {
+            // Song ID tab
         } else if (isGifMode) {
             executeGifSearch(searchInput.text);
         } else {
@@ -136,7 +142,7 @@ PanelWindow {
                 let val = text().trim();
                 if (val !== "") {
                     let idx = parseInt(val);
-                    if (!isNaN(idx) && (idx >= 0 && idx <= 2)) {
+                    if (!isNaN(idx) && (idx >= 0 && idx <= 3)) {
                         launcherWindow.currentTabIndex = idx;
                         tabSwitch.currentIndex = idx;
                     }
@@ -168,6 +174,8 @@ PanelWindow {
             executeFilter("");
         } else if (currentTabIndex === 1) {
             executeFileSearch("");
+        } else if (currentTabIndex === 3) {
+            // Song ID tab
         } else if (isGifMode) {
             executeGifSearch("");
         } else {
@@ -197,12 +205,15 @@ PanelWindow {
             launcherWindow.tabAppsTitle = (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_applications", "Applications") : "Applications";
             launcherWindow.tabFilesTitle = (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_files", "Files") : "Files";
             launcherWindow.tabEmojisTitle = (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_emojis", "Emojis") : "Emojis";
+            launcherWindow.tabSongsTitle = (typeof I18n !== "undefined") ? I18n.t("applauncher.tab_songs", "Find Song") : "Find Song";
             if (launcherWindow.isVisible) {
                 launcherWindow.loadApps();
                 if (launcherWindow.currentTabIndex === 0) {
                     launcherWindow.executeFilter(searchInput.text);
                 } else if (launcherWindow.currentTabIndex === 1) {
                     launcherWindow.executeFileSearch(searchInput.text);
+                } else if (launcherWindow.currentTabIndex === 3) {
+                    // Song ID tab
                 } else if (launcherWindow.isGifMode) {
                     launcherWindow.executeGifSearch(searchInput.text);
                 } else {
@@ -370,6 +381,9 @@ PanelWindow {
     property real targetLauncherHeight: {
         // outer margins (16*2) + searchInput (40) + gap (8) + tabSwitch (32) + divider gap (10)
         let headerH = s(32) + s(40) + s(8) + s(32);
+        if (currentTabIndex === 3) {
+            return headerH + s(12) + Math.max(s(340), Math.min(customItemCount, 7) * s(54));
+        }
         if (currentTabIndex === 2) {
             let subBarH = s(36);
             if (launcherWindow.isGifMode) {
@@ -584,6 +598,8 @@ PanelWindow {
                 }
             } else if (launcherWindow.currentTabIndex === 1) {
                 executeFileSearch("");
+            } else if (launcherWindow.currentTabIndex === 3) {
+                // Song ID tab
             } else if (launcherWindow.isGifMode) {
                 if (hadText || gifModel.count === 0) {
                     executeGifSearch("");
@@ -612,6 +628,9 @@ PanelWindow {
             if (gifSearch) {
                 gifSearch.abort();
                 launcherWindow.gifLoading = false;
+            }
+            if (typeof songRecognizeLoader !== "undefined" && songRecognizeLoader.item) {
+                songRecognizeLoader.item.stopListening();
             }
             focusTimer.stop();
             keyboardNavTimer.stop();
@@ -1553,6 +1572,8 @@ PanelWindow {
                     placeholderText: {
                         if (launcherWindow.currentTabIndex === 1) {
                             return typeof I18n !== "undefined" ? I18n.t("applauncher.placeholder_files", "Search files or enter path...") : "Search files or enter path...";
+                        } else if (launcherWindow.currentTabIndex === 3) {
+                            return typeof I18n !== "undefined" ? I18n.t("applauncher.placeholder_songs", "Press Enter to listen, or filter history...") : "Press Enter to listen, or filter history...";
                         } else if (launcherWindow.isGifMode) {
                             return typeof I18n !== "undefined" ? I18n.t("applauncher.placeholder_gifs", "Search GIFs...") : "Search GIFs...";
                         } else if (launcherWindow.currentTabIndex === 2) {
@@ -1568,6 +1589,8 @@ PanelWindow {
                                 gifGrid.forceActiveFocus();
                             } else if (launcherWindow.currentTabIndex === 2) {
                                 emojiGrid.forceActiveFocus();
+                            } else if (launcherWindow.currentTabIndex === 3) {
+                                if (songRecognizeLoader.item) songRecognizeLoader.item.forceActiveFocus();
                             } else {
                                 appList.forceActiveFocus();
                             }
@@ -1579,6 +1602,8 @@ PanelWindow {
                             filterApps(newText);
                         } else if (launcherWindow.currentTabIndex === 1) {
                             filterFiles(newText);
+                        } else if (launcherWindow.currentTabIndex === 3) {
+                            // Bound to songRecognizeView.filterText
                         } else if (launcherWindow.isGifMode) {
                             filterGifs(newText);
                         } else {
@@ -1590,6 +1615,8 @@ PanelWindow {
                             filterApps("");
                         } else if (launcherWindow.currentTabIndex === 1) {
                             filterFiles("");
+                        } else if (launcherWindow.currentTabIndex === 3) {
+                            // Bound to songRecognizeView.filterText
                         } else if (launcherWindow.isGifMode) {
                             filterGifs("");
                         } else {
@@ -1598,12 +1625,12 @@ PanelWindow {
                     }
 
                     Keys.onTabPressed: function(event) {
-                        launcherWindow.currentTabIndex = (launcherWindow.currentTabIndex + 1) % 3;
+                        launcherWindow.currentTabIndex = (launcherWindow.currentTabIndex + 1) % 4;
                         tabSwitch.currentIndex = launcherWindow.currentTabIndex;
                         event.accepted = true;
                     }
                     Keys.onBacktabPressed: function(event) {
-                        launcherWindow.currentTabIndex = (launcherWindow.currentTabIndex + 2) % 3;
+                        launcherWindow.currentTabIndex = (launcherWindow.currentTabIndex + 3) % 4;
                         tabSwitch.currentIndex = launcherWindow.currentTabIndex;
                         event.accepted = true;
                     }
@@ -1684,7 +1711,9 @@ PanelWindow {
                         }
                     }
                     Keys.onReturnPressed: function(event) {
-                        if (launcherWindow.isGifMode) {
+                        if (launcherWindow.currentTabIndex === 3) {
+                            if (songRecognizeLoader.item) songRecognizeLoader.item.toggleListening();
+                        } else if (launcherWindow.isGifMode) {
                             activateGif(gifGrid.currentIndex, false);
                         } else if (launcherWindow.currentTabIndex === 2) {
                             activateEmoji(emojiGrid.currentIndex);
@@ -1716,7 +1745,7 @@ PanelWindow {
                     accentColor: ThemeBackend.mauve
                     textColor: ThemeBackend.text
                     activeTextColor: ThemeBackend.crust
-                    options: [launcherWindow.tabAppsTitle, launcherWindow.tabFilesTitle, launcherWindow.tabEmojisTitle]
+                    options: [launcherWindow.tabAppsTitle, launcherWindow.tabFilesTitle, launcherWindow.tabEmojisTitle, launcherWindow.tabSongsTitle]
                     currentIndex: launcherWindow.currentTabIndex
                     onValueChanged: function(index, value) {
                         launcherWindow.currentTabIndex = index;
@@ -2003,7 +2032,7 @@ PanelWindow {
                     ListView {
                         id: appList
                         anchors.fill: parent
-                        visible: launcherWindow.currentTabIndex !== 2 && !launcherWindow.isGridApps
+                        visible: launcherWindow.currentTabIndex < 2 && !launcherWindow.isGridApps
                         clip: true
                         model: appModel
                         spacing: launcherWindow.s(6)
@@ -2550,7 +2579,7 @@ PanelWindow {
 
                     Item {
                         anchors.centerIn: parent
-                        visible: launcherWindow.currentTabIndex !== 2 && appModel.count === 0
+                        visible: launcherWindow.currentTabIndex < 2 && appModel.count === 0
                         width: parent.width
                         height: launcherWindow.s(64)
 
@@ -3132,6 +3161,22 @@ PanelWindow {
                                         launcherWindow.grabInputFocus();
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    Loader {
+                        id: songRecognizeLoader
+                        anchors.fill: parent
+                        active: launcherWindow.currentTabIndex === 3
+                        visible: active
+                        source: Qt.resolvedUrl("./SongRecognizeView.qml")
+                        onLoaded: {
+                            if (item) {
+                                item.host = launcherWindow;
+                                item.filterText = Qt.binding(function() {
+                                    return launcherWindow.currentTabIndex === 3 ? searchInput.text : "";
+                                });
                             }
                         }
                     }

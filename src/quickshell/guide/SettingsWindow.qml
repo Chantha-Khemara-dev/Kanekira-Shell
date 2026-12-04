@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Window
 import Quickshell
+import Quickshell.Io
 import "../"
 
 FloatingWindow {
@@ -15,6 +16,65 @@ FloatingWindow {
     visible: false
 
     property string lastTab: ""
+    property real windowX: 0
+    property real windowY: 0
+    property var niriWindowId: null
+
+    function applyNiriLayout(layout) {
+        if (!layout) return;
+        const pos = layout.tile_pos_in_workspace_view;
+        if (pos && pos.length >= 2) {
+            const off = layout.window_offset_in_tile;
+            const ox = (off && off.length >= 1) ? Number(off[0]) : 0;
+            const oy = (off && off.length >= 2) ? Number(off[1]) : 0;
+            const nx = Number(pos[0]) + ox;
+            const ny = Number(pos[1]) + oy;
+            if (isFinite(nx) && isFinite(ny)) {
+                settingsWin.windowX = nx;
+                settingsWin.windowY = ny;
+            }
+        }
+    }
+
+    function handleNiriEvent(line) {
+        if (!line) return;
+        let ev;
+        try { ev = JSON.parse(line); } catch (e) { return; }
+        if (ev.WindowsChanged && ev.WindowsChanged.windows) {
+            for (const w of ev.WindowsChanged.windows) {
+                if (w && w.title === settingsWin.title) {
+                    settingsWin.niriWindowId = w.id;
+                    settingsWin.applyNiriLayout(w.layout);
+                    break;
+                }
+            }
+        } else if (ev.WindowOpenedOrChanged && ev.WindowOpenedOrChanged.window) {
+            const w = ev.WindowOpenedOrChanged.window;
+            if (w.title === settingsWin.title || (settingsWin.niriWindowId !== null && w.id === settingsWin.niriWindowId)) {
+                settingsWin.niriWindowId = w.id;
+                settingsWin.applyNiriLayout(w.layout);
+            }
+        } else if (ev.WindowLayoutsChanged && ev.WindowLayoutsChanged.changes) {
+            if (settingsWin.niriWindowId === null) return;
+            for (const ch of ev.WindowLayoutsChanged.changes) {
+                if (ch && ch.length >= 2 && ch[0] === settingsWin.niriWindowId) {
+                    settingsWin.applyNiriLayout(ch[1]);
+                    break;
+                }
+            }
+        } else if (ev.WindowClosed && ev.WindowClosed.id === settingsWin.niriWindowId) {
+            settingsWin.niriWindowId = null;
+        }
+    }
+
+    Process {
+        id: niriPosStream
+        running: settingsWin.visible && typeof Compositor !== "undefined" && Compositor.name === "niri"
+        command: ["niri", "msg", "-j", "event-stream"]
+        stdout: SplitParser {
+            onRead: (line) => settingsWin.handleNiriEvent(line)
+        }
+    }
 
     onClosed: settingsWin.visible = false
 

@@ -11,10 +11,6 @@ init_serpantinum_config() {
     local win11_config_file="$CONFIG_DIR/win11-config.json"
     local script_path="$project_root/src/scripts/location.sh"
 
-    if [[ "$install_state" == "current" && "$is_reinstall" != "true" ]]; then
-        return 0
-    fi
-
     mkdir -p "$CONFIG_DIR"
 
     local sys_lang="en"
@@ -115,18 +111,18 @@ init_serpantinum_config() {
         fi
     fi
 
-    # Pre-generate Niri live overrides (macOS animation preset + floating Settings window-rule)
-    local niri_helper=""
-    if [ -f "$project_root/src/scripts/niri_settings.py" ]; then
-        niri_helper="$project_root/src/scripts/niri_settings.py"
-    elif [ -f "$HOME/.local/share/serpantinum/src/scripts/niri_settings.py" ]; then
-        niri_helper="$HOME/.local/share/serpantinum/src/scripts/niri_settings.py"
-    fi
-    if [ -n "$niri_helper" ] && [ -f "$HOME/.config/niri/config.kdl" ] && command -v python3 >/dev/null 2>&1; then
-        python3 "$niri_helper" set '{"animEnabled":true,"winOpenStyle":"popin 90%","winCloseStyle":"popin 90%","winMoveStyle":"slide","wsStyle":"slidefade 20%","curveId":"quint","animSpeed":6}' >/dev/null 2>&1 || true
-    fi
-
     if [[ "$is_reinstall" == "true" || "$install_state" == "fresh" || "$install_state" == "legacy" ]]; then
+        # Pre-generate Niri live overrides (macOS animation preset + floating Settings window-rule)
+        local niri_helper=""
+        if [ -f "$project_root/src/scripts/niri_settings.py" ]; then
+            niri_helper="$project_root/src/scripts/niri_settings.py"
+        elif [ -f "$HOME/.local/share/serpantinum/src/scripts/niri_settings.py" ]; then
+            niri_helper="$HOME/.local/share/serpantinum/src/scripts/niri_settings.py"
+        fi
+        if [ -n "$niri_helper" ] && [ -f "$HOME/.config/niri/config.kdl" ] && command -v python3 >/dev/null 2>&1; then
+            python3 "$niri_helper" set '{"animEnabled":true,"winOpenStyle":"popin 90%","winCloseStyle":"popin 90%","winMoveStyle":"slide","wsStyle":"slidefade 20%","curveId":"quint","animSpeed":6}' >/dev/null 2>&1 || true
+        fi
+
         if [ -f "$script_path" ]; then
             bash "$script_path" --refresh >/dev/null 2>&1 || true
         elif [ -f "$HOME/.local/share/serpantinum/src/scripts/location.sh" ]; then

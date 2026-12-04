@@ -11,6 +11,7 @@ GuideTab {
 
     property var defaultThemeSettings: {
         "fontFamily": ThemeBackend.fontFamily,
+        "khmerFontFamily": ThemeBackend.khmerFontFamily,
         "borderRadius": ThemeBackend.borderRadius,
         "elementOpacity": 100,
         "blurBackground": false,
@@ -28,6 +29,8 @@ GuideTab {
 
     property var themeSettings: Config.getSetting("theme", defaultThemeSettings)
     property string currentFontFamily: themeSettings.fontFamily !== undefined ? themeSettings.fontFamily : ThemeBackend.fontFamily
+    property string currentKhmerFontFamily: themeSettings.khmerFontFamily !== undefined ? themeSettings.khmerFontFamily : ThemeBackend.khmerFontFamily
+    property bool khmerFontNeedsRestart: false
     property int currentBorderRadius: themeSettings.borderRadius !== undefined ? themeSettings.borderRadius : ThemeBackend.borderRadius
     property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
     property string currentBlurStyle: themeSettings.blurStyle === "liquid" ? "liquid" : "blur"
@@ -41,6 +44,39 @@ GuideTab {
     property var curatedFonts: ThemeBackend.bundledNames
     property var blockedFontPatterns: [".notdef", "cursor", "emoji", "symbol", "pcf"]
     property var availableFonts: []
+    property var availableKhmerFonts: []
+
+    Process {
+        id: khmerFontScanner
+        command: ["bash", "-c", "fc-list :lang=km -f '%{family[0]}\\n' 2>/dev/null | sort -u"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let lines = this.text.trim().split('\n');
+                let list = [];
+                let seen = new Set();
+                for (let i = 0; i < lines.length; i++) {
+                    let name = lines[i].trim();
+                    if (name === "") continue;
+                    let key = name.toLowerCase();
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        list.push(name);
+                    }
+                }
+                if (themeTabRoot.currentKhmerFontFamily && !seen.has(themeTabRoot.currentKhmerFontFamily.toLowerCase())) {
+                    list.push(themeTabRoot.currentKhmerFontFamily);
+                }
+                list.sort(function(a, b) { return a.localeCompare(b); });
+                themeTabRoot.availableKhmerFonts = list;
+            }
+        }
+    }
+
+    function loadAvailableKhmerFonts() {
+        khmerFontScanner.running = false;
+        khmerFontScanner.running = true;
+    }
 
     function loadAvailableFonts() {
         if (availableFonts.length > 0) return;
@@ -347,6 +383,7 @@ GuideTab {
         function onSettingsLoaded() {
             let ts = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
             themeTabRoot.currentFontFamily = ts.fontFamily !== undefined ? ts.fontFamily : ThemeBackend.fontFamily;
+            themeTabRoot.currentKhmerFontFamily = ts.khmerFontFamily !== undefined ? ts.khmerFontFamily : ThemeBackend.khmerFontFamily;
             themeTabRoot.currentBorderRadius = ts.borderRadius !== undefined ? ts.borderRadius : ThemeBackend.borderRadius;
             themeTabRoot.currentElementOpacity = ts.elementOpacity !== undefined ? Number(ts.elementOpacity) : 100;
             themeTabRoot.currentBlurBackground = ts.blurBackground !== undefined ? Boolean(ts.blurBackground) : false;
@@ -362,6 +399,18 @@ GuideTab {
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.fontFamily = themeTabRoot.currentFontFamily;
         Config.setSetting("theme", current);
+    }
+
+    function updateKhmerFontSetting() {
+        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+        current.khmerFontFamily = themeTabRoot.currentKhmerFontFamily;
+        Config.setSetting("theme", current);
+        themeTabRoot.khmerFontNeedsRestart = true;
+    }
+
+    function restartShellForKhmerFont() {
+        themeTabRoot.khmerFontNeedsRestart = false;
+        Quickshell.execDetached(["bash", "-c", "serpantinumd restart || serpantinum restart"]);
     }
 
     function updateBorderRadiusSetting() {

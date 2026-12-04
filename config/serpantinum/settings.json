@@ -91,7 +91,8 @@
       "kitty",
       "qt"
     ],
-    "christmasDecorations": false
+    "christmasDecorations": false,
+    "khmerFontFamily": "Noto Serif Khmer"
   },
   "widgets": {
     "hideBarInRedactor": true,
@@ -232,7 +233,8 @@
     "runningScope": "auto",
     "iconsOnly": true,
     "tintAppIcons": true,
-    "showLauncherButton": true
+    "showLauncherButton": true,
+    "christmasDecor": true
   },
   "launcher": {
     "position": "bottom",
@@ -240,7 +242,8 @@
     "itemCount": 6,
     "terminalCommand": "kitty -e",
     "smartRanking": true,
-    "searchProvider": "google"
+    "searchProvider": "google",
+    "viewMode": "grid"
   },
   "notifications": {
     "dnd": false,
@@ -254,7 +257,12 @@
     "timeoutLow": 5,
     "timeoutNormal": 5,
     "timeoutCritical": 15,
-    "overrideAppTimeouts": false
+    "overrideAppTimeouts": false,
+    "defaultStyle": "christmas",
+    "weatherStyle": "christmas",
+    "batteryStyle": "christmas",
+    "screenshotStyle": "christmas",
+    "updateStyle": "christmas"
   },
   "bar": {
     "position": "top",
@@ -360,7 +368,13 @@
     "btShowName": true,
     "workspacesAccent": "mauve",
     "visAccent": "mauve",
-    "sysmonAccent": "blue"
+    "sysmonAccent": "blue",
+    "mediaStyle": "christmas",
+    "trayStyle": "christmas",
+    "weatherStyle": "christmas",
+    "kbStyle": "christmas",
+    "wifiStyle": "christmas",
+    "volStyle": "christmas"
   },
   "wallpaperTransition": {
     "mode": "random",
@@ -421,7 +435,8 @@
     "showNumLock": true,
     "showAirplane": true,
     "attachToBar": true,
-    "duration": 1.5
+    "duration": 1.5,
+    "style": "compact"
   },
   "idle": {
     "manualInhibit": false,
@@ -554,7 +569,16 @@
     "position": "right",
     "animStyle": "glide",
     "animDuration": 340,
-    "animStagger": true
+    "animStagger": true,
+    "leftButtonCount": 12,
+    "showBottomWidgets": true,
+    "showSliders": true,
+    "showNotifs": true,
+    "showExtraButtons": true,
+    "showMedia": true,
+    "showQuickActions": true,
+    "layoutMode": "bento",
+    "bentoFlipped": false
   },
   "wallpaperDir": "",
   "wallpaperPicker": {

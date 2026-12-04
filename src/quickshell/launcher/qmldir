@@ -7,3 +7,4 @@ LauncherHighlightDecor 1.0 LauncherHighlightDecor.qml
 LauncherInputChristmasDecor 1.0 LauncherInputChristmasDecor.qml
 LauncherSwitchChristmasDecor 1.0 LauncherSwitchChristmasDecor.qml
 GifSearch 1.0 GifSearch.qml
+SongRecognizeView 1.0 SongRecognizeView.qml

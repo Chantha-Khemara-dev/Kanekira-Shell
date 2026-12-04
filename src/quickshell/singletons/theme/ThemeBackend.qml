@@ -8,6 +8,8 @@ Item {
     id: root
 
     property string fontFamily: "Adwaita Mono"
+    property string khmerFontFamily: "Kantumruy Pro"
+    property string _writtenKhmerFont: ""
     property int borderRadius: 8
     property int clampedBorderRadius: {
         const r = borderRadius;
@@ -82,6 +84,66 @@ Item {
 
     onFontFamilyChanged: {
         root.updateActiveFontLoader();
+    }
+
+    onKhmerFontFamilyChanged: {
+        root.applyKhmerFontConfig();
+    }
+
+    function _escapeXml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&apos;");
+    }
+
+    function applyKhmerFontConfig() {
+        let kmFont = (root.khmerFontFamily || "").trim();
+        if (kmFont === "" || kmFont === root._writtenKhmerFont) return;
+        root._writtenKhmerFont = kmFont;
+
+        let home = (typeof Caching !== "undefined" && Caching.home) ? Caching.home : (Quickshell.env("HOME") ?? "");
+        if (!home) return;
+
+        let confDir = (Quickshell.env("XDG_CONFIG_HOME") || (home + "/.config")) + "/fontconfig/conf.d";
+        let confPath = confDir + "/99-serpantinum-font.conf";
+        let sysFonts = (typeof Caching !== "undefined" && Caching.serpantinumDir) ? (Caching.serpantinumDir + "/assets/fonts") : "";
+        let usrFonts = (typeof Caching !== "undefined" && Caching.stateDir) ? (Caching.stateDir + "/fonts") : (home + "/.local/state/serpantinum/fonts");
+
+        let xml = "<?xml version=\"1.0\"?>\n"
+            + "<!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\">\n"
+            + "<fontconfig>\n"
+            + "  <!-- Managed by Serpantinum: Khmer font override for quickshell -->\n";
+        if (sysFonts !== "") {
+            xml += "  <dir>" + root._escapeXml(sysFonts) + "</dir>\n";
+        }
+        xml += "  <dir>" + root._escapeXml(usrFonts) + "</dir>\n"
+            + "  <match target=\"pattern\">\n"
+            + "    <test target=\"pattern\" name=\"prgname\"><string>quickshell</string></test>\n"
+            + "    <test name=\"lang\" compare=\"contains\"><string>km</string></test>\n"
+            + "    <edit name=\"family\" mode=\"prepend_first\" binding=\"strong\">\n"
+            + "      <string>" + root._escapeXml(kmFont) + "</string>\n"
+            + "    </edit>\n"
+            + "  </match>\n"
+            + "  <match target=\"pattern\">\n"
+            + "    <test target=\"pattern\" name=\"prgname\"><string>.quickshell-wrapped</string></test>\n"
+            + "    <test name=\"lang\" compare=\"contains\"><string>km</string></test>\n"
+            + "    <edit name=\"family\" mode=\"prepend_first\" binding=\"strong\">\n"
+            + "      <string>" + root._escapeXml(kmFont) + "</string>\n"
+            + "    </edit>\n"
+            + "  </match>\n"
+            + "</fontconfig>\n";
+
+        khmerFontConfigWriter.path = confPath;
+        khmerFontConfigWriter.setText(xml);
+    }
+
+    FileView {
+        id: khmerFontConfigWriter
+        printErrors: false
+        preload: false
     }
 
     function isMatugenTheme() {
@@ -252,6 +314,7 @@ Item {
         }
         function onRawSettingsChanged() {
             root.syncElementOpacity();
+            root.syncFontSettings();
         }
     }
 
@@ -293,12 +356,20 @@ Item {
         root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : userAlpha;
     }
 
+    function syncFontSettings() {
+        let themeConfig = Config.getSetting("theme", {});
+        if (themeConfig.fontFamily !== undefined && root.fontFamily !== themeConfig.fontFamily) {
+            root.fontFamily = themeConfig.fontFamily;
+        }
+        if (themeConfig.khmerFontFamily !== undefined && root.khmerFontFamily !== themeConfig.khmerFontFamily) {
+            root.khmerFontFamily = themeConfig.khmerFontFamily;
+        }
+    }
+
     function updateColors() {
         let themeConfig = Config.getSetting("theme", {});
 
-        if (themeConfig.fontFamily !== undefined) {
-            root.fontFamily = themeConfig.fontFamily;
-        }
+        root.syncFontSettings();
         if (themeConfig.borderRadius !== undefined) {
             root.borderRadius = themeConfig.borderRadius;
         }
@@ -429,5 +500,6 @@ Item {
         root._readInProgress = true;
         root.updateColors();
         root.updateActiveFontLoader();
+        root.applyKhmerFontConfig();
     }
 }

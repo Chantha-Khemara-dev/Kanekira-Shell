@@ -5,6 +5,7 @@ ThemeTabState {
     id: themeTabRoot
 
     property alias fontDropdown: appearanceSection.fontDropdown
+    property alias khmerFontDropdown: appearanceSection.khmerFontDropdown
 
     property real gridAvailableWidth: Math.max(0, settingsCol.width - rootObj.s(24))
     property real tileWidth: Math.max(rootObj.s(80), (gridAvailableWidth - 2 * rootObj.s(10)) / 3)
@@ -12,6 +13,7 @@ ThemeTabState {
     onVisibleChanged: {
         if (!visible) {
             if (fontDropdown.isOpen) fontDropdown.closePopup();
+            if (khmerFontDropdown.isOpen) khmerFontDropdown.closePopup();
             if (themeEditorLoader.item) themeEditorLoader.item.close();
         }
     }

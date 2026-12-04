@@ -924,8 +924,13 @@
     },
     "theme": {
       "font": {
-        "title": "Font",
-        "desc": "Choose the default used by serpantinum",
+        "title": "English font",
+        "desc": "Choose the default English/Latin font used by serpantinum",
+        "select": "Select..."
+      },
+      "khmer_font": {
+        "title": "Khmer font",
+        "desc": "Choose the Khmer font used by serpantinum (restart shell to apply)",
         "select": "Select..."
       },
       "radius": {

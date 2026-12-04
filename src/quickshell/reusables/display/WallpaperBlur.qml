@@ -157,6 +157,9 @@ Item {
             if (a.top) wy = m.top;
             else if (a.bottom) wy = scr.height - w.height - m.bottom;
             else wy = (scr.height - w.height) / 2;
+        } else if (w && w.windowX !== undefined && w.windowY !== undefined && !root.effectiveScreenOverride) {
+            wx = w.windowX;
+            wy = w.windowY;
         }
         const p0 = root.mapFromItem(null, -wx, -wy);
         const px = root.mapFromItem(null, 1 - wx, -wy);
@@ -188,6 +191,8 @@ Item {
         ignoreUnknownSignals: true
         function onWidthChanged() { if (root.active) root.refreshGeometry(); }
         function onHeightChanged() { if (root.active) root.refreshGeometry(); }
+        function onWindowXChanged() { if (root.active) root.refreshGeometry(); }
+        function onWindowYChanged() { if (root.active) root.refreshGeometry(); }
     }
 
     readonly property real _hostMarginLeft: (root.active && root.hostWindow && root.hostWindow.margins) ? root.hostWindow.margins.left : 0
@@ -199,12 +204,10 @@ Item {
     on_HostMarginRightChanged: if (root.active) root.refreshGeometry()
     on_HostMarginBottomChanged: if (root.active) root.refreshGeometry()
 
-    Timer {
-        // 60 FPS sync while GlassFill consumers are open so Liquid Glass
-        // refraction glides smoothly during open/close animations (stops when closed).
-        interval: 16
-        repeat: true
-        running: root.active && root.consumers > 0
+    FrameAnimation {
+        // Real-time geometry sync while active so Liquid Glass refraction stays
+        // aligned with the wallpaper during window moves, parent transforms, and animations.
+        running: root.active
         onTriggered: {
             root.refreshGeometry();
             if (root.consumers > 0) root.frame++;

@@ -545,6 +545,12 @@ Item {
             DockChristmasOver {
                 dockWindow: containerRoot.dockWindow
                 dockRadius: containerRoot.dynamicCornerRadius
+                radiusTL: containerRoot.topLeftCorner
+                radiusTR: containerRoot.topRightCorner
+                radiusBR: containerRoot.bottomRightCorner
+                radiusBL: containerRoot.bottomLeftCorner
+                openEdge: (containerRoot.isAttached && containerRoot.outerCornerProgress > 0.5) ? containerRoot.dockWindow.dockPosition : ""
+                flare: (containerRoot.isAttached && containerRoot.fanFillets) ? containerRoot.dockWindow.outerCornerRadius * containerRoot.outerCornerProgress : 0
                 hasBackground: containerRoot.dockWindow.dockBackground
                 running: Festive.decorations && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
             }
