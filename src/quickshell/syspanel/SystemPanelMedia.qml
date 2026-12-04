@@ -68,7 +68,7 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
-        opacity: 0.24
+        opacity: 0.09
         layer.enabled: visible
         layer.effect: MultiEffect {
             blurEnabled: true
@@ -83,9 +83,9 @@ Rectangle {
         anchors.fill: parent
         visible: mediaCard.bentoMode
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.08) }
-            GradientStop { position: 0.55; color: Qt.alpha(ThemeBackend.base, 0.18) }
-            GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.48) }
+            GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.18) }
+            GradientStop { position: 0.45; color: Qt.alpha(ThemeBackend.base, 0.42) }
+            GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.72) }
         }
     }
 
