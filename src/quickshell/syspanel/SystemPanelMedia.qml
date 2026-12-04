@@ -38,7 +38,7 @@ Rectangle {
     Layout.maximumHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(260) : panel.s(94))
     visible: cardExpanded
     clip: true
-    radius: panel.boxRadius
+    radius: panel.cardRadius
     color: mediaGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.72)
     border.width: 1
     border.color: Qt.alpha(ThemeBackend.text, 0.12)
@@ -82,6 +82,8 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         visible: mediaCard.bentoMode
+        radius: mediaCard.radius
+        clip: true
         gradient: Gradient {
             GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.18) }
             GradientStop { position: 0.45; color: Qt.alpha(ThemeBackend.base, 0.42) }
