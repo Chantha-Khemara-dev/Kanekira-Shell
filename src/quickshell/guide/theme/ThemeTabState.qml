@@ -448,9 +448,9 @@ GuideTab {
             // lighter surfaces provide the transparent liquid-glass look on
             // top without sampling a stale wallpaper texture.
             current.elementOpacity = 62;
-            current.borderRadius = Math.max(Number(current.borderRadius || 8), 16);
+            current.borderRadius = 8;
             themeTabRoot.currentElementOpacity = 62;
-            themeTabRoot.currentBorderRadius = Math.max(Number(current.borderRadius), 16);
+            themeTabRoot.currentBorderRadius = 8;
         }
         Config.setSetting("theme", current);
     }
