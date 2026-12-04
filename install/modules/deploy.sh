@@ -668,6 +668,9 @@ deploy_package() {
     # Idempotently ensure Niri & Hyprland layer rules include Caelestia & Mode Switcher blur
     local niri_rules="$HOME/.config/niri/config.d/80-layer-rules.kdl"
     if [ -f "$niri_rules" ]; then
+        if grep -Fq 'match namespace="^(qs-|serpantinum-)"' "$niri_rules" 2>/dev/null; then
+            sed -i 's#match namespace="^(qs-|serpantinum-)"#match namespace="^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay|qs-lyrics-picker|qs-overview|qs-altswitcher|qs-closeconfirm|qs-session|serpantinum-sidebar-left|serpantinum-wellbeing-limit)$"#' "$niri_rules"
+        fi
         if ! grep -Fq '^caelestia-background$' "$niri_rules" 2>/dev/null; then
             cat >> "$niri_rules" <<'KDL_CAE'
 
