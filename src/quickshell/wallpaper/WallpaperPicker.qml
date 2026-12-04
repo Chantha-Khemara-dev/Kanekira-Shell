@@ -633,7 +633,12 @@ Item {
         window.targetWallName = safeFileName;
         let realFileName = window.getOriginalFileName(safeFileName);
 
-        const transitionTypes = ["fade"];
+        // Wallpaper picking is an interactive preview. A cross-fade leaves
+        // the old frame visible while the carousel is moving, which makes
+        // the glass backdrop look like it is showing the wrong wallpaper.
+        // Apply the selected frame immediately; configured transitions still
+        // remain available for automatic wallpaper rotation.
+        const transitionTypes = ["none"];
         const randomTransition = transitionTypes[Math.floor(Math.random() * transitionTypes.length)];
 
         if (window.currentFilter === "History") {
