@@ -68,7 +68,7 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
-        opacity: 0.09
+        opacity: 0.24
         layer.enabled: visible
         layer.effect: MultiEffect {
             blurEnabled: true
