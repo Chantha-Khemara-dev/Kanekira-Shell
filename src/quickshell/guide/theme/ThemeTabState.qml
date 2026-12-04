@@ -447,9 +447,9 @@ GuideTab {
             // Native backdrop blur stays live during window movement; these
             // lighter surfaces provide the transparent liquid-glass look on
             // top without sampling a stale wallpaper texture.
-            current.elementOpacity = 62;
+            current.elementOpacity = 24;
             current.borderRadius = 8;
-            themeTabRoot.currentElementOpacity = 62;
+            themeTabRoot.currentElementOpacity = 24;
             themeTabRoot.currentBorderRadius = 8;
         }
         Config.setSetting("theme", current);
