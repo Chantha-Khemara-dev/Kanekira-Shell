@@ -221,6 +221,20 @@ Item {
         }
     }
 
+    // Some Wayland compositors do not advance a QML frame while a layer
+    // surface is being interactively moved. Keep the liquid backdrop alive
+    // during Win+mouse drags so its sample follows the moving surface.
+    Timer {
+        interval: 16
+        repeat: true
+        running: root.active && root.liquid && root.consumers > 0
+        onTriggered: {
+            root.refreshGeometry();
+            root.refreshTexture();
+            root.frame++;
+        }
+    }
+
     onActiveChanged: {
         if (active) {
             refreshGeometry();
