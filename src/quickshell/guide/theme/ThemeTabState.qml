@@ -542,7 +542,10 @@ GuideTab {
             current.borderRadius = 14;
             current.elementOpacity = 88;
             current.blurBackground = true;
-            current.blurStyle = "liquid";
+            // Native compositor blur follows the real desktop behind Win+A
+            // and moving panels; Liquid Glass uses a sampled wallpaper
+            // texture and can lag or appear offset on multi-window layouts.
+            current.blurStyle = "blur";
         }
 
         Config.setSetting("theme", current);
