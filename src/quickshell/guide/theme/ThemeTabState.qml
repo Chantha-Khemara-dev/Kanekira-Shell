@@ -33,7 +33,7 @@ GuideTab {
     property bool khmerFontNeedsRestart: false
     property int currentBorderRadius: themeSettings.borderRadius !== undefined ? themeSettings.borderRadius : ThemeBackend.borderRadius
     property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
-    property string currentBlurStyle: themeSettings.blurStyle === "liquid" ? "liquid" : "blur"
+    property string currentBlurStyle: (themeSettings.blurStyle === "liquid" || themeSettings.blurStyle === "liquid-native") ? themeSettings.blurStyle : "blur"
     property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
     property bool currentChristmasDecorations: themeSettings.christmasDecorations === true
     property string currentPreset: themeSettings.activePreset !== undefined ? themeSettings.activePreset : "Matugen"
@@ -387,7 +387,7 @@ GuideTab {
             themeTabRoot.currentBorderRadius = ts.borderRadius !== undefined ? ts.borderRadius : ThemeBackend.borderRadius;
             themeTabRoot.currentElementOpacity = ts.elementOpacity !== undefined ? Number(ts.elementOpacity) : 100;
             themeTabRoot.currentBlurBackground = ts.blurBackground !== undefined ? Boolean(ts.blurBackground) : false;
-            themeTabRoot.currentBlurStyle = ts.blurStyle === "liquid" ? "liquid" : "blur";
+            themeTabRoot.currentBlurStyle = (ts.blurStyle === "liquid" || ts.blurStyle === "liquid-native") ? ts.blurStyle : "blur";
             themeTabRoot.currentPreset = ts.activePreset !== undefined ? ts.activePreset : "Matugen";
             themeTabRoot.useMatugen = ts.matugen !== undefined ? ts.matugen : true;
             themeTabRoot.currentMode = ts.mode === "light" ? "light" : "dark";

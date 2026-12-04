@@ -274,15 +274,16 @@ SettingsBlob {
             enabled: section.tab.currentBlurBackground
             options: [
                 I18n.t("guide.theme.blur_background.style.blur", "Blur"),
-                I18n.t("guide.theme.blur_background.style.liquid", "Liquid glass")
+                I18n.t("guide.theme.blur_background.style.liquid", "Liquid glass"),
+                "Liquid glass (native)"
             ]
-            currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : 0
+            currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : (section.tab.currentBlurStyle === "liquid-native" ? 2 : 0)
             accentColor: ThemeBackend.mauve
             baseColor: ThemeBackend.surface1
             textColor: ThemeBackend.text
             activeTextColor: ThemeBackend.crust
             onValueChanged: function(index, value) {
-                section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : "blur");
+                section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : (index === 2 ? "liquid-native" : "blur"));
             }
         }
 

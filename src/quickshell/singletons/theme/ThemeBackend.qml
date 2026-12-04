@@ -28,6 +28,8 @@ Item {
     readonly property bool hyprlandSession: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
     readonly property real liquidGlassOpacity: 0.1
     readonly property bool glassActive: !gameModeOverride && blurBackground && elementOpacity < 0.999
+    // liquid-native keeps the liquid visual preset but delegates the actual
+    // backdrop to the compositor, so it stays aligned while windows move.
     readonly property bool liquidGlass: !gameModeOverride && blurBackground && blurStyle === "liquid"
 
     property color base: "#1e1e2e"
@@ -350,7 +352,7 @@ Item {
         const themeConfig = Config.getSetting("theme", {});
         const pct = themeConfig.elementOpacity !== undefined ? Number(themeConfig.elementOpacity) : 100;
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;
-        root.blurStyle = themeConfig.blurStyle === "liquid" ? "liquid" : "blur";
+        root.blurStyle = (themeConfig.blurStyle === "liquid" || themeConfig.blurStyle === "liquid-native") ? themeConfig.blurStyle : "blur";
 
         const userAlpha = isNaN(pct) ? 1.0 : Math.max(0, Math.min(1.0, pct / 100.0));
         root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : userAlpha;
