@@ -45,6 +45,16 @@ layer-rule {
     }
 }
 
+// Native live glass for Serpantinum layer-shell surfaces. Blur the actual
+// windows below the panel so app content stays visible and tracks drags.
+layer-rule {
+    match namespace="^(qs-|serpantinum-)"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
 // iNiR "waffle" family backdrop (wallpaper surface).
 layer-rule {
     match namespace="quickshell:wBackdrop"

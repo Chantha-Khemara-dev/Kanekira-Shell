@@ -691,6 +691,20 @@ layer-rule {
 }
 KDL_MSW
         fi
+        if ! grep -Fq '^(qs-|serpantinum-)' "$niri_rules" 2>/dev/null; then
+            cat >> "$niri_rules" <<'KDL_NATIVE_GLASS'
+
+// Native live glass for Serpantinum layer-shell surfaces. Blur the actual
+// windows below the panel so app content stays visible and tracks drags.
+layer-rule {
+    match namespace="^(qs-|serpantinum-)"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+KDL_NATIVE_GLASS
+        fi
     fi
 
     local hypr_conf="$HOME/.config/hypr/hyprland.conf"
