@@ -39,7 +39,9 @@ Rectangle {
     visible: cardExpanded
     clip: true
     radius: panel.boxRadius
-    color: mediaGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
+    color: mediaGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.72)
+    border.width: 1
+    border.color: Qt.alpha(ThemeBackend.text, 0.12)
     opacity: cardExpanded ? panel.introSliders : 0.0
 
     transform: Translate {
@@ -60,12 +62,31 @@ Rectangle {
 
     // Soft blurred artwork tint behind Bento song card
     Image {
+        id: mediaBackdrop
         anchors.fill: parent
         source: mediaCard.resolvedArtUrl
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
-        opacity: 0.18
+        opacity: 0.24
+        layer.enabled: visible
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blur: 0.72
+            blurMax: 32
+        }
+    }
+
+    // Soft colour wash keeps album art present without competing with the
+    // song title and controls, especially on bright wallpapers.
+    Rectangle {
+        anchors.fill: parent
+        visible: mediaCard.bentoMode
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.08) }
+            GradientStop { position: 0.55; color: Qt.alpha(ThemeBackend.base, 0.18) }
+            GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.48) }
+        }
     }
 
     Item {
