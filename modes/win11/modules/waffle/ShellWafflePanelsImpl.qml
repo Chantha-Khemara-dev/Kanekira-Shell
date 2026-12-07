@@ -89,7 +89,9 @@ Item {
     // === Shared on-demand modules ===
     OnDemandPanelLoader { identifier: "iiOnScreenKeyboard"; open: GlobalStates.oskOpen; source: Plugins.baseUrl("modules/shared/onScreenKeyboard/OnScreenKeyboard.qml") }
     OnDemandPanelLoader { identifier: "iiOverlay"; open: OverlayContext.wanted ?? (GlobalStates.overlayOpen || OverlayContext.hasPinnedWidgets || OverlayContext.nativeDialogOpen); source: Plugins.baseUrl("modules/shared/overlay/Overlay.qml") }
+    OnDemandPanelLoader { identifier: "iiOverview"; open: GlobalStates.overviewOpen; closeGraceMs: 300; source: Plugins.baseUrl("modules/shared/overview/Overview.qml") }
     DeferredPanelLoader { identifier: "iiRegionSelector"; source: Plugins.baseUrl("modules/shared/regionSelector/RegionSelector.qml") }
+    DeferredPanelLoader { identifier: "iiScreenCorners"; source: Plugins.baseUrl("modules/shared/screenCorners/ScreenCorners.qml") }
     OnDemandPanelLoader {
         identifier: "iiWallpaperSelector"
         open: GlobalStates.wallpaperSelectorOpen || GlobalStates.wallpaperLauncherOpen || GlobalStates.coverflowSelectorOpen

@@ -23,114 +23,84 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: popup.s(46)
+        height: popup.s(64)
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: popup.s(18)
-            anchors.rightMargin: popup.s(18)
-            spacing: popup.s(8)
+            anchors.leftMargin: popup.s(22)
+            anchors.rightMargin: popup.s(14)
+            anchors.topMargin: popup.s(10)
+            spacing: popup.s(12)
 
-            IconButton {
-                size: popup.s(28)
-                cornerRadius: popup.s(14)
-                buttonIcon: "󰅁"
-                iconFontSize: popup.s(15)
-                accentColor: Qt.rgba(1, 1, 1, 0.08)
-                textColor: ThemeBackend.text
-                enabled: popup.currentTab > 0
-                opacity: enabled ? 1.0 : 0.35
-                onClicked: if (popup.currentTab > 0) popup.currentTab--
-            }
-
-            IconButton {
-                size: popup.s(28)
-                cornerRadius: popup.s(14)
-                buttonIcon: "󰅂"
-                iconFontSize: popup.s(15)
-                accentColor: Qt.rgba(1, 1, 1, 0.08)
-                textColor: ThemeBackend.text
-                enabled: popup.currentTab < popup.tabsModel.length - 1
-                opacity: enabled ? 1.0 : 0.35
-                onClicked: if (popup.currentTab < popup.tabsModel.length - 1) popup.currentTab++
-            }
-
-            RowLayout {
-                Layout.leftMargin: popup.s(6)
-                spacing: popup.s(8)
-
-                Rectangle {
-                    implicitWidth: catLabel.implicitWidth + popup.s(14)
-                    implicitHeight: popup.s(22)
-                    radius: height / 2
-                    color: Qt.alpha(ThemeBackend.mauve, 0.16)
-                    border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.mauve, 0.28)
-
-                    Text {
-                        id: catLabel
-                        anchors.centerIn: parent
-                        text: {
-                            let k = popup.currentTabModel ? popup.currentTabModel.key : "";
-                            if (k === "bar" || k === "dock" || k === "launcher" || k === "osd" || k === "notifications" || k === "screenshot" || k === "overlay") return "Desktop";
-                            if (k === "hyprland" || k === "wellbeing" || k === "idle" || k === "about") return "System";
-                            return "Shell";
-                        }
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: popup.s(10)
-                        font.bold: true
-                        color: ThemeBackend.mauve
-                    }
+            Rectangle {
+                Layout.preferredWidth: popup.s(38)
+                Layout.preferredHeight: popup.s(38)
+                Layout.alignment: Qt.AlignVCenter
+                radius: popup.s(19)
+                color: {
+                    const k = popup.currentTabModel ? String(popup.currentTabModel.key || "").toLowerCase() : "";
+                    if (k === "home") return "#89b4fa";
+                    if (k === "hub") return "#fab387";
+                    if (k === "theme") return "#cba6f7";
+                    if (k === "effects") return "#94e2d5";
+                    if (k === "ricelin") return "#a6e3a1";
+                    if (k === "orbit") return "#cba6f7";
+                    if (k === "dock") return "#74c7ec";
+                    if (k === "launcher") return "#89b4fa";
+                    if (k === "overlay") return "#f38ba8";
+                    if (k === "shortcuts") return "#f9e2af";
+                    return ThemeBackend.mauve;
                 }
+                Text {
+                    anchors.centerIn: parent
+                    text: popup.currentTabModel ? (popup.currentTabModel.icon || "󰒓") : "󰒓"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: popup.s(18)
+                    color: ThemeBackend.crust
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: popup.s(2)
 
                 Text {
-                    text: popup.currentTabModel ? popup.tabTitle(popup.currentTabModel) : ""
+                    text: popup.currentTabModel ? popup.tabTitle(popup.currentTabModel) : "Settings"
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: popup.s(15)
+                    font.pixelSize: popup.s(22)
                     font.bold: true
                     color: ThemeBackend.text
                 }
-            }
 
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-            }
-
-            ClickButton {
-                implicitHeight: popup.s(28)
-                horizontalPadding: popup.s(11)
-                cornerRadius: popup.s(14)
-                buttonIcon: "󰕰"
-                iconFontSize: popup.s(12)
-                buttonText: "Edit Widgets"
-                textFontSize: popup.s(11)
-                accentColor: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)
-                textColor: ThemeBackend.text
-                onClicked: {
-                    if (popup && typeof popup.close === "function") popup.close();
-                    Quickshell.execDetached(["serpantinum", "redactor"]);
+                Text {
+                    text: {
+                        const k = popup.currentTabModel ? String(popup.currentTabModel.key || "").toLowerCase() : "";
+                        if (k === "home") return "Overview, quick toggles and status for Serpantinum";
+                        if (k === "hub") return "Widgets, themes and components for Serpantinum";
+                        if (k === "theme") return "Material You wallpaper colors, palettes and app theming";
+                        if (k === "effects") return "Glass surfaces, backdrop blur, opacity and corner radius";
+                        if (k === "ricelin") return "Modular island bar geometry, floating and spacing";
+                        if (k === "shortcuts") return "Live keyboard shortcuts parsed from your Niri keybind config";
+                        if (k === "desktop_components") return "Dock, launcher, sidebars, overlay and Orbit";
+                        return "Configure Serpantinum shell behavior and appearance";
+                    }
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: popup.s(11.5)
+                    color: ThemeBackend.subtext0
                 }
             }
 
             IconButton {
-                visible: !popup.compact
+                Layout.alignment: Qt.AlignTop | Qt.AlignRight
                 size: popup.s(30)
-                cornerRadius: popup.s(8)
-                buttonIcon: "󰍜"
+                cornerRadius: popup.s(10)
+                buttonIcon: "󰅖"
                 iconFontSize: popup.s(15)
-                accentColor: popup.inspectorOpen ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2) : Qt.rgba(1, 1, 1, 0.07)
-                textColor: popup.inspectorOpen ? ThemeBackend.mauve : ThemeBackend.subtext0
-                onClicked: popup.inspectorOpen = !popup.inspectorOpen
+                accentColor: Qt.rgba(1, 1, 1, 0.06)
+                textColor: ThemeBackend.subtext0
+                onClicked: if (popup && typeof popup.closePopup === "function") popup.closePopup()
             }
-        }
-
-        Rectangle {
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: 1
-            color: Qt.rgba(1, 1, 1, 0.06)
         }
     }
 
@@ -139,9 +109,11 @@ Item {
         anchors.top: topBar.bottom
         anchors.topMargin: popup.s(6)
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: popup.s(8)
+        anchors.bottomMargin: popup.s(12)
         anchors.left: parent.left
+        anchors.leftMargin: popup.s(14)
         anchors.right: parent.right
+        anchors.rightMargin: popup.s(14)
     Repeater {
         id: contentRepeater
         model: popup.tabsModel
@@ -198,7 +170,8 @@ Item {
                     if (status === Loader.Null && tabData.file) {
                         setSource(tabData.file, {
                             "rootObj": popup,
-                            "tabIndex": tabContentWrapper.parentTabIndex
+                            "tabIndex": tabContentWrapper.parentTabIndex,
+                            "subTabIndex": -1
                         });
                     }
                 }

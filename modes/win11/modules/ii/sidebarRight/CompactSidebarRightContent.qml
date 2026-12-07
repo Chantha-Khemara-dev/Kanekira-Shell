@@ -1474,6 +1474,22 @@ Item {
             readonly property int controlsInnerPadding: Math.max(3, Math.round(controlsAreaPadding / 2))
             readonly property int controlsInlineGap: Math.max(root.compactGridSpacing, Math.round(controlsGap * 0.8))
 
+            Connections {
+                target: root
+                function onPanelVisibleChanged() {
+                    if (root.panelVisible) {
+                        Qt.callLater(() => {
+                            controlsFlickable.contentY = 0;
+                        });
+                        Qt.callLater(() => {
+                            Qt.callLater(() => {
+                                controlsFlickable.contentY = 0;
+                            });
+                        });
+                    }
+                }
+            }
+
             // Scrollable content for Controls section
             Flickable {
                 id: controlsFlickable
@@ -1486,6 +1502,15 @@ Item {
                 contentHeight: controlsColumn.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                maximumFlickVelocity: Math.max(6000, root.height * 8)
+                flickDeceleration: 3500
+
+                Component.onCompleted: Qt.callLater(() => contentY = 0)
+
+                onContentHeightChanged: {
+                    if (root.panelVisible && contentY > 0)
+                        contentY = 0;
+                }
 
                 ScrollBar.vertical: ScrollBar {
                     id: controlsVScroll

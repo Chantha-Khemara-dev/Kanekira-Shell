@@ -23,6 +23,8 @@ Rectangle {
             ? MprisController.artUrl
             : "file://" + MprisController.artUrl)
         : ""
+    readonly property color musicAccent: player && player.identity && String(player.identity).toLowerCase().indexOf("spotify") !== -1
+        ? "#1DB954" : ThemeBackend.mauve
 
     function formatTime(sec) {
         sec = Math.floor(sec || 0);
@@ -33,8 +35,8 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.fillHeight: bentoMode && cardExpanded
-    Layout.preferredHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(116) : panel.s(94))
-    Layout.minimumHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(106) : panel.s(94))
+    Layout.preferredHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(126) : panel.s(94))
+    Layout.minimumHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(116) : panel.s(94))
     Layout.maximumHeight: !cardExpanded ? 0 : (bentoMode ? panel.s(260) : panel.s(94))
     visible: cardExpanded
     clip: true
@@ -57,7 +59,7 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         tintColor: ThemeBackend.surface0
-        tintAmount: 0.3
+        tintAmount: 0.24
     }
 
     // Soft blurred artwork tint behind Bento song card
@@ -109,19 +111,21 @@ Rectangle {
 
                 Rectangle {
                     id: artBox
-                    Layout.preferredWidth: mediaCard.bentoMode ? panel.s(42) : panel.s(74)
-                    Layout.preferredHeight: mediaCard.bentoMode ? panel.s(42) : panel.s(74)
+                    Layout.preferredWidth: mediaCard.bentoMode ? panel.s(54) : panel.s(74)
+                    Layout.preferredHeight: mediaCard.bentoMode ? panel.s(54) : panel.s(74)
                     Layout.alignment: Qt.AlignVCenter
-                    radius: mediaCard.bentoMode ? panel.s(9) : panel.cardRadius
+                    radius: mediaCard.bentoMode ? panel.s(12) : panel.cardRadius
                     color: ThemeBackend.surface1
                     clip: true
+                    border.width: panel.s(1)
+                    border.color: Qt.alpha(mediaCard.musicAccent, 0.6)
 
                     Text {
                         anchors.centerIn: parent
                         text: (player && player.identity && player.identity.toLowerCase().indexOf("spotify") !== -1) ? "󰓇" : "󰎈"
                         font.family: ThemeBackend.iconFont
-                        font.pixelSize: mediaCard.bentoMode ? panel.s(18) : panel.s(28)
-                        color: ThemeBackend.mauve
+                        font.pixelSize: mediaCard.bentoMode ? panel.s(22) : panel.s(28)
+                        color: mediaCard.musicAccent
                         visible: !mediaCard.isMediaActive || !MprisController.artUrl || artImg.status !== Image.Ready
                     }
 
@@ -174,13 +178,27 @@ Rectangle {
                             active: mediaCard.isMediaActive
                         }
 
-                        Text {
-                            text: (player && player.identity) ? player.identity : ""
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: panel.s(8)
-                            font.weight: Font.DemiBold
-                            color: ThemeBackend.overlay1
-                            visible: text !== ""
+                        Rectangle {
+                            visible: !!(player && player.identity)
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            implicitWidth: sourceLabel.implicitWidth + panel.s(12)
+                            implicitHeight: sourceLabel.implicitHeight + panel.s(4)
+                            radius: height / 2
+                            color: Qt.alpha(mediaCard.musicAccent, 0.14)
+                            border.width: 1
+                            border.color: Qt.alpha(mediaCard.musicAccent, 0.28)
+
+                            Text {
+                                id: sourceLabel
+                                anchors.centerIn: parent
+                                text: (player && player.identity) ? player.identity : ""
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: panel.s(8)
+                                font.weight: Font.DemiBold
+                                color: mediaCard.musicAccent
+                                elide: Text.ElideRight
+                                maximumLineCount: 1
+                            }
                         }
                     }
 
@@ -276,7 +294,7 @@ Rectangle {
                         to: (player && player.length > 0) ? player.length : 100.0
                         value: MprisController.livePosition
                         playing: player ? player.isPlaying : false
-                        waveColor: ThemeBackend.mauve
+                        waveColor: mediaCard.musicAccent
 
                         property bool seekPending: false
 
@@ -339,7 +357,7 @@ Rectangle {
                         cornerRadius: panel.s(8)
                         buttonIcon: (mediaCard.isMediaActive && MprisController.isPlaying) ? "󰏤" : "󰐊"
                         iconFontSize: panel.s(14)
-                        accentColor: ThemeBackend.mauve
+                        accentColor: mediaCard.musicAccent
                         textColor: ThemeBackend.crust
                         onClicked: {
                             if (player) MprisController.safeTogglePlaying(player);

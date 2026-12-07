@@ -119,18 +119,17 @@ Singleton {
     readonly property bool time12h: Config.family?.bar?.pill?.time12h ?? false
 
     readonly property string font: Appearance.font.family.main
-    readonly property string fontJp: "Zen Kaku Gothic New"
+    readonly property string fontJp: Appearance.font.family.iconNerd
 
     /**
-     * Surface glyphs, centralised so users can swap any of the Japanese
-     * characters for their own (bar.pill.glyphs.<key> — any short string,
-     * kanji or not). Empty/missing override falls back to the stock glyph.
+     * Surface glyphs, centralised so users can swap any icon
+     * (bar.pill.glyphs.<key>). Empty/missing override falls back to the stock glyph.
      */
     readonly property var glyphDefaults: ({
-        clock: "時", media: "奏", mediaPaused: "休", link: "繋", notify: "報",
-        clear: "払", dnd: "静", sysmon: "系", glance: "今", clipboard: "掃",
-        recorder: "録", power: "電", battery: "蓄", calendar: "暦", mixer: "調",
-        launcher: "探", clipboardSearch: "控", workspaces: "場", settings: "設"
+        clock: "󰥔", media: "󰎈", mediaPaused: "󰏤", link: "󰌷", notify: "󰂚",
+        clear: "󰃢", dnd: "󰂛", sysmon: "󰍛", glance: "󰋼", clipboard: "󰅌",
+        recorder: "󰑊", power: "󰐥", battery: "󰁹", calendar: "󰃭", mixer: "󰕾",
+        launcher: "󰍉", clipboardSearch: "󰍉", workspaces: "󰖲", settings: "󰒓"
     })
     function glyph(key) {
         const o = Config.family?.bar?.pill?.glyphs?.[key];

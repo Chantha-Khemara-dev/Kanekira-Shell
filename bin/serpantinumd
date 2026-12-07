@@ -261,6 +261,13 @@ if [ "$COMMAND" == "start" ]; then
         fi
     fi
 
+    # A shell started directly with `quickshell -p` can exist without owning
+    # the daemon lock. Do not start a second copy over that live surface set.
+    if [ -n "$MAIN_QML" ] && pgrep -f "quickshell.*$MAIN_QML" >/dev/null 2>&1; then
+        echo "Serpantinum shell is already running."
+        exit 0
+    fi
+
     echo $$ > "/tmp/serpantinumd.pid"
 
     CLEANUP_DONE=false

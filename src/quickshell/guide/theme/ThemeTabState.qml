@@ -28,6 +28,12 @@ GuideTab {
     property var christmasBarRestore: ({})
 
     property var themeSettings: Config.getSetting("theme", defaultThemeSettings)
+    property int desktopMenuStyleRevision: 0
+    readonly property string desktopMenuStyle: {
+        let _revision = desktopMenuStyleRevision;
+        let cfg = Config.getSetting("desktopMenu", {}) || {};
+        return cfg.style === "soft" || cfg.style === "solid" ? cfg.style : "glass";
+    }
     property string currentFontFamily: themeSettings.fontFamily !== undefined ? themeSettings.fontFamily : ThemeBackend.fontFamily
     property string currentKhmerFontFamily: themeSettings.khmerFontFamily !== undefined ? themeSettings.khmerFontFamily : ThemeBackend.khmerFontFamily
     property bool khmerFontNeedsRestart: false
@@ -380,7 +386,10 @@ GuideTab {
 
     Connections {
         target: Config
+        ignoreUnknownSignals: true
+        function onRawSettingsChanged() { themeTabRoot.desktopMenuStyleRevision++; }
         function onSettingsLoaded() {
+            themeTabRoot.desktopMenuStyleRevision++;
             let ts = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
             themeTabRoot.currentFontFamily = ts.fontFamily !== undefined ? ts.fontFamily : ThemeBackend.fontFamily;
             themeTabRoot.currentKhmerFontFamily = ts.khmerFontFamily !== undefined ? ts.khmerFontFamily : ThemeBackend.khmerFontFamily;
@@ -393,6 +402,12 @@ GuideTab {
             themeTabRoot.currentMode = ts.mode === "light" ? "light" : "dark";
             themeTabRoot.themeSettings = ts;
         }
+    }
+
+    function setDesktopMenuStyle(style) {
+        let config = Object.assign({}, Config.getSetting("desktopMenu", {}) || {});
+        config.style = style;
+        Config.setSetting("desktopMenu", config);
     }
 
     function updateFontSetting() {

@@ -45,10 +45,9 @@ layer-rule {
     }
 }
 
-// Native live glass for Serpantinum layer-shell surfaces. Blur the actual
-// windows below the panel so app content stays visible and tracks drags.
+// Blur behind iNiR-style Orbit Overview (unmapped when closed).
 layer-rule {
-    match namespace="^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay|qs-lyrics-picker|qs-overview|qs-altswitcher|qs-closeconfirm|qs-session|serpantinum-sidebar-left|serpantinum-wellbeing-limit)$"
+    match namespace="^serp-orbit-overview$"
     background-effect {
         blur true
         xray false

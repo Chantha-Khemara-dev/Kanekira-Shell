@@ -60,7 +60,8 @@ PanelWindow {
         return true;
     }
 
-    property bool isVisible: OsdController.isVisible && isToggleAllowed
+    readonly property bool pillHandlesOsd: typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.engine === "iris" && Config.rawSettings.bar.enabled !== false
+    property bool isVisible: OsdController.isVisible && isToggleAllowed && !pillHandlesOsd
 
     readonly property color toggleActiveColor: {
         if (kind === "capslock") return capsColor;
@@ -145,7 +146,19 @@ PanelWindow {
     readonly property bool showAirplane: osdSettings.showAirplane !== undefined ? osdSettings.showAirplane : true
 
     property bool _initDone: false
-    Component.onCompleted: _initDone = true
+    Component.onCompleted: {
+        _initDone = true;
+        syncBarOverlay(isVisible);
+    }
+    Component.onDestruction: syncBarOverlay(false)
+
+    function syncBarOverlay(open) {
+        if (typeof ShellSurfaces === "undefined") return;
+        let screenName = osdWindow.screen ? osdWindow.screen.name : "";
+        if (screenName.length > 0) ShellSurfaces.setOverlayOpen("osd", screenName, open);
+    }
+
+    onIsVisibleChanged: syncBarOverlay(isVisible)
 
     onAttachToBarChanged: { if (_initDone) OsdController.hide(); }
 
@@ -185,7 +198,9 @@ PanelWindow {
     }
 
     property bool isFullscreen: OsdController.isFullscreen
-    readonly property bool isBarEffectivelyHidden: barAutohide || isFullscreen
+    readonly property var barWin: (osdWindow.screen && typeof ShellSurfaces !== "undefined" && ShellSurfaces.bars)
+        ? (ShellSurfaces.bars[osdWindow.screen.name] ?? null) : null
+    readonly property bool isBarEffectivelyHidden: isFullscreen || (barAutohide && !(barWin && barWin.isRevealed))
     property bool isSideBar: barPosition === "left" || barPosition === "right"
     property bool isRightBar: barPosition === "right"
     property bool isBottomBar: barPosition === "bottom"

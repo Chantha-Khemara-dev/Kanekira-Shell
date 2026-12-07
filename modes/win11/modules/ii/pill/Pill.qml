@@ -42,7 +42,7 @@ Item {
      * to being hovered forever, so the rest face simply never shows.
      */
     readonly property bool barMode: Config.options?.material?.bar?.pill?.barMode ?? false
-    readonly property bool expanded: surfaceOpen || held || hoverLatch || trayMenuOpen || barMode
+    readonly property bool expanded: surfaceOpen || held || hoverLatch || trayMenuOpen || barMode || GlobalStates.serpMusicOpen
 
     readonly property bool hasMedia: PillPlayers.has
     readonly property string mediaAccess: (Config.options?.material?.bar?.pill?.mediaAccess ?? "row") === "bud" ? "bud" : "row"
@@ -54,6 +54,11 @@ Item {
     signal requestClose()
 
     function openPreferredMediaSurface(): void {
+        if (Quickshell.env("SERP_IRIS_STANDALONE") === "1") {
+            GlobalStates.mediaControlsOpen = false
+            pill.requestSurface("media")
+            return
+        }
         if (pill.mediaPopupMode === "bar") {
             GlobalStates.mediaControlsOpen = false
             pill.requestSurface("media")
@@ -150,6 +155,7 @@ Item {
      * implicitHeight in the same evaluation and the morph target is exact.
      */
     function surfaceItem(ld) {
+        ld.asynchronous = false;
         ld.active = true;
         return ld.item;
     }
@@ -451,8 +457,8 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 cache: true
                 asynchronous: true
-                sourceSize.width: Math.round(width)
-                sourceSize.height: Math.round(height)
+                sourceSize.width: Math.max(1, Math.round(width / 4))
+                sourceSize.height: Math.max(1, Math.round(height / 4))
 
                 layer.enabled: glass.active
                 layer.effect: MultiEffect {
@@ -460,7 +466,7 @@ Item {
                     anchors.fill: source
                     saturation: 0.15
                     blurEnabled: true
-                    blurMax: 64
+                    blurMax: 24
                     blur: PillTheme.islandGlassBlur
                 }
             }
@@ -847,6 +853,103 @@ Item {
                 font.pixelSize: 18 * pill.s
                 font.weight: Font.DemiBold
                 font.features: ({ "tnum": 1 })
+            }
+
+            Row {
+                id: restMediaRow
+                readonly property var player: MprisController.activePlayer
+                readonly property string titleText: MprisController.titleOf(player) ?? ""
+                readonly property string artUrl: MprisController.artUrlOf(player) ?? ""
+                readonly property bool isPlaying: Boolean(player?.isPlaying)
+                visible: pill.hasMedia && (isPlaying || titleText.length > 0)
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 7 * pill.s
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 1
+                    height: 14 * pill.s
+                    color: Qt.alpha(PillTheme.cream, 0.22)
+                }
+
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 20 * pill.s
+                    height: 20 * pill.s
+                    radius: 5 * pill.s
+                    color: Qt.alpha(PillTheme.verm, 0.18)
+                    clip: true
+
+                    Image {
+                        id: restArt
+                        anchors.fill: parent
+                        source: restMediaRow.artUrl
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        visible: status === Image.Ready
+                        layer.enabled: visible
+                        layer.effect: GE.OpacityMask {
+                            maskSource: Rectangle {
+                                width: restArt.width
+                                height: restArt.height
+                                radius: 5 * pill.s
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.centerIn: parent
+                        visible: restArt.status !== Image.Ready
+                        text: "󰎈"
+                        color: PillTheme.vermLit
+                        font.family: PillTheme.fontJp
+                        font.pixelSize: 13 * pill.s
+                    }
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: restMediaRow.titleText.length > 0 ? restMediaRow.titleText : Translation.tr("Playing")
+                    color: PillTheme.cream
+                    font.family: PillTheme.font
+                    font.pixelSize: 13 * pill.s
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                    width: Math.min(implicitWidth, 140 * pill.s)
+                }
+
+                Row {
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 2 * pill.s
+                    height: 12 * pill.s
+                    Repeater {
+                        model: [0, 1, 2]
+                        Rectangle {
+                            id: eqBar
+                            required property int index
+                            anchors.bottom: parent.bottom
+                            width: 2 * pill.s
+                            radius: 1 * pill.s
+                            color: restMediaRow.isPlaying ? PillTheme.vermLit : Qt.alpha(PillTheme.subtle, 0.6)
+                            height: restMediaRow.isPlaying ? (5 + ((index + 1) % 3) * 3) * pill.s : 4 * pill.s
+
+                            SequentialAnimation on height {
+                                running: restMediaRow.visible && restMediaRow.isPlaying && pill.mode === "rest"
+                                loops: Animation.Infinite
+                                NumberAnimation {
+                                    to: (4 + ((eqBar.index * 5) % 8)) * pill.s
+                                    duration: 240 + eqBar.index * 90
+                                    easing.type: Easing.InOutSine
+                                }
+                                NumberAnimation {
+                                    to: (11 - ((eqBar.index * 3) % 5)) * pill.s
+                                    duration: 240 + eqBar.index * 90
+                                    easing.type: Easing.InOutSine
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1650,6 +1753,28 @@ Item {
             open: pill.surface === "settings"
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
+        }
+    }
+
+    // Pre-warm surface Loaders one by one after startup so first clicks have zero QML compile hitch
+    Timer {
+        id: prewarmTimer
+        property int idx: 0
+        readonly property var queue: [ldMixer, ldMedia, ldBattery, ldCalendar, ldLink, ldPower, ldSysmon, ldClipboard, ldGlance, ldLauncher, ldSettings]
+        interval: 900
+        repeat: true
+        running: pill.visible
+        onTriggered: {
+            if (idx >= queue.length) {
+                prewarmTimer.stop();
+                return;
+            }
+            interval = 140;
+            const ld = queue[idx++];
+            if (ld && !ld.active) {
+                ld.asynchronous = true;
+                ld.active = true;
+            }
         }
     }
 

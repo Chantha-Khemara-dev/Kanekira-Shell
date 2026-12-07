@@ -45,7 +45,7 @@ BarGeneralState {
             width: parent.width
             spacing: rootObj.s(6)
 
-            BarEngineSection { id: engineSection; tab: barTabRoot }
+            BarEngineSection { id: engineSection; tab: barTabRoot; visible: false }
 
             BarPlacementSection { id: placementSection; tab: barTabRoot }
 

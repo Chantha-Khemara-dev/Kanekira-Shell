@@ -12,6 +12,8 @@ Item {
     property bool sysPanelOpen: false
     property real lastNotifTime: 0
     property bool _isBatchUpdating: false
+    property bool suppressScreenshots: false
+    property real suppressScreenshotsUntilMs: 0
 
     ListModel { id: historyModel }
     ListModel { id: popupsModel }
@@ -371,6 +373,19 @@ Item {
         imageSupported: true
 
         onNotification: (n) => {
+            let _sum = String(n.summary || "").toLowerCase();
+            let _body = String(n.body || "").toLowerCase();
+            let _app = String(n.appName || "").toLowerCase();
+            if (_sum === "screenshot captured" && _body.indexOf("paste the image from the clipboard") !== -1) {
+                try { n.dismiss(); } catch (e) {}
+                return;
+            }
+            if (root.suppressScreenshots || Date.now() < root.suppressScreenshotsUntilMs) {
+                if (_sum.indexOf("screenshot") !== -1 || _app === "niri") {
+                    try { n.dismiss(); } catch (e) {}
+                    return;
+                }
+            }
             let now = Date.now();
             if (n.urgency !== 2 && now - root.lastNotifTime < 100) {
                 return;

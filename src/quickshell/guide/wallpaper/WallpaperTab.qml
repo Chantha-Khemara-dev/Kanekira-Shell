@@ -21,11 +21,11 @@ WallpaperTabState {
 
     Flickable {
         anchors.fill: parent
-        anchors.topMargin: rootObj.s(8)
+        anchors.topMargin: rootObj.s(6)
         anchors.leftMargin: rootObj.s(8)
         anchors.rightMargin: rootObj.s(8)
-        anchors.bottomMargin: rootObj.s(4)
-        contentHeight: wallpaperCol.implicitHeight + rootObj.s(16)
+        anchors.bottomMargin: rootObj.s(14)
+        contentHeight: wallpaperCol.implicitHeight + rootObj.s(20)
         contentWidth: width
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -44,7 +44,7 @@ WallpaperTabState {
         ColumnLayout {
             id: wallpaperCol
             width: parent.width - (parent.contentHeight > parent.height ? rootObj.s(6) : 0)
-            spacing: rootObj.s(6)
+            spacing: rootObj.s(10)
 
             WallpaperPreview { tab: wallpaperTabRoot }
 
@@ -275,49 +275,52 @@ WallpaperTabState {
                     Config.setSetting("wallpaper.pauseMode", "never");
                 }
 
-                ColumnLayout {
-                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                    Layout.preferredWidth: pauseRow.s(360)
-                    spacing: pauseRow.s(5)
+                bottomContent: ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: pauseRow.s(8)
 
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: pauseRow.s(5)
+                        spacing: pauseRow.s(6)
                         RuleButton {
                             textLabel: "Never"
                             active: pauseRow.rules.length === 0
-                            fontPx: pauseRow.s(10)
-                            Layout.preferredWidth: pauseRow.s(76)
-                            Layout.preferredHeight: pauseRow.s(26)
+                            fontPx: pauseRow.s(11)
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: pauseRow.s(30)
                             onClicked: pauseRow.clearRules()
                         }
                         RuleButton {
                             rule: "fullscreen"
-                            textLabel: "Full"
+                            textLabel: "Fullscreen"
                             active: pauseRow.hasRule("fullscreen")
-                            fontPx: pauseRow.s(10)
-                            Layout.preferredWidth: pauseRow.s(76)
-                            Layout.preferredHeight: pauseRow.s(26)
+                            fontPx: pauseRow.s(11)
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: pauseRow.s(30)
                             onClicked: pauseRow.toggleRule("fullscreen")
                         }
                         RuleButton {
                             rule: "covering"
-                            textLabel: "Cover"
+                            textLabel: "Covering window"
                             active: pauseRow.hasRule("covering")
-                            fontPx: pauseRow.s(10)
-                            Layout.preferredWidth: pauseRow.s(76)
-                            Layout.preferredHeight: pauseRow.s(26)
+                            fontPx: pauseRow.s(11)
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: pauseRow.s(30)
                             onClicked: pauseRow.toggleRule("covering")
                         }
                     }
 
-                    RowLayout {
+                    Flow {
                         Layout.fillWidth: true
-                        spacing: pauseRow.s(5)
+                        spacing: pauseRow.s(6)
+
                         Text {
-                            text: "Apps:"
+                            text: "Apps open:"
                             color: ThemeBackend.subtext0
-                            font.pixelSize: pauseRow.s(10)
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: pauseRow.s(10.5)
+                            height: pauseRow.s(28)
+                            verticalAlignment: Text.AlignVCenter
                         }
                         Repeater {
                             model: [1, 2, 3, 4, 5]
@@ -325,21 +328,22 @@ WallpaperTabState {
                                 rule: "app:" + modelData
                                 textLabel: String(modelData)
                                 active: pauseRow.hasRule(rule)
-                                fontPx: pauseRow.s(10)
-                                Layout.preferredWidth: pauseRow.s(34)
-                                Layout.preferredHeight: pauseRow.s(26)
+                                fontPx: pauseRow.s(10.5)
+                                implicitWidth: pauseRow.s(34)
+                                implicitHeight: pauseRow.s(28)
                                 onClicked: pauseRow.toggleRule(rule)
                             }
                         }
-                    }
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: pauseRow.s(5)
+                        Item { width: pauseRow.s(12); height: pauseRow.s(28) }
+
                         Text {
-                            text: "Full:"
+                            text: "Fullscreen apps:"
                             color: ThemeBackend.subtext0
-                            font.pixelSize: pauseRow.s(10)
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: pauseRow.s(10.5)
+                            height: pauseRow.s(28)
+                            verticalAlignment: Text.AlignVCenter
                         }
                         Repeater {
                             model: [1, 2, 3, 4, 5]
@@ -347,9 +351,9 @@ WallpaperTabState {
                                 rule: "full:" + modelData
                                 textLabel: modelData + "F"
                                 active: pauseRow.hasRule(rule)
-                                fontPx: pauseRow.s(10)
-                                Layout.preferredWidth: pauseRow.s(34)
-                                Layout.preferredHeight: pauseRow.s(26)
+                                fontPx: pauseRow.s(10.5)
+                                implicitWidth: pauseRow.s(38)
+                                implicitHeight: pauseRow.s(28)
                                 onClicked: pauseRow.toggleRule(rule)
                             }
                         }
@@ -385,12 +389,31 @@ WallpaperTabState {
                 }
             }
 
-            Loader {
+            Item {
                 Layout.fillWidth: true
-                active: Wallpaper.glyphsMode
-                visible: active
-                sourceComponent: GlyphArtSettings {
-                    rootObj: wallpaperTabRoot
+                clip: true
+                readonly property bool isOpen: Wallpaper.glyphsMode
+                readonly property real targetH: (isOpen && glyphsLoader.item) ? glyphsLoader.item.implicitHeight : 0
+                Layout.preferredHeight: targetH
+                visible: Layout.preferredHeight > 0.5 || isOpen
+                opacity: isOpen ? 1.0 : 0.0
+
+                Behavior on Layout.preferredHeight {
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                }
+
+                Loader {
+                    id: glyphsLoader
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    active: Wallpaper.glyphsMode || parent.Layout.preferredHeight > 0.5
+                    sourceComponent: GlyphArtSettings {
+                        rootObj: wallpaperTabRoot
+                    }
                 }
             }
 

@@ -17,8 +17,10 @@ Loader {
     sourceComponent: ImagePicker {
         rootObj: redactorMode
         allowFolderSelect: true
+        property string targetWidgetType: "image"
         property int targetWidgetIndex: -1
         property string targetWidgetId: ""
+        videoOnly: targetWidgetType === "video"
 
         onImageSelected: (filePath, fileName) => {
             let model = redactorMode.activeWidgetsModel;
@@ -35,7 +37,9 @@ Loader {
                 targetWidgetIndex = -1;
                 targetWidgetId = "";
             } else if (filePath !== "") {
-                let def = WidgetRegistry.defaultSize("image");
+                let typeKey = targetWidgetType || "image";
+                let defVar = WidgetRegistry.defaultVariant(typeKey);
+                let def = WidgetRegistry.defaultSize(typeKey, defVar);
                 let defW = def.w;
                 let defH = def.h;
                 let spawnX = Math.max(0, (redactorMode.safeWidth - s(defW)) / 2);
@@ -50,11 +54,9 @@ Loader {
                     defH = snapped.h;
                 }
 
-                let defVar = WidgetRegistry.defaultVariant("image");
-
                 if (model) {
                     model.append({
-                        "wType": "image",
+                        "wType": typeKey,
                         "wVariant": defVar,
                         "wX": spawnX,
                         "wY": spawnY,
@@ -70,7 +72,7 @@ Loader {
                 redactorMode.topZ += 1;
                 redactorMode.selectedId = newId;
                 host.targetSelectedWidgetId = newId;
-                WidgetSync.addWidget(redactorWindow.safeMonitorName, newId, "image", spawnX, spawnY, defW, defH, 1.0, filePath, 0, defVar);
+                WidgetSync.addWidget(redactorWindow.safeMonitorName, newId, typeKey, spawnX, spawnY, defW, defH, 1.0, filePath, 0, defVar);
                 WidgetSync.bringToFront(redactorWindow.safeMonitorName, newId);
                 redactorMode.updateToolbarObscured();
             }

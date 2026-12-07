@@ -295,12 +295,13 @@ Item {
         }
     }
 
-    function openImagePicker(targetIdx, targetId, curImg, isRound) {
+    function openImagePicker(targetIdx, targetId, curImg, isRound, widgetType) {
         imagePickerLoader.active = true;
         let trigger = () => {
             if (imagePickerLoader.item) {
                 imagePickerLoader.item.targetWidgetIndex = targetIdx;
                 imagePickerLoader.item.targetWidgetId = String(targetId);
+                imagePickerLoader.item.targetWidgetType = widgetType || "image";
                 imagePickerLoader.item.openPicker(curImg, isRound);
             }
         };
@@ -321,10 +322,11 @@ Item {
         let t = WidgetRegistry.types[typeKey];
         if (!t) return;
         if (t.requiresFilePicker) {
-            openImagePicker(-1, "", "", false);
+            openImagePicker(-1, "", "", false, typeKey);
             return;
         }
-        let def = WidgetRegistry.defaultSize(typeKey);
+        let defVariant = WidgetRegistry.defaultVariant(typeKey);
+        let def = WidgetRegistry.defaultSize(typeKey, defVariant);
         let defW = def.w;
         let defH = def.h;
         let spawnX = Math.max(0, (redactorMode.safeWidth - s(defW)) / 2);
@@ -338,8 +340,6 @@ Item {
             defW = snapped.w;
             defH = snapped.h;
         }
-
-        let defVariant = WidgetRegistry.defaultVariant(typeKey);
 
         activeWidgetsModel.append({
             "wType": typeKey,
@@ -442,10 +442,19 @@ Item {
     }
 
     function handleAdditionalAction(action, itemIndex, itemId, proxy, extraArg) {
-        if (action === "pickImage") {
+        if (action === "fillScreen") {
+            let item = (itemIndex >= 0 && itemIndex < activeWidgetsModel.count) ? activeWidgetsModel.get(itemIndex) : null;
+            if (!item) return;
+            activeWidgetsModel.setProperty(itemIndex, "wX", 0);
+            activeWidgetsModel.setProperty(itemIndex, "wY", 0);
+            activeWidgetsModel.setProperty(itemIndex, "wWidth", redactorMode.safeWidth);
+            activeWidgetsModel.setProperty(itemIndex, "wHeight", redactorMode.safeHeight);
+            activeWidgetsModel.setProperty(itemIndex, "wRotation", 0);
+            proxy.finalizeSync();
+        } else if (action === "pickImage") {
             let row = (itemIndex >= 0 && itemIndex < activeWidgetsModel.count) ? activeWidgetsModel.get(itemIndex) : null;
             let curImg = row ? (row.wImagePath || "") : "";
-            openImagePicker(itemIndex, itemId, curImg, proxy.wVariant === "round");
+            openImagePicker(itemIndex, itemId, curImg, proxy.wVariant === "round", proxy.wType);
         } else if (action === "stretchWidth") {
             let item = (itemIndex >= 0 && itemIndex < activeWidgetsModel.count) ? activeWidgetsModel.get(itemIndex) : null;
             if (!item) return;
@@ -545,7 +554,7 @@ Item {
                     let type = item.wType || item.type || "time";
                     let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
                     let sVal = item.wScale !== undefined ? parseFloat(item.wScale) : 1.0;
-                    let defSize = WidgetRegistry.defaultSize(type);
+                    let defSize = WidgetRegistry.defaultSize(type, variant);
                     let defW = defSize.w;
                     let defH = defSize.h;
                     let w = item.wWidth !== undefined ? parseFloat(item.wWidth) : defW * sVal;

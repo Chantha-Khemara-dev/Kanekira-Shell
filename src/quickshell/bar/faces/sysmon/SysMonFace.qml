@@ -221,7 +221,8 @@ BarFaceBase {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
         enabled: !root.isPreview
-        onClicked: {
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => {
             FloatingController.showSystemUsage(root.barWindow ? root.barWindow.screen : null);
         }
     }

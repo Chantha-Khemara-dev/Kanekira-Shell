@@ -40,6 +40,8 @@ resolve_caelestia_qml() {
 }
 CAELESTIA_QML="$(resolve_caelestia_qml)"
 CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
+END4_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/end4-pC/shell.qml"
+INIR_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/inir/shell.qml"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinumd")"
 
@@ -88,6 +90,29 @@ elif [[ "$MODE" == "caelestia" ]]; then
     export QS_DISABLE_CRASH_HANDLER=1
     export LC_TIME="${LC_TIME:-en_GB.UTF-8}"
     exec "$QS_BIN" -p "$CAELESTIA_QML" >/tmp/hypr-caelestia.log 2>&1
+elif [[ "$MODE" == "end4" ]]; then
+    pgrep -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1 && exit 0
+    export MALLOC_ARENA_MAX="2"
+    export QT_IMAGEIO_MAXALLOC="128"
+    exec "$QS_BIN" -p "$END4_QML" >/tmp/hypr-end4.log 2>&1
+elif [[ "$MODE" == "inir" || "$MODE" == "iris" ]]; then
+    (pgrep -f "[q]uickshell/inir" >/dev/null 2>&1 || pgrep -f "[i]nir-shell" >/dev/null 2>&1) && exit 0
+    _fam="ii"
+    [[ "$MODE" == "iris" ]] && _fam="iris"
+    python3 -c '
+import json, os, sys
+p = os.path.expanduser("~/.config/illogical-impulse/config.json")
+try:
+    d = json.load(open(p, "r", encoding="utf-8")) if os.path.isfile(p) else {}
+    d["panelFamily"] = sys.argv[1]
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(d, f, indent=2, ensure_ascii=False)
+except Exception:
+    pass
+' "$_fam" 2>/dev/null || true
+    export MALLOC_ARENA_MAX="2"
+    export QT_IMAGEIO_MAXALLOC="128"
+    exec "$QS_BIN" -p "$INIR_QML" >/tmp/hypr-inir.log 2>&1
 else
     pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 && exit 0
     export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"

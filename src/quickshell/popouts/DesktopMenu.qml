@@ -55,6 +55,18 @@ PanelWindow {
     property bool isNightLightActive: false
 
     property int configRevision: 0
+    property string popupStyle: {
+        let _revision = configRevision;
+        let cfg = (typeof Config !== "undefined") ? (Config.getSetting("desktopMenu", {}) || {}) : {};
+        return cfg.style === "soft" || cfg.style === "solid" ? cfg.style : "glass";
+    }
+    property color popupSectionColor: {
+        if (popupStyle === "solid") return Qt.alpha(menuBackgroundColor, 0.97);
+        if (popupStyle === "soft") return Qt.alpha(menuBackgroundColor, 0.74);
+        return ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity));
+    }
+    property color popupBorderColor: Qt.alpha(ThemeBackend.text, popupStyle === "solid" ? 0.18 : (popupStyle === "soft" ? 0.15 : 0.10))
+    property bool popupBlurEnabled: popupStyle !== "solid"
 
     Connections {
         target: DesktopMenuController
@@ -73,6 +85,7 @@ PanelWindow {
             desktopMenuWindow.configRevision++;
             desktopMenuWindow.updateNightLightState();
         }
+        function onRawSettingsChanged() { desktopMenuWindow.configRevision++; }
     }
 
     Connections {
@@ -349,16 +362,17 @@ PanelWindow {
                         id: iconButtonsBox
                         Layout.preferredWidth: desktopMenuWindow.isWidgetMode ? (iconRow.implicitWidth + desktopMenuWindow.s(8)) : desktopMenuWindow.menuWidth
                         Layout.preferredHeight: iconRow.implicitHeight + desktopMenuWindow.s(8)
-                        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(desktopMenuWindow.menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity))
+                        color: desktopMenuWindow.popupSectionColor
                         radius: desktopMenuWindow.cornerRadius
                         border.width: 1
-                        border.color: Qt.alpha(ThemeBackend.text, 0.10)
+                        border.color: desktopMenuWindow.popupBorderColor
                         clip: true
 
                         WallpaperBlur {
                             z: -1
                             anchors.fill: parent
                             radius: parent.radius
+                            visible: desktopMenuWindow.popupBlurEnabled
                         }
 
                         Row {
@@ -503,16 +517,17 @@ PanelWindow {
                     id: clickButtonsBox
                     width: parent.width
                     height: clickButtonsCol.implicitHeight + desktopMenuWindow.s(8)
-                    color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(desktopMenuWindow.menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity))
+                    color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
                     border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.text, 0.10)
+                    border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
                     WallpaperBlur {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
+                        visible: desktopMenuWindow.popupBlurEnabled
                     }
 
                     Column {
@@ -680,16 +695,17 @@ PanelWindow {
                     visible: !desktopMenuWindow.isWidgetMode
                     width: parent.width
                     height: quickAppsCol.implicitHeight + desktopMenuWindow.s(8)
-                    color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(desktopMenuWindow.menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity))
+                    color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
                     border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.text, 0.10)
+                    border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
                     WallpaperBlur {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
+                        visible: desktopMenuWindow.popupBlurEnabled
                     }
 
                     Column {
@@ -763,16 +779,17 @@ PanelWindow {
                     id: settingsBox
                     width: parent.width
                     height: settingsCol.implicitHeight + desktopMenuWindow.s(8)
-                    color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(desktopMenuWindow.menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity))
+                    color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
                     border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.text, 0.10)
+                    border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
                     WallpaperBlur {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
+                        visible: desktopMenuWindow.popupBlurEnabled
                     }
 
                     Column {

@@ -153,13 +153,12 @@ window-rule {
 }
 // <<< inir-gamemode-window-rule <<<
 
-// Serpantinum Settings: open as a floating popup window by default
+// Serpantinum Settings: open as a maximized tiled app window when popped out
 window-rule {
-    match app-id=r#"^org\.quickshell$"#
-    open-floating true
+    match title="^Serpantinum Settings$"
+    open-floating false
+    open-maximized true
     open-focused true
-    default-column-width { fixed 1160; }
-    default-window-height { fixed 740; }
     background-effect {
         blur false
     }

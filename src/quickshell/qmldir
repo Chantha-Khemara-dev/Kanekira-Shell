@@ -54,6 +54,7 @@ singleton Matugen 1.0 singletons/theme/Matugen.qml
 singleton Scaler 1.0 singletons/theme/Scaler.qml
 singleton ThemeBackend 1.0 singletons/theme/ThemeBackend.qml
 singleton Wallpaper 1.0 singletons/theme/Wallpaper.qml
+singleton Ocean 1.0 singletons/theme/Ocean.qml
 
 singleton Gamma 1.0 singletons/environment/Gamma.qml
 singleton Location 1.0 singletons/environment/Location.qml
@@ -101,6 +102,15 @@ singleton LauncherController 1.0 singletons/widgetcontrols/LauncherController.qm
 singleton OsdController 1.0 singletons/widgetcontrols/OsdController.qml
 singleton AirPodsController 1.0 singletons/widgetcontrols/AirPodsController.qml
 singleton SideMusicController 1.0 singletons/widgetcontrols/SideMusicController.qml
+singleton ClavisHubController 1.0 singletons/widgetcontrols/ClavisHubController.qml
+singleton ClavisPowerController 1.0 singletons/widgetcontrols/ClavisPowerController.qml
+singleton OrbitOverviewController 1.0 singletons/widgetcontrols/OrbitOverviewController.qml
+ClavisHub 1.0 clavis/ClavisHub.qml
+ClavisPowerMenu 1.0 clavis/ClavisPowerMenu.qml
+OrbitOverview 1.0 overview/OrbitOverview.qml
+AnimatedWeatherCard 1.0 clavis/AnimatedWeatherCard.qml
+LiquidMetricCard 1.0 clavis/LiquidMetricCard.qml
+HotCorners 1.0 clavis/HotCorners.qml
 singleton TrayMenuController 1.0 singletons/widgetcontrols/TrayMenuController.qml
 singleton WidgetSync 1.0 singletons/widgetcontrols/WidgetSync.qml
 singleton DesktopMenuController singletons/widgetcontrols/DesktopMenuController.qml

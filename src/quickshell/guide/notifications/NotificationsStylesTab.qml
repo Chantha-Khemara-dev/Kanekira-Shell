@@ -54,10 +54,10 @@ GuideTab {
         required property string typeId
         readonly property bool isGroupSubWrapper: true
         readonly property var ownerGroup: slot
-        readonly property bool isOpen: stylesTabRoot.selectedType === typeId
-        function holdOpen() { stylesTabRoot.selectType(typeId); }
+        readonly property bool isOpen: true
+        function holdOpen() {}
         function releaseOpen() {}
-        visible: isOpen
+        visible: true
     }
 
     function inView(item) {
@@ -121,6 +121,8 @@ GuideTab {
 
     Rectangle {
         id: typeHeader
+        visible: false
+        height: 0
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
@@ -175,7 +177,7 @@ GuideTab {
         id: stylesFlick
         rootObj: stylesTabRoot.rootObj
         spacing: rootObj.s(12)
-        anchors.topMargin: typeHeader.y + typeHeader.height + rootObj.s(10)
+        anchors.topMargin: rootObj.s(4)
 
         StyleSlot {
             typeId: "default"

@@ -44,12 +44,39 @@ ShellRoot {
             logoSize: 76,
             tintLogo: true,
             logo: Quickshell.shellPath("assets/caelestia-logo.svg")
+        },
+        {
+            id: "end4",
+            name: "End-4 pC",
+            accent: "#f5c2e7",
+            logoSize: 78,
+            tintLogo: true,
+            logo: Quickshell.shellPath("assets/end4-logo.svg")
+        },
+        {
+            id: "inir",
+            name: "iNiR",
+            accent: "#a6e3a1",
+            logoSize: 76,
+            tintLogo: true,
+            logo: Quickshell.shellPath("assets/inir-logo.svg")
+        },
+        {
+            id: "iris",
+            name: "iRiS",
+            accent: "#89dceb",
+            logoSize: 76,
+            tintLogo: true,
+            logo: Quickshell.shellPath("assets/iris-logo.svg")
         }
     ]
 
     function modeIndex(m) {
         if (m === "win11") return 1
         if (m === "caelestia") return 2
+        if (m === "end4") return 3
+        if (m === "inir") return 4
+        if (m === "iris") return 5
         return 0
     }
 
@@ -93,7 +120,7 @@ ShellRoot {
         onLoaded: {
             if (Quickshell.env("HYPR_CURRENT_MODE")) return
             const m = text().trim()
-            if (m === "serpantinum" || m === "win11" || m === "caelestia") {
+            if (m === "serpantinum" || m === "win11" || m === "caelestia" || m === "end4" || m === "inir" || m === "iris") {
                 root.currentMode = m
                 root.selectedIndex = root.modeIndex(m)
             }
@@ -127,10 +154,11 @@ ShellRoot {
                     root.closeAndQuit()
                     event.accepted = true
                 } else if (event.key === Qt.Key_Left || event.key === Qt.Key_A || event.key === Qt.Key_H) {
-                    root.selectedIndex = (root.selectedIndex + 2) % 3
+                    const n = root.modesModel.length
+                    root.selectedIndex = (root.selectedIndex + n - 1) % n
                     event.accepted = true
                 } else if (event.key === Qt.Key_Right || event.key === Qt.Key_D || event.key === Qt.Key_L || event.key === Qt.Key_Tab) {
-                    root.selectedIndex = (root.selectedIndex + 1) % 3
+                    root.selectedIndex = (root.selectedIndex + 1) % root.modesModel.length
                     event.accepted = true
                 } else if (event.key === Qt.Key_1) {
                     root.pickMode("serpantinum")
@@ -140,6 +168,15 @@ ShellRoot {
                     event.accepted = true
                 } else if (event.key === Qt.Key_3) {
                     root.pickMode("caelestia")
+                    event.accepted = true
+                } else if (event.key === Qt.Key_4) {
+                    root.pickMode("end4")
+                    event.accepted = true
+                } else if (event.key === Qt.Key_5) {
+                    root.pickMode("inir")
+                    event.accepted = true
+                } else if (event.key === Qt.Key_6) {
+                    root.pickMode("iris")
                     event.accepted = true
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                     root.pickMode(root.modesModel[root.selectedIndex].id)
@@ -162,10 +199,10 @@ ShellRoot {
                 }
             }
 
-            // Centered 3 pure floating Icon + Name items (no card boxes/backgrounds)
+            // Centered 6 pure floating Icon + Name items (no card boxes/backgrounds)
             Row {
                 anchors.centerIn: parent
-                spacing: 48
+                spacing: 18
                 opacity: root._open ? 1.0 : 0.0
                 scale: root._open ? 1.0 : 0.94
 
@@ -190,7 +227,7 @@ ShellRoot {
                         readonly property bool isHovered: cardMouse.containsMouse
                         readonly property bool highlighted: isSelected || isHovered
 
-                        width: 156
+                        width: 132
                         height: 156
 
                         scale: highlighted ? 1.12 : 1.0

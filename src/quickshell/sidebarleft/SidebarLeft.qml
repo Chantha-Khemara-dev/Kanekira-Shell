@@ -73,6 +73,7 @@ PanelWindow {
     // Mirrors Bar.qml: a filled bar is flush with the screen edge (height h),
     // while floating styles are offset s(4) from the screen edge.
     readonly property real barThickness: {
+        if (barCfg.engine === "iris" && barCfg.enabled !== false) return Math.round(s(78));
         let h = Number(barCfg.height) || 40;
         if (isNaN(h)) h = 40;
         h = Math.max(28, Math.min(48, h));

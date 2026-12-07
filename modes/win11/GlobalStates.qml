@@ -31,6 +31,7 @@ Singleton {
     property bool sidebarRightOpen: false
     property string sidebarRightTargetOutput: ""
     property bool mediaControlsOpen: false
+    property bool serpMusicOpen: false
     property bool equalizerOpen: false
     property string equalizerTargetOutput: ""
     readonly property bool equalizerEnabled: (Config.options?.enabledPanels ?? []).includes("iiEqualizer")
@@ -152,6 +153,12 @@ Singleton {
     }
 
     function _openSettings(index: int, key: string, section): void {
+        if (Quickshell.env("SERP_IRIS_STANDALONE") === "1") {
+            const tabMap = ({ bar: "ricelin", themes: "theme", theme: "theme", appearance: "theme", modules: "bar_modules", orbit: "orbit", dock: "dock", launcher: "launcher", notifications: "notifications" })
+            const targetTab = tabMap[key] || "ricelin"
+            Quickshell.execDetached(["quickshell", "-p", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src/quickshell/Shell.qml", "ipc", "call", "main", "embeddedSettings", "open", targetTab])
+            return
+        }
         const requestedSection = String(section ?? "")
         if (root._settingsInShell()) {
             // The name goes last: iRiS Settings acts when it changes, with the section already there.
@@ -171,6 +178,10 @@ Singleton {
     }
 
     function openSettings(): void {
+        if (Quickshell.env("SERP_IRIS_STANDALONE") === "1") {
+            Quickshell.execDetached(["quickshell", "-p", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src/quickshell/Shell.qml", "ipc", "call", "main", "embeddedSettings", "open", "ricelin"])
+            return
+        }
         if (root._settingsInShell()) {
             if (root.settingsOverlayOpen) root.settingsRaiseRequest++
             root.settingsOverlayOpen = true

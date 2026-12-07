@@ -41,8 +41,8 @@ ThemeTabState {
         anchors.topMargin: rootObj.s(8)
         anchors.leftMargin: rootObj.s(8)
         anchors.rightMargin: rootObj.s(8)
-        anchors.bottomMargin: rootObj.s(4)
-        contentHeight: settingsCol.implicitHeight
+        anchors.bottomMargin: rootObj.s(12)
+        contentHeight: settingsCol.implicitHeight + rootObj.s(20)
         contentWidth: width
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -53,6 +53,8 @@ ThemeTabState {
             spacing: rootObj.s(6)
 
             ThemeAppearanceSection { id: appearanceSection; tab: themeTabRoot }
+
+            DesktopMenuStyleSection { tab: themeTabRoot }
 
             ThemeChristmasRow { tab: themeTabRoot }
 

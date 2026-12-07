@@ -1,5 +1,5 @@
 local mainMod = _G.mainMod or "SUPER"
-local terminal = _G.terminal or "kitty"
+local terminal = _G.terminal or "foot"
 
 -- Mouse gestures & window move/resize
 -- 3-finger swipe: native workspace gesture with smooth finger-following animation

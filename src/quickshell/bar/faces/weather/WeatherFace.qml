@@ -45,7 +45,10 @@ BarFaceBase {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: root.togglePanel("calendar")
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: (mouse) => {
+            root.togglePanel("calendar");
+        }
     }
 
     component GradientText: Item {

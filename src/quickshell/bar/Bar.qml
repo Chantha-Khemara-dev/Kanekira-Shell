@@ -16,9 +16,18 @@ Variants {
             id: barWindowRoot
             property bool useWaybar: {
                 let dummy = configRevision;
-                return !!(typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.engine === "waybar");
+                const eng = (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar.engine : "";
+                return eng === "waybar" || eng === "iris";
             }
-            visible: barConfigReady && !useWaybar && !shouldHideForRedact
+            property bool barEnabled: {
+                let dummy = configRevision;
+                return (typeof Config === "undefined" || !Config.rawSettings || !Config.rawSettings.bar || Config.rawSettings.bar.enabled !== false);
+            }
+            property bool barFloating: {
+                let dummy = configRevision;
+                return (typeof Config === "undefined" || !Config.rawSettings || !Config.rawSettings.bar || Config.rawSettings.bar.floating !== false);
+            }
+            visible: barConfigReady && barEnabled && !useWaybar && !shouldHideForRedact
 
             property bool pendingReload: false
             property bool startupFilesReady: false
@@ -216,7 +225,7 @@ Variants {
                 let dummy = configRevision;
                 return (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.width !== undefined) ? Config.rawSettings.bar.width : 100;
             }
-            property real edgePadding: (autohide && !isFill) ? s(4) : 0
+            property real edgePadding: !isFill ? (barFloating ? s(6) : (autohide ? s(4) : 0)) : 0
             property real effectiveBarWidth: Math.round(isVertical ? barWindowRoot.width : ((barWindowRoot.width - (autohide ? edgePadding * 2 : 0)) * (barWidthPercent / 100.0)))
             property real horizontalOffset: Math.round(isVertical ? 0 : ((barWindowRoot.width - effectiveBarWidth) / 2))
 
@@ -270,8 +279,24 @@ Variants {
                 return Math.round(Scaler.s(val) * contentRatio);
             }
 
+            property string cornerStyle: {
+                let dummy = configRevision;
+                return (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.cornerStyle !== undefined)
+                    ? String(Config.rawSettings.bar.cornerStyle) : "float";
+            }
+            property int customRounding: {
+                let dummy = configRevision;
+                return (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.rounding !== undefined)
+                    ? Number(Config.rawSettings.bar.rounding) : -1;
+            }
             property int barHeight: s(thicknessSetting)
-            property real cornerRadius: s(12)
+            property real cornerRadius: {
+                if (customRounding >= 0) return s(customRounding);
+                if (cornerStyle === "hug") return Math.round(barHeight / 2);
+                if (cornerStyle === "rect") return 0;
+                if (cornerStyle === "card") return s(8);
+                return s(12);
+            }
 
             property real baseOffsetY: {
                 if (barPosition === "bottom") {

@@ -528,7 +528,7 @@ Item {
         width: barWindow ? barWindow.barHeight : 40
         height: Math.round(contentWrapper.dynamicMaxY) - Math.round(contentWrapper.dynamicMinY)
         color: "transparent"
-        radius: isFill ? 0 : ThemeBackend.borderRadius
+        radius: isFill ? 0 : contentWrapper.cornerRadius
         topLeftRadius: isFill ? (contentWrapper.barAtRight ? contentWrapper.fillFarRadius : 0) : radius
         bottomLeftRadius: isFill ? (contentWrapper.barAtRight ? contentWrapper.fillFarRadius : 0) : radius
         topRightRadius: isFill ? (contentWrapper.barAtRight ? 0 : contentWrapper.fillFarRadius) : radius
@@ -626,7 +626,7 @@ Item {
             color: (groupGlass.active || (ThemeBackend.liquidGlass && groupBlur.active)) ? "transparent" : ((contentWrapper.isSolid && contentWrapper.distinctPills)
                 ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0)
                 : Qt.alpha(ThemeBackend.base, (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0))
-            radius: ThemeBackend.borderRadius
+            radius: contentWrapper.cornerRadius
             property Item blurSurface: groupBlur
 
             WallpaperBlur {

@@ -8,12 +8,17 @@ FilePicker {
 
     preferredWidth: Scaler.s(1180)
     previewWidth: Scaler.s(440)
-    titleText: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.title") : "Choose image"
-    nameFilters: ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg", "*.gif"]
+    property bool videoOnly: false
+    titleText: videoOnly ? "Choose video" : (typeof I18n !== "undefined" ? I18n.t("guide.file_picker.title") : "Choose image")
+    nameFilters: videoOnly ? ["*.mp4", "*.mkv", "*.mov", "*.webm"] : ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.svg", "*.gif"]
     showPreview: true
     gridMode: true
     
-    places: [
+    places: videoOnly ? [
+        { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.home") : "Home", icon: "󰋜", path: "file://" + (Quickshell.env("HOME") || "") },
+        { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: "file://" + (Quickshell.env("HOME") || "") + "/Downloads" },
+        { name: "Videos", icon: "󰕧", path: "file://" + (Quickshell.env("HOME") || "") + "/Videos" }
+    ] : [
         { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.home") : "Home", icon: "󰋜", path: "file://" + (Quickshell.env("HOME") || "") },
         { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.downloads") : "Downloads", icon: "󰇚", path: "file://" + (Quickshell.env("HOME") || "") + "/Downloads" },
         { name: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.places.pictures") : "Pictures", icon: "󰋩", path: "file://" + (Quickshell.env("HOME") || "") + "/Pictures" }

@@ -495,7 +495,7 @@ PillSurface {
         Behavior on opacity { NumberAnimation { duration: PillMotion.fast } }
 
         KanjiSkip {
-            kanjiText: "前"
+            kanjiText: "󰒮"
             icon: "prev"
             can: root.hasPlayer && root.player.canGoPrevious
             onActivated: if (root.player) MprisController.previousForPlayer(root.player)
@@ -526,7 +526,7 @@ PillSurface {
             Text {
                 visible: PillTheme.showGlyphs
                 anchors.centerIn: parent
-                text: root.playing ? PillTheme.glyph("media") : PillTheme.glyph("mediaPaused")
+                text: root.playing ? "󰏤" : "󰐊"
                 color: PillTheme.bright
                 font.family: PillTheme.fontJp
                 font.pixelSize: 16 * root.s
@@ -554,7 +554,7 @@ PillSurface {
         }
 
         KanjiSkip {
-            kanjiText: "次"
+            kanjiText: "󰒭"
             icon: "next"
             can: root.hasPlayer && root.player.canGoNext
             onActivated: if (root.player) MprisController.nextForPlayer(root.player)

@@ -171,15 +171,21 @@ GuideTab {
                     ClickButton {
                         implicitHeight: rootObj.s(32)
                         horizontalPadding: rootObj.s(12)
-                        buttonText: osdTabRoot.selectorOpen ? I18n.t("guide.osd.position.close_selector", "Close the selector") : I18n.t("guide.osd.position.select_on_screen", "Select on screen...")
-                        buttonIcon: osdTabRoot.selectorOpen ? "󰅖" : "󰍹"
+                        buttonText: "Edit on Desktop"
+                        buttonIcon: "󰍹"
                         iconFontSize: rootObj.s(13)
                         textFontSize: rootObj.s(11)
-                        accentColor: osdTabRoot.selectorOpen ? ThemeBackend.mauve : ThemeBackend.surface0
-                        textColor: osdTabRoot.selectorOpen ? ThemeBackend.crust : ThemeBackend.text
+                        accentColor: ThemeBackend.mauve
+                        textColor: ThemeBackend.crust
                         cornerRadius: ThemeBackend.borderRadius
                         onClicked: {
-                            osdTabRoot.selectorOpen = !osdTabRoot.selectorOpen;
+                            if (rootObj && typeof rootObj.openScreenPositionPlacer === "function") {
+                                rootObj.openScreenPositionPlacer("osd", osdTabRoot.horizontalPosition, osdTabRoot.verticalPosition, "osd", function(nx, ny, ox, oy) {
+                                    osdTabRoot.horizontalPosition = ox;
+                                    osdTabRoot.verticalPosition = oy;
+                                    osdTabRoot.position = "custom";
+                                });
+                            }
                         }
                     }
 
@@ -279,7 +285,7 @@ GuideTab {
                         Item {
                             id: selectorWrapper
                             Layout.fillWidth: true
-                            property bool isOpen: osdTabRoot.selectorOpen
+                            property bool isOpen: false
                             clip: true
                             visible: implicitHeight > 0
                             opacity: isOpen ? 1.0 : 0.0

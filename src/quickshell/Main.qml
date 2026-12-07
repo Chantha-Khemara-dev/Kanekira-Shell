@@ -523,6 +523,13 @@ PanelWindow {
         reportWidgetState();
         if (currentActive === "hidden") cacheEvictTimer.restart();
         else cacheEvictTimer.stop();
+        if (rawBarSettings && rawBarSettings.engine === "iris" && rawBarSettings.enabled !== false) {
+            Quickshell.execDetached([
+                "quickshell", "-p",
+                Quickshell.env("HOME") + "/.config/quickshell/serpantinum/modes/win11/iris-bar-standalone.qml",
+                "ipc", "call", "serpPill", "setMusicOpen", currentActive === "music" ? "true" : "false"
+            ]);
+        }
     }
 
     onScreenChanged: {
@@ -582,6 +589,10 @@ PanelWindow {
     }
 
     readonly property int barThicknessPx: {
+        let sc = masterWindow.globalUiScale || 1.0;
+        if (rawBarSettings && rawBarSettings.engine === "iris" && rawBarSettings.enabled !== false) {
+            return Math.round(78 * sc) + masterWindow.panelBarGapPx;
+        }
         let h = (rawBarSettings && rawBarSettings.height !== undefined) ? Number(rawBarSettings.height) : 40;
         if (isNaN(h)) h = 40;
         h = Math.max(28, Math.min(48, h));
@@ -593,7 +604,6 @@ PanelWindow {
             isFill = Boolean(st.fill || st.mode === "fill");
         }
         let edgeInset = isFill ? 0 : 4;
-        let sc = masterWindow.globalUiScale || 1.0;
         return Math.round((h + edgeInset) * sc) + masterWindow.panelBarGapPx;
     }
 
@@ -691,6 +701,22 @@ PanelWindow {
                 result.ry = edgeGap;
                 result.h = scrH - 2 * edgeGap;
                 if (result.rx + result.w > scrW - bt) result.rx = Math.max(edgeGap, scrW - bt - result.w);
+            }
+        }
+
+        if (name === "music" && !effHidden && rawBarSettings && rawBarSettings.engine === "iris" && rawBarSettings.enabled !== false) {
+            let sc = masterWindow.globalUiScale || 1.0;
+            let edgeGap = masterWindow.panelBarGapPx;
+            let topOffset = Math.round(64 * sc);
+            result.rx = Math.round((scrW - result.w) / 2);
+            result.ry = (bp === "bottom") ? Math.max(edgeGap, scrH - topOffset - result.h) : topOffset;
+        } else if (["music", "network", "volume", "brightness", "gamepad"].includes(name) && !effHidden && masterWindow.panelBelowBar) {
+            let bt = masterWindow.barThicknessPx;
+            let edgeGap = masterWindow.panelBarGapPx;
+            if (bp === "top" && result.ry < bt) {
+                result.ry = bt;
+            } else if (bp === "bottom" && result.ry + result.h > scrH - bt) {
+                result.ry = Math.max(edgeGap, scrH - bt - result.h);
             }
         }
 

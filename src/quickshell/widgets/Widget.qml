@@ -258,6 +258,7 @@ PanelWindow {
 
         Loader {
             id: faceLoader
+            property string widgetId: String(root.wId)
             property string wImagePath: imgResolver.resolved
             property string imagePath: imgResolver.resolved
             property string path: imgResolver.resolved
@@ -268,6 +269,9 @@ PanelWindow {
                 if (item) {
                     try {
                         item.visible = true;
+                        if (item.widgetId !== undefined) {
+                            item.widgetId = Qt.binding(() => faceLoader.widgetId);
+                        }
                         if (item.imagePath !== undefined) {
                             item.imagePath = Qt.binding(() => imgResolver.resolved);
                         }

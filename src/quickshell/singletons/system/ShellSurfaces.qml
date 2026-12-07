@@ -11,11 +11,17 @@ QtObject {
 
     function register(kind, screenName, window) {
         if (!screenName || !window) return;
-        root[kind][screenName] = window;
+        let map = Object.assign({}, root[kind] || {});
+        map[screenName] = window;
+        root[kind] = map;
     }
 
     function unregister(kind, screenName, window) {
-        if (root[kind][screenName] === window) delete root[kind][screenName];
+        let current = root[kind] || {};
+        if (current[screenName] !== window) return;
+        let map = Object.assign({}, current);
+        delete map[screenName];
+        root[kind] = map;
     }
 
     function setOverlayOpen(key, screenName, isOpen) {

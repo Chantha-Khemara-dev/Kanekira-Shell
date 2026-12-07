@@ -902,6 +902,22 @@ QtObject {
     ]
 
     property var types: ({
+        "snake": {
+            name: I18n.t("widgets.types.snake", "Snake"),
+            icon: String.fromCodePoint(0xF150E),
+            category: "media",
+            defaultWidth: Math.round((Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920) / 2),
+            defaultHeight: Math.round((Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080) / 2),
+            defaultVariant: "default",
+            variants: {
+                "default": { file: "faces/snake/SnakeFace.qml", icon: "1", label: I18n.t("widgets.variants.default", "Default") }
+            },
+            additionalSettings: [
+                { id: "fillScreen", icon: String.fromCodePoint(0xF004C), iconFontSize: 16, action: "fillScreen", row: "top", accentColor: "surface0", textColor: "mauve" },
+                { id: "snakeLength", type: "number", property: "snakeLength", row: "bottom", defaultValue: 48, min: 16, max: 96, step: 4, decimals: 0 },
+                { id: "snakeSpeed", type: "number", property: "snakeSpeed", row: "bottom", defaultValue: 1, min: 0.25, max: 3, step: 0.25, decimals: 2, suffix: "×" }
+            ]
+        },
         "visualizer": {
             name: I18n.t("widgets.types.visualizer"),
             icon: String.fromCodePoint(0xF147D),
@@ -954,7 +970,8 @@ QtObject {
                 "full":         { file: "faces/music/MusicFace.qml",             icon: "1", label: I18n.t("widgets.variants.full") },
                 "round":        { file: "faces/music/MusicFaceRound.qml",        icon: "2", label: I18n.t("widgets.variants.round") },
                 "lyrics":       { file: "faces/music/MusicFaceLyrics.qml",       icon: "3", label: I18n.t("widgets.variants.lyrics") },
-                "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "4", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" }
+                "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "4", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" },
+                "cover":        { file: "faces/music/MusicFaceCover.qml",        icon: "5", defaultWidth: 300, defaultHeight: 300, label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.cover", "Cover") : "Cover" }
             },
             additionalSettings: [
                 {
@@ -1029,7 +1046,8 @@ QtObject {
             variants: {
                 "compact": { file: "faces/weather/WeatherFaceCompact.qml", icon: "1", label: I18n.t("widgets.variants.compact") },
                 "full":    { file: "faces/weather/WeatherFaceFull.qml",    icon: "2", label: I18n.t("widgets.variants.full") },
-                "round":   { file: "faces/weather/WeatherFaceRound.qml",   icon: "3", label: I18n.t("widgets.variants.round") }
+                "round":   { file: "faces/weather/WeatherFaceRound.qml",   icon: "3", label: I18n.t("widgets.variants.round") },
+                "material": { file: "faces/weather/WeatherFaceMaterial.qml", icon: "4", defaultWidth: 400, defaultHeight: 260, label: I18n.t("widgets.variants.material", "Material") }
             }
         },
         "image": {
@@ -1074,6 +1092,25 @@ QtObject {
                 }
             ]
         },
+        "video": {
+            name: typeof I18n !== "undefined" ? I18n.t("widgets.types.video", "Video") : "Video",
+            icon: String.fromCodePoint(0xF0567),
+            category: "media",
+            defaultWidth: 320,
+            defaultHeight: 180,
+            defaultVariant: "rect",
+            requiresFilePicker: true,
+            picker: { kind: "video", property: "imagePath" },
+            variants: {
+                "rect":    { file: "faces/video/VideoFaceRect.qml",    icon: "1", label: I18n.t("widgets.variants.rect", "Rect") },
+                "rounded": { file: "faces/video/VideoFaceRounded.qml", icon: "2", label: I18n.t("widgets.variants.rounded", "Rounded") },
+                "round":   { file: "faces/video/VideoFaceRound.qml",   icon: "3", label: I18n.t("widgets.variants.round", "Round"), circleMask: true }
+            },
+            additionalSettings: [
+                { id: "pickImage", icon: String.fromCodePoint(0xF0567), iconFontSize: 16, action: "pickImage", row: "top", accentColor: "surface0", textColor: "mauve" },
+                { id: "muted", type: "toggle", property: "muted", label: I18n.t("widgets.settings.muted", "Muted"), row: "bottom", defaultValue: true }
+            ]
+        },
         "user": {
             name: I18n.t("widgets.types.user"),
             icon: String.fromCodePoint(0xF0004),
@@ -1082,8 +1119,18 @@ QtObject {
             defaultHeight: 140,
             defaultVariant: "default",
             variants: {
-                "default": { file: "faces/user/UserFace.qml", icon: "1", label: I18n.t("widgets.variants.default") }
+                "default": { file: "faces/user/UserFace.qml", icon: "1", label: I18n.t("widgets.variants.default") },
+                "material": { file: "faces/user/UserFaceMaterial.qml", icon: "2", label: I18n.t("widgets.variants.material", "Material") }
             }
+        },
+        "uptime": {
+            name: typeof I18n !== "undefined" ? I18n.t("widgets.types.uptime", "Uptime") : "Uptime",
+            icon: String.fromCodePoint(0xF0150),
+            category: "system",
+            defaultWidth: 280,
+            defaultHeight: 280,
+            defaultVariant: "default",
+            variants: { "default": { file: "faces/uptime/UptimeFace.qml", icon: "1", label: I18n.t("widgets.variants.default", "Default") } }
         },
         "sysall": {
             name: "System All",
@@ -1174,8 +1221,18 @@ QtObject {
             defaultHeight: 180,
             defaultVariant: "default",
             variants: {
-                "default": { file: "faces/github/GithubFace.qml", icon: "1", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.default", "Default") : "Default" }
+                "default": { file: "faces/github/GithubFace.qml", icon: "1", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.default", "Default") : "Default" },
+                "compact": { file: "faces/github/GithubFaceCompact.qml", icon: "2", defaultWidth: 300, defaultHeight: 210, label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.compact", "Compact") : "Compact" }
             }
+        },
+        "calendar": {
+            name: typeof I18n !== "undefined" ? I18n.t("widgets.types.calendar", "Calendar") : "Calendar",
+            icon: String.fromCodePoint(0xF00ED),
+            category: "time",
+            defaultWidth: 280,
+            defaultHeight: 300,
+            defaultVariant: "default",
+            variants: { "default": { file: "faces/calendar/CalendarFace.qml", icon: "1", label: I18n.t("widgets.variants.default", "Default") } }
         },
         "notes": {
             name: typeof I18n !== "undefined" ? I18n.t("widgets.types.notes", "Notes") : "Notes",
@@ -1492,9 +1549,17 @@ QtObject {
         return types[type] ? types[type].defaultVariant : "";
     }
 
-    function defaultSize(type) {
+    function hasVariantSize(type, variant) {
+        let t = types[type];
+        let v = t && t.variants ? t.variants[variant] : null;
+        return !!(v && v.defaultWidth && v.defaultHeight);
+    }
+
+    function defaultSize(type, variant) {
         let t = types[type];
         if (!t) return { w: 250, h: 120 };
+        let v = (variant && t.variants) ? t.variants[variant] : null;
+        if (v && v.defaultWidth && v.defaultHeight) return { w: v.defaultWidth, h: v.defaultHeight };
         return {
             w: t.defaultWidth || 250,
             h: t.defaultHeight || 120

@@ -21,6 +21,7 @@ BarFaceBase {
     readonly property bool isEndAligned: isVertical ? isBottomAligned : isRightAligned
 
     property bool showLayout: false
+    property bool trayExpanded: true
 
     readonly property string trayStyle: String(readSetting("trayStyle", "", "default"))
     readonly property bool isChristmas: trayStyle === "christmas"
@@ -59,10 +60,15 @@ BarFaceBase {
     readonly property real iconSize: s(isCompact ? 15 : 16)
     readonly property real itemSpacing: s(isCompact ? 8 : 10)
     readonly property real iconPadding: s(isCompact ? 10 : 12)
+    readonly property real toggleWidth: iconSize + s(4)
     readonly property real totalPadding: iconPadding * 2
     readonly property int itemCount: (moduleActive && trayRepeater.count > 0) ? trayRepeater.count : 0
 
-    property real targetLength: itemCount > 0 ? (itemCount * iconSize + (itemCount - 1) * itemSpacing + totalPadding) : 0
+    property real targetLength: itemCount > 0
+        ? (trayExpanded
+            ? itemCount * iconSize + Math.max(0, itemCount - 1) * itemSpacing + itemSpacing + toggleWidth + totalPadding
+            : toggleWidth + totalPadding)
+        : 0
     property bool isFaceVisible: showLayout && targetLength > 0
 
     implicitWidth: isVertical ? (parent ? parent.width : 0) : targetLength
@@ -138,7 +144,7 @@ BarFaceBase {
         anchors.topMargin: (!root.isVertical || root.isEndAligned) ? 0 : root.iconPadding
         anchors.bottom: (!root.isVertical || !root.isEndAligned) ? undefined : parent.bottom
         anchors.bottomMargin: (!root.isVertical || !root.isEndAligned) ? 0 : root.iconPadding
-        spacing: root.itemSpacing
+        spacing: root.trayExpanded ? root.itemSpacing : 0
 
         Repeater {
             id: trayRepeater
@@ -152,8 +158,9 @@ BarFaceBase {
 
             delegate: Item {
                 id: trayIcon
-                width: root.iconSize
+                width: root.trayExpanded ? root.iconSize : 0
                 height: root.iconSize
+                visible: root.trayExpanded
 
                 readonly property string identity: modelData ? String(modelData.id || "") + " " + String(modelData.title || "") + " " + String(modelData.icon || "") : ""
                 readonly property int identityHash: root.itemHash(identity)
@@ -284,6 +291,66 @@ BarFaceBase {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        Item {
+            id: trayToggle
+            width: root.toggleWidth
+            height: root.iconSize
+            visible: root.itemCount > 0
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: root.isChristmas
+                    ? Qt.alpha(Festive.green, trayToggleMouse.containsMouse ? 0.42 : 0.26)
+                    : (trayToggleMouse.containsMouse ? Qt.alpha(root.moduleAccent, 0.25) : "transparent")
+                border.width: (trayToggleMouse.containsMouse || root.isChristmas) ? 1 : 0
+                border.color: root.isChristmas
+                    ? Qt.alpha(trayToggleMouse.containsMouse ? Festive.gold : Festive.snow, trayToggleMouse.containsMouse ? 0.82 : 0.48)
+                    : Qt.alpha(root.moduleAccent, 0.55)
+                Behavior on color { ColorAnimation { duration: 140 } }
+                Behavior on border.color { ColorAnimation { duration: 180 } }
+            }
+
+            Loader {
+                active: root.isChristmas
+                x: parent.width - width
+                y: 0
+                sourceComponent: TrayChristmasDecor {
+                    kind: "holly"
+                    u: root.s(1)
+                    iconSize: root.iconSize
+                    running: root.decorRunning
+                    hovered: trayToggleMouse.containsMouse
+                    seed: 431
+                    tint: Festive.red
+                }
+            }
+
+            Text {
+                anchors.centerIn: parent
+                text: root.isVertical
+                    ? (root.trayExpanded ? "⌄" : "⌃")
+                    : ((root.trayExpanded === root.isRightAligned) ? "󰅂" : "󰅃")
+                color: root.isChristmas
+                    ? (trayToggleMouse.containsMouse ? Festive.gold : Festive.snow)
+                    : (trayToggleMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext1)
+                font.family: root.isVertical ? ThemeBackend.fontFamily : ThemeBackend.iconFont
+                font.pixelSize: root.s(13)
+            }
+
+            MouseArea {
+                id: trayToggleMouse
+                anchors.fill: parent
+                anchors.margins: -root.s(3)
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    root.trayExpanded = !root.trayExpanded;
+                    TrayMenuController.hide();
                 }
             }
         }

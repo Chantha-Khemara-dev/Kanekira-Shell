@@ -8,10 +8,9 @@ FloatingWindow {
     id: settingsWin
 
     title: "Serpantinum Settings"
-    implicitWidth: Scaler.s(1160)
-    implicitHeight: Scaler.s(740)
-    minimumSize: Qt.size(implicitWidth, implicitHeight)
-    maximumSize: Qt.size(implicitWidth, implicitHeight)
+    implicitWidth: 1500
+    implicitHeight: 900
+    minimumSize: Qt.size(760, 520)
     color: ThemeBackend.crust
     visible: false
 
@@ -19,6 +18,14 @@ FloatingWindow {
     property real windowX: 0
     property real windowY: 0
     property var niriWindowId: null
+    property var overlaySwitchHandler: null
+
+    function openAsOverlay(tabKey) {
+        settingsWin.visible = false;
+        if (typeof overlaySwitchHandler === "function") {
+            overlaySwitchHandler("open", tabKey || "");
+        }
+    }
 
     function applyNiriLayout(layout) {
         if (!layout) return;
@@ -78,12 +85,24 @@ FloatingWindow {
 
     onClosed: settingsWin.visible = false
 
+    Timer {
+        id: niriTileTimer
+        interval: 90
+        repeat: false
+        onTriggered: settingsWin._applyNiriTilingNow()
+    }
+
+    function _applyNiriTilingNow() {
+        Quickshell.execDetached([
+            "bash", "-c",
+            "id=$(niri msg -j windows 2>/dev/null | python3 -c 'import sys,json; ws=json.load(sys.stdin); print(next((str(w[\"id\"]) for w in ws if w.get(\"title\")==\"Serpantinum Settings\"), \"\"))'); if [ -n \"$id\" ]; then niri msg action move-window-to-tiling --id \"$id\" >/dev/null 2>&1 || true; niri msg action focus-window --id \"$id\" >/dev/null 2>&1 || true; fi"
+        ]);
+    }
+
     function focusNativeWindow() {
         if (typeof Compositor !== "undefined" && Compositor.name === "niri") {
-            Quickshell.execDetached([
-                "bash", "-c",
-                "id=$(niri msg -j windows 2>/dev/null | python3 -c 'import sys,json; ws=json.load(sys.stdin); print(next((str(w[\"id\"]) for w in ws if w.get(\"title\")==\"Serpantinum Settings\"), \"\"))'); [ -n \"$id\" ] && niri msg action focus-window --id \"$id\" >/dev/null 2>&1 || true"
-            ]);
+            settingsWin._applyNiriTilingNow();
+            niriTileTimer.restart();
         } else if (typeof Compositor !== "undefined" && Compositor.name === "hyprland") {
             Quickshell.execDetached(["hyprctl", "dispatch", "focuswindow", "title:^Serpantinum Settings$"]);
         }

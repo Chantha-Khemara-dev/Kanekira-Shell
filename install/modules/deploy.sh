@@ -665,12 +665,13 @@ deploy_package() {
 
     setup_pam_service
 
-    # Idempotently ensure Niri & Hyprland layer rules include Caelestia & Mode Switcher blur
+    # Keep wallpaper placement and the mode switcher effect. Do not add native
+    # blur to the shell's fullscreen overlay surface: Niri blurs the whole
+    # output behind that surface, including areas outside the visible panel.
     local niri_rules="$HOME/.config/niri/config.d/80-layer-rules.kdl"
     if [ -f "$niri_rules" ]; then
-        if grep -Fq 'match namespace="^(qs-|serpantinum-)"' "$niri_rules" 2>/dev/null; then
-            sed -i 's#match namespace="^(qs-|serpantinum-)"#match namespace="^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay|qs-lyrics-picker|qs-overview|qs-altswitcher|qs-closeconfirm|qs-session|serpantinum-sidebar-left|serpantinum-wellbeing-limit)$"#' "$niri_rules"
-        fi
+        # Remove the previous fullscreen-overlay blur rule if this is an upgrade.
+        sed -i '/^\/\/ Native live glass for Serpantinum layer-shell surfaces\./,/^$/d' "$niri_rules"
         if ! grep -Fq '^caelestia-background$' "$niri_rules" 2>/dev/null; then
             cat >> "$niri_rules" <<'KDL_CAE'
 
@@ -693,20 +694,6 @@ layer-rule {
     }
 }
 KDL_MSW
-        fi
-        if ! grep -Fq '^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay' "$niri_rules" 2>/dev/null; then
-            cat >> "$niri_rules" <<'KDL_NATIVE_GLASS'
-
-// Native live glass for Serpantinum layer-shell surfaces. Blur the actual
-// windows below the panel so app content stays visible and tracks drags.
-layer-rule {
-    match namespace="^(qs-dashboard|qs-applauncher|qs-clipboard|qs-floating-overlay|qs-lyrics-picker|qs-overview|qs-altswitcher|qs-closeconfirm|qs-session|serpantinum-sidebar-left|serpantinum-wellbeing-limit)$"
-    background-effect {
-        blur true
-        xray false
-    }
-}
-KDL_NATIVE_GLASS
         fi
     fi
 

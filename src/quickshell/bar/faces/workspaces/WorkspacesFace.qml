@@ -285,7 +285,14 @@ Item {
 
     function isShown(index) {
         if (!hideEmptyWorkspaces) return true;
-        return index === activeIndex || isOccupied(index);
+        if (index === activeIndex) return true;
+        // Niri creates real, empty workspaces when one is added to the strip.
+        // Keep those visible; hideEmptyWorkspaces should only hide slots that
+        // have not been created yet. Occupancy alone incorrectly hid new Niri workspaces.
+        if (Compositor.name === "niri") {
+            return Boolean(niriExistingMap[index]) || index <= niriMaxWorkspaceIndex;
+        }
+        return isOccupied(index);
     }
 
     function focusWorkspace(index) {

@@ -187,7 +187,6 @@ Item {
                         required property var modelData
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        vertical: true
                         horizontalPadding: 0
                         cornerRadius: ThemeBackend.borderRadius > 0 ? Math.min(ThemeBackend.borderRadius, Scaler.s(8)) : Scaler.s(8)
                         buttonIcon: modelData.icon
@@ -200,7 +199,6 @@ Item {
                         hoverColor: ThemeBackend.surface2 !== undefined ? ThemeBackend.surface2 : Qt.lighter(ThemeBackend.surface1, 1.12)
                         bgOpacity: ThemeBackend.elementOpacity
                         textColor: ThemeBackend.text
-                        restTextColor: ThemeBackend.subtext0
                         filledTextColor: ThemeBackend.crust
                         fillDuration: modelData.cmd === "poweroff" ? 2000 : (modelData.cmd === "sleep" ? 1100 : Math.round(550 * modelData.weight))
                         autoResetTimeout: 450

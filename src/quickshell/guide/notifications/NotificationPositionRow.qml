@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../"
 import "../../"
 import "../../reusables"
 import "../../reusables/guide"
@@ -21,15 +22,21 @@ SettingsRow {
     ClickButton {
         implicitHeight: rootObj.s(32)
         horizontalPadding: rootObj.s(12)
-        buttonText: row.tab.selectorOpen ? I18n.t("guide.notifications.position.close_selector", "Close the selector") : I18n.t("guide.notifications.position.select_on_screen", "Select on screen...")
-        buttonIcon: row.tab.selectorOpen ? "󰅖" : "󰍹"
+        buttonText: "Edit on Desktop"
+        buttonIcon: "󰍹"
         iconFontSize: rootObj.s(13)
         textFontSize: rootObj.s(11)
-        accentColor: row.tab.selectorOpen ? ThemeBackend.mauve : ThemeBackend.surface0
-        textColor: row.tab.selectorOpen ? ThemeBackend.crust : ThemeBackend.text
+        accentColor: ThemeBackend.mauve
+        textColor: ThemeBackend.crust
         cornerRadius: ThemeBackend.borderRadius
         onClicked: {
-            row.tab.selectorOpen = !row.tab.selectorOpen;
+            if (rootObj && typeof rootObj.openScreenPositionPlacer === "function") {
+                rootObj.openScreenPositionPlacer("notifications", row.tab.horizontalPosition, row.tab.verticalPosition, "notifications", function(nx, ny, ox, oy) {
+                    row.tab.horizontalPosition = nx;
+                    row.tab.verticalPosition = ny;
+                    row.tab.position = "custom";
+                });
+            }
         }
     }
 
@@ -160,7 +167,7 @@ SettingsRow {
         Item {
             id: selectorWrapper
             Layout.fillWidth: true
-            property bool isOpen: row.tab.selectorOpen
+            property bool isOpen: false
             clip: true
             visible: implicitHeight > 0
             opacity: isOpen ? 1.0 : 0.0

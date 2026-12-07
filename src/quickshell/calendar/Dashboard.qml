@@ -158,7 +158,11 @@ PanelWindow {
         return Math.round(s(Math.max(28, Math.min(48, v))));
     }
 
-    property real barInset: barHeight + (barStyle === "solid" ? Math.round(s(4)) : 0)
+    property real barInset: {
+        if (rawBarSettings && rawBarSettings.engine === "iris" && rawBarSettings.enabled !== false) return Math.round(s(64));
+        const isFloating = !rawBarSettings || rawBarSettings.floating !== false;
+        return barHeight + ((barStyle === "solid" || (barStyle === "modular" && isFloating)) ? Math.round(s(4)) : 0);
+    }
 
     readonly property bool detachPopups: {
         let _d = configRevision;

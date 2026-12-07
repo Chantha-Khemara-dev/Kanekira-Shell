@@ -266,7 +266,7 @@ Item {
     }
 
     function getDefaultSize(loaderItem) {
-        let defSize = WidgetRegistry.defaultSize(widgetProxy.wType);
+        let defSize = WidgetRegistry.defaultSize(widgetProxy.wType, widgetProxy.wVariant);
         let defW = defSize.w;
         let defH = defSize.h;
         if (loaderItem && loaderItem.minAspect !== undefined && loaderItem.maxAspect !== undefined && loaderItem.minAspect === loaderItem.maxAspect && loaderItem.minAspect > 0) {
@@ -289,10 +289,16 @@ Item {
         savedAspects[widgetProxy.wVariant] = currentAspect;
 
         let targetAspect = savedAspects[variantId];
+        let hasSizedVariant = WidgetRegistry.hasVariantSize(widgetProxy.wType, variantId)
+            || WidgetRegistry.hasVariantSize(widgetProxy.wType, widgetProxy.wVariant);
+        let targetSize = hasSizedVariant ? WidgetRegistry.defaultSize(widgetProxy.wType, variantId) : null;
 
         model.wVariant = variantId;
 
-        if (targetAspect) {
+        if (targetSize) {
+            model.wWidth = targetSize.w;
+            model.wHeight = targetSize.h;
+        } else if (targetAspect) {
             let area = model.wWidth * model.wHeight;
             let newH = Math.max(10, Math.sqrt(area / targetAspect));
             let newW = Math.max(10, newH * targetAspect);
@@ -499,6 +505,7 @@ Item {
 
         Loader {
             id: preview
+            property string widgetId: String(widgetProxy.wId)
             property string wImagePath: imgResolver.resolved
             property string imagePath: imgResolver.resolved
             property string path: imgResolver.resolved
@@ -509,6 +516,9 @@ Item {
                 if (item) {
                     try {
                         item.visible = Qt.binding(() => redactorMode.redactorWindow.visible);
+                        if (item.widgetId !== undefined) {
+                            item.widgetId = Qt.binding(() => preview.widgetId);
+                        }
                         if (item.imagePath !== undefined) {
                             item.imagePath = Qt.binding(() => imgResolver.resolved);
                         }

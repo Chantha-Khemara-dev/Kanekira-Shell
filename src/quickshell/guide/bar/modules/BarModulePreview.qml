@@ -83,4 +83,12 @@ Rectangle {
             onLoaded: item.variantId = box.variantId
         }
     }
+
+    OceanSurfaceDecor {
+        anchors.fill: parent
+        z: 1
+        active: box.variantId === "ocean"
+        cornerRadius: box.radius
+        strength: 0.72
+    }
 }

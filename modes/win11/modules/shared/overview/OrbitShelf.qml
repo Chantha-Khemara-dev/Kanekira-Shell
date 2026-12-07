@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Widgets
 import qs
 import qs.services
@@ -210,12 +211,39 @@ Item {
         }
     }
 
+    function _runSerpAction(actionId: string): void {
+        const id = String(actionId || "").toLowerCase()
+        if (id.indexOf("clipboard") !== -1) {
+            GlobalStates.closeOverview()
+            Quickshell.execDetached(["serpantinum", "msg", "toggle", "clipboard"])
+        } else if (id.indexOf("tiling") !== -1 || id.indexOf("snap") !== -1 || id.indexOf("layout") !== -1) {
+            GlobalStates.closeOverview()
+            GlobalStates.tilingOverlayPickerOpen = true
+        } else if (id.indexOf("dashboard") !== -1 || id.indexOf("calendar") !== -1) {
+            GlobalStates.closeOverview()
+            Quickshell.execDetached(["serpantinum", "msg", "toggle", "calendar"])
+        } else if (id.indexOf("app") !== -1 || id.indexOf("launcher") !== -1 || id.indexOf("overview") !== -1 || id.indexOf("search") !== -1 || id.indexOf("grid") !== -1) {
+            GlobalStates.closeOverview()
+            Quickshell.execDetached(["serpantinum", "msg", "toggle", "launcher"])
+        } else {
+            GlobalStates.openOverview(">")
+        }
+    }
+
     function runPinnedAction(actionId: string): void {
+        if (Quickshell.env("SERP_ORBIT_STANDALONE") === "1") {
+            _runSerpAction(actionId)
+            return
+        }
         if (root.shelfOptions.closeOnAction ?? true) GlobalStates.closeOverview()
         GlobalActions.runById(actionId, "")
     }
 
     function openActionPalette(): void {
+        if (Quickshell.env("SERP_ORBIT_STANDALONE") === "1") {
+            GlobalStates.openOverview(">")
+            return
+        }
         GlobalStates.closeOverview()
         GlobalActions.runLauncher(["overview", "actionOpen"])
     }

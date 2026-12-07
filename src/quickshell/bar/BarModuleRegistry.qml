@@ -507,7 +507,17 @@ QtObject {
         let norm = normalizeId(moduleId);
         let t = types[norm];
         if (!t || !t.variants) return [];
-        return Object.keys(t.variants).map(k => Object.assign({ id: k }, t.variants[k]));
+        let variants = Object.keys(t.variants).map(k => Object.assign({ id: k }, t.variants[k]));
+        if (t.styleKey && !t.variants.ocean) {
+            variants.push({
+                id: "ocean",
+                name: typeof I18n !== "undefined" ? I18n.t("guide.bar.style.name.ocean", "Ocean") : "Ocean",
+                desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.style.ocean", "Pearl lights and flowing ocean waves") : "Pearl lights and flowing ocean waves",
+                icon: "󰖌",
+                face: t.face
+            });
+        }
+        return variants;
     }
 
     function defaultVariant(moduleId) {

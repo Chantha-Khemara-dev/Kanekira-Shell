@@ -11,29 +11,43 @@ ShellRoot {
     readonly property bool performanceMode: !!(Config.getSetting("general", {}).performance)
     readonly property bool quickactionsEnabled: Config.getSetting("general", {}).quickactions !== false
     readonly property bool dockEnabled: Config.getSetting("dock", {}).enabled !== false
-    readonly property bool useWaybar: (Config.getSetting("bar", {}).engine === "waybar")
-    readonly property string waybarTheme: (Config.getSetting("bar", {}).waybarTheme || "default")
-
-    function syncWaybarProcess() {
-        if (useWaybar) {
-            Quickshell.execDetached([
-                "bash", "-c",
-                "pgrep -x waybar >/dev/null 2>&1 || waybar -c \"$HOME/.config/waybar/config.jsonc\" -s \"$HOME/.config/waybar/style.css\" >/dev/null 2>&1 &"
-            ]);
-        } else {
-            Quickshell.execDetached(["bash", "-c", "pkill -x waybar >/dev/null 2>&1 || true"]);
+    property int cfgRev: 0
+    Connections {
+        target: Config
+        ignoreUnknownSignals: true
+        function onRawSettingsChanged() {
+            shellRoot.cfgRev++;
+            shellRoot.syncWaybarProcess();
+        }
+        function onSettingsLoaded() {
+            shellRoot.cfgRev++;
+            shellRoot.syncWaybarProcess();
         }
     }
-
-    function applyWaybarTheme(themeName) {
-        let safe = String(themeName || "default").replace(/[^a-zA-Z0-9_-]/g, "");
-        if (!safe) safe = "default";
-        Quickshell.execDetached([
-            "bash", "-c",
-            "src=\"$HOME/.config/waybar/themes/css/" + safe + ".css\"; " +
-            "if [ -f \"$src\" ]; then cp -f \"$src\" \"$HOME/.config/waybar/theme.css\"; fi"
-        ]);
+    readonly property bool useWaybar: false
+    readonly property bool useIrisBar: {
+        void shellRoot.cfgRev;
+        const b = Config.rawSettings?.bar ?? Config.getSetting("bar", {});
+        return (b.engine === "iris") && (b.enabled !== false);
     }
+    readonly property string waybarTheme: "default"
+
+    Process {
+        id: irisBarProcess
+        running: shellRoot.useIrisBar
+        command: [
+            "quickshell", "-p",
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/modes/win11/iris-bar-standalone.qml"
+        ]
+    }
+
+    function syncWaybarProcess() {
+        Quickshell.execDetached(["bash", "-c", "pkill -x waybar >/dev/null 2>&1 || true"]);
+    }
+
+    onUseIrisBarChanged: console.log("[Shell] useIrisBar =", useIrisBar)
+
+    function applyWaybarTheme(themeName) {}
 
     onUseWaybarChanged: syncWaybarProcess()
     onWaybarThemeChanged: applyWaybarTheme(waybarTheme)
@@ -73,8 +87,22 @@ ShellRoot {
     }
 
     LazyLoader {
+        id: settingsOverlayLoader
+        SettingsOverlay {
+            windowSwitchHandler: shellRoot.handleSettingsWindow
+        }
+    }
+
+    LazyLoader {
         id: settingsWindowLoader
-        SettingsWindow {}
+        SettingsWindow {
+            overlaySwitchHandler: shellRoot.handleSettingsOverlay
+        }
+    }
+
+    function handleSettingsOverlay(action, tab) {
+        if (!settingsOverlayLoader.item) settingsOverlayLoader.active = true;
+        if (settingsOverlayLoader.item) settingsOverlayLoader.item.handleSettings(action, tab);
     }
 
     function handleSettingsWindow(action, tab) {
@@ -83,7 +111,7 @@ ShellRoot {
     }
 
     Main {
-        settingsHandler: shellRoot.handleSettingsWindow
+        settingsHandler: shellRoot.handleSettingsOverlay
     }
     Bar {}
     Lock {}
@@ -137,6 +165,7 @@ ShellRoot {
         source: "overview/Overview.qml"
     }
     AltSwitcher {}
+    HotCorners {}
     SessionOverlay {}
     CloseConfirmDialog {}
     OnScreenKeyboard {}
@@ -156,6 +185,12 @@ ShellRoot {
     }
     WellbeingLimitOverlay {}
     PopoutManager {}
+    IpcHandler {
+        target: "orbitNotif"
+        function suppress(ms: int): void {
+            NotificationManager.suppressScreenshotsUntilMs = Date.now() + Math.max(1000, ms);
+        }
+    }
 
     Loader {
         active: dockEnabled

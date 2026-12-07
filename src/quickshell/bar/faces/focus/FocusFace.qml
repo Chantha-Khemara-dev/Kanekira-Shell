@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../../../reusables"
 import "../../../"
+import "../christmas"
 
 Item {
     id: root
@@ -51,7 +52,7 @@ Item {
             width: barWindow ? barWindow.cs(root.isCompact ? 28 : 30) : (root.isCompact ? 28 : 30)
             height: barWindow ? barWindow.cs(root.isCompact ? 28 : 30) : (root.isCompact ? 28 : 30)
             cornerRadius: barWindow ? barWindow.cs(root.isCompact ? 9 : 10) : (root.isCompact ? 9 : 10)
-            buttonIcon: focusAppIcon.ready ? "" : (CurrentFocus.isDesktop ? "󰟀" : "✦")
+            buttonIcon: focusAppIcon.ready ? "" : (CurrentFocus.isDesktop ? "󰟀" : "󰣆")
             iconFontSize: barWindow ? barWindow.cs(root.isCompact ? 14 : 15) : (root.isCompact ? 14 : 15)
             accentColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ((root.isVertical && isSolid && !distinctPills) ? "transparent" : ThemeBackend.surface0)
             bgOpacity: root.barOpacity
@@ -91,6 +92,10 @@ Item {
                         let entry = DesktopEntries.byId(cid) || DesktopEntries.byId(cid.replace(/\.desktop$/, ""));
                         if (entry && entry.icon) return String(entry.icon);
                     }
+                    if (typeof DesktopEntries.heuristicLookup === "function") {
+                        let hEntry = DesktopEntries.heuristicLookup(cls);
+                        if (hEntry && hEntry.icon) return String(hEntry.icon);
+                    }
                 }
                 for (let i = 0; i < iconAliases.length; i++) {
                     if (iconAliases[i].pattern.test(cls)) {
@@ -110,6 +115,7 @@ Item {
 
             Image {
                 id: focusAppIcon
+                z: 2
                 anchors.centerIn: parent
                 width: barWindow ? barWindow.cs(root.isCompact ? 16 : 18) : (root.isCompact ? 16 : 18)
                 height: width
@@ -127,10 +133,33 @@ Item {
                     if (ic.startsWith("/")) return "file://" + ic;
                     let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
                     if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-                        let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
+                        let resolved = Quickshell.iconPath(ic, true) || Quickshell.iconPath(baseName, true);
                         if (resolved && resolved.length > 0) return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
+                        return "";
                     }
                     return "image://icon/" + baseName;
+                }
+            }
+
+            Loader {
+                active: Festive.decorations && root.isFocused
+                z: 10
+                x: focusIconButton.width - width * 0.72
+                y: -height * 0.38
+                sourceComponent: SantaHat {
+                    u: (root.barWindow ? root.barWindow.cs(1) : 1) * 0.56
+                    swaying: root.isFocused
+                    baseRotation: -12
+                }
+            }
+
+            Loader {
+                active: Festive.decorations && root.isFocused
+                z: 10
+                x: -((root.barWindow ? root.barWindow.cs(1) : 1) * 2)
+                y: focusIconButton.height - height * 0.72
+                sourceComponent: FestiveSnowflake {
+                    size: (root.barWindow ? root.barWindow.cs(1) : 1) * 5
                 }
             }
         }
@@ -196,4 +225,5 @@ Item {
             Caching.dispatchCommand("toggle", "launcher", "");
         }
     }
+
 }

@@ -35,8 +35,10 @@ WallpaperBlur 1.0 display/WallpaperBlur.qml
 LiquidGlass 1.0 display/LiquidGlass.qml
 AttachedSurface 1.0 display/AttachedSurface.qml
 GlassFill 1.0 display/GlassFill.qml
+OceanSurfaceDecor 1.0 display/OceanSurfaceDecor.qml
 MaterialDigitGrid 1.0 display/MaterialDigitGrid.qml
 GlassLens 1.0 display/GlassLens.qml
+Snake 1.0 display/Snake.qml
 FestiveGlow 1.0 display/FestiveGlow.qml
 FestiveCandyRing 1.0 display/FestiveCandyRing.qml
 FestiveCandyFrame 1.0 display/FestiveCandyFrame.qml

@@ -115,6 +115,19 @@ Rectangle {
         tintAmount: 0.3
     }
 
+    OceanSurfaceDecor {
+        anchors.fill: parent
+        z: 0.5
+        active: BarModuleRegistry.getModuleVariant(root.moduleId) === "ocean"
+        cornerRadius: root.radius
+        strength: 0.38
+        seed: {
+            let value = 0;
+            for (let i = 0; i < root.moduleId.length; i++) value = (value * 31 + root.moduleId.charCodeAt(i)) | 0;
+            return value;
+        }
+    }
+
     readonly property bool isFaceVisible: faceLoader.item ? (faceLoader.item.isFaceVisible !== undefined ? faceLoader.item.isFaceVisible : true) : true
     readonly property bool effectiveVisible: moduleActive && isFaceVisible && (isVertical ? targetHeight : targetWidth) > 0
 

@@ -986,11 +986,12 @@ Singleton {
             const adopted = !backdrop && shown ? root._adoptVisiblePreview(normalizedPath, monitorName) : false
             if (!backdrop && shown && !adopted)
                 root.requestWallpaperBlurTransition("")
+            // Committing a selection always ends browsing; otherwise a hovered preview
+            // keeps painting over the wallpaper that is actually configured.
+            root.clearWallpaperPreview()
             Config.setNestedValue(prefix + ".useMainWallpaper", false)
             Config.setNestedValue(prefix + ".wallpaperPath", normalizedPath)
             Config.setNestedValue(prefix + ".thumbnailPath", thumbnailPath)
-            if (adopted)
-                root._clearInternalPreview()
             if (needsThumbnail)
                 root.ensureThumbnailForPath(normalizedPath, "large")
             // Colours follow the family's own picture while it is the one on screen.
@@ -1013,6 +1014,11 @@ Singleton {
         const adoptedPreview = root._adoptVisiblePreview(normalizedPath, monitorName)
         if (!adoptedPreview)
             root.requestWallpaperBlurTransition(monitorName)
+        // Committing a selection always ends browsing: the preview is cleared even when it
+        // was not adopted (a video preview, or a different item than the one clicked).
+        // Clearing only on adoption left the desktop painting the last hovered picture
+        // while the config and awww already showed the chosen one.
+        root.clearWallpaperPreview()
 
         if (monitorName !== "") {
             // Per-monitor: update config directly in QML to avoid race condition

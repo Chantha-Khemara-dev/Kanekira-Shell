@@ -50,7 +50,7 @@ Scope {
         }
         readonly property bool orbitInteractionSuppressed: orbitHotCornerBlocked()
         readonly property bool shouldShowOrbitHotCorner: CompositorService.isNiri
-            && (Config.options?.panelFamily ?? "ii") === "ii"
+            && ["ii", "waffle"].includes(Config.options?.panelFamily ?? "ii")
             && (Config.options?.orbit?.enable ?? true)
             && (Config.options?.orbit?.hotCornerEnable ?? true)
             && cornerName === orbitCorner

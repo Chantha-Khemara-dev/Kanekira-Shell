@@ -1,5 +1,7 @@
 GuidePopup 1.0 GuidePopup.qml
 SettingsWindow 1.0 SettingsWindow.qml
+SettingsOverlay 1.0 SettingsOverlay.qml
+RealScreenPositionPlacer 1.0 RealScreenPositionPlacer.qml
 GuideSidebar 1.0 GuideSidebar.qml
 GuideSearchResults 1.0 GuideSearchResults.qml
 GuideContent 1.0 GuideContent.qml
@@ -7,3 +9,4 @@ GuideTab 1.0 GuideTab.qml
 GuideInspectorPane 1.0 GuideInspectorPane.qml
 HyprlandTab 1.0 HyprlandTab.qml
 SidebarTab 1.0 SidebarTab.qml
+OrbitTab 1.0 OrbitTab.qml

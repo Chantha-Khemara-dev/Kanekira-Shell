@@ -40,6 +40,9 @@ resolve_caelestia_qml() {
 }
 CAELESTIA_QML="$(resolve_caelestia_qml)"
 CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
+END4_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/end4-pC/shell.qml"
+END4_SETTINGS_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/end4-pC/settings.qml"
+INIR_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/inir/shell.qml"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 action="${1:-}"
 shift || true
@@ -54,6 +57,12 @@ is_caelestia() {
         pgrep -f "[c]aelestia-niri/upstream/shell\.qml" >/dev/null 2>&1
 }
 
+is_end4() {
+    pgrep -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1 ||
+        pgrep -f "[q]uickshell/inir" >/dev/null 2>&1 ||
+        pgrep -f "[i]nir-shell" >/dev/null 2>&1
+}
+
 qs_win11() {
     "$QS_BIN" -p "$WIN11_QML" ipc call "$@" >/dev/null 2>&1 || true
 }
@@ -65,10 +74,20 @@ qs_caelestia() {
     "$QS_BIN" -p "$CAELESTIA_QML" ipc call "$@" >/dev/null 2>&1 || true
 }
 
+qs_end4() {
+    if pgrep -f "[q]uickshell/inir" >/dev/null 2>&1 || pgrep -f "[i]nir-shell" >/dev/null 2>&1; then
+        "$QS_BIN" -p "$INIR_QML" ipc call "$@" >/dev/null 2>&1 || true
+    else
+        "$QS_BIN" -p "$END4_QML" ipc call "$@" >/dev/null 2>&1 || true
+    fi
+}
+
 case "$action" in
     launcher)
         if is_caelestia; then
             qs_caelestia drawers toggle launcher
+        elif is_end4; then
+            qs_end4 search toggle
         elif is_win11; then
             qs_win11 search toggle
         else
@@ -78,6 +97,8 @@ case "$action" in
     system)
         if is_caelestia; then
             qs_caelestia drawers toggle utilities
+        elif is_end4; then
+            qs_end4 taskview toggle
         elif is_win11; then
             qs_win11 taskview toggle
         else
@@ -87,6 +108,8 @@ case "$action" in
     clipboard)
         if is_caelestia; then
             qs_caelestia drawers toggle launcher
+        elif is_end4; then
+            qs_end4 clipboard toggle
         elif is_win11; then
             qs_win11 clipboard toggle
         else
@@ -96,6 +119,8 @@ case "$action" in
     notifications)
         if is_caelestia; then
             qs_caelestia drawers toggle sidebar
+        elif is_end4; then
+            qs_end4 sidebarRight toggle
         elif is_win11; then
             qs_win11 wnotificationCenter toggle
         else
@@ -105,6 +130,8 @@ case "$action" in
     quickactions)
         if is_caelestia; then
             qs_caelestia drawers toggle dashboard
+        elif is_end4; then
+            qs_end4 controlPanel toggle
         elif is_win11; then
             qs_win11 wactionCenter toggle
         else
@@ -114,6 +141,8 @@ case "$action" in
     settings)
         if is_caelestia; then
             qs_caelestia nexus open
+        elif is_end4; then
+            qs_end4 settings open
         elif is_win11; then
             if pgrep -f "[s]erpantinum/modes/win11/settings\.qml" >/dev/null 2>&1; then
                 pkill -f "[s]erpantinum/modes/win11/settings\.qml" >/dev/null 2>&1 || true
@@ -130,6 +159,8 @@ case "$action" in
     wallpaper)
         if is_caelestia; then
             qs_caelestia drawers toggle launcher
+        elif is_end4; then
+            qs_end4 settingsNav open appearance
         elif is_win11; then
             qs_win11 wallpaperSelector toggle
         else
@@ -139,6 +170,24 @@ case "$action" in
     screenshot)
         if is_caelestia && [[ -z "${1:-}" ]]; then
             qs_caelestia picker openFreeze
+        elif is_end4; then
+            case "${1:-}" in
+                --full)
+                    mkdir -p "$HOME/Pictures/Screenshots"
+                    OUT="$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png"
+                    grim "$OUT" && wl-copy < "$OUT" && \
+                        notify-send -a "Screenshot" -i "$OUT" "Fullscreen Captured" "Saved & copied to clipboard" 2>/dev/null || true
+                    ;;
+                --ocr)
+                    qs_end4 region ocr
+                    ;;
+                --record)
+                    qs_end4 region record
+                    ;;
+                *)
+                    qs_end4 region screenshot
+                    ;;
+            esac
         elif is_win11; then
             case "${1:-}" in
                 --full)
@@ -165,7 +214,7 @@ case "$action" in
         fi
         ;;
     volume)
-        if is_win11 || is_caelestia; then
+        if is_win11 || is_caelestia || is_end4; then
             case "${1:-}" in
                 raise) wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ ;;
                 lower) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
@@ -182,7 +231,7 @@ case "$action" in
                 raise) qs_caelestia brightness set +10% ;;
                 lower) qs_caelestia brightness set 10%- ;;
             esac
-        elif is_win11; then
+        elif is_win11 || is_end4; then
             case "${1:-}" in
                 raise) brightnessctl set 5%+ ;;
                 lower) brightnessctl set 5%- ;;
@@ -194,6 +243,8 @@ case "$action" in
     lock)
         if is_caelestia; then
             qs_caelestia lock lock
+        elif is_end4; then
+            qs_end4 session toggle
         elif is_win11; then
             qs_win11 lock activate
         else
@@ -206,6 +257,12 @@ case "$action" in
             pkill -TERM -f "[m]odes/caelestia/shell\.qml" >/dev/null 2>&1 || true
             pkill -TERM -f "[c]aelestia-niri/run/shell\.qml" >/dev/null 2>&1 || true
             pkill -TERM -f "[c]aelestia-niri/upstream/shell\.qml" >/dev/null 2>&1 || true
+            sleep 0.3
+            setsid -f "$HOME/.local/bin/hypr-shell-start.sh" </dev/null >/dev/null 2>&1
+        elif is_end4 || [[ "$_mode" == "end4" ]] || [[ "$_mode" == "inir" ]] || [[ "$_mode" == "iris" ]]; then
+            pkill -TERM -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1 || true
+            pkill -TERM -f "[q]uickshell/inir" >/dev/null 2>&1 || true
+            pkill -TERM -f "[i]nir-shell" >/dev/null 2>&1 || true
             sleep 0.3
             setsid -f "$HOME/.local/bin/hypr-shell-start.sh" </dev/null >/dev/null 2>&1
         elif is_win11 || [[ "$_mode" == "win11" ]]; then
@@ -226,6 +283,9 @@ case "$action" in
         pkill -f "[m]odes/caelestia/shell\.qml" >/dev/null 2>&1 || true
         pkill -f "[c]aelestia-niri/run/shell\.qml" >/dev/null 2>&1 || true
         pkill -f "[c]aelestia-niri/upstream/shell\.qml" >/dev/null 2>&1 || true
+        pkill -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1 || true
+        pkill -f "[q]uickshell/inir" >/dev/null 2>&1 || true
+        pkill -f "[i]nir-shell" >/dev/null 2>&1 || true
         pkill -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1 || true
         pkill -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 || true
         serpantinumd stop >/dev/null 2>&1 || true
@@ -235,6 +295,8 @@ case "$action" in
     altSwitcher)
         if is_caelestia; then
             qs_caelestia switcher next
+        elif is_end4; then
+            qs_end4 taskview toggle
         elif is_win11; then
             qs_win11 waffleAltSwitcher next
         else
@@ -244,6 +306,8 @@ case "$action" in
     session)
         if is_caelestia; then
             qs_caelestia drawers toggle session
+        elif is_end4; then
+            qs_end4 session toggle
         elif is_win11; then
             qs_win11 session toggle
         else

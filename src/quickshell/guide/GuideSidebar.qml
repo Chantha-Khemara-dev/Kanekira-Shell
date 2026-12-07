@@ -12,13 +12,16 @@ Rectangle {
     property alias tabsItems: tabsRepeater
 
     readonly property int curTab: popup ? popup.currentTab : -1
+    onCurTabChanged: {
+        if (curTab === 0 && tabsFlickable) tabsFlickable.contentY = 0;
+    }
     readonly property int expTab: popup ? popup.expandedTab : -1
     readonly property int curSub: popup ? popup.currentSubTab : -1
-    readonly property real headerH: popup.s(38)
-    readonly property real subH: popup.s(32)
-    readonly property real gap: popup.s(3)
+    readonly property real headerH: popup.s(42)
+    readonly property real subH: popup.s(34)
+    readonly property real gap: popup.s(4)
     readonly property real subIndent: popup.compact ? 0 : popup.s(22)
-    readonly property real iconBox: popup.s(26)
+    readonly property real iconBox: popup.s(28)
     property color activeColor: (popup && popup.currentTabModel)
         ? tabAccent(popup.currentTabModel.key || popup.currentTabModel.id)
         : ThemeBackend.mauve
@@ -27,28 +30,68 @@ Rectangle {
     readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.055)
 
     function itemRadius(h) {
-        return Math.min(popup.s(10), h / 2, Math.max(popup.s(8), ThemeBackend.borderRadius));
+        return popup.s(12);
+    }
+
+    property bool navEditMode: false
+    property var hiddenTabs: {
+        const h = Config.getSetting("guide.hiddenTabs", []);
+        return Array.isArray(h) ? h : [];
+    }
+    function isTabHidden(key) {
+        return hiddenTabs.indexOf(String(key || "")) !== -1;
+    }
+    function toggleTabHidden(key) {
+        const k = String(key || "");
+        if (!k || k === "home") return;
+        let arr = hiddenTabs.slice();
+        const idx = arr.indexOf(k);
+        if (idx >= 0) arr.splice(idx, 1);
+        else arr.push(k);
+        hiddenTabs = arr;
+        Config.setSetting("guide.hiddenTabs", arr);
     }
 
     function tabAccent(key) {
         let k = (key || "").toLowerCase();
-        if (k === "welcome") return ThemeBackend.blue;
-        if (k === "general") return ThemeBackend.mauve;
-        if (k === "display") return ThemeBackend.sapphire;
-        if (k === "theme") return ThemeBackend.pink;
-        if (k === "bar") return ThemeBackend.blue;
-        if (k === "desktop_components") return ThemeBackend.teal;
-        if (k === "system_tools") return ThemeBackend.peach;
-        if (k === "system") return ThemeBackend.green;
-        if (k === "about") return ThemeBackend.subtext1;
+        if (k === "home" || k === "welcome") return "#89b4fa";
+        if (k === "hub") return "#fab387";
+        if (k === "theme") return "#cba6f7";
+        if (k === "effects") return "#94e2d5";
+        if (k === "theme_wallpapers") return "#f5c2e7";
+        if (k === "display_widgets") return "#f9e2af";
+        if (k === "ricelin") return "#a6e3a1";
+        if (k === "theme_apps") return "#b4befe";
+        if (k === "bar") return "#fab387";
+        if (k === "bar_modules") return "#f9e2af";
+        if (k === "orbit") return "#cba6f7";
+        if (k === "dock") return "#74c7ec";
+        if (k === "launcher") return "#89b4fa";
+        if (k === "sidebar") return "#f9e2af";
+        if (k === "overlay") return "#f38ba8";
+        if (k === "display_lockscreen") return "#94e2d5";
+        if (k === "notifications") return "#f5c2e7";
+        if (k === "notifications_styles") return "#cba6f7";
+        if (k === "osd") return "#74c7ec";
+        if (k === "screenshot") return "#a6e3a1";
+        if (k === "general_weather") return "#89b4fa";
+        if (k === "general") return "#b4befe";
+        if (k === "display") return "#74c7ec";
+        if (k === "general_presets") return "#fab387";
+        if (k === "hyprland") return "#a6e3a1";
+        if (k === "shortcuts") return "#f9e2af";
+        if (k === "wellbeing") return "#94e2d5";
+        if (k === "idle") return "#cba6f7";
+        if (k === "about") return "#bac2de";
         return ThemeBackend.mauve;
     }
 
     function sectionLabelFor(key) {
         let k = (key || "").toLowerCase();
+        if (k === "home") return "Essentials";
         if (k === "theme") return "Appearance";
-        if (k === "bar") return "Desktop & Shell";
-        if (k === "system_tools") return "Tools & Feed";
+        if (k === "bar") return "Shell";
+        if (k === "notifications") return "Tools & Feed";
         if (k === "general") return "System & Core";
         if (k === "about") return "Information";
         return "";
@@ -57,7 +100,7 @@ Rectangle {
     x: I18n.rtl ? (parent.width - width) : 0
     anchors.top: parent.top
     anchors.bottom: parent.bottom
-    width: popup.compact ? popup.s(64) : popup.s(236)
+    width: popup.compact ? popup.s(64) : (popup.width < popup.s(960) ? popup.s(220) : popup.s(280))
     color: sidebarGlass.active ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.78)
 
     topLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
@@ -95,103 +138,121 @@ Rectangle {
         anchors.margins: popup.s(12)
         spacing: popup.s(10)
 
-        // ── Top Window Controls + Version Pill ──
-        RowLayout {
-            visible: !popup.compact
-            Layout.fillWidth: true
-            Layout.leftMargin: popup.s(4)
-            Layout.rightMargin: popup.s(2)
-            Layout.topMargin: popup.s(2)
-            spacing: popup.s(7)
-
-            Rectangle {
-                width: popup.s(12); height: width; radius: width / 2
-                color: "#ff5f57"
-                opacity: redMa.containsMouse ? 0.8 : 1.0
-                scale: redMa.containsMouse ? 1.12 : 1.0
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                MouseArea {
-                    id: redMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (popup && typeof popup.closePopup === "function") popup.closePopup()
-                }
-            }
-            Rectangle {
-                width: popup.s(12); height: width; radius: width / 2
-                color: "#febc2e"
-                opacity: yellowMa.containsMouse ? 0.8 : 1.0
-                scale: yellowMa.containsMouse ? 1.12 : 1.0
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                MouseArea {
-                    id: yellowMa
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    hoverEnabled: true
-                    onClicked: if (popup && typeof popup.minimize === "function") popup.minimize()
-                }
-            }
-            Rectangle {
-                width: popup.s(12); height: width; radius: width / 2
-                color: "#28c840"
-                opacity: 0.35
-            }
-
-            Item { Layout.fillWidth: true }
-
-            Rectangle {
-                visible: typeof Updater !== "undefined" && Updater.packageVersion && Updater.packageVersion !== ""
-                implicitWidth: verTxt.implicitWidth + popup.s(10)
-                implicitHeight: popup.s(18)
-                radius: height / 2
-                color: Qt.rgba(1, 1, 1, 0.06)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.07)
-                Text {
-                    id: verTxt
-                    anchors.centerIn: parent
-                    text: "v" + (typeof Updater !== "undefined" ? Updater.packageVersion : "")
-                    font.family: ThemeBackend.fontFamily
-                    font.pixelSize: popup.s(9)
-                    color: ThemeBackend.subtext0
-                }
-            }
-        }
-
-        // ── Title Row with Accent Icon Badge ──
+        // ── Material 3 Expressive Settings Header Row ──
         RowLayout {
             visible: !popup.compact
             layoutDirection: I18n.layoutDirection
             Layout.fillWidth: true
-            Layout.leftMargin: popup.s(4)
-            Layout.preferredHeight: popup.s(30)
-            spacing: popup.s(9)
-
-            Rectangle {
-                Layout.preferredWidth: popup.s(26)
-                Layout.preferredHeight: popup.s(26)
-                radius: popup.s(8)
-                color: Qt.alpha(ThemeBackend.mauve, 0.18)
-                border.width: 1
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
-                Text {
-                    anchors.centerIn: parent
-                    text: "󰒓"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: popup.s(15)
-                    color: ThemeBackend.mauve
-                }
-            }
+            Layout.leftMargin: popup.s(6)
+            Layout.rightMargin: popup.s(4)
+            Layout.topMargin: popup.s(4)
+            Layout.preferredHeight: popup.s(36)
+            spacing: popup.s(6)
 
             Text {
                 Layout.fillWidth: true
                 horizontalAlignment: I18n.textAlignment
                 text: I18n.t("guide.settings", "Settings")
                 font.family: ThemeBackend.fontFamily
-                font.pixelSize: popup.s(16)
+                font.pixelSize: popup.s(20)
                 font.bold: true
                 color: ThemeBackend.text
+            }
+
+            IconButton {
+                id: histBtn
+                size: popup.s(28)
+                cornerRadius: popup.s(14)
+                buttonIcon: "󰋚"
+                iconFontSize: popup.s(14)
+                accentColor: Qt.rgba(1, 1, 1, 0.06)
+                textColor: ThemeBackend.subtext0
+                onClicked: if (popup && typeof popup.goBackTab === "function") popup.goBackTab()
+                ToolTip {
+                    id: histTip
+                    visible: histBtn.isHoveredOrHighlighted
+                    delay: 200
+                    y: histBtn.height + popup.s(6)
+                    padding: popup.s(7)
+                    text: "Previous page"
+                    contentItem: Text { text: histTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14) }
+                }
+            }
+
+            IconButton {
+                id: editNavBtn
+                size: popup.s(28)
+                cornerRadius: popup.s(14)
+                buttonIcon: sidebar.navEditMode ? "󰄬" : "󰏫"
+                iconFontSize: popup.s(14)
+                accentColor: sidebar.navEditMode ? "#a6e3a1" : Qt.rgba(1, 1, 1, 0.06)
+                textColor: sidebar.navEditMode ? ThemeBackend.crust : ThemeBackend.subtext0
+                onClicked: sidebar.navEditMode = !sidebar.navEditMode
+                ToolTip {
+                    id: editNavTip
+                    visible: editNavBtn.isHoveredOrHighlighted
+                    delay: 200
+                    y: editNavBtn.height + popup.s(6)
+                    padding: popup.s(7)
+                    text: sidebar.navEditMode ? "Done editing" : "Edit navigation"
+                    contentItem: Text { text: editNavTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14) }
+                }
+            }
+
+            IconButton {
+                id: popoutBtn
+                size: popup.s(28)
+                cornerRadius: popup.s(14)
+                buttonIcon: (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") ? "󰌨" : "󰏌"
+                iconFontSize: popup.s(14)
+                accentColor: Qt.rgba(1, 1, 1, 0.06)
+                textColor: ThemeBackend.subtext0
+                onClicked: {
+                    const key = (popup && popup.currentTabModel) ? String(popup.currentTabModel.key || "home") : "home";
+                    if (popup && popup.hostWindow && typeof popup.hostWindow.openAsWindow === "function") {
+                        popup.hostWindow.openAsWindow(key);
+                    } else if (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") {
+                        popup.hostWindow.openAsOverlay(key);
+                    }
+                }
+                ToolTip {
+                    id: popoutTip
+                    visible: popoutBtn.isHoveredOrHighlighted
+                    delay: 200
+                    y: popoutBtn.height + popup.s(6)
+                    padding: popup.s(7)
+                    text: (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") ? "Switch to popup" : "Open as a window"
+                    contentItem: Text { text: popoutTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14) }
+                }
+            }
+        }
+
+        // Editing navigation banner (when navEditMode active)
+        Rectangle {
+            visible: !popup.compact && sidebar.navEditMode
+            Layout.fillWidth: true
+            Layout.preferredHeight: popup.s(32)
+            radius: popup.s(10)
+            color: Qt.rgba(0.65, 0.89, 0.63, 0.16)
+            border.width: 1
+            border.color: Qt.rgba(0.65, 0.89, 0.63, 0.35)
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: popup.s(10)
+                anchors.rightMargin: popup.s(10)
+                spacing: popup.s(6)
+                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(12); color: "#a6e3a1" }
+                Text { Layout.fillWidth: true; text: "Editing navigation"; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(11); font.bold: true; color: "#a6e3a1" }
+                Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(13); color: "#a6e3a1" }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: sidebar.navEditMode = false
             }
         }
 
@@ -200,7 +261,7 @@ Rectangle {
             visible: !popup.compact
             Layout.fillWidth: true
             Layout.preferredHeight: popup.s(36)
-            radius: popup.s(11)
+            radius: popup.s(12)
             color: popup.searchActive
                 ? Qt.alpha(ThemeBackend.mauve, 0.12)
                 : (searchPillHover.containsMouse ? Qt.rgba(1, 1, 1, 0.085) : Qt.rgba(1, 1, 1, 0.045))
@@ -277,10 +338,11 @@ Rectangle {
             id: tabsFlickable
             Layout.fillWidth: true
             Layout.fillHeight: true
-            contentHeight: tabsCol.implicitHeight + popup.s(10)
+            contentHeight: Math.max(tabsCol.implicitHeight + popup.s(10), navDragOverlay.lockedContentH)
             contentWidth: width
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            interactive: !(sidebar.navEditMode && navDragOverlay.pressed)
 
             Rectangle {
                 id: activeHighlight
@@ -343,6 +405,73 @@ Rectangle {
                 Behavior on height { enabled: activeHighlight.ready; NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
             }
 
+            MouseArea {
+                id: navDragOverlay
+                visible: sidebar.navEditMode && !popup.compact
+                x: 0
+                y: 0
+                width: Math.max(popup.s(42), tabsCol.width - popup.s(40))
+                height: Math.max(tabsFlickable.height, tabsCol.height, lockedContentH)
+                z: 100
+                preventStealing: true
+                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+                property int dragIdx: -1
+                property real startViewY: 0
+                property real lastSwapViewY: 0
+                property real lockedContentH: 0
+                property bool dragMoved: false
+
+                function indexAtY(py) {
+                    for (let i = 0; i < tabsRepeater.count; i++) {
+                        const item = tabsRepeater.itemAt(i);
+                        if (item && item.visible && py >= item.y && py <= item.y + item.height) {
+                            return i;
+                        }
+                    }
+                    return -1;
+                }
+
+                onWheel: (wheel) => { wheel.accepted = false; }
+                onPressed: (mouse) => {
+                    const idx = indexAtY(mouse.y);
+                    const vy = mouse.y - tabsFlickable.contentY;
+                    dragMoved = false;
+                    startViewY = vy;
+                    lastSwapViewY = vy;
+                    lockedContentH = tabsCol.implicitHeight + popup.s(10);
+                    dragIdx = idx >= 0 ? idx : -1;
+                }
+                onPositionChanged: (mouse) => {
+                    if (!pressed || dragIdx <= 0) return;
+                    const vy = mouse.y - tabsFlickable.contentY;
+                    if (!dragMoved && Math.abs(vy - startViewY) < popup.s(6)) return;
+                    dragMoved = true;
+                    const step = popup.s(34);
+                    const dy = vy - lastSwapViewY;
+                    if (dy >= step && dragIdx < popup.tabsModel.length - 1) {
+                        popup.moveTab(dragIdx, 1);
+                        dragIdx++;
+                        lastSwapViewY += step;
+                    } else if (dy <= -step && dragIdx > 1) {
+                        popup.moveTab(dragIdx, -1);
+                        dragIdx--;
+                        lastSwapViewY -= step;
+                    }
+                }
+                onReleased: {
+                    if (!dragMoved && dragIdx >= 0) popup.gotoTab(dragIdx, 0);
+                    dragIdx = -1;
+                    dragMoved = false;
+                    lockedContentH = 0;
+                }
+                onCanceled: {
+                    dragIdx = -1;
+                    dragMoved = false;
+                    lockedContentH = 0;
+                }
+            }
+
             ColumnLayout {
                 id: tabsCol
                 width: tabsFlickable.width
@@ -357,9 +486,12 @@ Rectangle {
                         required property int index
 
                         readonly property int tabIndex: index
+                        readonly property string tabKey: String(modelData.key || modelData.id || "")
+                        readonly property bool isHidden: sidebar.isTabHidden(tabKey)
+                        visible: sidebar.navEditMode || !isHidden
                         readonly property color tabColor: sidebar.tabAccent(modelData.key || modelData.id)
                         readonly property string secLabel: sidebar.sectionLabelFor(modelData.key || modelData.id)
-                        opacity: popup.getTabOpacity(tabIndex)
+                        opacity: isHidden ? 0.45 : popup.getTabOpacity(tabIndex)
                         transform: Translate { x: (I18n.rtl ? popup.s(24) : popup.s(-24)) * (1.0 - popup.getTabProgress(tabIndex)) }
                         readonly property bool hasSubtabs: Boolean(modelData.subtabs && modelData.subtabs.length > 0)
                         readonly property bool isExpanded: hasSubtabs && sidebar.expTab === tabIndex
@@ -445,17 +577,25 @@ Rectangle {
                                 anchors.rightMargin: popup.compact ? (header.width - sidebar.iconBox) / 2 : popup.s(10)
                                 spacing: popup.s(10)
 
-                                // Color-coded rounded icon chip
+                                // Drag handle (⋮⋮) in navEditMode like inir
+                                Text {
+                                    visible: sidebar.navEditMode && !popup.compact && tabDelegate.tabKey !== "home"
+                                    text: "󰇙"
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: popup.s(15)
+                                    color: (navDragOverlay.pressed && navDragOverlay.dragIdx === tabDelegate.tabIndex) ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+
+                                // Color-coded circular icon badge (Material 3 Expressive)
                                 Rectangle {
                                     Layout.preferredWidth: sidebar.iconBox
                                     Layout.preferredHeight: sidebar.iconBox
                                     Layout.alignment: Qt.AlignVCenter
-                                    radius: popup.s(7)
+                                    radius: sidebar.iconBox / 2
                                     color: (header.active || header.branchActive)
-                                        ? Qt.alpha(tabDelegate.tabColor, 0.26)
-                                        : (headerMa.containsMouse ? Qt.alpha(tabDelegate.tabColor, 0.18) : Qt.alpha(tabDelegate.tabColor, 0.11))
-                                    border.width: (header.active || header.branchActive) ? 1 : 0
-                                    border.color: Qt.alpha(tabDelegate.tabColor, 0.42)
+                                        ? tabDelegate.tabColor
+                                        : (headerMa.containsMouse ? Qt.alpha(tabDelegate.tabColor, 0.85) : Qt.alpha(tabDelegate.tabColor, 0.72))
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
@@ -466,11 +606,10 @@ Rectangle {
                                         verticalAlignment: Text.AlignVCenter
                                         text: tabDelegate.modelData.icon || "󰒓"
                                         font.family: ThemeBackend.iconFont
-                                        font.pixelSize: popup.s(14)
+                                        font.pixelSize: popup.s(13.5)
                                         fontSizeMode: Text.Fit
                                         minimumPixelSize: popup.s(10)
-                                        color: (header.active || header.branchActive || headerMa.containsMouse) ? tabDelegate.tabColor : Qt.alpha(tabDelegate.tabColor, 0.85)
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        color: ThemeBackend.crust
                                     }
                                 }
 
@@ -489,7 +628,22 @@ Rectangle {
                                 }
 
                                 Text {
-                                    visible: tabDelegate.hasSubtabs && !popup.compact
+                                    visible: sidebar.navEditMode && !popup.compact && tabDelegate.tabKey !== "home"
+                                    text: tabDelegate.isHidden ? "󰈉" : "󰈈"
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: popup.s(15)
+                                    color: tabDelegate.isHidden ? ThemeBackend.subtext0 : "#a6e3a1"
+                                    Layout.alignment: Qt.AlignVCenter
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        anchors.margins: -popup.s(4)
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: sidebar.toggleTabHidden(tabDelegate.tabKey)
+                                    }
+                                }
+
+                                Text {
+                                    visible: !sidebar.navEditMode && tabDelegate.hasSubtabs && !popup.compact
                                     text: "󰅀"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: popup.s(14)
@@ -505,6 +659,10 @@ Rectangle {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
+                                    if (sidebar.navEditMode) {
+                                        sidebar.toggleTabHidden(tabDelegate.tabKey);
+                                        return;
+                                    }
                                     popup.closeSearch();
                                     popup.forceActiveFocus();
                                     if (tabDelegate.hasSubtabs) {

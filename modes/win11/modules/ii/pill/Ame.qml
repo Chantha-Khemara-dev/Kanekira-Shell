@@ -332,7 +332,7 @@ Item {
 
     Timer {
         running: root.visible && !root.busy
-        interval: root.blinking ? 33 : 83
+        interval: root.blinking ? 50 : 250
         repeat: true
         onTriggered: {
             root.swirl += interval * 0.0005;
@@ -598,7 +598,7 @@ Item {
      * is hidden (wallpaper strip, toast, plain hover) that's pure GPU tax on an
      * empty canvas, so the layer only exists while something is drawn or fading.
      */
-    layer.enabled: opacity > 0.001 || busy
+    layer.enabled: root.busy || root.gliding
     layer.effect: MultiEffect {
         blurEnabled: true
         blur: 0.34

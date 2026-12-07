@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import qs
 import qs.modules.common
 import qs.modules.common.widgets
@@ -756,9 +757,29 @@ FocusScope {
                     iconRenderType: Text.QtRendering
                     onClicked: {
                         root.dismissed()
-                        GlobalStates.openSettingsAt("orbit")
+                        if (Quickshell.env("SERP_ORBIT_STANDALONE") === "1") {
+                            GlobalStates.closeOverview()
+                            Quickshell.execDetached(["serpantinum", "settings", "orbit"])
+                        } else {
+                            GlobalStates.openSettingsAt("orbit")
+                        }
                     }
-                    M3ToolTip { text: Translation.tr("Advanced Orbit settings") }
+                    M3ToolTip { text: Translation.tr("Serpantinum Orbit settings") }
+                }
+
+                IconToolbarButton {
+                    Layout.fillHeight: false
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
+                    visible: Quickshell.env("SERP_ORBIT_STANDALONE") === "1"
+                    text: "desktop_windows"
+                    iconRenderType: Text.QtRendering
+                    onClicked: {
+                        root.dismissed()
+                        GlobalStates.closeOverview()
+                        Quickshell.execDetached(["env", "QS_SETTINGS_PAGE=orbit", "quickshell", "-n", "-p", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/modes/win11/settings.qml"])
+                    }
+                    M3ToolTip { text: Translation.tr("Win UI Settings") }
                 }
 
                 IconToolbarButton {

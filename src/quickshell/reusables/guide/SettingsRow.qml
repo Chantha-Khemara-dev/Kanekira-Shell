@@ -378,11 +378,11 @@ Rectangle {
         return false;
     }
 
-    property real cornerRadius: ThemeBackend.borderRadius
-    property color baseColor: root.inBlob ? (root.blobPlacement.nested ? Qt.alpha(ThemeBackend.surface1, 0.25) : "transparent") : Qt.alpha(ThemeBackend.surface0, 0.4)
-    property color hoverColor: Qt.alpha(ThemeBackend.surface1, 0.4)
-    property color borderColor: "transparent"
-    property int borderWidth: 0
+    property real cornerRadius: root.s(12)
+    property color baseColor: root.inBlob ? (root.blobPlacement.nested ? Qt.alpha(ThemeBackend.surface1, 0.32) : "transparent") : Qt.alpha(ThemeBackend.surface0, 0.52)
+    property color hoverColor: Qt.alpha(ThemeBackend.surface1, 0.5)
+    property color borderColor: root.inBlob ? "transparent" : Qt.rgba(1, 1, 1, 0.06)
+    property int borderWidth: root.inBlob ? 0 : 1
 
     property real horizontalPadding: root.s(14)
     property real verticalPadding: root.s(12)
@@ -392,13 +392,21 @@ Rectangle {
     property real controlSpacing: root.s(8)
     property real bottomSpacing: root.s(12)
 
+    readonly property var _m3Palette: ["#89b4fa", "#cba6f7", "#94e2d5", "#a6e3a1", "#fab387", "#f5c2e7", "#74c7ec", "#f9e2af"]
+    readonly property color _autoAccent: {
+        const t = String(root.title || root.icon || "a");
+        let h = 0;
+        for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) & 0x7fffffff;
+        return _m3Palette[h % _m3Palette.length];
+    }
+
     property string icon: ""
     property bool showIcon: icon !== ""
     property int iconSize: 32
     property int iconFontSize: 15
-    property real iconCornerRadius: Math.min(root.s(9), ThemeBackend.borderRadius)
-    property color iconAccentColor: Qt.alpha(ThemeBackend.mauve, 0.13)
-    property color iconTextColor: ThemeBackend.mauve
+    property real iconCornerRadius: root.s(root.iconSize) / 2
+    property color iconAccentColor: Qt.alpha(root._autoAccent, 0.18)
+    property color iconTextColor: root._autoAccent
     property bool iconInteractive: false
 
     property string title: ""

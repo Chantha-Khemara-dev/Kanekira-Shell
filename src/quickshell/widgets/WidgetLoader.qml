@@ -169,7 +169,7 @@ Item {
 
                     let type = item.wType || item.type || "time";
                     let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
-                    let defSize = WidgetRegistry.defaultSize(type);
+                    let defSize = WidgetRegistry.defaultSize(type, variant);
 
                     let isStretchW = !!(item.stretchWidth || item.wStretchWidth);
                     let isStretchH = !!(item.stretchHeight || item.wStretchHeight);
@@ -242,7 +242,7 @@ Item {
                 let item = widgetsList[i];
                 let type = item.wType || item.type || "time";
                 let variant = item.wVariant || item.variant || WidgetRegistry.defaultVariant(type);
-                let defSize = WidgetRegistry.defaultSize(type);
+                let defSize = WidgetRegistry.defaultSize(type, variant);
 
                 let isStretchW = !!(item.stretchWidth || item.wStretchWidth);
                 let isStretchH = !!(item.stretchHeight || item.wStretchHeight);
@@ -401,8 +401,8 @@ Item {
             for (let i = 0; i < widgetsModel.count; i++) {
                 if (String(widgetsModel.get(i).wId).trim() === target) return;
             }
-            let defSize = WidgetRegistry.defaultSize(type);
             let finalVariant = (variant && variant !== "") ? variant : WidgetRegistry.defaultVariant(type);
+            let defSize = WidgetRegistry.defaultSize(type, finalVariant);
             widgetsModel.append({
                 wType: type,
                 wVariant: finalVariant,
@@ -515,8 +515,8 @@ Item {
         }
 
         function add(id: string, type: string, x: string, y: string, w: string, h: string, op: string, imgPath: string, rot: string): string {
-            let defSize = WidgetRegistry.defaultSize(type);
             let variant = WidgetRegistry.defaultVariant(type);
+            let defSize = WidgetRegistry.defaultSize(type, variant);
             let rotVal = (rot !== undefined && rot !== "") ? parseFloat(rot) : 0;
             if (isNaN(rotVal)) rotVal = 0;
 
