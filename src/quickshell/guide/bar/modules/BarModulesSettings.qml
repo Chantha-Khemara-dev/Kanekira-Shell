@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Services.UPower
 import "../../"
 import "../../../"
+import "../../../reusables"
 import "../../../bar"
 
 GuideTab {
@@ -12,10 +13,83 @@ GuideTab {
 
     property bool isDesktop: (typeof UPower !== "undefined" && UPower.displayDevice && UPower.displayDevice.ready) ? !UPower.displayDevice.isLaptopBattery : (typeof SystemInfo !== "undefined" ? SystemInfo.isDesktop : false)
 
-    property string barPosition: {
-        let bs = Config.getSetting("bar", {});
-        return bs && bs.position !== undefined ? bs.position : "top";
+    ConfigSection {
+        id: barCfg
+        section: "bar"
+        defaults: ({
+            "position": "top",
+            "workspacesStyle": "pills",
+            "focusStyle": "default",
+            "workspaceCount": 8,
+            "hideEmptyWorkspaces": false,
+            "timeStyle": "classic",
+            "timeShowDate": true,
+            "visBarCount": 16,
+            "visAlignment": "center",
+            "visContinuous": false,
+            "sysmonStyle": "wave",
+            "sysmonLineThickness": 2,
+            "menuStyle": "button",
+            "wifiStyle": "button",
+            "wifiShowIcon": true,
+            "wifiShowName": true,
+            "btStyle": "button",
+            "btShowIcon": true,
+            "btShowName": true,
+            "volStyle": "button",
+            "volShowIcon": true,
+            "volShowPercent": true,
+            "volLineThickness": 2,
+            "micStyle": "button",
+            "micShowIcon": true,
+            "micShowPercent": true,
+            "micLineThickness": 2,
+            "kbStyle": "button",
+            "kbShowIcon": true,
+            "mediaInfoMode": "duration",
+            "mediaWidth": 120,
+            "mediaShowIcon": true,
+            "mediaShowControls": true,
+            "mediaHideWhenIdle": false,
+            "mediaStyle": "classic",
+            "batStyle": "classic",
+            "batShowPercent": true,
+            "batShowIcon": true,
+            "weatherStyle": "default",
+            "weatherShowIcon": true,
+            "trayStyle": "default"
+        })
     }
+
+    readonly property var fallbackStyleKeys: ({
+        "left": "menuStyle",
+        "workspaces": "workspacesStyle",
+        "focus": "focusStyle",
+        "timedate": "timeStyle",
+        "sysmon": "sysmonStyle",
+        "bat": "batStyle",
+        "wifi": "wifiStyle",
+        "bt": "btStyle",
+        "vol": "volStyle",
+        "mic": "micStyle",
+        "kb": "kbStyle",
+        "media": "mediaStyle",
+        "weather": "weatherStyle",
+        "tray": "trayStyle"
+    })
+
+    function styleKeyFor(moduleId) {
+        if (typeof BarModuleRegistry.styleKeyFor === "function") {
+            let k = BarModuleRegistry.styleKeyFor(moduleId);
+            if (k) return k;
+        }
+        let t = BarModuleRegistry.types ? BarModuleRegistry.types[moduleId] : null;
+        if (t && t.styleKey) return t.styleKey;
+        return fallbackStyleKeys[moduleId] || "";
+    }
+
+    readonly property var barValues: barCfg.values
+    readonly property string barPosition: String(barValues.position !== undefined ? barValues.position : "top")
     readonly property bool isSideBar: barPosition === "left" || barPosition === "right"
 
     property string workspacesStyle: {
@@ -86,43 +160,12 @@ GuideTab {
         return "classic";
     }
 
-    property bool timeShowDate: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.timeShowDate !== undefined) return bs.timeShowDate;
-        if (bs && bs.showDate !== undefined) return bs.showDate;
-        return true;
-    }
-
-    property int visBarCount: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.visBarCount !== undefined) return bs.visBarCount;
-        return 16;
-    }
-
-    property string visAlignment: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.visAlignment) return bs.visAlignment;
-        return "center";
-    }
-
-    property bool visContinuous: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.visContinuous !== undefined) return Boolean(bs.visContinuous);
-        return false;
-    }
-
-    property string sysmonStyle: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.sysmonStyle) return bs.sysmonStyle;
-        if (bs && bs.sysmon && bs.sysmon.style) return bs.sysmon.style;
-        return "wave";
-    }
-
-    property var sysmonStats: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && Array.isArray(bs.sysmonStats)) return bs.sysmonStats;
-        if (bs && bs.sysmon && Array.isArray(bs.sysmon.stats)) return bs.sysmon.stats;
-        if (bs && (bs.sysmonShowCpu !== undefined || bs.sysmonShowRam !== undefined || bs.sysmonShowTemp !== undefined || bs.sysmonShowDisk !== undefined)) {
+    readonly property string sysmonStyle: String(barValues.sysmonStyle || (barValues.sysmon && barValues.sysmon.style) || "wave")
+    readonly property real sysmonLineThickness: Number(barValues.sysmonLineThickness !== undefined ? barValues.sysmonLineThickness : 2)
+    readonly property var sysmonStats: {
+        if (Array.isArray(barValues.sysmonStats)) return barValues.sysmonStats;
+        if (barValues.sysmon && Array.isArray(barValues.sysmon.stats)) return barValues.sysmon.stats;
+        if (barValues.sysmonShowCpu !== undefined || barValues.sysmonShowRam !== undefined || barValues.sysmonShowTemp !== undefined || barValues.sysmonShowDisk !== undefined) {
             let stats = [];
             if (bs.sysmonShowCpu !== false) stats.push("cpu");
             if (bs.sysmonShowRam !== false) stats.push("ram");
@@ -135,12 +178,13 @@ GuideTab {
 
     readonly property var menuStyles: BarModuleRegistry.variantList("left")
     readonly property var workspaceStyles: BarModuleRegistry.variantList("workspaces")
+    readonly property var focusStyles: BarModuleRegistry.variantList("focus")
     readonly property var timeStyles: BarModuleRegistry.variantList("timedate")
     readonly property var batStyles: BarModuleRegistry.variantList("bat")
     readonly property var wifiStyles: BarModuleRegistry.variantList("wifi")
     readonly property var btStyles: BarModuleRegistry.variantList("bt")
     readonly property var volStyles: BarModuleRegistry.variantList("vol")
-    readonly property var briStyles: BarModuleRegistry.variantList("bri")
+    readonly property var micStyles: BarModuleRegistry.variantList("mic")
     readonly property var kbStyles: BarModuleRegistry.variantList("kb")
     readonly property var mediaStyles: BarModuleRegistry.variantList("media")
     readonly property var sysmonStyles: BarModuleRegistry.variantList("sysmon")
@@ -162,13 +206,18 @@ GuideTab {
         return (bs && bs.trayStyle) ? bs.trayStyle : "default";
     }
 
-    property string menuStyle: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.menuStyle) return bs.menuStyle;
-        return "button";
-    }
+    readonly property string volStyle: String(barValues.volStyle || "button")
+    readonly property bool volShowPercent: Boolean(barValues.volShowPercent !== undefined ? barValues.volShowPercent : true)
+    readonly property real volLineThickness: Number(barValues.volLineThickness !== undefined ? barValues.volLineThickness : 2)
+    readonly property bool volShowIcon: (!volShowPercent) ? true : Boolean(barValues.volShowIcon !== undefined ? barValues.volShowIcon : true)
 
-    property var menuItems: BarModuleRegistry.menuItemsFromSettings(Config.getSetting("bar", {}))
+    readonly property string micStyle: String(barValues.micStyle || "button")
+    readonly property bool micShowPercent: Boolean(barValues.micShowPercent !== undefined ? barValues.micShowPercent : true)
+    readonly property real micLineThickness: Number(barValues.micLineThickness !== undefined ? barValues.micLineThickness : 2)
+    readonly property bool micShowIcon: (!micShowPercent) ? true : Boolean(barValues.micShowIcon !== undefined ? barValues.micShowIcon : true)
+
+    readonly property string kbStyle: String(barValues.kbStyle || "button")
+    readonly property bool kbShowIcon: Boolean(barValues.kbShowIcon !== undefined ? barValues.kbShowIcon : true)
 
     property string wifiStyle: {
         let bs = Config.getSetting("bar", {});
@@ -182,11 +231,10 @@ GuideTab {
         return true;
     }
 
-    property bool wifiShowName: {
-        let bs = Config.getSetting("bar", {});
-        if (bs && bs.wifiShowName !== undefined) return Boolean(bs.wifiShowName);
-        return true;
-    }
+    readonly property string weatherStyle: String(barValues.weatherStyle || "default")
+    readonly property bool weatherShowIcon: Boolean(barValues.weatherShowIcon !== undefined ? barValues.weatherShowIcon : true)
+    readonly property string trayStyle: String(barValues.trayStyle || "default")
+    readonly property string focusStyle: String(barValues.focusStyle || "default")
 
     property string btStyle: {
         let bs = Config.getSetting("bar", {});
@@ -575,6 +623,11 @@ GuideTab {
         current.workspaceWrap = val;
         Config.setSetting("bar", current);
     }
+
+    function setWorkspacesStyle(styleName) { barCfg.set("workspacesStyle", styleName); }
+    function setFocusStyle(styleName) { barCfg.set("focusStyle", styleName); }
+    function setWorkspaceCount(count) { barCfg.set("workspaceCount", count); }
+    function setHideEmptyWorkspaces(val) { barCfg.set("hideEmptyWorkspaces", val); }
 
     function setPerMonitorNumbering(val) {
         barModulesRoot.perMonitorNumbering = val;

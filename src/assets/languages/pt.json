@@ -20,7 +20,7 @@
         "uptime": "Tempo ligado",
         "default_os": "Linux"
       },
-      "github_repo": "ilyamiro/serpantinum"
+      "github_repo": "Chantha-Khemara-dev/Kanekira-Shell"
     },
     "tabs": {
       "welcome": "Boas-vindas",
@@ -546,7 +546,8 @@
         "weather": "Clima",
         "clock": "Relógio",
         "notifications": "Notificações",
-        "usage": "Uso do sistema"
+        "usage": "Uso do sistema",
+        "microphone": "Microfone"
       },
       "position": {
         "title": "Posição da barra",
@@ -761,11 +762,13 @@
           "name": {
             "button": "Botão",
             "text": "Texto",
-            "christmas": "Natal"
+            "christmas": "Natal",
+            "circle": "Círculo"
           },
           "button": "Botão interativo com fundo",
           "text": "Texto e ícone limpos sem fundo",
-          "christmas": "Pílula festiva com camada de neve e azevinho"
+          "christmas": "Pílula festiva com camada de neve e azevinho",
+          "circle": "Anel de progresso ao redor do ícone do alto-falante"
         }
       },
       "kb": {
@@ -887,6 +890,53 @@
           "default": "Ícones simples da bandeja",
           "christmas": "Cada aplicativo ganha sua própria decoração festiva",
           "halloween": "Abóboras, morcegos, aranhas e fantasmas assombram seus aplicativos"
+        }
+      },
+      "ring_thickness": {
+        "title": "Espessura do anel",
+        "desc": "Largura da linha do anel de progresso"
+      },
+      "mic": {
+        "style": {
+          "title": "Estilo",
+          "desc": "Escolha a aparência visual do módulo do microfone",
+          "name": {
+            "button": "Botão",
+            "text": "Texto",
+            "christmas": "Natal",
+            "circle": "Círculo"
+          },
+          "button": "Botão interativo com fundo",
+          "text": "Texto e ícone limpos sem fundo",
+          "christmas": "Pílula festiva com camada de neve e azevinho",
+          "circle": "Anel de progresso ao redor do ícone do microfone"
+        },
+        "show_icon": {
+          "title": "Mostrar ícone",
+          "desc": "Exibir o ícone do microfone"
+        },
+        "show_percent": {
+          "title": "Mostrar porcentagem",
+          "desc": "Exibir a porcentagem de volume do microfone"
+        }
+      },
+      "dock": {
+        "apps": {
+          "title": "Aplicativos",
+          "desc": "Adicione, remova ou reordene os aplicativos exibidos na dock da barra",
+          "empty": "Nenhum aplicativo configurado para a dock da barra"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Estilo de foco",
+          "desc": "Escolha a aparência visual do módulo da janela ativa",
+          "name": {
+            "default": "Padrão",
+            "prism": "Prisma"
+          },
+          "default": "Botão com ícone de estrela e o título da janela ativa",
+          "prism": "Cápsula de vidro dicroico com cáusticas espectrais e onda de refração"
         }
       }
     },

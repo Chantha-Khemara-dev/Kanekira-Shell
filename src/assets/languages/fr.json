@@ -20,7 +20,7 @@
         "uptime": "Temps d'activité",
         "default_os": "Linux"
       },
-      "github_repo": "ilyamiro/serpantinum"
+      "github_repo": "Chantha-Khemara-dev/Kanekira-Shell"
     },
     "tabs": {
       "welcome": "Bienvenue",
@@ -546,7 +546,8 @@
         "weather": "Météo",
         "clock": "Horloge",
         "notifications": "Notifications",
-        "usage": "Utilisation du système"
+        "usage": "Utilisation du système",
+        "microphone": "Microphone"
       },
       "position": {
         "title": "Position de la barre",
@@ -761,11 +762,13 @@
           "name": {
             "button": "Bouton",
             "text": "Texte",
-            "christmas": "Noël"
+            "christmas": "Noël",
+            "circle": "Cercle"
           },
           "button": "Pilule bouton interactive avec arrière-plan",
           "text": "Texte épuré et icône sans arrière-plan",
-          "christmas": "Pilule festive avec chapeau de neige et houx"
+          "christmas": "Pilule festive avec chapeau de neige et houx",
+          "circle": "Anneau de progression autour de l'icône du haut-parleur"
         }
       },
       "kb": {
@@ -887,6 +890,53 @@
           "default": "Icônes de zone de notification simples",
           "christmas": "Chaque application reçoit sa propre décoration festive",
           "halloween": "Citrouilles, chauves-souris, araignées et fantômes hantent vos applications"
+        }
+      },
+      "ring_thickness": {
+        "title": "Épaisseur de l'anneau",
+        "desc": "Largeur du trait de l'anneau de progression"
+      },
+      "mic": {
+        "style": {
+          "title": "Style",
+          "desc": "Choisissez l'apparence du module du microphone",
+          "name": {
+            "button": "Bouton",
+            "text": "Texte",
+            "christmas": "Noël",
+            "circle": "Cercle"
+          },
+          "button": "Pilule bouton interactive avec arrière-plan",
+          "text": "Texte épuré et icône sans arrière-plan",
+          "christmas": "Pilule festive avec chapeau de neige et houx",
+          "circle": "Anneau de progression autour de l'icône du microphone"
+        },
+        "show_icon": {
+          "title": "Afficher l'icône",
+          "desc": "Afficher l'icône du microphone"
+        },
+        "show_percent": {
+          "title": "Afficher le pourcentage",
+          "desc": "Afficher le pourcentage du volume du microphone"
+        }
+      },
+      "dock": {
+        "apps": {
+          "title": "Applications",
+          "desc": "Ajouter, supprimer ou réorganiser les applications affichées dans le dock de la barre",
+          "empty": "Aucune application configurée pour le dock de la barre"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Style de fenêtre active",
+          "desc": "Choisissez l'apparence visuelle du module de fenêtre active",
+          "name": {
+            "default": "Par défaut",
+            "prism": "Prisme"
+          },
+          "default": "Bouton icône étoile avec le titre de la fenêtre active",
+          "prism": "Capsule en verre dichroïque à caustiques spectrales et onde de réfraction"
         }
       }
     },

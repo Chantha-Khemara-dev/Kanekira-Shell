@@ -20,7 +20,7 @@
         "uptime": "Tiempo de actividad",
         "default_os": "Linux"
       },
-      "github_repo": "ilyamiro/serpantinum"
+      "github_repo": "Chantha-Khemara-dev/Kanekira-Shell"
     },
     "tabs": {
       "welcome": "Bienvenida",
@@ -546,7 +546,8 @@
         "weather": "Clima",
         "clock": "Reloj",
         "notifications": "Notificaciones",
-        "usage": "Uso del sistema"
+        "usage": "Uso del sistema",
+        "microphone": "Micrófono"
       },
       "position": {
         "title": "Posición de la barra",
@@ -761,11 +762,13 @@
           "name": {
             "button": "Botón",
             "text": "Texto",
-            "christmas": "Navidad"
+            "christmas": "Navidad",
+            "circle": "Círculo"
           },
           "button": "Botón interactivo con fondo",
           "text": "Texto e icono limpios sin fondo",
-          "christmas": "Píldora festiva con capa de nieve y acebo"
+          "christmas": "Píldora festiva con capa de nieve y acebo",
+          "circle": "Anillo de progreso alrededor del icono del altavoz"
         }
       },
       "kb": {
@@ -887,6 +890,53 @@
           "default": "Iconos de bandeja simples",
           "christmas": "Cada aplicación recibe su propia decoración festiva",
           "halloween": "Calabazas, murciélagos, arañas y fantasmas acechan tus aplicaciones"
+        }
+      },
+      "ring_thickness": {
+        "title": "Grosor del anillo",
+        "desc": "Ancho de la línea del anillo de progreso"
+      },
+      "mic": {
+        "style": {
+          "title": "Estilo",
+          "desc": "Elige la apariencia visual del módulo de micrófono",
+          "name": {
+            "button": "Botón",
+            "text": "Texto",
+            "christmas": "Navidad",
+            "circle": "Círculo"
+          },
+          "button": "Botón interactivo con fondo",
+          "text": "Texto e icono limpios sin fondo",
+          "christmas": "Píldora festiva con capa de nieve y acebo",
+          "circle": "Anillo de progreso alrededor del icono del micrófono"
+        },
+        "show_icon": {
+          "title": "Mostrar icono",
+          "desc": "Mostrar el icono del micrófono"
+        },
+        "show_percent": {
+          "title": "Mostrar porcentaje",
+          "desc": "Mostrar el porcentaje de volumen del micrófono"
+        }
+      },
+      "dock": {
+        "apps": {
+          "title": "Aplicaciones",
+          "desc": "Añade, elimina o reordena las aplicaciones mostradas en el dock de la barra",
+          "empty": "No hay aplicaciones configuradas para el dock de la barra"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "Estilo de foco",
+          "desc": "Elige la apariencia visual del módulo de ventana activa",
+          "name": {
+            "default": "Predeterminado",
+            "prism": "Prisma"
+          },
+          "default": "Botón con icono de estrella y el título de la ventana activa",
+          "prism": "Cápsula de vidrio dicroico con cáusticas espectrales y barrido de refracción"
         }
       }
     },

@@ -1037,7 +1037,7 @@
         "uptime": "稼働時間",
         "default_os": "Linux"
       },
-      "github_repo": "ilyamiro/serpantinum"
+      "github_repo": "Chantha-Khemara-dev/Kanekira-Shell"
     },
     "tabs": {
       "welcome": "ようこそ",
@@ -1563,7 +1563,8 @@
         "weather": "天気",
         "clock": "時計",
         "notifications": "通知",
-        "usage": "システム使用状況"
+        "usage": "システム使用状況",
+        "microphone": "マイク"
       },
       "position": {
         "title": "バーの位置",
@@ -1778,11 +1779,13 @@
           "name": {
             "button": "ボタン",
             "text": "テキスト",
-            "christmas": "クリスマス"
+            "christmas": "クリスマス",
+            "circle": "サークル"
           },
           "button": "背景付きのインタラクティブなボタンピル",
           "text": "背景なしのシンプルなテキストとアイコン",
-          "christmas": "雪帽子とヒイラギのお祝いピル"
+          "christmas": "雪帽子とヒイラギのお祝いピル",
+          "circle": "スピーカーアイコンを囲む進捗リング"
         }
       },
       "kb": {
@@ -1904,6 +1907,53 @@
           "default": "シンプルなトレイアイコン",
           "christmas": "アプリごとに専用の飾りが付きます",
           "halloween": "カボチャやコウモリ、クモ、オバケがアプリに住みつきます"
+        }
+      },
+      "ring_thickness": {
+        "title": "リングの太さ",
+        "desc": "進捗リングの線の幅"
+      },
+      "mic": {
+        "style": {
+          "title": "スタイル",
+          "desc": "マイクモジュールの外観を選択",
+          "name": {
+            "button": "ボタン",
+            "text": "テキスト",
+            "christmas": "クリスマス",
+            "circle": "サークル"
+          },
+          "button": "背景付きのインタラクティブなボタンピル",
+          "text": "背景なしのシンプルなテキストとアイコン",
+          "christmas": "雪帽子とヒイラギのお祝いピル",
+          "circle": "マイクアイコンを囲む進捗リング"
+        },
+        "show_icon": {
+          "title": "アイコンを表示",
+          "desc": "マイクアイコンを表示"
+        },
+        "show_percent": {
+          "title": "パーセンテージを表示",
+          "desc": "マイク音量をパーセントで表示"
+        }
+      },
+      "dock": {
+        "apps": {
+          "title": "アプリケーション",
+          "desc": "バードックに表示するアプリケーションの追加、削除、並べ替え",
+          "empty": "バードックに設定されたアプリケーションがありません"
+        }
+      },
+      "focus": {
+        "style": {
+          "title": "フォーカススタイル",
+          "desc": "アクティブウィンドウモジュールの外観を選択します",
+          "name": {
+            "default": "デフォルト",
+            "prism": "プリズム"
+          },
+          "default": "星アイコンボタンとアクティブウィンドウのタイトル",
+          "prism": "分光コースティクスと屈折スイープを備えたダイクロイックガラスカプセル"
         }
       }
     },

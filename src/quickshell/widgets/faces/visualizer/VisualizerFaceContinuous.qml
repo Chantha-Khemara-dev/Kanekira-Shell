@@ -43,6 +43,30 @@ Item {
         color: Festive.decorations ? Festive.blue : ThemeBackend.mauve
     }
 
+    // Idle preview wave in Redactor when no audio is playing
+    Row {
+        id: idlePreviewCont
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: parent.height * 0.68
+        spacing: Scaler.s(3)
+        visible: root.previewMode && (!Spectrum.values || Spectrum.values.every(v => v <= 0.02))
+        opacity: 0.48
+        clip: true
+        Repeater {
+            model: 48
+            Rectangle {
+                required property int index
+                width: Math.max(Scaler.s(3), (idlePreviewCont.width - 47 * Scaler.s(3)) / 48)
+                height: Math.max(Scaler.s(8), idlePreviewCont.height * (0.18 + 0.7 * Math.pow(Math.sin((index / 47) * Math.PI), 1.2) * (0.55 + 0.45 * Math.cos(index * 0.5))))
+                radius: width / 2
+                anchors.bottom: parent.bottom
+                color: Festive.decorations ? Festive.blue : ThemeBackend.mauve
+            }
+        }
+    }
+
     Loader {
         active: Festive.decorations
         anchors.fill: parent

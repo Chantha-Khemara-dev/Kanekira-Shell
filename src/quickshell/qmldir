@@ -1,6 +1,8 @@
 Dock 1.0 dock/Dock.qml
 Dim 1.0 Dim.qml
 Main 1.0 Main.qml
+ShellOverlayWindow 1.0 ShellOverlayWindow.qml
+HostedPanel 1.0 HostedPanel.qml
 
 Bar 1.0 bar/Bar.qml
 Floating 1.0 quickactions/Floating.qml
@@ -70,6 +72,14 @@ singleton CurrentFocus 1.0 singletons/system/CurrentFocus.qml
 singleton DateTime 1.0 singletons/system/DateTime.qml
 singleton FirstLaunch 1.0 singletons/system/FirstLaunch.qml
 singleton I18n 1.0 singletons/system/I18n.qml
+singleton Brightness 1.0 singletons/system/Brightness.qml
+singleton Connectivity 1.0 singletons/system/Connectivity.qml
+singleton SurfaceRegistry 1.0 singletons/system/SurfaceRegistry.qml
+singleton ShellRouter 1.0 singletons/widgetcontrols/ShellRouter.qml
+JsonStateFile 1.0 singletons/system/JsonStateFile.qml
+RefCountedService 1.0 singletons/system/RefCountedService.qml
+JsonStreamProcess 1.0 singletons/system/JsonStreamProcess.qml
+singleton CommunityPresets 1.0 singletons/system/CommunityPresets.qml
 singleton KeyboardLayout 1.0 singletons/system/KeyboardLayout.qml
 CompositorStateBase 1.0 singletons/system/CompositorStateBase.qml
 singleton MangoState 1.0 singletons/system/MangoState.qml

@@ -108,6 +108,7 @@ show_help() {
     echo "  ipc ...                      $(t "cli.ipc_desc")"
     echo "  kill                         $(t "cli.kill_desc")"
     echo "  restart                      $(t "cli.restart_desc")"
+    echo "  update                       Update Kanekira-Shell from GitHub"
     echo "  config <action> [args]       $(t "cli.config_desc")"
     echo "  info <topic>                 $(t "cli.info_desc")"
     echo "  set <topic> [value]          $(t "cli.set_desc")"
@@ -127,6 +128,7 @@ show_help() {
     echo "  weather                      $(t "cli.scripts.weather")"
     echo "  location                     $(t "cli.scripts.location")"
     echo "  screenshot                   $(t "cli.scripts.screenshot")"
+    echo "  colorpicker                  $(t "cli.scripts.colorpicker")"
     echo "  brightness                   $(t "cli.scripts.brightness")"
     echo "  location_manual              $(t "cli.scripts.location_manual")"
     echo "  gamma                        $(t "cli.scripts.gamma")"
@@ -803,6 +805,11 @@ case "$1" in
         shift
         exec serpantinum-core brightness "$@"
         ;;
+    colorpicker)
+        ensure_daemon
+        shift
+        exec "$SERPANTINUM_DIR/scripts/screenshot.sh" --color-picker "$@"
+        ;;
     update)
         shift
         if command -v kanekira-update >/dev/null 2>&1; then
@@ -810,7 +817,7 @@ case "$1" in
         elif [ -x "$SHELL_ROOT/scripts/bin/kanekira-update" ]; then
             exec "$SHELL_ROOT/scripts/bin/kanekira-update" "$@"
         else
-            exec bash -c 'curl -sL github.com/Chantha-Khemara-dev/Kanekira-Shell/raw/main/update.sh | bash -s -- "$@"' _ "$@"
+            exec bash -c 'curl -fsSL https://raw.githubusercontent.com/Chantha-Khemara-dev/Kanekira-Shell/main/update.sh | bash -s -- "$@"' _ "$@"
         fi
         ;;
 esac

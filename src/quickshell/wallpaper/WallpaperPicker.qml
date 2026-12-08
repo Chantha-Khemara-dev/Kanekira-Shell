@@ -92,7 +92,8 @@ Item {
     readonly property real pickerUiOffsetY: (window.pickerUiCenterY / 100 - 0.5) * Screen.height
 
     function closePicker() {
-        Quickshell.execDetached(["serpantinum", "msg", "toggle", "wallpaper"]);
+        if (window.exitCallback || !window.visible) return;
+        Quickshell.execDetached(["serpantinum", "msg", "close", "wallpaper"]);
     }
 
     FileView {

@@ -14,10 +14,10 @@ QtObject {
         if (!ready || !target) return;
         if (wanted && !active) {
             active = true;
-            target[acquire]();
+            if (typeof target[acquire] === "function") target[acquire]();
         } else if (!wanted && active) {
             active = false;
-            target[release]();
+            if (typeof target[release] === "function") target[release]();
         }
     }
 
@@ -29,7 +29,7 @@ QtObject {
     Component.onDestruction: {
         if (active && target) {
             active = false;
-            target[release]();
+            if (typeof target[release] === "function") target[release]();
         }
     }
 }

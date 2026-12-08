@@ -12,6 +12,7 @@ Item {
 
     function s(val) { return Scaler.s(val); }
     property real wRotation: (model.wRotation !== undefined && !isNaN(model.wRotation)) ? model.wRotation : 0
+    readonly property bool isLocked: Boolean(model && model.wLocked)
 
     x: model.wX
     y: model.wY
@@ -392,11 +393,11 @@ Item {
 
     MouseArea {
         id: baseSelectMa
-        z: 0
+        z: 10
         anchors.fill: parent
         hoverEnabled: true
         preventStealing: true
-        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        cursorShape: widgetProxy.isLocked ? Qt.ArrowCursor : (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
 
         property real startDragX
         property real startDragY
@@ -415,7 +416,7 @@ Item {
         }
 
         onPositionChanged: (mouse) => {
-            if (pressed) {
+            if (pressed && !widgetProxy.isLocked) {
                 let localPos = mapToItem(redactorMode.workspaceArea, mouse.x, mouse.y);
                 let dx = localPos.x - startDragX;
                 let dy = localPos.y - startDragY;
@@ -505,6 +506,7 @@ Item {
 
         Loader {
             id: preview
+            enabled: false
             property string widgetId: String(widgetProxy.wId)
             property string wImagePath: imgResolver.resolved
             property string imagePath: imgResolver.resolved
@@ -516,6 +518,9 @@ Item {
                 if (item) {
                     try {
                         item.visible = Qt.binding(() => redactorMode.redactorWindow.visible);
+                        if (item.previewMode !== undefined) {
+                            item.previewMode = true;
+                        }
                         if (item.widgetId !== undefined) {
                             item.widgetId = Qt.binding(() => preview.widgetId);
                         }

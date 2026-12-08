@@ -412,7 +412,6 @@ GuideTab {
                 Repeater {
                     model: [
                         { key: "theme",   title: "Themes",  desc: "Colors & palettes",   icon: "󰏘", accent: "#cba6f7" },
-                        { key: "effects", title: "Effects", desc: "Glass & blur presets",icon: "󰂵", accent: "#94e2d5" },
                         { key: "ricelin", title: "Ricelin", desc: "Bar & island style",  icon: "󰖲", accent: "#a6e3a1" },
                         { key: "orbit",   title: "Orbit",   desc: "Workspace navigator", icon: "󰖯", accent: "#74c7ec" },
                         { key: "dock",    title: "Dock",    desc: "Pinned apps & hide",  icon: "󰘔", accent: "#fab387" },

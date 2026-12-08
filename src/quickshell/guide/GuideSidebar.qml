@@ -57,7 +57,6 @@ Rectangle {
         if (k === "home" || k === "welcome") return "#89b4fa";
         if (k === "hub") return "#fab387";
         if (k === "theme") return "#cba6f7";
-        if (k === "effects") return "#94e2d5";
         if (k === "theme_wallpapers") return "#f5c2e7";
         if (k === "display_widgets") return "#f9e2af";
         if (k === "ricelin") return "#a6e3a1";

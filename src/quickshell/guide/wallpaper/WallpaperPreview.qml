@@ -261,7 +261,8 @@ Item {
             textColor: ThemeBackend.base
             contentAlignment: Qt.AlignHCenter
             onClicked: {
-                Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/qs_manager.sh", "toggle", "wallpaper"]);
+                let mgr = Caching.serpantinumDir + "/scripts/qs_manager.sh";
+                Quickshell.execDetached(["bash", "-c", "\"$1\" close settings; \"$1\" open wallpaper", "_", mgr]);
             }
         }
 

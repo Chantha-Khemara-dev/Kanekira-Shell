@@ -32,6 +32,7 @@ FocusPomodoroPanel 1.0 display/focustimer/FocusPomodoroPanel.qml
 LiquidFill 1.0 display/LiquidFill.qml
 MarqueeText 1.0 display/MarqueeText.qml
 WallpaperBlur 1.0 display/WallpaperBlur.qml
+WallpaperLayerProvider 1.0 display/WallpaperLayerProvider.qml
 LiquidGlass 1.0 display/LiquidGlass.qml
 AttachedSurface 1.0 display/AttachedSurface.qml
 GlassFill 1.0 display/GlassFill.qml
@@ -63,6 +64,8 @@ TimeSelector 1.0 inputs/TimeSelector.qml
 TimeRangeSlider 1.0 inputs/TimeRangeSlider.qml
 Toggle 1.0 inputs/Toggle.qml
 Checkbox 1.0 inputs/Checkbox.qml
+SearchableListPicker 1.0 inputs/SearchableListPicker.qml
+StyledScrollBar 1.0 inputs/StyledScrollBar.qml
 
 SettingsRow 1.0 guide/SettingsRow.qml
 GuideScrollView 1.0 guide/GuideScrollView.qml
@@ -71,3 +74,5 @@ SettingsBlob 1.0 guide/SettingsBlob.qml
 CollapsibleSection 1.0 guide/CollapsibleSection.qml
 RevealableSettingsRow 1.0 guide/RevealableSettingsRow.qml
 DragChipEditor 1.0 guide/DragChipEditor.qml
+GuideModal 1.0 guide/GuideModal.qml
+ConfigSection 1.0 guide/ConfigSection.qml

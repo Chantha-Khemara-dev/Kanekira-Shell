@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../../"
@@ -318,7 +319,7 @@ Item {
         }
     }
 
-    function addWidget(typeKey) {
+    function addWidget(typeKey, customX, customY) {
         let t = WidgetRegistry.types[typeKey];
         if (!t) return;
         if (t.requiresFilePicker) {
@@ -329,8 +330,10 @@ Item {
         let def = WidgetRegistry.defaultSize(typeKey, defVariant);
         let defW = def.w;
         let defH = def.h;
-        let spawnX = Math.max(0, (redactorMode.safeWidth - s(defW)) / 2);
-        let spawnY = Math.max(0, (redactorMode.safeHeight - s(defH)) / 2);
+        let spawnX = (customX !== undefined) ? customX : Math.max(0, (redactorMode.safeWidth - s(defW)) / 2);
+        let spawnY = (customY !== undefined) ? customY : Math.max(0, (redactorMode.safeHeight - s(defH)) / 2);
+        spawnX = Math.max(0, Math.min(redactorMode.safeWidth - defW, spawnX));
+        spawnY = Math.max(0, Math.min(redactorMode.safeHeight - defH, spawnY));
         let newId = "w_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 
         if (redactorMode.gridEnabled) {
@@ -360,6 +363,74 @@ Item {
         WidgetSync.addWidget(redactorWindow.safeMonitorName, newId, typeKey, spawnX, spawnY, defW, defH, 1.0, "", 0, defVariant);
         WidgetSync.bringToFront(redactorWindow.safeMonitorName, newId);
         redactorMode.updateToolbarObscured();
+    }
+
+    property string dragWidgetType: ""
+    property real dragScreenX: 0
+    property real dragScreenY: 0
+    property bool dragOverStage: false
+    property real dragSnapX: 0
+    property real dragSnapY: 0
+    property real dragSnapW: 0
+    property real dragSnapH: 0
+    readonly property bool isPickerDragging: dragWidgetType !== ""
+
+    function pickerStageCoords(sx, sy) {
+        let localPt = redactorMode.mapToItem(workspaceArea, sx, sy);
+        let t = WidgetRegistry.types[dragWidgetType];
+        let defVar = t ? WidgetRegistry.defaultVariant(dragWidgetType) : "default";
+        let def = WidgetRegistry.defaultSize(dragWidgetType, defVar);
+        let rawX = Math.max(0, Math.min(redactorMode.safeWidth - def.w, localPt.x - def.w / 2));
+        let rawY = Math.max(0, Math.min(redactorMode.safeHeight - def.h, localPt.y - def.h / 2));
+        return { x: rawX, y: rawY, w: def.w, h: def.h };
+    }
+
+    function beginPickerDrag(typeKey, sx, sy) {
+        dragWidgetType = typeKey;
+        updatePickerDrag(sx, sy);
+    }
+
+    function updatePickerDrag(sx, sy) {
+        dragScreenX = sx;
+        dragScreenY = sy;
+        if (dragWidgetType === "") return;
+        if (sy < toolbar.y) {
+            let box = pickerStageCoords(sx, sy);
+            let snap = geometry.calculateSnap({ width: box.w, height: box.h }, box.x, box.y, false);
+            geometry.presentOverlay(null, snap.box, snap);
+            dragOverStage = true;
+            dragSnapX = snap.x;
+            dragSnapY = snap.y;
+            dragSnapW = box.w;
+            dragSnapH = box.h;
+        } else {
+            dragOverStage = false;
+            geometry.clearOverlay();
+        }
+    }
+
+    function endPickerDrag(sx, sy) {
+        let wType = dragWidgetType;
+        dragWidgetType = "";
+        dragOverStage = false;
+        if (wType !== "" && sy < toolbar.y) {
+            let localPt = redactorMode.mapToItem(workspaceArea, sx, sy);
+            let defVar = WidgetRegistry.defaultVariant(wType);
+            let def = WidgetRegistry.defaultSize(wType, defVar);
+            let rawX = Math.max(0, Math.min(redactorMode.safeWidth - def.w, localPt.x - def.w / 2));
+            let rawY = Math.max(0, Math.min(redactorMode.safeHeight - def.h, localPt.y - def.h / 2));
+            let snapped = geometry.calculateSnap({ width: def.w, height: def.h }, rawX, rawY, false);
+            geometry.clearOverlay();
+            addWidget(wType, snapped.x, snapped.y);
+        } else {
+            geometry.clearOverlay();
+        }
+    }
+
+    function cancelPickerDrag() {
+        dragWidgetType = "";
+        dragOverStage = false;
+        geometry.clearOverlay();
     }
 
     function setWidgetProperty(propName, val, targetId) {
@@ -497,35 +568,182 @@ Item {
         }
     }
 
-    RedactorSnapOverlay {
-        guideLines: geometry.guideLines
-        measureLines: geometry.measureLines
+    property real stageScale: 1.0
+    Behavior on stageScale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+
+    Timer {
+        id: stageEnterTimer
+        interval: 16
+        repeat: false
+        onTriggered: redactorMode.stageScale = 0.80
     }
 
-    Item {
-        id: workspaceArea
-        readonly property var owner: redactorMode
+    // Fast 1/4-res blurred wallpaper stage behind the scaled-down desktop card
+    Rectangle {
         anchors.fill: parent
+        color: ThemeBackend.crust
+        z: -10
 
-        Loader {
+        WallpaperLayerProvider {
+            id: stageBgWallpaper
             anchors.fill: parent
-            active: redactorMode.gridEnabled
-            sourceComponent: ShaderEffect {
-                id: gridShader
-                anchors.fill: parent
-                property vector2d itemSize: Qt.vector2d(width, height)
-                property real stepSize: s(20)
-                property real lineWidth: 1.0
-                property color lineColor: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+            hostScreen: redactorWindow.screen
+            visible: false
+        }
 
-                fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/grid_pattern.frag.qsb"
+        Image {
+            id: stageBgImg
+            anchors.fill: parent
+            visible: false
+            source: stageBgWallpaper.snapshotUrl
+            sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width / 4)), Math.max(1, Math.round(redactorMode.height / 4)))
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: true
+        }
+
+        MultiEffect {
+            anchors.fill: parent
+            source: stageBgImg
+            visible: stageBgImg.status === Image.Ready
+            blurEnabled: true
+            blur: 1.0
+            blurMax: 48
+            saturation: -0.15
+            autoPaddingEnabled: false
+            opacity: Math.min(1.0, (1.0 - redactorMode.stageScale) / 0.20)
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.rgba(0, 0, 0, 0.44)
+            opacity: Math.min(1.0, (1.0 - redactorMode.stageScale) / 0.20)
+        }
+    }
+
+    // Scaled desktop card (like iRiS Edit Stage)
+    Item {
+        id: desktopStage
+        width: redactorMode.width
+        height: redactorMode.height
+        scale: redactorMode.stageScale
+        transformOrigin: Item.Top
+        y: s(10)
+
+        // Desktop frame & wallpaper inside the card
+        Rectangle {
+            id: stageFrame
+            anchors.fill: parent
+            radius: s(22)
+            color: ThemeBackend.base
+            clip: true
+
+            Image {
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                source: stageBgWallpaper.snapshotUrl
+                sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width * 0.8)), Math.max(1, Math.round(redactorMode.height * 0.8)))
+                asynchronous: true
+                cache: true
             }
         }
 
-        Repeater {
-            id: widgetRepeater
-            model: redactorMode.activeWidgetsModel
-            delegate: WidgetProxy {}
+        RedactorSnapOverlay {
+            z: 50
+            guideLines: geometry.guideLines
+            measureLines: geometry.measureLines
+        }
+
+        // Real TopBar / SideBar + Dock live preview inside desktopStage
+        Item {
+            id: stageShellChromePreview
+            anchors.fill: parent
+            z: 55
+            enabled: false
+
+            StageBarPreview {
+                id: realBarPreview
+                hostScreen: redactorWindow.screen
+            }
+
+            // Real dock live preview (pinned + running apps, position, style)
+            StageDockPreview {
+                id: realDockPreview
+            }
+        }
+
+        Item {
+            id: workspaceArea
+            readonly property var owner: redactorMode
+            anchors.fill: parent
+
+            Loader {
+                anchors.fill: parent
+                active: redactorMode.gridEnabled
+                sourceComponent: ShaderEffect {
+                    id: gridShader
+                    anchors.fill: parent
+                    property vector2d itemSize: Qt.vector2d(width, height)
+                    property real stepSize: s(20)
+                    property real lineWidth: 1.0
+                    property color lineColor: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+
+                    fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/grid_pattern.frag.qsb"
+                }
+            }
+
+            Repeater {
+                id: widgetRepeater
+                model: redactorMode.activeWidgetsModel
+                delegate: WidgetProxy {}
+            }
+
+            // Snapped drop-preview directly on the desktop stage (iRiS style)
+            Rectangle {
+                id: stageDropPreview
+                visible: redactorMode.isPickerDragging && redactorMode.dragOverStage
+                x: redactorMode.dragSnapX
+                y: redactorMode.dragSnapY
+                width: redactorMode.dragSnapW
+                height: redactorMode.dragSnapH
+                z: 45
+                radius: s(20)
+                color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.72)
+                border.width: 2
+                border.color: ThemeBackend.blue
+
+                readonly property var tInfo: redactorMode.dragWidgetType !== "" ? WidgetRegistry.types[redactorMode.dragWidgetType] : null
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: s(6)
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(30)
+                        color: ThemeBackend.blue
+                        text: (stageDropPreview.tInfo && stageDropPreview.tInfo.icon) ? stageDropPreview.tInfo.icon : "󰀻"
+                    }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(13)
+                        font.bold: true
+                        color: ThemeBackend.text
+                        text: (stageDropPreview.tInfo && stageDropPreview.tInfo.name) ? stageDropPreview.tInfo.name : redactorMode.dragWidgetType
+                    }
+                }
+            }
+        }
+
+        // Crisp hairline border around the scaled desktop card
+        Rectangle {
+            anchors.fill: parent
+            radius: s(22)
+            color: "transparent"
+            border.width: 2
+            border.color: Qt.rgba(1, 1, 1, 0.18)
+            z: 100
         }
     }
 
@@ -616,6 +834,7 @@ Item {
     }
 
     Component.onCompleted: {
+        stageEnterTimer.start();
         let envData = Quickshell.env("QS_WIDGET_DATA") || Quickshell.env("QS_LAYOUT_DATA") || Quickshell.env("QS_LAYOUT_JSON");
         if (envData && envData.trim() !== "") {
             redactorMode.loadLayoutFromText(envData);
@@ -634,5 +853,42 @@ Item {
         host: redactorMode.host
         redactorMode: redactorMode
         redactorWindow: redactorMode.redactorWindow
+    }
+
+    // Floating drag ghost when dragging a widget from the bottom picker onto the desktop stage
+    Rectangle {
+        id: dragGhost
+        visible: redactorMode.isPickerDragging && !redactorMode.dragOverStage
+        z: 300000
+        readonly property var tInfo: redactorMode.dragWidgetType !== "" ? WidgetRegistry.types[redactorMode.dragWidgetType] : null
+        readonly property var defSz: redactorMode.dragWidgetType !== "" ? WidgetRegistry.defaultSize(redactorMode.dragWidgetType, WidgetRegistry.defaultVariant(redactorMode.dragWidgetType)) : ({ w: 200, h: 120 })
+        width: Math.max(s(120), defSz.w * redactorMode.stageScale)
+        height: Math.max(s(80), defSz.h * redactorMode.stageScale)
+        x: redactorMode.dragScreenX - width / 2
+        y: redactorMode.dragScreenY - height / 2
+        radius: s(18)
+        color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.85)
+        border.width: 2
+        border.color: ThemeBackend.blue
+
+        ColumnLayout {
+            anchors.centerIn: parent
+            spacing: s(6)
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                font.family: ThemeBackend.iconFont
+                font.pixelSize: s(28)
+                color: ThemeBackend.blue
+                text: (dragGhost.tInfo && dragGhost.tInfo.icon) ? dragGhost.tInfo.icon : "󰀻"
+            }
+            Text {
+                Layout.alignment: Qt.AlignHCenter
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(12)
+                font.bold: true
+                color: ThemeBackend.text
+                text: (dragGhost.tInfo && dragGhost.tInfo.name) ? dragGhost.tInfo.name : redactorMode.dragWidgetType
+            }
+        }
     }
 }

@@ -121,7 +121,8 @@ The configuration file is located at `~/.config/serpantinum/settings.json` (or `
 | `bar.visBarCount` | `number` | `16` | Number of spectrum frequency bars rendered (`4` to `32`). |
 | `bar.visAlignment` | `string` | `"center"` | Visualizer spectrum alignment: `"center"`, `"top"`, `"bottom"`, `"left"`, or `"right"`. |
 | `bar.visContinuous` | `boolean` | `false` | Renders a continuous waveform line instead of discrete frequency bars. |
-| `bar.sysmonStyle` | `string` | `"wave"` | Resource monitor style: `"wave"`, `"circle"`, or `"bars"`. |
+| `bar.sysmonStyle` | `string` | `"wave"` | Resource monitor style: `"wave"`, `"circle"`, or `"christmas"`. |
+| `bar.sysmonLineThickness` | `number` | `2` | Ring line thickness for the `"wave"` and `"circle"` styles (`1` to `5`). |
 | `bar.sysmonStats` | `array` | `["cpu", "ram", "temp"]` | Monitored resource metrics: subset of `["cpu", "ram", "temp", "disk"]`. |
 | `bar.batStyle` | `string` | `"classic"` | Battery module visual style: `"classic"`, `"minimal"`, `"text"`, or `"button"`. |
 | `bar.batShowPercent` | `boolean` | `true` | Displays numeric percentage charge level. |
@@ -132,10 +133,15 @@ The configuration file is located at `~/.config/serpantinum/settings.json` (or `
 | `bar.btStyle` | `string` | `"button"` | Bluetooth module visual style: `"button"` or `"text"`. |
 | `bar.btShowIcon` | `boolean` | `true` | Displays Bluetooth status icon. |
 | `bar.btShowName` | `boolean` | `true` | Displays connected Bluetooth device alias. |
-| `bar.volStyle` | `string` | `"button"` | Audio volume module visual style: `"button"` or `"text"`. |
+| `bar.volStyle` | `string` | `"button"` | Audio volume module visual style: `"button"`, `"text"`, `"circle"`, or `"christmas"`. |
 | `bar.volShowIcon` | `boolean` | `true` | Displays speaker icon. |
 | `bar.volShowPercent` | `boolean` | `true` | Displays numeric volume percentage. |
-| `bar.kbStyle` | `string` | `"button"` | Keyboard layout module visual style: `"button"` or `"text"`. |
+| `bar.volLineThickness` | `number` | `2` | Ring line thickness for the `"circle"` style (`1` to `5`). |
+| `bar.micStyle` | `string` | `"button"` | Microphone module visual style: `"button"`, `"text"`, `"circle"`, or `"christmas"`. |
+| `bar.micShowIcon` | `boolean` | `true` | Displays microphone icon. |
+| `bar.micShowPercent` | `boolean` | `true` | Displays numeric microphone volume percentage. |
+| `bar.micLineThickness` | `number` | `2` | Ring line thickness for the `"circle"` style (`1` to `5`). |
+| `bar.kbStyle` | `string` | `"button"` | Keyboard layout module visual style: `"button"`, `"text"`, or `"christmas"`. |
 | `bar.kbShowIcon` | `boolean` | `true` | Displays keyboard glyph. |
 | `bar.mediaInfoMode` | `string` | `"duration"` | Secondary line of the media module: `"duration"` or `"author"` (top and bottom bars). |
 | `bar.mediaWidth` | `integer` | `120` | Width of the media text area in pixels (top and bottom bars). |

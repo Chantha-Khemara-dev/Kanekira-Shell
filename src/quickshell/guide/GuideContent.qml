@@ -42,7 +42,6 @@ Item {
                     if (k === "home") return "#89b4fa";
                     if (k === "hub") return "#fab387";
                     if (k === "theme") return "#cba6f7";
-                    if (k === "effects") return "#94e2d5";
                     if (k === "ricelin") return "#a6e3a1";
                     if (k === "orbit") return "#cba6f7";
                     if (k === "dock") return "#74c7ec";
@@ -79,7 +78,6 @@ Item {
                         if (k === "home") return "Overview, quick toggles and status for Serpantinum";
                         if (k === "hub") return "Widgets, themes and components for Serpantinum";
                         if (k === "theme") return "Material You wallpaper colors, palettes and app theming";
-                        if (k === "effects") return "Glass surfaces, backdrop blur, opacity and corner radius";
                         if (k === "ricelin") return "Modular island bar geometry, floating and spacing";
                         if (k === "shortcuts") return "Live keyboard shortcuts parsed from your Niri keybind config";
                         if (k === "desktop_components") return "Dock, launcher, sidebars, overlay and Orbit";
@@ -154,7 +152,7 @@ Item {
             Loader {
                 id: singleTabLoader
                 anchors.fill: parent
-                asynchronous: false
+                asynchronous: true
                 active: !tabContentWrapper.hasSubtabs
                 visible: !tabContentWrapper.hasSubtabs && tabContentWrapper.visible
                 opacity: status === Loader.Ready ? 1.0 : 0.0
@@ -208,7 +206,7 @@ Item {
                 delegate: Loader {
                     id: subTabLoader
                     anchors.fill: parent
-                    asynchronous: false
+                    asynchronous: true
                     property int subIndex: index
                     property int tabIndex: tabContentWrapper.parentTabIndex
                     property int subTabIndex: subIndex

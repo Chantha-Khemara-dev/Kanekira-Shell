@@ -1,0 +1,3 @@
+module end4widgets.common.shapes
+ShapeCanvas 1.0 ShapeCanvas.qml
+example 1.0 example.qml

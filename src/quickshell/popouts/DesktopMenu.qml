@@ -538,6 +538,26 @@ PanelWindow {
                         anchors.margins: desktopMenuWindow.s(4)
                         spacing: desktopMenuWindow.s(2)
 
+                        // ClickButton {
+                        //     visible: !desktopMenuWindow.isWidgetMode
+                        //     width: parent.width
+                        //     height: desktopMenuWindow.s(30)
+                        //     cornerRadius: desktopMenuWindow.s(8)
+                        //     contentAlignment: Qt.AlignLeft
+                        //     horizontalPadding: desktopMenuWindow.s(10)
+                        //     buttonIcon: "󰕰"
+                        //     iconFontSize: desktopMenuWindow.s(15)
+                        //     textFontSize: desktopMenuWindow.s(12)
+                        //     buttonText: "Widgets"
+                        //     accentColor: desktopMenuWindow.buttonColor
+                        //     bgOpacity: ThemeBackend.elementOpacity
+                        //     textColor: ThemeBackend.text
+                        //     onClicked: {
+                        //         DesktopMenuController.hide();
+                        //         Quickshell.execDetached(["quickshell", "-p", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src/quickshell/Shell.qml", "ipc", "call", "end4widgets", "toggle"]);
+                        //     }
+                        // }
+
                         ClickButton {
                             visible: desktopMenuWindow.isWidgetMode
                             width: parent.width

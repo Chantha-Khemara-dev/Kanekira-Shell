@@ -2963,7 +2963,7 @@ PanelWindow {
                                         source: model.previewUrl || ""
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
-                                        cache: true
+                                        cache: false
                                         playing: launcherWindow.isVisible && launcherWindow.isGifMode
                                         visible: false
                                     }

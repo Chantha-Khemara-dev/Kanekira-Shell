@@ -53,7 +53,8 @@ let
     visBarCount = mkOpt (types.ints.between 4 32) "Number of visualizer frequency bars.";
     visAlignment = mkOpt (types.enum [ "center" "left" "right" "top" "bottom" ]) "Visualizer alignment within the bar.";
     visContinuous = mkOpt types.bool "Render the visualizer as a continuous wave instead of discrete bars.";
-    sysmonStyle = mkOpt (types.enum [ "wave" "circle" "bars" ]) "System monitor display style.";
+    sysmonStyle = mkOpt (types.enum [ "wave" "circle" "christmas" ]) "System monitor display style.";
+    sysmonLineThickness = mkOpt (types.numbers.between 1 5) "Line thickness of the system monitor rings (wave and circle styles).";
     sysmonStats = mkOpt (types.listOf (types.enum [ "cpu" "ram" "temp" "disk" ])) "Resource metrics shown by the system monitor.";
     batStyle = mkOpt (types.enum [ "classic" "minimal" "text" "button" ]) "Battery module display style.";
     batShowPercent = mkOpt types.bool "Show the battery charge percentage.";
@@ -64,10 +65,15 @@ let
     btStyle = mkOpt (types.enum [ "button" "text" ]) "Bluetooth module display style.";
     btShowIcon = mkOpt types.bool "Show the Bluetooth status icon.";
     btShowName = mkOpt types.bool "Show the connected Bluetooth device name.";
-    volStyle = mkOpt (types.enum [ "button" "text" ]) "Volume module display style.";
+    volStyle = mkOpt (types.enum [ "button" "text" "circle" "christmas" ]) "Volume module display style.";
     volShowIcon = mkOpt types.bool "Show the volume speaker icon.";
     volShowPercent = mkOpt types.bool "Show the volume percentage.";
-    kbStyle = mkOpt (types.enum [ "button" "text" ]) "Keyboard layout module display style.";
+    volLineThickness = mkOpt (types.numbers.between 1 5) "Line thickness of the volume ring (circle style).";
+    micStyle = mkOpt (types.enum [ "button" "text" "circle" "christmas" ]) "Microphone module display style.";
+    micShowIcon = mkOpt types.bool "Show the microphone icon.";
+    micShowPercent = mkOpt types.bool "Show the microphone volume percentage.";
+    micLineThickness = mkOpt (types.numbers.between 1 5) "Line thickness of the microphone ring (circle style).";
+    kbStyle = mkOpt (types.enum [ "button" "text" "christmas" ]) "Keyboard layout module display style.";
     kbShowIcon = mkOpt types.bool "Show the keyboard layout icon.";
     mediaInfoMode = mkOpt (types.enum [ "duration" "author" ]) "Secondary line of the media module: song duration or author.";
     mediaWidth = mkOpt (types.ints.between 80 400) "Width of the media module text area on top and bottom bars, in pixels.";

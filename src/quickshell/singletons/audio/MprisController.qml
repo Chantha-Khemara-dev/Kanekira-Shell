@@ -8,48 +8,34 @@ import "../../"
 Singleton {
     id: root
 
+    function isIgnoredPlayer(p) {
+        if (!p) return true;
+        let bus = p.dbusName || "";
+        return bus === "org.mpris.MediaPlayer2.playerctld" || bus.startsWith("org.mpris.MediaPlayer2.playerctld.");
+    }
+
     readonly property var _playerWatch: {
         let players = Mpris.players.values;
         let states = [];
         for (let i = 0; i < players.length; i++) {
+            if (isIgnoredPlayer(players[i])) continue;
             states.push(players[i].isPlaying);
             states.push(players[i].canControl);
-            states.push(players[i].busName);
+            states.push(players[i].dbusName);
         }
         return states;
     }
 
     property string lastPlayingBus: ""
 
-    function isBrowserPlayer(p) {
-        if (!p) return false;
-        let id = ((p.busName || "") + " " + (p.identity || "")).toLowerCase();
-        return /chromium|chrome|firefox|brave|zen|edge|vivaldi|opera/.test(id);
-    }
-
-    function safeTogglePlaying(p) {
-        let target = p || root.activePlayer;
-        if (!target) return;
-        try {
-            if (target.canTogglePlaying) target.togglePlaying();
-            else if (target.isPlaying && target.canPause) target.pause();
-            else if (!target.isPlaying && target.canPlay) target.play();
-            else target.togglePlaying();
-        } catch (e) {}
-    }
-
     readonly property MprisPlayer activePlayer: {
         let _ = _playerWatch;
         try {
-            let players = Mpris.players.values.filter(p => p).sort((a, b) => (a.busName || "").localeCompare(b.busName || ""));
+            let players = Mpris.players.values.filter(p => !isIgnoredPlayer(p)).sort((a, b) => (a.dbusName || "").localeCompare(b.dbusName || ""));
             let playing = players.find(p => p.isPlaying);
             if (playing) return playing;
-            let last = root.lastPlayingBus !== "" ? players.find(p => p.busName === root.lastPlayingBus) : null;
+            let last = root.lastPlayingBus !== "" ? players.find(p => p.dbusName === root.lastPlayingBus) : null;
             if (last) return last;
-            let nativeLoaded = players.find(p => p.playbackState !== MprisPlaybackState.Stopped && p.trackTitle !== "" && !root.isBrowserPlayer(p));
-            if (nativeLoaded) return nativeLoaded;
-            let richLoaded = players.find(p => p.playbackState !== MprisPlaybackState.Stopped && p.trackTitle !== "" && (p.trackArtUrl !== "" || p.trackArtist !== ""));
-            if (richLoaded) return richLoaded;
             let loaded = players.find(p => p.playbackState !== MprisPlaybackState.Stopped && p.trackTitle !== "");
             if (loaded) return loaded;
             let controllable = players.find(p => p.canControl);
@@ -60,7 +46,73 @@ Singleton {
         }
     }
 
-    readonly property string activePlayerId: activePlayer ? (activePlayer.busName || activePlayer.identity || "") : ""
+    readonly property var players: {
+        let _ = _playerWatch;
+        if (!Mpris.players || !Mpris.players.values) return [];
+        let list = [];
+        let vals = Mpris.players.values;
+        for (let i = 0; i < vals.length; i++) {
+            if (!isIgnoredPlayer(vals[i])) list.push(vals[i]);
+        }
+        return list;
+    }
+
+    property var manualPlayer: null
+
+    readonly property var targetPlayer: {
+        let list = root.players;
+        if (root.manualPlayer) {
+            for (let i = 0; i < list.length; i++) {
+                if (list[i] === root.manualPlayer) return root.manualPlayer;
+            }
+        }
+        return root.activePlayer || (list.length > 0 ? list[0] : null);
+    }
+
+    readonly property var playerOptions: {
+        let list = root.players;
+        let names = [];
+        let counts = {};
+        for (let i = 0; i < list.length; i++) {
+            let base = list[i].identity || list[i].desktopEntry || ("Player " + (i + 1));
+            counts[base] = (counts[base] || 0) + 1;
+        }
+        for (let i = 0; i < list.length; i++) {
+            let p = list[i];
+            let base = p.identity || p.desktopEntry || ("Player " + (i + 1));
+            if (counts[base] > 1 && p.trackTitle) {
+                names.push(base + " (" + p.trackTitle + ")");
+            } else {
+                names.push(base);
+            }
+        }
+        return names;
+    }
+
+    readonly property int currentPlayerIndex: {
+        if (!root.targetPlayer) return 0;
+        let list = root.players;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] === root.targetPlayer) return i;
+        }
+        return 0;
+    }
+
+    function selectPlayerByIndex(idx) {
+        let list = root.players;
+        if (idx >= 0 && idx < list.length) {
+            root.manualPlayer = list[idx];
+        }
+    }
+
+    function formatTime(seconds) {
+        let sec = Math.max(0, Math.floor(Number(seconds) || 0));
+        let m = Math.floor(sec / 60);
+        let s = sec % 60;
+        return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
+    }
+
+    readonly property string activePlayerId: activePlayer ? (activePlayer.dbusName || activePlayer.identity || "") : ""
     readonly property bool hasActivePlayer: activePlayer !== null
     readonly property bool isPlaying: {
         try {
@@ -107,10 +159,12 @@ Singleton {
     property string deviceIcon: "󰓃"
     property string deviceName: "Speaker"
     property bool fetchPending: false
+    property string fetchArtUrl: ""
+    property double lastCompletedFetchAt: 0
 
     onActivePlayerChanged: {
         if (root.activePlayer && root.activePlayer.isPlaying) {
-            root.lastPlayingBus = root.activePlayer.busName || "";
+            root.lastPlayingBus = root.activePlayer.dbusName || "";
         }
         if (root.activePlayer) {
             root.livePosition = root.activePlayer.position;
@@ -170,14 +224,17 @@ Singleton {
             "bash",
             Caching.qsDir + "/media/art_fetch.sh",
             root.activePlayerId,
-            root.currentArtUrl,
+            root.fetchArtUrl.startsWith("data:") ? "data:stdin" : root.fetchArtUrl,
             root.trackTitle,
             root.trackArtist
         ]
+        onStarted: {
+            if (stdinEnabled && root.fetchArtUrl.startsWith("data:")) write(root.fetchArtUrl + "\n");
+        }
         onExited: {
             if (root.fetchPending) {
                 root.fetchPending = false;
-                artFetchProc.running = true;
+                root.startArtFetch();
             }
         }
         stdout: StdioCollector {
@@ -186,6 +243,7 @@ Singleton {
                 if (txt !== "") {
                     try {
                         let d = JSON.parse(txt);
+                        root.lastCompletedFetchAt = Date.now();
                         root.deviceIcon = d.deviceIcon || "󰓃";
                         root.deviceName = d.deviceName || "Speaker";
 
@@ -228,6 +286,12 @@ Singleton {
             root.artUrl = "";
             root.grad = "";
             root.textColor = "#cdd6f4";
+            root.lastCompletedFetchAt = 0;
+            return;
+        }
+        let curTrack = root.activePlayerId + "\n" + root.trackTitle + "\n" + root.trackArtist;
+        let curRaw = root.currentArtUrl;
+        if (curTrack === root.artTrack && curRaw === root.artRawUrl && root.artUrl !== "" && root.artWidth >= 400 && (Date.now() - root.lastCompletedFetchAt) < 5000) {
             return;
         }
         if (artFetchProc.running) {
@@ -235,20 +299,17 @@ Singleton {
             return;
         }
         root.fetchPending = false;
+        root.startArtFetch();
+    }
+
+    function startArtFetch() {
+        root.fetchArtUrl = root.currentArtUrl;
+        artFetchProc.stdinEnabled = root.fetchArtUrl.startsWith("data:");
         artFetchProc.running = true;
     }
 
-    function formatTime(sec) {
-        let s = Math.max(0, Math.floor(Number(sec) || 0));
-        let h = Math.floor(s / 3600);
-        let m = Math.floor((s % 3600) / 60);
-        let rem = s % 60;
-        let mm = (h > 0 && m < 10) ? ("0" + m) : String(m);
-        let ss = rem < 10 ? ("0" + rem) : String(rem);
-        return h > 0 ? (h + ":" + mm + ":" + ss) : (mm + ":" + ss);
-    }
-
     function forceArtRefresh() {
+        root.lastCompletedFetchAt = 0;
         root.fetchArt();
     }
 }

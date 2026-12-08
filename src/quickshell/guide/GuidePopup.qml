@@ -8,6 +8,7 @@ import Quickshell.Io
 import "../"
 import "../reusables"
 import "../reusables/buttons"
+import "GuideSearch.js" as GuideSearch
 
 Item {
     id: root
@@ -125,9 +126,33 @@ Item {
         return item.section ? resolveI18nText(item.section) + " › " + title : title;
     }
 
+    function preparedSearchEntry(item) {
+        if (item._search === undefined) {
+            item._search = GuideSearch.prepareEntry(
+                resolveI18nText(item.title),
+                resolveI18nText(item.desc),
+                resolveI18nText(item.section),
+                resolveTabTitle(item.tab),
+                resolveSubtabTitle(item.tab, item.subtab),
+                item.keywords,
+                item.tab,
+                item.subtab
+            );
+        }
+        return item._search;
+    }
+
+    readonly property var preparedQuery: GuideSearch.prepareQuery(searchQuery)
+
+    function highlightSearchMatch(text, isSelected) {
+        if (isSelected) return GuideSearch.escapeHtml(text);
+        return GuideSearch.highlightMatch(text, preparedQuery.highlightTokens, ThemeBackend.mauve);
+    }
+
     function clearSearchHaystacks() {
         for (let k in searchIndexMap) {
             delete searchIndexMap[k].hay;
+            delete searchIndexMap[k]._search;
         }
     }
 
@@ -374,20 +399,16 @@ Item {
     }
 
     readonly property var filteredSearchResults: {
-        let q = searchQuery.trim().toLowerCase();
-        if (q === "" || !searchIndexReady) return [];
+        let pq = preparedQuery;
+        if (pq.norm === "" || !searchIndexReady) return [];
         let hits = [];
         for (let i = 0; i < searchIndex.length; i++) {
             let item = searchIndex[i];
-            if (searchHaystack(item).indexOf(q) === -1) continue;
-            let title = String(resolveI18nText(item.title)).toLowerCase();
-            let at = title.indexOf(q);
-            hits.push({ item: item, rank: title === q ? 0 : (at === 0 ? 1 : (at > 0 ? 2 : 3)) });
+            let score = GuideSearch.scoreEntry(preparedSearchEntry(item), pq.norm, pq.tokens, pq.norm, pq.compact);
+            if (score > 0) hits.push({ item: item, score: score });
         }
-        if (hits.length > 60) {
-            hits.sort((a, b) => a.rank - b.rank);
-            hits = hits.slice(0, 60);
-        }
+        hits.sort((a, b) => b.score - a.score);
+        if (hits.length > 60) hits = hits.slice(0, 60);
         return hits.map(h => h.item);
     }
 
@@ -684,7 +705,6 @@ Item {
 
         // Appearance
         { id: "Theme", key: "theme", name: "Themes", icon: "󰏘", separatorBefore: true, file: "theme/ThemeTab.qml" },
-        { id: "Effects", key: "effects", name: "Effects", icon: "󰂵", file: "EffectsTab.qml" },
         { id: "ThemeWallpapers", key: "theme_wallpapers", name: "Wallpaper", icon: "󰸉", file: "wallpaper/WallpaperTab.qml" },
         { id: "DisplayWidgets", key: "display_widgets", name: "Widgets", icon: "󰕰", file: "display/DisplayWidgetsTab.qml" },
         { id: "Ricelin", key: "ricelin", name: "Ricelin", icon: "󰖲", file: "RicelinTab.qml" },
@@ -709,6 +729,7 @@ Item {
         { id: "GeneralMain", key: "general", name: "General", icon: "󰒓", separatorBefore: true, file: "general/GeneralTab.qml" },
         { id: "DisplayGeneral", key: "display", name: "Display", icon: "󰍹", file: "display/DisplayMainTab.qml" },
         { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml" },
+        { id: "GeneralPresetsCommunity", key: "general_presets_community", name: "Community", icon: "󰡉", file: "general/CommunityPresetsTab.qml" },
         { id: "Hyprland", key: "hyprland", name: ((typeof Compositor !== "undefined" && Compositor.name === "niri") || Boolean(Quickshell.env("NIRI_SOCKET"))) ? "Niri" : "Hyprland", icon: "󱂬", file: "HyprlandTab.qml" },
         { id: "Shortcuts", key: "shortcuts", name: "Shortcuts", icon: "󰌌", file: "ShortcutsTab.qml" },
         { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", file: "wellbeing/DigitalWellbeingTab.qml" },

@@ -42,11 +42,12 @@ Item {
     }
 
     Component.onCompleted: refreshShownIndices()
+    onVisibleChanged: if (visible) refreshShownIndices()
 
     Timer {
-        interval: 400
+        interval: 800
         repeat: true
-        running: true
+        running: pacmanFaceRoot.visible && ((widget && widget.hideEmptyWorkspaces) || pacmanFaceRoot.shownIndices.length === 0)
         onTriggered: pacmanFaceRoot.refreshShownIndices()
     }
 

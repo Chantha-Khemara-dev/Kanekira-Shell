@@ -15,8 +15,48 @@ Item {
 
     function s(val) { return Scaler.s(val); }
 
+    component PillSlider: Item {
+        id: psRoot
+        property real minVal: 0
+        property real maxVal: 1
+        property real value: 0.5
+        property color accentColor: ThemeBackend.text
+        property color bgColor: Qt.rgba(1, 1, 1, 0.14)
+        signal moved(real val)
+        implicitHeight: bottomChrome.s(24)
+
+        readonly property real norm: maxVal > minVal ? Math.max(0, Math.min(1, (value - minVal) / (maxVal - minVal))) : 0
+
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: psRoot.bgColor
+            clip: true
+
+            Rectangle {
+                width: Math.max(height, parent.width * psRoot.norm)
+                height: parent.height
+                radius: height / 2
+                color: psRoot.accentColor
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            function updateFromX(mx) {
+                let ratio = Math.max(0, Math.min(1, mx / Math.max(1, width)));
+                psRoot.moved(psRoot.minVal + ratio * (psRoot.maxVal - psRoot.minVal));
+            }
+            onPressed: mouse => updateFromX(mouse.x)
+            onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x); }
+        }
+    }
+
     property Item glassBackdropItem: backdropItem
     z: 40
+    scale: (redactorMode && redactorMode.stageScale > 0.1) ? (1.0 / redactorMode.stageScale) : 1.0
+    transformOrigin: posMode === 1 ? Item.Bottom : (posMode === 0 ? Item.Top : Item.Center)
     opacity: (widgetProxy.isSelected && !dragging) ? 1.0 : 0.0
     visible: opacity > 0
     Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -25,6 +65,117 @@ Item {
     implicitHeight: chromeCard.implicitHeight
     width: implicitWidth
     height: implicitHeight
+
+    property bool sheetOpen: false
+    property int sheetTab: 0 // 0=Widget, 1=Look, 2=Arrange
+
+    Connections {
+        target: widgetProxy
+        function onIsSelectedChanged() {
+            if (!widgetProxy.isSelected) bottomChrome.sheetOpen = false;
+        }
+    }
+
+    readonly property var typeInfo: WidgetRegistry.types ? WidgetRegistry.types[widgetProxy.wType] : null
+    readonly property string widgetTitle: (typeInfo && typeInfo.name) ? typeInfo.name : widgetProxy.wType
+    readonly property string widgetIcon: (typeInfo && typeInfo.icon) ? typeInfo.icon : "󰀻"
+    readonly property bool isLocked: Boolean(widgetProxy.isLocked)
+
+    readonly property var defaultSize: widgetProxy.getDefaultSize(preview.item)
+    readonly property real currentScaleRatio: defaultSize.w > 0 ? (widgetProxy.model.wWidth / defaultSize.w) : 1.0
+    readonly property string sizeLabel: currentScaleRatio < 0.9 ? "Small" : (currentScaleRatio > 1.18 ? "Large" : "Medium")
+
+    function applySizePreset(scaleVal) {
+        let d = widgetProxy.getDefaultSize(preview.item);
+        let nw = Math.round(d.w * scaleVal);
+        let nh = Math.round(d.h * scaleVal);
+        redactorMode.activeWidgetsModel.setProperty(widgetProxy.wIndex, "wWidth", nw);
+        redactorMode.activeWidgetsModel.setProperty(widgetProxy.wIndex, "wHeight", nh);
+        widgetProxy.finalizeSync();
+    }
+
+    function toggleLock() {
+        let next = !bottomChrome.isLocked;
+        redactorMode.setWidgetProperty("wLocked", next);
+        if (next) bottomChrome.sheetOpen = false;
+    }
+
+    readonly property real limitY: (redactorMode.toolbar.opacity > 0.1 && !redactorMode.toolbarObscured) ? redactorMode.toolbar.y : redactorMode.safeHeight
+    readonly property bool fitsAbove: (widgetProxy.y - widgetProxy.selectionGap - implicitHeight - s(10)) >= 0
+    readonly property bool fitsBelow: (widgetProxy.y + widgetProxy.height + widgetProxy.selectionGap + implicitHeight + s(10)) <= limitY
+    readonly property bool fitsRight: (widgetProxy.x + widgetProxy.width + widgetProxy.selectionGap + implicitWidth + s(10)) <= redactorMode.safeWidth
+    readonly property bool fitsLeft: (widgetProxy.x - widgetProxy.selectionGap - implicitWidth - s(10)) >= 0
+
+    readonly property int calculatedPosMode: {
+        if (fitsAbove) return 1;
+        if (fitsBelow) return 0;
+        if (fitsRight) return 2;
+        if (fitsLeft) return 3;
+        return 4;
+    }
+
+    property int posMode: 1
+    onCalculatedPosModeChanged: if (!dragging) posMode = calculatedPosMode
+    Component.onCompleted: posMode = calculatedPosMode
+
+    x: {
+        if (posMode === 2) return widgetProxy.width + widgetProxy.selectionGap + s(8);
+        if (posMode === 3) return -widgetProxy.selectionGap - implicitWidth - s(8);
+        let idealX = (widgetProxy.width - implicitWidth) / 2;
+        let screenX = widgetProxy.x + idealX;
+        let clampedScreenX = Math.max(s(8), Math.min(redactorMode.safeWidth - implicitWidth - s(8), screenX));
+        return clampedScreenX - widgetProxy.x;
+    }
+
+    y: {
+        if (posMode === 1) return -widgetProxy.selectionGap - implicitHeight - s(10);
+        if (posMode === 0) return widgetProxy.height + widgetProxy.selectionGap + s(10);
+        if (posMode === 2 || posMode === 3) {
+            let idealY = (widgetProxy.height - implicitHeight) / 2;
+            let screenY = widgetProxy.y + idealY;
+            return Math.max(s(8), Math.min(limitY - implicitHeight - s(8), screenY)) - widgetProxy.y;
+        }
+        return Math.min(limitY - implicitHeight - s(15), Math.max(s(15), widgetProxy.y + widgetProxy.height - implicitHeight - s(15))) - widgetProxy.y;
+    }
+
+    property var variantsList: WidgetRegistry.variantList(widgetProxy.wType)
+    property bool hasVariants: variantsList.length > 1
+
+    readonly property var currentRow: (redactorMode && redactorMode.activeWidgetsModel && widgetProxy
+        && widgetProxy.wIndex >= 0 && widgetProxy.wIndex < redactorMode.activeWidgetsModel.count)
+        ? redactorMode.activeWidgetsModel.get(widgetProxy.wIndex) : null
+
+    readonly property real blurPercent: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wBlur : undefined;
+        const v = Number(raw);
+        return (raw === undefined || raw === null || raw === "" || isNaN(v)) ? 0 : Math.max(0, Math.min(100, v));
+    }
+    property real lastBlur: 100
+    function setBlur(percent) {
+        redactorMode.setWidgetProperty("wBlur", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+
+    readonly property real glassPercent: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wGlass : undefined;
+        const v = Number(raw);
+        return (raw === undefined || raw === null || raw === "" || isNaN(v)) ? 0 : Math.max(0, Math.min(100, v));
+    }
+    property real lastGlass: 35
+    function setGlass(percent) {
+        redactorMode.setWidgetProperty("wGlass", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+    function applyGlassToAll(percent) {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model) return;
+        const v = Math.round(Math.max(0, Math.min(100, percent)));
+        const mon = redactorMode.redactorWindow.safeMonitorName;
+        for (let i = 0; i < model.count; i++) {
+            const id = String(model.get(i).wId);
+            model.setProperty(i, "wGlass", v);
+            WidgetSync.setProperty(mon, id, "wGlass", v);
+        }
+        redactorMode.commitHistory();
+    }
 
     Component {
         id: defaultAdditionalButtonComponent
@@ -45,154 +196,13 @@ Item {
         }
     }
 
-    readonly property real limitY: (redactorMode.toolbar.opacity > 0.1 && !redactorMode.toolbarObscured) ? redactorMode.toolbar.y : redactorMode.safeHeight
-
-    readonly property bool fitsBelow: (widgetProxy.y + widgetProxy.height + widgetProxy.selectionGap + implicitHeight + s(8)) <= limitY
-    readonly property bool fitsAbove: (widgetProxy.y - widgetProxy.selectionGap - implicitHeight - s(8)) >= 0
-    readonly property bool fitsRight: (widgetProxy.x + widgetProxy.width + widgetProxy.selectionGap + implicitWidth + s(8)) <= redactorMode.safeWidth
-    readonly property bool fitsLeft: (widgetProxy.x - widgetProxy.selectionGap - implicitWidth - s(8)) >= 0
-
-    readonly property int calculatedPosMode: {
-        if (fitsBelow) return 0;
-        if (fitsAbove) return 1;
-        if (fitsRight) return 2;
-        if (fitsLeft) return 3;
-        return 4;
-    }
-
-    property int posMode: 0
-
-    onCalculatedPosModeChanged: {
-        if (!dragging) posMode = calculatedPosMode;
-    }
-    Component.onCompleted: posMode = calculatedPosMode
-
-    x: {
-        if (posMode === 2) {
-            return widgetProxy.width + widgetProxy.selectionGap + s(8);
-        } else if (posMode === 3) {
-            return -widgetProxy.selectionGap - implicitWidth - s(8);
-        } else {
-            let idealX = (widgetProxy.width - implicitWidth) / 2;
-            let screenX = widgetProxy.x + idealX;
-            let clampedScreenX = Math.max(s(8), Math.min(redactorMode.safeWidth - implicitWidth - s(8), screenX));
-            return clampedScreenX - widgetProxy.x;
-        }
-    }
-
-    y: {
-        if (posMode === 0) {
-            return widgetProxy.height + widgetProxy.selectionGap + s(8);
-        } else if (posMode === 1) {
-            return -widgetProxy.selectionGap - implicitHeight - s(8);
-        } else if (posMode === 2 || posMode === 3) {
-            let idealY = (widgetProxy.height - implicitHeight) / 2;
-            let screenY = widgetProxy.y + idealY;
-            let clampedScreenY = Math.max(s(8), Math.min(limitY - implicitHeight - s(8), screenY));
-            return clampedScreenY - widgetProxy.y;
-        } else {
-            let screenY = Math.min(limitY - implicitHeight - s(15), Math.max(s(15), widgetProxy.y + widgetProxy.height - implicitHeight - s(15)));
-            return screenY - widgetProxy.y;
-        }
-    }
-
-    property var variantsList: WidgetRegistry.variantList(widgetProxy.wType)
-    property bool hasVariants: variantsList.length > 1
-
-    // ── Per-widget frost amount ──
-    // `wBlur` lives on the widget's own row (0-100 %, absent = off), so one widget can frost without touching the
-    // theme's glass or its neighbours, and the value follows the widget back onto the desktop.
-    readonly property var currentRow: (redactorMode && redactorMode.activeWidgetsModel && widgetProxy
-        && widgetProxy.wIndex >= 0 && widgetProxy.wIndex < redactorMode.activeWidgetsModel.count)
-        ? redactorMode.activeWidgetsModel.get(widgetProxy.wIndex) : null
-    readonly property real blurPercent: {
-        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wBlur : undefined;
-        const v = Number(raw);
-        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
-    }
-    // The amount to bring back when the pill turns the widget's frost on again.
-    property real lastBlur: 100
-    function setBlur(percent) {
-        redactorMode.setWidgetProperty("wBlur", Math.round(Math.max(0, Math.min(100, percent))));
-    }
-    function toggleBlur() {
-        if (bottomChrome.blurPercent > 0) {
-            bottomChrome.lastBlur = bottomChrome.blurPercent;
-            bottomChrome.setBlur(0);
-        } else {
-            bottomChrome.setBlur(bottomChrome.lastBlur > 0 ? bottomChrome.lastBlur : 100);
-        }
-    }
-    function previewBlur(percent) {
-        const model = redactorMode.activeWidgetsModel;
-        if (!model || !widgetProxy || widgetProxy.wIndex < 0) return;
-        model.setProperty(widgetProxy.wIndex, "wBlur", Math.round(Math.max(0, Math.min(100, percent))));
-    }
-    function commitBlur() {
-        bottomChrome.setBlur(bottomChrome.blurPercent);
-    }
-    function applyBlurToAll(percent) {
-        const model = redactorMode.activeWidgetsModel;
-        if (!model) return;
-        const v = Math.round(Math.max(0, Math.min(100, percent)));
-        const mon = redactorMode.redactorWindow.safeMonitorName;
-        for (let i = 0; i < model.count; i++) {
-            const id = String(model.get(i).wId);
-            model.setProperty(i, "wBlur", v);
-            WidgetSync.setProperty(mon, id, "wBlur", v);
-        }
-        redactorMode.commitHistory();
-    }
-
-    // ── Per-widget glass transparency ──
-    // `wGlass` lives beside `wBlur` in the widget's own row (0-100 %, absent = off).
-    // Higher values make the frosted background more see-through without fading
-    // the widget's contents, and the value travels with the widget to the desktop.
-    readonly property real glassPercent: {
-        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wGlass : undefined;
-        const v = Number(raw);
-        return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
-    }
-    property real lastGlass: 35
-    function setGlass(percent) {
-        redactorMode.setWidgetProperty("wGlass", Math.round(Math.max(0, Math.min(100, percent))));
-    }
-    function toggleGlass() {
-        if (bottomChrome.glassPercent > 0) {
-            bottomChrome.lastGlass = bottomChrome.glassPercent;
-            bottomChrome.setGlass(0);
-        } else {
-            bottomChrome.setGlass(bottomChrome.lastGlass > 0 ? bottomChrome.lastGlass : 35);
-        }
-    }
-    function previewGlass(percent) {
-        const model = redactorMode.activeWidgetsModel;
-        if (!model || !widgetProxy || widgetProxy.wIndex < 0) return;
-        model.setProperty(widgetProxy.wIndex, "wGlass", Math.round(Math.max(0, Math.min(100, percent))));
-    }
-    function commitGlass() {
-        bottomChrome.setGlass(bottomChrome.glassPercent);
-    }
-    function applyGlassToAll(percent) {
-        const model = redactorMode.activeWidgetsModel;
-        if (!model) return;
-        const v = Math.round(Math.max(0, Math.min(100, percent)));
-        const mon = redactorMode.redactorWindow.safeMonitorName;
-        for (let i = 0; i < model.count; i++) {
-            const id = String(model.get(i).wId);
-            model.setProperty(i, "wGlass", v);
-            WidgetSync.setProperty(mon, id, "wGlass", v);
-        }
-        redactorMode.commitHistory();
-    }
-
-    // ── Unified Compact Glass Inspector Card ──
+    // ── Floating Capsule Pill (like iRiS Screenshots 1, 2, 3) ──
     Rectangle {
         id: chromeCard
-        implicitWidth: Math.max(s(356), cardCol.implicitWidth + s(20))
-        implicitHeight: cardCol.implicitHeight + s(20)
-        radius: s(16)
-        color: chromeGlass.active ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.90)
+        implicitWidth: pillRow.implicitWidth + s(12)
+        implicitHeight: s(40)
+        radius: height / 2
+        color: chromeGlass.active ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.94)
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.14)
 
@@ -201,517 +211,551 @@ Item {
             anchors.fill: parent
             radius: parent.radius
             tintColor: ThemeBackend.crust
-            tintAmount: 0.72
+            tintAmount: 0.78
         }
 
-        ColumnLayout {
-            id: cardCol
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: s(10)
-            spacing: s(8)
+        RowLayout {
+            id: pillRow
+            anchors.centerIn: parent
+            spacing: s(6)
 
-            // ── Row 1: Compact Metrics + Quick Actions ──
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: s(5)
+            // Locked icon prefix (Screenshot 3)
+            Text {
+                visible: bottomChrome.isLocked
+                leftPadding: s(6)
+                font.family: ThemeBackend.iconFont
+                font.pixelSize: s(14)
+                color: ThemeBackend.subtext0
+                text: "󰌾"
+            }
 
-                Rectangle {
-                    implicitWidth: dimText.implicitWidth + s(14)
-                    implicitHeight: s(28)
-                    radius: s(9)
-                    color: Qt.rgba(1, 1, 1, 0.07)
+            // Widget title
+            Text {
+                leftPadding: bottomChrome.isLocked ? s(2) : s(8)
+                rightPadding: s(4)
+                text: bottomChrome.widgetTitle
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(12)
+                font.bold: true
+                color: ThemeBackend.text
+            }
 
-                    Text {
-                        id: dimText
-                        anchors.centerIn: parent
-                        text: {
-                            let w = Math.round(widgetProxy.model.wWidth);
-                            let h = Math.round(widgetProxy.model.wHeight);
-                            let def = widgetProxy.getDefaultSize(preview.item);
-                            let pct = def.w > 0 ? Math.round((w / def.w) * 100) : 100;
-                            return w + "×" + h + " · " + pct + "%";
+            // Locked blue unlock circle (Screenshot 3)
+            Rectangle {
+                visible: bottomChrome.isLocked
+                width: s(30)
+                height: s(30)
+                radius: width / 2
+                color: lockUnlockMa.containsMouse ? Qt.lighter(ThemeBackend.blue, 1.1) : ThemeBackend.blue
+                Text {
+                    anchors.centerIn: parent
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: s(14)
+                    color: ThemeBackend.crust
+                    text: "󰌾"
+                }
+                MouseArea {
+                    id: lockUnlockMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: bottomChrome.toggleLock()
+                }
+            }
+
+            // Unlocked controls (Screenshots 1 & 2)
+            Rectangle {
+                visible: !bottomChrome.isLocked
+                implicitWidth: sizeGroupRow.implicitWidth + s(6)
+                implicitHeight: s(30)
+                radius: height / 2
+                color: Qt.rgba(1, 1, 1, 0.07)
+
+                RowLayout {
+                    id: sizeGroupRow
+                    anchors.centerIn: parent
+                    spacing: s(2)
+
+                    Repeater {
+                        model: [
+                            { key: "Small", scale: 0.8, icon: "󰝣" },
+                            { key: "Medium", scale: 1.0, icon: "󰜦" },
+                            { key: "Large", scale: 1.35, icon: "󰕰" }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool active: bottomChrome.sizeLabel === modelData.key
+                            implicitWidth: s(30)
+                            implicitHeight: s(24)
+                            radius: height / 2
+                            color: active ? ThemeBackend.text : (szPillMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent")
+                            Text {
+                                anchors.centerIn: parent
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: s(13)
+                                color: active ? ThemeBackend.crust : ThemeBackend.text
+                                text: modelData.icon
+                            }
+                            MouseArea {
+                                id: szPillMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: bottomChrome.applySizePreset(modelData.scale)
+                            }
                         }
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: s(10)
-                        font.bold: true
-                        color: ThemeBackend.text
                     }
                 }
+            }
 
-                Item { Layout.fillWidth: true }
-
-                Repeater {
-                    model: WidgetRegistry.additionalSettings(widgetProxy.wType, "top", widgetProxy.wVariant)
-                    delegate: RedactorSettingLoader {
-                        ownerProxy: widgetProxy
-                        faceLoader: preview
-                        ownerRedactor: redactorMode
-                        defaultComponent: defaultAdditionalButtonComponent
-                    }
+            // Bring to front (Layers)
+            Rectangle {
+                visible: !bottomChrome.isLocked
+                width: s(30); height: s(30); radius: width / 2
+                color: layerMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                Text {
+                    anchors.centerIn: parent
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.text; text: "󰔨"
                 }
-
-                // Frost of this widget alone: never the whole shell. The pill flips it, the row below sets how much.
-                ClickButton {
-                    implicitHeight: s(28)
-                    cornerRadius: s(9)
-                    horizontalPadding: s(8)
-                    buttonIcon: "󰂵"
-                    iconFontSize: s(11)
-                    buttonText: bottomChrome.blurPercent > 0 ? Math.round(bottomChrome.blurPercent) + "%" : "Off"
-                    textFontSize: s(10)
-                    accentColor: bottomChrome.blurPercent > 0 ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
-                    textColor: bottomChrome.blurPercent > 0 ? ThemeBackend.crust : ThemeBackend.subtext1
-                    enabled: !ThemeBackend.gameModeOverride
-                    onClicked: bottomChrome.toggleBlur()
+                MouseArea {
+                    id: layerMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: widgetProxy.bringToFront()
                 }
+            }
 
-                // How see-through this widget's glass is, independent of blur.
-                ClickButton {
-                    implicitHeight: s(28)
-                    cornerRadius: s(9)
-                    horizontalPadding: s(8)
-                    buttonIcon: "󰟶"
-                    iconFontSize: s(11)
-                    buttonText: bottomChrome.glassPercent > 0 ? Math.round(bottomChrome.glassPercent) + "%" : "Off"
-                    textFontSize: s(10)
-                    accentColor: bottomChrome.glassPercent > 0 ? ThemeBackend.green : Qt.rgba(1, 1, 1, 0.08)
-                    textColor: bottomChrome.glassPercent > 0 ? ThemeBackend.crust : ThemeBackend.subtext1
-                    enabled: !ThemeBackend.gameModeOverride
-                    onClicked: bottomChrome.toggleGlass()
+            // Lock button
+            Rectangle {
+                visible: !bottomChrome.isLocked
+                width: s(30); height: s(30); radius: width / 2
+                color: lockMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                Text {
+                    anchors.centerIn: parent
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.text; text: "󰌾"
                 }
-
-                IconButton {
-                    size: s(28)
-                    cornerRadius: s(9)
-                    buttonIcon: "󰑖"
-                    iconFontSize: s(14)
-                    accentColor: Qt.rgba(1, 1, 1, 0.08)
-                    textColor: ThemeBackend.text
-                    onClicked: widgetProxy.rotateWidget()
+                MouseArea {
+                    id: lockMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: bottomChrome.toggleLock()
                 }
+            }
 
-                IconButton {
-                    size: s(28)
-                    cornerRadius: s(9)
-                    buttonIcon: "󰑐"
-                    iconFontSize: s(13)
-                    accentColor: Qt.rgba(1, 1, 1, 0.08)
-                    textColor: ThemeBackend.text
-                    onClicked: widgetProxy.resetWidgetSize()
+            // Remove (minus circle)
+            Rectangle {
+                visible: !bottomChrome.isLocked
+                width: s(30); height: s(30); radius: width / 2
+                color: rmMa.containsMouse ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.28) : Qt.rgba(1, 1, 1, 0.07)
+                Text {
+                    anchors.centerIn: parent
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(15)
+                    color: rmMa.containsMouse ? ThemeBackend.red : ThemeBackend.text
+                    text: "󰍴"
                 }
-
-                DeleteButton {
-                    size: s(28)
-                    cornerRadius: s(9)
-                    iconFontSize: s(15)
+                MouseArea {
+                    id: rmMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onClicked: redactorMode.removeWidget(widgetProxy.wId)
                 }
             }
 
-            // ── Row 2: All Variants / Shapes in a clean grid with pop-out effect ──
-            GridLayout {
-                visible: bottomChrome.hasVariants
+            // Settings sheet toggle (white circle like Screenshot 1 & 2)
+            Rectangle {
+                visible: !bottomChrome.isLocked
+                width: s(30); height: s(30); radius: width / 2
+                color: bottomChrome.sheetOpen ? ThemeBackend.blue : (tuneMa.containsMouse ? Qt.lighter(ThemeBackend.text, 1.05) : ThemeBackend.text)
+                Text {
+                    anchors.centerIn: parent
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.crust; text: "󰒓"
+                }
+                MouseArea {
+                    id: tuneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: bottomChrome.sheetOpen = !bottomChrome.sheetOpen
+                }
+            }
+        }
+    }
+
+    // ── iRiS-Style 3-Tab Settings Sheet (Screenshot 4) ──
+    Rectangle {
+        id: settingsSheet
+        visible: bottomChrome.sheetOpen && !bottomChrome.isLocked
+        width: s(310)
+        height: sheetCol.implicitHeight + s(28)
+        radius: s(20)
+        color: sheetGlass.active ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.94)
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.14)
+        z: 60
+
+        property real lockedScreenX: s(12)
+        property real lockedScreenY: s(12)
+
+        function updatePosition() {
+            let rightX = widgetProxy.x + widgetProxy.width + widgetProxy.selectionGap + s(14);
+            let leftX = widgetProxy.x - widgetProxy.selectionGap - width - s(14);
+            let sx;
+            if (rightX + width <= redactorMode.safeWidth - s(12)) {
+                sx = rightX;
+            } else if (leftX >= s(12)) {
+                sx = leftX;
+            } else {
+                sx = Math.max(s(12), Math.min(redactorMode.safeWidth - width - s(12), widgetProxy.x + (widgetProxy.width - width) / 2));
+            }
+            let maxScreenY = Math.max(s(12), redactorMode.safeHeight - height - s(90));
+            let sy = Math.max(s(12), Math.min(maxScreenY, widgetProxy.y));
+            lockedScreenX = sx;
+            lockedScreenY = sy;
+        }
+
+        onVisibleChanged: if (visible) updatePosition()
+
+        x: lockedScreenX - widgetProxy.x
+        y: lockedScreenY - widgetProxy.y
+
+        GlassFill {
+            id: sheetGlass
+            anchors.fill: parent
+            radius: parent.radius
+            tintColor: ThemeBackend.crust
+            tintAmount: 0.80
+        }
+
+        MouseArea { anchors.fill: parent }
+
+        ColumnLayout {
+            id: sheetCol
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.margins: s(14)
+            spacing: s(12)
+
+            // Header: Icon badge + subtitle + title + close
+            RowLayout {
                 Layout.fillWidth: true
-                columns: 4
-                columnSpacing: s(5)
-                rowSpacing: s(5)
+                spacing: s(10)
 
-                Repeater {
-                    model: bottomChrome.variantsList
-                    delegate: Rectangle {
-                        id: varChip
-                        required property var modelData
-                        readonly property bool active: widgetProxy.wVariant === modelData.id
-                        readonly property bool containsMouse: chipMa.containsMouse
+                Rectangle {
+                    width: s(36); height: s(36); radius: s(10)
+                    color: ThemeBackend.peach
+                    Text {
+                        anchors.centerIn: parent
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(18)
+                        color: ThemeBackend.crust
+                        text: bottomChrome.widgetIcon
+                    }
+                }
 
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: s(1)
+                    Text {
+                        text: bottomChrome.sizeLabel + " · Serpantinum"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(10)
+                        color: ThemeBackend.subtext0
+                    }
+                    Text {
+                        text: bottomChrome.widgetTitle
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(15)
+                        font.bold: true
+                        color: ThemeBackend.text
+                        elide: Text.ElideRight
                         Layout.fillWidth: true
-                        implicitHeight: s(26)
-                        radius: s(8)
-                        color: active ? ThemeBackend.mauve : (containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.04))
-                        border.width: active ? 2 : 1
-                        border.color: active ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.06)
-                        scale: active ? 1.05 : (containsMouse ? 1.02 : 1.0)
-                        transformOrigin: Item.Center
-                        Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutQuad } }
-                        Behavior on color { ColorAnimation { duration: 150 } }
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
-                        Behavior on border.width { NumberAnimation { duration: 140 } }
-
-                        GlassFill {
-                            anchors.fill: parent
-                            radius: parent.radius
-                            tintColor: active ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.03)
-                            tintAmount: active ? 0.45 : 0.12
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            width: parent.width - s(8)
-                            text: varChip.modelData.label || varChip.modelData.id
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(10)
-                            font.bold: varChip.active
-                            color: varChip.active ? ThemeBackend.crust : ThemeBackend.text
-                            elide: Text.ElideRight
-                            horizontalAlignment: Text.AlignHCenter
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                        }
-
-                        MouseArea {
-                            id: chipMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: widgetProxy.applyVariant(varChip.modelData.id)
-                        }
                     }
                 }
-            }
 
-            // ── Row 3: Optional Widget-Specific Bottom Settings ──
-            RowLayout {
-                visible: bottomExtraRep.count > 0
-                Layout.fillWidth: true
-                spacing: s(6)
-
-                Repeater {
-                    id: bottomExtraRep
-                    model: WidgetRegistry.additionalSettings(widgetProxy.wType, "bottom", widgetProxy.wVariant)
-                    delegate: RedactorSettingLoader {
-                        ownerProxy: widgetProxy
-                        faceLoader: preview
-                        ownerRedactor: redactorMode
-                        defaultComponent: defaultAdditionalButtonComponent
-                    }
-                }
-            }
-
-            // ── Row 4: Compact Dual Sliders (Radius + Opacity) ──
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: s(6)
-
-                // Border Radius
                 Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: s(28)
-                    radius: s(9)
-                    color: Qt.rgba(1, 1, 1, 0.06)
+                    width: s(28); height: s(28); radius: width / 2
+                    color: sheetCloseMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.08)
+                    Text {
+                        anchors.centerIn: parent
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(12)
+                        color: ThemeBackend.text
+                        text: "✕"
+                    }
+                    MouseArea {
+                        id: sheetCloseMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                        onClicked: bottomChrome.sheetOpen = false
+                    }
+                }
+            }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: s(8)
-                        anchors.rightMargin: s(8)
-                        spacing: s(6)
+            // Segmented Tabs: Widget | Look | Arrange
+            Rectangle {
+                Layout.fillWidth: true
+                height: s(32)
+                radius: height / 2
+                color: Qt.rgba(1, 1, 1, 0.07)
 
-                        Text {
-                            text: "󰞁"
-                            font.family: ThemeBackend.iconFont
-                            font.pixelSize: s(12)
-                            color: ThemeBackend.peach
-                        }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: s(3)
+                    spacing: s(2)
 
-                        Draggable {
-                            id: radiusSlider
+                    Repeater {
+                        model: ["Widget", "Look", "Arrange"]
+                        delegate: Rectangle {
+                            required property string modelData
+                            required property int index
+                            readonly property bool active: bottomChrome.sheetTab === index
                             Layout.fillWidth: true
-                            Layout.preferredHeight: s(14)
-                            Layout.alignment: Qt.AlignVCenter
-                            from: 0
-                            to: 48
-                            stepSize: 1
-                            value: ThemeBackend.borderRadius
-                            backgroundColor: Qt.rgba(1, 1, 1, 0.12)
-                            accentColor: ThemeBackend.peach
-                            gradColor1: ThemeBackend.peach
-                            gradColor2: ThemeBackend.peach
-                            gradColor3: ThemeBackend.peach
-                            cornerRadius: s(7)
-                            handleSize: s(14)
-                            handleColor: ThemeBackend.text
-                            handleHoverColor: ThemeBackend.text
-                            handleDragColor: ThemeBackend.text
-                            handleBorderColor: ThemeBackend.crust
-                            showValueBubble: false
+                            Layout.fillHeight: true
+                            radius: height / 2
+                            color: active ? ThemeBackend.text : "transparent"
 
-                            onMoved: val => {
-                                ThemeBackend.borderRadius = Math.round(val);
+                            Text {
+                                anchors.centerIn: parent
+                                text: modelData
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: s(11)
+                                font.bold: true
+                                color: active ? ThemeBackend.crust : ThemeBackend.subtext0
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: bottomChrome.sheetTab = index
                             }
                         }
-
-                        Text {
-                            text: Math.round(ThemeBackend.borderRadius) + "px"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(9)
-                            font.bold: true
-                            color: ThemeBackend.subtext0
-                            Layout.preferredWidth: s(24)
-                            horizontalAlignment: Text.AlignRight
-                        }
                     }
                 }
+            }
 
-                // Opacity
-                Rectangle {
+            // ── TAB 0: Widget ──
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: s(10)
+                visible: bottomChrome.sheetTab === 0
+
+                Text {
+                    text: "Size"
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: s(11)
+                    color: ThemeBackend.subtext0
+                }
+
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: s(28)
-                    radius: s(9)
-                    color: Qt.rgba(1, 1, 1, 0.06)
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: s(8)
-                        anchors.rightMargin: s(8)
-                        spacing: s(6)
-
-                        Text {
-                            text: "󰃟"
-                            font.family: ThemeBackend.iconFont
-                            font.pixelSize: s(12)
-                            color: ThemeBackend.mauve
-                        }
-
-                        Draggable {
-                            id: opacitySlider
+                    spacing: s(6)
+                    Repeater {
+                        model: [
+                            { key: "Small", scale: 0.8, icon: "󰝣" },
+                            { key: "Medium", scale: 1.0, icon: "󰜦" },
+                            { key: "Large", scale: 1.35, icon: "󰕰" }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool active: bottomChrome.sizeLabel === modelData.key
                             Layout.fillWidth: true
-                            Layout.preferredHeight: s(14)
-                            Layout.alignment: Qt.AlignVCenter
-                            from: 0.0
-                            to: 100.0
-                            value: Math.round(widgetProxy.wOpacity * 100)
-                            backgroundColor: Qt.rgba(1, 1, 1, 0.12)
-                            accentColor: ThemeBackend.mauve
-                            gradColor1: ThemeBackend.mauve
-                            gradColor2: ThemeBackend.mauve
-                            gradColor3: ThemeBackend.mauve
-                            cornerRadius: s(7)
-                            handleSize: s(14)
-                            handleColor: ThemeBackend.text
-                            handleHoverColor: ThemeBackend.text
-                            handleDragColor: ThemeBackend.text
-                            handleBorderColor: ThemeBackend.crust
-                            showValueBubble: false
+                            height: s(58)
+                            radius: s(12)
+                            color: active ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.06)
 
-                            Connections {
-                                target: widgetProxy
-                                function onWOpacityChanged() {
-                                    opacitySlider.value = Math.round(widgetProxy.wOpacity * 100);
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: s(4)
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: s(18)
+                                    color: active ? ThemeBackend.crust : ThemeBackend.subtext0
+                                    text: modelData.icon
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: s(11)
+                                    font.bold: true
+                                    color: active ? ThemeBackend.crust : ThemeBackend.subtext0
+                                    text: modelData.key
                                 }
                             }
-
-                            onMoved: val => {
-                                widgetProxy.model.wOpacity = val / 100.0;
-                                widgetProxy.triggerSync();
-                            }
-
-                            onDragFinished: {
-                                widgetProxy.finalizeSync();
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: bottomChrome.applySizePreset(modelData.scale)
                             }
                         }
+                    }
+                }
 
-                        Text {
-                            text: Math.round(widgetProxy.wOpacity * 100) + "%"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(9)
-                            font.bold: true
-                            color: ThemeBackend.subtext0
-                            Layout.preferredWidth: s(26)
-                            horizontalAlignment: Text.AlignRight
+                // 01 Scale
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: s(8)
+                    Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Scale"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    PillSlider {
+                        Layout.preferredWidth: s(120)
+                        minVal: 0.5; maxVal: 1.8
+                        value: Math.max(0.5, Math.min(1.8, bottomChrome.currentScaleRatio))
+                        accentColor: ThemeBackend.text
+                        bgColor: Qt.rgba(1, 1, 1, 0.14)
+                        onMoved: val => bottomChrome.applySizePreset(val)
+                    }
+                    Text {
+                        text: Math.round(bottomChrome.currentScaleRatio * 100) + "%"
+                        font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text
+                    }
+                }
+
+                // 02 Face / Variant
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: s(6)
+                    visible: bottomChrome.hasVariants
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: s(6)
+                        Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Face"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    }
+
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: s(4)
+                        Repeater {
+                            model: bottomChrome.variantsList
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool active: widgetProxy.wVariant === modelData.id
+                                implicitWidth: vTxt.implicitWidth + s(14)
+                                height: s(24)
+                                radius: height / 2
+                                color: active ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.08)
+                                Text {
+                                    id: vTxt; anchors.centerIn: parent
+                                    text: modelData.label || modelData.id
+                                    font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true
+                                    color: active ? ThemeBackend.crust : ThemeBackend.subtext0
+                                }
+                                MouseArea {
+                                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                                    onClicked: widgetProxy.applyVariant(modelData.id)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Additional widget-specific actions (e.g. Pick Image, Edit Text)
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: s(6)
+                    visible: topAddRep.count > 0 || botAddRep.count > 0
+                    Repeater {
+                        id: topAddRep
+                        model: WidgetRegistry.additionalSettings(widgetProxy.wType, "top", widgetProxy.wVariant)
+                        delegate: RedactorSettingLoader {
+                            ownerProxy: widgetProxy; faceLoader: preview; ownerRedactor: redactorMode; defaultComponent: defaultAdditionalButtonComponent
+                        }
+                    }
+                    Repeater {
+                        id: botAddRep
+                        model: WidgetRegistry.additionalSettings(widgetProxy.wType, "bottom", widgetProxy.wVariant)
+                        delegate: RedactorSettingLoader {
+                            ownerProxy: widgetProxy; faceLoader: preview; ownerRedactor: redactorMode; defaultComponent: defaultAdditionalButtonComponent
                         }
                     }
                 }
             }
 
-            // ── Row 5: How much this widget frosts, and the same for every widget ──
-            RowLayout {
+            // ── TAB 1: Look ──
+            ColumnLayout {
                 Layout.fillWidth: true
-                spacing: s(6)
-                opacity: ThemeBackend.gameModeOverride ? 0.5 : 1.0
+                spacing: s(10)
+                visible: bottomChrome.sheetTab === 1
 
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: s(28)
-                    radius: s(9)
-                    color: Qt.rgba(1, 1, 1, 0.06)
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: s(8)
-                        anchors.rightMargin: s(8)
-                        spacing: s(6)
-
-                        Text {
-                            text: "󰂵"
-                            font.family: ThemeBackend.iconFont
-                            font.pixelSize: s(12)
-                            color: ThemeBackend.blue
-                        }
-
-                        Text {
-                            text: "Blur"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(9)
-                            font.bold: true
-                            color: ThemeBackend.subtext0
-                        }
-
-                        Draggable {
-                            id: blurSlider
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: s(14)
-                            Layout.alignment: Qt.AlignVCenter
-                            from: 0
-                            to: 100
-                            stepSize: 1
-                            value: 0
-                            backgroundColor: Qt.rgba(1, 1, 1, 0.12)
-                            accentColor: ThemeBackend.blue
-                            gradColor1: ThemeBackend.blue
-                            gradColor2: ThemeBackend.blue
-                            gradColor3: ThemeBackend.blue
-                            cornerRadius: s(7)
-                            handleSize: s(14)
-                            handleColor: ThemeBackend.text
-                            handleHoverColor: ThemeBackend.text
-                            handleDragColor: ThemeBackend.text
-                            handleBorderColor: ThemeBackend.crust
-                            showValueBubble: false
-                            enabled: !ThemeBackend.gameModeOverride
-
-                            Component.onCompleted: value = bottomChrome.blurPercent
-
-                            Connections {
-                                target: bottomChrome
-                                function onBlurPercentChanged() {
-                                    blurSlider.value = bottomChrome.blurPercent;
-                                }
-                            }
-
-                            onMoved: val => bottomChrome.previewBlur(val)
-                            onDragFinished: bottomChrome.commitBlur()
-                        }
-
-                        Text {
-                            text: Math.round(blurSlider.value) + "%"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(9)
-                            font.bold: true
-                            color: ThemeBackend.subtext0
-                            Layout.preferredWidth: s(28)
-                            horizontalAlignment: Text.AlignRight
-                        }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Opacity"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    PillSlider {
+                        Layout.preferredWidth: s(120); minVal: 0.1; maxVal: 1.0; value: widgetProxy.wOpacity
+                        accentColor: ThemeBackend.blue; bgColor: Qt.rgba(1, 1, 1, 0.14)
+                        onMoved: val => redactorMode.setWidgetProperty("wOpacity", val)
                     }
+                    Text { text: Math.round(widgetProxy.wOpacity * 100) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Frost"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    PillSlider {
+                        Layout.preferredWidth: s(120); minVal: 0; maxVal: 100; value: bottomChrome.blurPercent
+                        accentColor: ThemeBackend.mauve; bgColor: Qt.rgba(1, 1, 1, 0.14)
+                        onMoved: val => bottomChrome.setBlur(val)
+                    }
+                    Text { text: Math.round(bottomChrome.blurPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "03"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    PillSlider {
+                        Layout.preferredWidth: s(120); minVal: 0; maxVal: 100; value: bottomChrome.glassPercent
+                        accentColor: ThemeBackend.green; bgColor: Qt.rgba(1, 1, 1, 0.14)
+                        onMoved: val => bottomChrome.setGlass(val)
+                    }
+                    Text { text: Math.round(bottomChrome.glassPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
                 }
 
                 ClickButton {
-                    implicitHeight: s(28)
-                    cornerRadius: s(9)
-                    horizontalPadding: s(9)
-                    buttonIcon: "󰓡"
-                    iconFontSize: s(11)
-                    buttonText: "All"
-                    textFontSize: s(10)
-                    accentColor: Qt.rgba(1, 1, 1, 0.08)
-                    textColor: ThemeBackend.subtext1
-                    enabled: !ThemeBackend.gameModeOverride
-                    onClicked: bottomChrome.applyBlurToAll(bottomChrome.blurPercent)
-                }
-            }
-
-            // ── Row 6: How see-through this widget's glass is ──
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: s(6)
-                opacity: ThemeBackend.gameModeOverride ? 0.5 : 1.0
-
-                Rectangle {
                     Layout.fillWidth: true
-                    implicitHeight: s(28)
-                    radius: s(9)
-                    color: Qt.rgba(1, 1, 1, 0.06)
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: s(8)
-                        anchors.rightMargin: s(8)
-                        spacing: s(6)
-
-                        Text {
-                            text: "󰟶"
-                            font.family: ThemeBackend.iconFont
-                            font.pixelSize: s(12)
-                            color: ThemeBackend.green
-                        }
-
-                        Text {
-                            text: "Glass"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(9)
-                            font.bold: true
-                            color: ThemeBackend.subtext0
-                        }
-
-                        Draggable {
-                            id: glassSlider
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: s(14)
-                            Layout.alignment: Qt.AlignVCenter
-                            from: 0
-                            to: 100
-                            stepSize: 1
-                            value: 0
-                            backgroundColor: Qt.rgba(1, 1, 1, 0.12)
-                            accentColor: ThemeBackend.green
-                            gradColor1: ThemeBackend.green
-                            gradColor2: ThemeBackend.green
-                            gradColor3: ThemeBackend.green
-                            cornerRadius: s(7)
-                            handleSize: s(14)
-                            handleColor: ThemeBackend.text
-                            handleHoverColor: ThemeBackend.text
-                            handleDragColor: ThemeBackend.text
-                            handleBorderColor: ThemeBackend.crust
-                            showValueBubble: false
-                            enabled: !ThemeBackend.gameModeOverride
-
-                            Component.onCompleted: value = bottomChrome.glassPercent
-
-                            Connections {
-                                target: bottomChrome
-                                function onGlassPercentChanged() {
-                                    glassSlider.value = bottomChrome.glassPercent;
-                                }
-                            }
-
-                            onMoved: val => bottomChrome.previewGlass(val)
-                            onDragFinished: bottomChrome.commitGlass()
-                        }
-
-                        Text {
-                            text: Math.round(glassSlider.value) + "%"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: s(9)
-                            font.bold: true
-                            color: ThemeBackend.subtext0
-                            Layout.preferredWidth: s(28)
-                            horizontalAlignment: Text.AlignRight
-                        }
-                    }
-                }
-
-                ClickButton {
-                    implicitHeight: s(28)
-                    cornerRadius: s(9)
-                    horizontalPadding: s(9)
-                    buttonIcon: "󰓡"
-                    iconFontSize: s(11)
-                    buttonText: "All"
-                    textFontSize: s(10)
+                    implicitHeight: s(30)
+                    cornerRadius: s(10)
+                    buttonIcon: "󰌨"
+                    buttonText: "Apply Glass to All"
+                    textFontSize: s(11)
                     accentColor: Qt.rgba(1, 1, 1, 0.08)
-                    textColor: ThemeBackend.subtext1
-                    enabled: !ThemeBackend.gameModeOverride
+                    textColor: ThemeBackend.text
                     onClicked: bottomChrome.applyGlassToAll(bottomChrome.glassPercent)
+                }
+            }
+
+            // ── TAB 2: Arrange ──
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: s(8)
+                visible: bottomChrome.sheetTab === 2
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Layer"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    ClickButton {
+                        implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
+                        buttonIcon: "󰔨"; buttonText: "Bring to Front"; textFontSize: s(11)
+                        accentColor: Qt.rgba(1, 1, 1, 0.08); textColor: ThemeBackend.text
+                        onClicked: widgetProxy.bringToFront()
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Rotate"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    ClickButton {
+                        implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
+                        buttonIcon: "󰑖"; buttonText: Math.round(widgetProxy.wRotation) + "°"; textFontSize: s(11)
+                        accentColor: Qt.rgba(1, 1, 1, 0.08); textColor: ThemeBackend.text
+                        onClicked: widgetProxy.rotateWidget()
+                    }
+                }
+
+                ClickButton {
+                    Layout.fillWidth: true
+                    implicitHeight: s(32)
+                    cornerRadius: s(10)
+                    buttonIcon: "󰆴"
+                    buttonText: "Remove Widget"
+                    textFontSize: s(11)
+                    accentColor: Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.22)
+                    textColor: ThemeBackend.red
+                    onClicked: redactorMode.removeWidget(widgetProxy.wId)
                 }
             }
         }

@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import "widgets"
 import "guide"
+import "end4widgets"
 import "notifications/weather"
 import "notifications/battery"
 
@@ -84,6 +85,11 @@ ShellRoot {
         function deactivate(): void {
             if (screenshotLoader.item) screenshotLoader.item.deactivate();
         }
+
+        function colorPicker(img: string, targetMon: string): void {
+            let overlay = ensureScreenshotOverlay();
+            if (overlay) overlay.toggleColorPicker(img, targetMon);
+        }
     }
 
     LazyLoader {
@@ -151,6 +157,11 @@ ShellRoot {
             id: launcherLoader
             source: launcherHolder.loadedOnce ? "launcher/Launcher.qml" : ""
         }
+        Timer {
+            interval: 2500
+            running: !launcherHolder.loadedOnce
+            onTriggered: launcherHolder.loadedOnce = true
+        }
     }
     DeferredOverlay {
         requested: ClipboardController.isVisible
@@ -214,6 +225,7 @@ ShellRoot {
         active: !performanceMode && quickactionsEnabled
         source: "quickactions/Floating.qml"
     }
+    End4WidgetsLayer {}
 
     Component.onCompleted: {
         Qt.application.organization = "serpantinum";

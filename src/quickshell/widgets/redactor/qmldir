@@ -10,4 +10,6 @@ RedactorImagePicker 1.0 RedactorImagePicker.qml
 RedactorResizeHandle 1.0 RedactorResizeHandle.qml
 RedactorSettingLoader 1.0 RedactorSettingLoader.qml
 RedactorChrome 1.0 RedactorChrome.qml
+StageBarPreview 1.0 StageBarPreview.qml
+StageDockPreview 1.0 StageDockPreview.qml
 WidgetProxy 1.0 WidgetProxy.qml
