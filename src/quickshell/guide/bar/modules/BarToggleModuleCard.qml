@@ -40,12 +40,16 @@ BarModuleCard {
             property bool kbShowIcon: tab.kbShowIcon
             property string weatherStyle: variantId !== "" ? variantId : tab.weatherStyle
             property bool weatherShowIcon: tab.weatherShowIcon
+            property string briStyle: variantId !== "" ? variantId : tab.briStyle
+            property bool briShowIcon: tab.briShowIcon
+            property bool briShowPercent: tab.briShowPercent
             property string trayStyle: variantId !== "" ? variantId : tab.trayStyle
             property string focusStyle: variantId !== "" ? variantId : tab.focusStyle
             property string wifiAccent: tab.accentFor("wifi")
             property string btAccent: tab.accentFor("bt")
             property string volAccent: tab.accentFor("vol")
             property string micAccent: tab.accentFor("mic")
+            property string briAccent: tab.accentFor("bri")
             property string trayAccent: tab.accentFor("tray")
             property string batAccent: tab.accentFor("bat")
             property string focusAccent: tab.accentFor("focus")

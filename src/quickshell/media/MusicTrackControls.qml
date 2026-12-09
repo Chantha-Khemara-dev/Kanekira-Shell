@@ -228,7 +228,7 @@ ColumnLayout {
             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
             textColor: isHoveredOrHighlighted ? (ThemeBackend.text || "#cdd6f4") : (ThemeBackend.subtext0 || "#a6adc8")
             Layout.alignment: Qt.AlignVCenter
-            onClicked: if (root.targetPlayer && root.targetPlayer.canGoPrevious) root.targetPlayer.previous()
+            onClicked: MprisController.previousForPlayer(root.targetPlayer)
         }
 
         Item {
@@ -299,7 +299,7 @@ ColumnLayout {
             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
             textColor: isHoveredOrHighlighted ? (ThemeBackend.text || "#cdd6f4") : (ThemeBackend.subtext0 || "#a6adc8")
             Layout.alignment: Qt.AlignVCenter
-            onClicked: if (root.targetPlayer && root.targetPlayer.canGoNext) root.targetPlayer.next()
+            onClicked: MprisController.nextForPlayer(root.targetPlayer)
         }
     }
 }

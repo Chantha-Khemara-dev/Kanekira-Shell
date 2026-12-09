@@ -275,6 +275,24 @@ PanelWindow {
         if (contentGlass.active) contentGlass.refresh(true);
     }
 
+    // Failsafe: if the intro sequence is interrupted (hot-reload, rapid
+    // open/close, tab-file reload) introContentCard can stay stuck at 0
+    // while the panel/tab bar are already visible — content stays invisible
+    // even though isOpen is true. Force the settled state shortly after open.
+    Timer {
+        id: introFailsafe
+        interval: Math.max(400, root.effectiveAnimDuration + 350)
+        running: false
+        repeat: false
+        onTriggered: {
+            if (!root.isOpen) return;
+            root.introContent = 1.0;
+            root.introTabBar = 1.0;
+            root.introContentCard = 1.0;
+            root.refreshGlassNow();
+        }
+    }
+
     function resetAndPlayIntro() {
         if (animStyle === "none") {
             closeSequence.stop();
@@ -287,6 +305,7 @@ PanelWindow {
         }
         closeSequence.stop();
         startupSequence.restart();
+        introFailsafe.restart();
         Qt.callLater(refreshGlassNow);
     }
 
@@ -341,7 +360,12 @@ PanelWindow {
                 easing.type: Easing.OutQuint
             }
         }
-        onFinished: root.refreshGlassNow()
+        onFinished: {
+            root.introContent = 1.0;
+            root.introTabBar = 1.0;
+            root.introContentCard = 1.0;
+            root.refreshGlassNow();
+        }
     }
 
     ParallelAnimation {

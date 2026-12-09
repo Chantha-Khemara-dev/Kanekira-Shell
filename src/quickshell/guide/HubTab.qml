@@ -11,14 +11,50 @@ GuideTab {
     property string searchText: ""
     property string activeFilter: "all"
 
+    function cardBg(hovered, elevated) {
+        let c = elevated ? ThemeBackend.surface1 : ThemeBackend.surface0;
+        if (ThemeBackend.liquidGlass) {
+            let a = elevated ? (hovered ? 0.46 : 0.34) : (hovered ? 0.40 : 0.24);
+            return Qt.alpha(c, a);
+        }
+        return Qt.rgba(c.r, c.g, c.b, hovered ? 0.85 : 0.62);
+    }
+
+    function cardBorder(active, accent) {
+        if (active) return Qt.alpha(accent || ThemeBackend.mauve, 0.58);
+        return Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, ThemeBackend.liquidGlass ? 0.13 : 0.08);
+    }
+
+    function textOn(col) {
+        return (typeof ThemeBackend.onColor === "function") ? ThemeBackend.onColor(col) : ThemeBackend.crust;
+    }
+
+    function kindLabel(kind) {
+        if (kind === "widgets") return "WIDGET";
+        if (kind === "themes") return "THEME";
+        return "COMPONENT";
+    }
+
+    function countForKind(kind) {
+        if (kind === "all") return hubTab.catalog.length;
+        let c = 0;
+        for (let i = 0; i < hubTab.catalog.length; i++) {
+            if (hubTab.catalog[i].kind === kind) c++;
+        }
+        return c;
+    }
+
     readonly property var catalog: [
-        { id: "orbit",     kind: "components", title: "Orbit Overview",  author: "Serpantinum", desc: "Spatial Niri workspace navigator with Orbit Studio & Shelf.", tabKey: "orbit",    icon: "󰖯", accent: "#74c7ec" },
-        { id: "dock",      kind: "components", title: "Smart Dock",      author: "Serpantinum", desc: "Auto-hide application dock with pinned apps and hover scale.", tabKey: "dock",     icon: "󰘔", accent: "#fab387" },
-        { id: "launcher",  kind: "components", title: "App Launcher",    author: "Serpantinum", desc: "Fast search launcher with clipboard, emoji, and calculator.", tabKey: "launcher", icon: "󰵆", accent: "#89b4fa" },
-        { id: "sidebar",   kind: "components", title: "Control Sidebars",author: "Serpantinum", desc: "Left & right sidebars with media, notifications, and quick toggles.", tabKey: "sidebar",  icon: "󰕮", accent: "#cba6f7" },
-        { id: "widgets",   kind: "widgets",    title: "Desktop Widgets", author: "Serpantinum", desc: "Clock, weather, music, GitHub, uptime, calendar, and snake widgets.", tabKey: "display_widgets", icon: "󰕰", accent: "#f9e2af" },
-        { id: "wallpaper", kind: "themes",     title: "Wallpaper Engine",author: "Serpantinum", desc: "Static & live video wallpapers with automatic Matugen theming.", tabKey: "theme_wallpapers",icon: "󰸉", accent: "#f5c2e7" },
-        { id: "overlay",   kind: "components", title: "Game Overlay",    author: "Serpantinum", desc: "Performance HUD, FPS monitor, and quick gaming controls.", tabKey: "overlay",  icon: "󰊗", accent: "#f38ba8" }
+        { id: "orbit",     kind: "components", title: "Orbit Overview",   author: "Serpantinum", desc: "Spatial Niri workspace navigator with Orbit Studio & Shelf.",     tabKey: "orbit",            icon: "󰖯", accent: "#74c7ec" },
+        { id: "dock",      kind: "components", title: "Smart Dock",       author: "Serpantinum", desc: "Auto-hide application dock with pinned apps and hover scale.",    tabKey: "dock",             icon: "󰘔", accent: "#fab387" },
+        { id: "launcher",  kind: "components", title: "App Launcher",     author: "Serpantinum", desc: "Fast search launcher with clipboard, emoji, and calculator.",     tabKey: "launcher",         icon: "󰵆", accent: "#89b4fa" },
+        { id: "sidebar",   kind: "components", title: "Control Sidebars", author: "Serpantinum", desc: "Left & right sidebars with media, notifications & quick tools.",  tabKey: "sidebar",          icon: "󰕮", accent: "#cba6f7" },
+        { id: "ricelin",   kind: "components", title: "Ricelin Bar",      author: "Serpantinum", desc: "Modular top/side bar islands, chrome & floating pill layouts.",   tabKey: "ricelin",          icon: "󰖲", accent: "#a6e3a1" },
+        { id: "widgets",   kind: "widgets",    title: "Desktop Widgets",  author: "Serpantinum", desc: "Clock, weather, music, GitHub, uptime, calendar & snake widgets.",tabKey: "display_widgets",  icon: "󰕰", accent: "#f9e2af" },
+        { id: "wallpaper", kind: "themes",     title: "Wallpaper Engine", author: "Serpantinum", desc: "Static & live video wallpapers with automatic Matugen theming.",  tabKey: "theme_wallpapers", icon: "󰸉", accent: "#f5c2e7" },
+        { id: "theme",     kind: "themes",     title: "Themes & Colors",  author: "Serpantinum", desc: "Color palettes, Liquid Glass blur, opacity & corner radius.",     tabKey: "theme",            icon: "󰏘", accent: "#94e2d5" },
+        { id: "overlay",   kind: "components", title: "Game Overlay",     author: "Serpantinum", desc: "Performance HUD, FPS monitor, and quick gaming controls.",        tabKey: "overlay",          icon: "󰊗", accent: "#f38ba8" },
+        { id: "shortcuts", kind: "widgets",    title: "Keybind Cheat Sheet", author: "Serpantinum", desc: "Browse and search Niri & shell keyboard shortcuts.",           tabKey: "shortcuts",        icon: "󰌌", accent: "#eba0ac" }
     ]
 
     readonly property var filteredCatalog: {
@@ -27,7 +63,8 @@ GuideTab {
             const matchFilter = hubTab.activeFilter === "all" || item.kind === hubTab.activeFilter;
             const matchQuery = q.length === 0
                 || item.title.toLowerCase().indexOf(q) !== -1
-                || item.desc.toLowerCase().indexOf(q) !== -1;
+                || item.desc.toLowerCase().indexOf(q) !== -1
+                || item.kind.toLowerCase().indexOf(q) !== -1;
             return matchFilter && matchQuery;
         });
     }
@@ -42,188 +79,457 @@ GuideTab {
 
     Flickable {
         anchors.fill: parent
-        anchors.leftMargin: s(8)
-        anchors.rightMargin: s(8)
-        anchors.topMargin: s(4)
+        anchors.leftMargin: s(10)
+        anchors.rightMargin: s(10)
+        anchors.topMargin: s(6)
         anchors.bottomMargin: s(16)
         clip: true
         contentWidth: width
-        contentHeight: mainCol.implicitHeight + s(12)
+        contentHeight: mainCol.implicitHeight + s(16)
         boundsBehavior: Flickable.StopAtBounds
 
         ColumnLayout {
             id: mainCol
             width: parent.width
-            spacing: s(12)
+            spacing: s(14)
 
-        // Search Bar
-        Rectangle {
-            Layout.fillWidth: true
-            height: s(40)
-            radius: s(20)
-            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.85)
-            border.width: 1
-            border.color: searchInput.activeFocus ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12)
-
+            // ── 1. Header ──
             RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: s(14)
-                anchors.rightMargin: s(14)
-                spacing: s(8)
+                Layout.fillWidth: true
+                spacing: s(10)
 
-                Text {
-                    text: "󰍉"
-                    color: ThemeBackend.subtext0
-                    font.family: ThemeBackend.fontFamily
-                    font.pixelSize: s(15)
+                Rectangle {
+                    Layout.preferredWidth: s(34)
+                    Layout.preferredHeight: s(34)
+                    radius: s(10)
+                    color: Qt.alpha(ThemeBackend.mauve, 0.18)
+                    border.width: 1
+                    border.color: Qt.alpha(ThemeBackend.mauve, 0.4)
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰕮"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(16)
+                        color: ThemeBackend.mauve
+                    }
                 }
 
-                TextInput {
-                    id: searchInput
+                ColumnLayout {
                     Layout.fillWidth: true
-                    color: ThemeBackend.text
-                    font.family: ThemeBackend.fontFamily
-                    font.pixelSize: s(12)
-                    clip: true
-                    onTextChanged: hubTab.searchText = text
-
+                    spacing: s(1)
                     Text {
-                        visible: searchInput.text.length === 0
-                        text: "Search widgets, themes, and components..."
+                        text: "Module Hub"
+                        color: ThemeBackend.text
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(14)
+                        font.bold: true
+                    }
+                    Text {
+                        text: "Explore & launch built-in Serpantinum components"
                         color: ThemeBackend.subtext0
                         font.family: ThemeBackend.fontFamily
-                        font.pixelSize: s(12)
+                        font.pixelSize: s(10)
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+
+                Rectangle {
+                    implicitWidth: cntTxt.implicitWidth + s(14)
+                    implicitHeight: s(24)
+                    radius: s(12)
+                    color: hubTab.cardBg(false, false)
+                    border.width: 1
+                    border.color: hubTab.cardBorder(false)
+                    Text {
+                        id: cntTxt
+                        anchors.centerIn: parent
+                        text: hubTab.filteredCatalog.length + " / " + hubTab.catalog.length
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(9.5)
+                        font.bold: true
+                        color: ThemeBackend.subtext1
                     }
                 }
             }
-        }
 
-        // Filter Chips
-        Flow {
-            Layout.fillWidth: true
-            spacing: s(6)
+            // ── 2. Search Bar ──
+            Rectangle {
+                Layout.fillWidth: true
+                height: s(40)
+                radius: s(12)
+                color: hubTab.cardBg(searchInput.activeFocus, searchInput.activeFocus)
+                border.width: 1
+                border.color: hubTab.cardBorder(searchInput.activeFocus || searchInput.text.length > 0, ThemeBackend.mauve)
+                Behavior on border.color { ColorAnimation { duration: 140 } }
 
-            Repeater {
-                model: [
-                    { id: "all",        label: "Everything" },
-                    { id: "widgets",    label: "Widgets" },
-                    { id: "themes",     label: "Themes" },
-                    { id: "components", label: "Components" }
-                ]
-                Rectangle {
-                    id: chip
-                    required property var modelData
-                    readonly property bool active: hubTab.activeFilter === modelData.id
-                    height: s(30)
-                    width: chipTxt.implicitWidth + s(22)
-                    radius: s(15)
-                    color: active ? ThemeBackend.mauve : ThemeBackend.surface0
-                    border.width: 1
-                    border.color: active ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: s(12)
+                    anchors.rightMargin: s(8)
+                    spacing: s(8)
 
                     Text {
-                        id: chipTxt
-                        anchors.centerIn: parent
-                        text: chip.modelData.label
-                        color: chip.active ? ThemeBackend.crust : ThemeBackend.text
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: s(10.5)
-                        font.bold: chip.active
+                        text: "󰍉"
+                        color: searchInput.activeFocus ? ThemeBackend.mauve : ThemeBackend.subtext0
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(15)
+                        Behavior on color { ColorAnimation { duration: 140 } }
                     }
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: hubTab.activeFilter = chip.modelData.id
+
+                    TextInput {
+                        id: searchInput
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: ThemeBackend.text
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(12)
+                        selectionColor: Qt.alpha(ThemeBackend.mauve, 0.35)
+                        selectedTextColor: ThemeBackend.text
+                        selectByMouse: true
+                        clip: true
+                        onTextChanged: hubTab.searchText = text
+
+                        Text {
+                            anchors.fill: parent
+                            verticalAlignment: Text.AlignVCenter
+                            visible: searchInput.text.length === 0
+                            text: "Search widgets, themes, and components…"
+                            color: ThemeBackend.overlay0
+                            font: searchInput.font
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Rectangle {
+                        visible: searchInput.text.length > 0
+                        Layout.preferredWidth: s(24)
+                        Layout.preferredHeight: s(24)
+                        radius: s(7)
+                        color: clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.24) : Qt.rgba(1, 1, 1, 0.06)
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰅖"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(11)
+                            color: clrMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0
+                        }
+                        MouseArea {
+                            id: clrMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: { searchInput.text = ""; searchInput.forceActiveFocus(); }
+                        }
                     }
                 }
             }
-        }
 
-        // Hub Items List
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: s(8)
+            // ── 3. Filter Chips with Icons & Counts ──
+            Flow {
+                Layout.fillWidth: true
+                spacing: s(6)
 
-            Repeater {
-                model: hubTab.filteredCatalog
-                Rectangle {
-                    id: hubRow
-                    required property var modelData
-                    Layout.fillWidth: true
-                    height: s(68)
-                    radius: s(14)
-                    color: rowHov.containsMouse
-                        ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.75)
-                        : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                    border.width: 1
-                    border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                Repeater {
+                    model: [
+                        { id: "all",        icon: "󰕮", label: "Everything" },
+                        { id: "components", icon: "󰆧", label: "Components" },
+                        { id: "widgets",    icon: "󰕰", label: "Widgets" },
+                        { id: "themes",     icon: "󰏘", label: "Themes" }
+                    ]
+                    Rectangle {
+                        id: chip
+                        required property var modelData
+                        readonly property bool active: hubTab.activeFilter === modelData.id
+                        height: s(30)
+                        width: chipRow.implicitWidth + s(20)
+                        radius: s(15)
+                        color: active
+                            ? ThemeBackend.mauve
+                            : hubTab.cardBg(chipMa.containsMouse, false)
+                        border.width: 1
+                        border.color: active
+                            ? ThemeBackend.mauve
+                            : hubTab.cardBorder(chipMa.containsMouse, ThemeBackend.mauve)
+                        Behavior on color { ColorAnimation { duration: 130 } }
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.margins: s(12)
-                        spacing: s(12)
+                        RowLayout {
+                            id: chipRow
+                            anchors.centerIn: parent
+                            spacing: s(5)
 
-                        Rectangle {
-                            width: s(42); height: s(42); radius: s(12)
-                            color: Qt.rgba(hubRow.modelData.accent.r, hubRow.modelData.accent.g, hubRow.modelData.accent.b, 0.2)
                             Text {
-                                anchors.centerIn: parent
-                                text: hubRow.modelData.icon
-                                color: hubRow.modelData.accent
+                                text: chip.modelData.icon
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: s(11.5)
+                                color: chip.active ? hubTab.textOn(ThemeBackend.mauve) : ThemeBackend.subtext0
+                            }
+                            Text {
+                                text: chip.modelData.label
+                                color: chip.active ? hubTab.textOn(ThemeBackend.mauve) : ThemeBackend.text
                                 font.family: ThemeBackend.fontFamily
-                                font.pixelSize: s(18)
+                                font.pixelSize: s(10.5)
+                                font.bold: chip.active
+                            }
+                            Rectangle {
+                                implicitWidth: cNum.implicitWidth + s(8)
+                                implicitHeight: s(16)
+                                radius: s(8)
+                                color: chip.active
+                                    ? Qt.rgba(0, 0, 0, 0.18)
+                                    : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                                Text {
+                                    id: cNum
+                                    anchors.centerIn: parent
+                                    text: hubTab.countForKind(chip.modelData.id)
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: s(8.5)
+                                    font.bold: true
+                                    color: chip.active ? hubTab.textOn(ThemeBackend.mauve) : ThemeBackend.subtext0
+                                }
                             }
                         }
 
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: s(2)
-                            Text {
-                                text: hubRow.modelData.title
-                                color: ThemeBackend.text
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: s(12.5)
-                                font.bold: true
+                        MouseArea {
+                            id: chipMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: hubTab.activeFilter = chip.modelData.id
+                        }
+                    }
+                }
+            }
+
+            // ── 4. Empty State ──
+            Rectangle {
+                visible: hubTab.filteredCatalog.length === 0
+                Layout.fillWidth: true
+                implicitHeight: s(130)
+                radius: s(14)
+                color: hubTab.cardBg(false, false)
+                border.width: 1
+                border.color: hubTab.cardBorder(false)
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: s(8)
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "󰍉"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(24)
+                        color: ThemeBackend.overlay0
+                    }
+                    Text {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: "No matching modules found"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(11.5)
+                        color: ThemeBackend.subtext0
+                    }
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: rstTxt.implicitWidth + s(18)
+                        implicitHeight: s(26)
+                        radius: s(13)
+                        color: Qt.alpha(ThemeBackend.mauve, 0.22)
+                        border.width: 1
+                        border.color: Qt.alpha(ThemeBackend.mauve, 0.5)
+                        Text {
+                            id: rstTxt
+                            anchors.centerIn: parent
+                            text: "Reset filters"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(10)
+                            font.bold: true
+                            color: ThemeBackend.mauve
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                searchInput.text = "";
+                                hubTab.activeFilter = "all";
                             }
+                        }
+                    }
+                }
+            }
+
+            // ── 5. Responsive Bento Catalog Grid ──
+            GridLayout {
+                visible: hubTab.filteredCatalog.length > 0
+                Layout.fillWidth: true
+                columns: mainCol.width >= s(560) ? 2 : 1
+                columnSpacing: s(10)
+                rowSpacing: s(10)
+
+                Repeater {
+                    model: hubTab.filteredCatalog
+                    delegate: Rectangle {
+                        id: hubCard
+                        required property var modelData
+                        readonly property bool isLaunch: modelData.tabKey === "orbit"
+
+                        Layout.fillWidth: true
+                        implicitHeight: cardCol.implicitHeight + s(24)
+                        radius: s(14)
+                        color: hubTab.cardBg(rowHov.containsMouse, rowHov.containsMouse)
+                        border.width: 1
+                        border.color: hubTab.cardBorder(rowHov.containsMouse, hubCard.modelData.accent)
+                        scale: rowHov.pressed ? 0.985 : 1.0
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                        Behavior on border.color { ColorAnimation { duration: 140 } }
+                        Behavior on scale { NumberAnimation { duration: 100 } }
+
+                        ColumnLayout {
+                            id: cardCol
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.margins: s(12)
+                            spacing: s(10)
+
+                            // Top Row: Icon + Title + Category Badge
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: s(10)
+
+                                Rectangle {
+                                    Layout.preferredWidth: s(40)
+                                    Layout.preferredHeight: s(40)
+                                    radius: s(11)
+                                    color: Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.28 : 0.16)
+                                    border.width: 1
+                                    border.color: Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.6 : 0.3)
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: hubCard.modelData.icon
+                                        color: hubCard.modelData.accent
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: s(18)
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: s(2)
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: hubCard.modelData.title
+                                        color: ThemeBackend.text
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: s(12.5)
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                    }
+
+                                    RowLayout {
+                                        spacing: s(6)
+
+                                        Rectangle {
+                                            implicitWidth: kTag.implicitWidth + s(10)
+                                            implicitHeight: s(16)
+                                            radius: s(5)
+                                            color: Qt.alpha(hubCard.modelData.accent, 0.15)
+                                            Text {
+                                                id: kTag
+                                                anchors.centerIn: parent
+                                                text: hubTab.kindLabel(hubCard.modelData.kind)
+                                                font.family: ThemeBackend.fontFamily
+                                                font.pixelSize: s(7.5)
+                                                font.bold: true
+                                                color: hubCard.modelData.accent
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "by " + hubCard.modelData.author
+                                            font.family: ThemeBackend.fontFamily
+                                            font.pixelSize: s(9)
+                                            color: ThemeBackend.overlay0
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Description
                             Text {
                                 Layout.fillWidth: true
-                                text: hubRow.modelData.desc
+                                text: hubCard.modelData.desc
                                 color: ThemeBackend.subtext0
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(10.5)
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
                                 elide: Text.ElideRight
                             }
-                        }
 
-                        Rectangle {
-                            height: s(30)
-                            width: openLbl.implicitWidth + s(20)
-                            radius: s(15)
-                            color: Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.85)
-                            border.width: 1
-                            border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.14)
-                            Text {
-                                id: openLbl
-                                anchors.centerIn: parent
-                                text: hubRow.modelData.tabKey === "orbit" ? "Launch" : "Open"
-                                color: ThemeBackend.text
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: s(10.5)
-                                font.bold: true
+                            // Bottom Action Footer
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: s(6)
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 1
+                                    color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.06)
+                                }
+
+                                Rectangle {
+                                    height: s(26)
+                                    implicitWidth: actRow.implicitWidth + s(16)
+                                    radius: s(13)
+                                    color: rowHov.containsMouse
+                                        ? hubCard.modelData.accent
+                                        : Qt.alpha(hubCard.modelData.accent, 0.15)
+                                    border.width: 1
+                                    border.color: Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.9 : 0.35)
+                                    Behavior on color { ColorAnimation { duration: 140 } }
+
+                                    RowLayout {
+                                        id: actRow
+                                        anchors.centerIn: parent
+                                        spacing: s(4)
+                                        Text {
+                                            text: hubCard.isLaunch ? "Launch" : "Open"
+                                            color: rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent
+                                            font.family: ThemeBackend.fontFamily
+                                            font.pixelSize: s(9.5)
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            text: hubCard.isLaunch ? "󰐊" : "󰅂"
+                                            font.family: ThemeBackend.iconFont
+                                            font.pixelSize: s(11)
+                                            color: rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent
+                                            transform: Translate {
+                                                x: rowHov.containsMouse ? s(2) : 0
+                                                Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
 
-                    MouseArea {
-                        id: rowHov
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: hubTab.openItem(hubRow.modelData)
+                        MouseArea {
+                            id: rowHov
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: hubTab.openItem(hubCard.modelData)
+                        }
                     }
                 }
             }
-        }
         }
     }
 }

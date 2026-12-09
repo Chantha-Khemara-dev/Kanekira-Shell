@@ -46,7 +46,7 @@ Item {
         return true;
     }
 
-    function setNestedValue(obj, path, value) {
+    function _setNestedValueAt(obj, path, value) {
         let parts = typeof path === "string" ? path.split(".") : [path];
         let cur = obj;
         for (let i = 0; i < parts.length - 1; i++) {
@@ -57,6 +57,17 @@ Item {
             cur = cur[p];
         }
         cur[parts[parts.length - 1]] = value;
+    }
+
+    // Compatibility surface used by ported iNiR modules: Config.options.<section>.*
+    readonly property var options: rawSettings
+
+    function setNestedValue(path, value) {
+        setSetting(path, value);
+    }
+
+    function setNestedValues(dataObj) {
+        updateJsonBulk(dataObj);
     }
 
     function sh(cmd) {
@@ -114,7 +125,7 @@ Item {
             let val = dataObj[key];
             let clonedVal = (val !== null && typeof val === "object") ? JSON.parse(JSON.stringify(val)) : val;
             if (typeof key === "string" && key.indexOf(".") !== -1) {
-                setNestedValue(next, key, clonedVal);
+                _setNestedValueAt(next, key, clonedVal);
             } else {
                 next[key] = clonedVal;
             }

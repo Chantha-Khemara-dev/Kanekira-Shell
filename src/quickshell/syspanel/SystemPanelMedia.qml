@@ -347,7 +347,7 @@ Rectangle {
                         accentColor: ThemeBackend.surface1
                         textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
                         onClicked: {
-                            if (player && player.canGoPrevious) player.previous();
+                            MprisController.previousForPlayer(player);
                         }
                     }
 
@@ -374,7 +374,7 @@ Rectangle {
                         accentColor: ThemeBackend.surface1
                         textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
                         onClicked: {
-                            if (player && player.canGoNext) player.next();
+                            MprisController.nextForPlayer(player);
                         }
                     }
                 }

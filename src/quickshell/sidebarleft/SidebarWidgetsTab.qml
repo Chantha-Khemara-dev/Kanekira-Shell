@@ -12,7 +12,7 @@ Flickable {
     function s(val) { return Scaler.s(val); }
 
     contentWidth: width
-    contentHeight: col.implicitHeight + s(8)
+    contentHeight: col.implicitHeight + s(12)
     clip: true
     boundsBehavior: Flickable.StopAtBounds
 
@@ -37,6 +37,34 @@ Flickable {
 
     property date now: new Date()
     property int weekOffset: 0
+    property bool _syncingNote: false
+
+    // Crisp, guaranteed-readable semantic accents on dark themes
+    readonly property color colGreen: "#a6e3a1"
+    readonly property color colRed:   "#f38ba8"
+    readonly property color colGold:  "#f9e2af"
+    readonly property color colBlue:  "#89b4fa"
+
+    function surfaceFill(level) {
+        if (ThemeBackend.liquidGlass) {
+            return Qt.alpha(ThemeBackend.surface0, level === 2 ? 0.42 : (level === 1 ? 0.28 : 0.18));
+        }
+        return Qt.alpha(ThemeBackend.surface0, level === 2 ? 0.85 : (level === 1 ? 0.62 : 0.45));
+    }
+
+    function subtleBorder(active, accent) {
+        if (active) return Qt.alpha(accent || ThemeBackend.mauve, 0.55);
+        return Qt.rgba(1, 1, 1, 0.06);
+    }
+
+    readonly property string greetingText: {
+        let h = root.now.getHours();
+        if (h < 5) return "Late Night";
+        if (h < 12) return "Good Morning";
+        if (h < 17) return "Good Afternoon";
+        if (h < 21) return "Good Evening";
+        return "Good Night";
+    }
 
     Timer {
         interval: 1000
@@ -45,7 +73,6 @@ Flickable {
         onTriggered: root.now = new Date()
     }
 
-    // Volume helper
     readonly property int volPct: {
         try {
             if (typeof Audio !== "undefined" && Audio.defaultSink && Audio.defaultSink.audio) {
@@ -103,7 +130,9 @@ Flickable {
     property var wallpaperFiles: []
     function loadWallpapers() {
         if (wpProc.running) return;
-        let dir = Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "") || Quickshell.env("WALLPAPER_DIR") || (Quickshell.env("HOME") + "/Pictures/Wallpapers");
+        let dir = (typeof Config !== "undefined" ? (Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "")) : "")
+            || Quickshell.env("WALLPAPER_DIR")
+            || (Quickshell.env("HOME") + "/Pictures/Wallpapers");
         let thumbDir = (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallpaper/thumbs";
         wpProc.command = [
             "sh", "-c",
@@ -146,7 +175,7 @@ Flickable {
         let absH = String(Math.abs(Math.trunc(offsetHours))).padStart(2, "0");
         return {
             time: hh + ":" + mm,
-            sub: "GMT" + sign + absH + ":00 · " + days[d.getDay()] + " " + dd + "/" + mo,
+            sub: days[d.getDay()] + " " + dd + "/" + mo + " · GMT" + sign + absH,
             isNight: d.getHours() < 6 || d.getHours() >= 19
         };
     }
@@ -154,7 +183,7 @@ Flickable {
     // ── Week Strip Helper ──
     readonly property var weekDays: {
         let base = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate());
-        let dow = base.getDay(); // 0=Sun
+        let dow = base.getDay();
         let sunday = new Date(base.getTime() - dow * 86400000 + root.weekOffset * 7 * 86400000);
         let labels = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
         let res = [];
@@ -163,6 +192,7 @@ Flickable {
             res.push({
                 label: labels[i],
                 dayNum: d.getDate(),
+                monthLabel: Qt.formatDate(d, "MMMM yyyy"),
                 isToday: d.getFullYear() === root.now.getFullYear() && d.getMonth() === root.now.getMonth() && d.getDate() === root.now.getDate()
             });
         }
@@ -172,83 +202,223 @@ Flickable {
     Component.onCompleted: {
         if (showCrypto) fetchCrypto();
         if (showWallpapers) loadWallpapers();
+        root._syncingNote = true;
+        quickNoteEdit.text = root.cfg.quickNote || "";
+        root._syncingNote = false;
     }
 
     ColumnLayout {
         id: col
         width: root.width
-        spacing: root.s(14)
+        spacing: root.s(12)
 
-        // ── 1. Clock & Quick Actions Header ──
-        ColumnLayout {
+        // ══════════════════════════════════════════════
+        // 1. SLEEK HERO: CLOCK + WEATHER + QUICK BAR
+        // ══════════════════════════════════════════════
+        Rectangle {
             Layout.fillWidth: true
             visible: root.showClockWeather
-            spacing: root.s(4)
+            implicitHeight: heroCol.implicitHeight + root.s(26)
+            radius: root.s(16)
+            border.width: 1
+            border.color: Qt.alpha(ThemeBackend.mauve, 0.22)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.14 : 0.16) }
+                GradientStop { position: 1.0; color: root.surfaceFill(1) }
+            }
 
-            RowLayout {
-                Layout.fillWidth: true
+            ColumnLayout {
+                id: heroCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: root.s(13)
+                spacing: root.s(12)
 
-                ColumnLayout {
-                    spacing: root.s(2)
-                    Text {
-                        text: Qt.formatTime(root.now, "h:mm AP")
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: root.s(34)
-                        font.weight: Font.Light
-                        color: ThemeBackend.text
-                    }
-                    Text {
-                        text: Qt.formatDate(root.now, "ddd, dd/MM")
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: root.s(13)
-                        color: ThemeBackend.subtext0
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
+                // Top Row: Clock (Left) & Weather (Right)
                 RowLayout {
-                    spacing: root.s(8)
-                    Layout.alignment: Qt.AlignTop
+                    Layout.fillWidth: true
+                    spacing: root.s(10)
 
-                    // Volume chip
-                    Rectangle {
-                        implicitWidth: volRow.implicitWidth + root.s(14)
-                        implicitHeight: root.s(28)
-                        radius: root.s(14)
-                        color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
+                    // Left: Greeting + Time + Date
+                    ColumnLayout {
+                        spacing: root.s(1)
+
+                        Text {
+                            text: root.greetingText.toUpperCase()
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: root.s(8.5)
+                            font.bold: true
+                            font.letterSpacing: 1.2
+                            color: ThemeBackend.mauve
+                        }
 
                         RowLayout {
-                            id: volRow
-                            anchors.centerIn: parent
-                            spacing: root.s(5)
+                            spacing: root.s(4)
                             Text {
-                                text: root.volPct === 0 ? "󰖁" : (root.volPct < 50 ? "󰖀" : "󰕾")
-                                font.family: ThemeBackend.iconFont
-                                font.pixelSize: root.s(13)
-                                color: ThemeBackend.subtext1
-                            }
-                            Text {
-                                text: root.volPct
+                                text: Qt.formatTime(root.now, "h:mm")
                                 font.family: ThemeBackend.fontFamily
-                                font.pixelSize: root.s(12)
+                                font.pixelSize: root.s(36)
+                                font.weight: Font.Bold
                                 color: ThemeBackend.text
                             }
+                            ColumnLayout {
+                                Layout.alignment: Qt.AlignBottom
+                                Layout.bottomMargin: root.s(6)
+                                spacing: 0
+                                Text {
+                                    text: Qt.formatTime(root.now, "AP")
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(9.5)
+                                    font.bold: true
+                                    color: ThemeBackend.mauve
+                                }
+                                Text {
+                                    text: Qt.formatTime(root.now, "ss")
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(9)
+                                    color: ThemeBackend.subtext0
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: Qt.formatDate(root.now, "ddd, dd MMM")
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: root.s(11)
+                            color: ThemeBackend.subtext0
                         }
                     }
 
-                    // Settings shortcut button
+                    Item { Layout.fillWidth: true }
+
+                    // Right: Compact Weather Block (click to refresh)
                     Rectangle {
-                        width: root.s(28)
-                        height: root.s(28)
-                        radius: root.s(14)
-                        color: setMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
+                        Layout.alignment: Qt.AlignVCenter
+                        implicitWidth: wCol.implicitWidth + root.s(20)
+                        implicitHeight: wCol.implicitHeight + root.s(16)
+                        radius: root.s(12)
+                        color: wTap.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
+                        Behavior on color { ColorAnimation { duration: 130 } }
+
+                        ColumnLayout {
+                            id: wCol
+                            anchors.centerIn: parent
+                            spacing: root.s(2)
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight
+                                spacing: root.s(6)
+                                Text {
+                                    text: (typeof Weather !== "undefined" && Weather.currentIcon) ? Weather.currentIcon : "󰖐"
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: root.s(22)
+                                    color: (typeof Weather !== "undefined" && Weather.currentHex) ? Weather.currentHex : root.colBlue
+                                }
+                                Text {
+                                    text: (typeof Weather !== "undefined" && Weather.currentTempFormatted) ? Weather.currentTempFormatted : "--°"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(18)
+                                    font.bold: true
+                                    color: ThemeBackend.text
+                                }
+                            }
+
+                            Text {
+                                Layout.alignment: Qt.AlignRight
+                                Layout.maximumWidth: root.s(125)
+                                text: (typeof Weather !== "undefined" && Weather.data && Weather.data.desc) ? Weather.data.desc : "Weather"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: root.s(9.5)
+                                color: ThemeBackend.subtext0
+                                elide: Text.ElideRight
+                            }
+
+                            RowLayout {
+                                Layout.alignment: Qt.AlignRight
+                                readonly property var wd: (typeof Weather !== "undefined" && Weather.data) ? Weather.data : ({})
+                                visible: wd.humidity !== undefined || wd.feels_like !== undefined
+                                spacing: root.s(6)
+                                Text {
+                                    visible: parent.wd.humidity !== undefined
+                                    text: "󰖎 " + parent.wd.humidity + "%"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(8.5)
+                                    color: root.colBlue
+                                }
+                                Text {
+                                    visible: parent.wd.feels_like !== undefined
+                                    text: "󰔏 " + parent.wd.feels_like + "°"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(8.5)
+                                    color: root.colGold
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: wTap
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (typeof Weather !== "undefined" && typeof Weather.fetch === "function") Weather.fetch(true);
+                            }
+                        }
+                    }
+                }
+
+                // Bottom Utility Strip: Volume Bar + Settings
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: root.s(8)
+
+                    Text {
+                        text: root.volPct === 0 ? "󰖁" : (root.volPct < 50 ? "󰖀" : "󰕾")
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: root.s(13)
+                        color: root.volPct === 0 ? root.colRed : ThemeBackend.mauve
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        height: root.s(5)
+                        radius: root.s(3)
+                        color: Qt.rgba(1, 1, 1, 0.08)
+                        clip: true
+
+                        Rectangle {
+                            height: parent.height
+                            width: Math.round(parent.width * Math.min(1, Math.max(0, root.volPct / 100)))
+                            radius: parent.radius
+                            color: root.volPct === 0 ? root.colRed : ThemeBackend.mauve
+                            Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                        }
+                    }
+
+                    Text {
+                        text: root.volPct + "%"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: root.s(9.5)
+                        font.bold: true
+                        color: ThemeBackend.subtext1
+                        Layout.preferredWidth: root.s(28)
+                        horizontalAlignment: Text.AlignRight
+                    }
+
+                    Rectangle {
+                        width: root.s(26)
+                        height: root.s(26)
+                        radius: root.s(8)
+                        color: setMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(1, 1, 1, 0.06)
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
                         Text {
                             anchors.centerIn: parent
                             text: "󰒓"
                             font.family: ThemeBackend.iconFont
-                            font.pixelSize: root.s(14)
-                            color: ThemeBackend.subtext1
+                            font.pixelSize: root.s(13)
+                            color: setMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1
                         }
                         MouseArea {
                             id: setMa
@@ -256,163 +426,136 @@ Flickable {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                SidebarLeftController.hide();
+                                if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                                 Quickshell.execDetached(["serpantinum", "settings"]);
                             }
                         }
                     }
                 }
             }
-
-            // ── Weather Summary ──
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: root.s(8)
-                spacing: root.s(10)
-
-                Text {
-                    text: (typeof Weather !== "undefined" && Weather.currentIcon) ? Weather.currentIcon : "󰖐"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: root.s(30)
-                    color: (typeof Weather !== "undefined" && Weather.currentHex) ? Weather.currentHex : ThemeBackend.blue
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: root.s(2)
-
-                    RowLayout {
-                        spacing: root.s(8)
-                        Text {
-                            text: (typeof Weather !== "undefined" && Weather.currentTempFormatted) ? Weather.currentTempFormatted : "--°"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(20)
-                            font.weight: Font.Medium
-                            color: ThemeBackend.text
-                        }
-                        Text {
-                            text: (typeof Weather !== "undefined" && Weather.data && Weather.data.desc) ? Weather.data.desc : "Weather"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(13)
-                            color: ThemeBackend.subtext0
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                    }
-
-                    RowLayout {
-                        spacing: root.s(12)
-                        readonly property var wd: (typeof Weather !== "undefined" && Weather.data) ? Weather.data : ({})
-                        Text {
-                            visible: parent.wd.humidity !== undefined
-                            text: "󰖎 " + parent.wd.humidity + "%"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(11)
-                            color: ThemeBackend.subtext0
-                        }
-                        Text {
-                            visible: parent.wd.wind !== undefined
-                            text: "󰖝 " + parent.wd.wind
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(11)
-                            color: ThemeBackend.subtext0
-                        }
-                        Text {
-                            visible: parent.wd.feels_like !== undefined
-                            text: "󰔏 " + parent.wd.feels_like + "°"
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(11)
-                            color: ThemeBackend.subtext0
-                        }
-                    }
-                }
-
-                Rectangle {
-                    width: root.s(26)
-                    height: root.s(26)
-                    radius: root.s(13)
-                    color: wRefMa.containsMouse ? ThemeBackend.surface1 : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: "󰑐"
-                        font.family: ThemeBackend.iconFont
-                        font.pixelSize: root.s(14)
-                        color: ThemeBackend.subtext0
-                    }
-                    MouseArea {
-                        id: wRefMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (typeof Weather !== "undefined" && typeof Weather.fetch === "function") Weather.fetch(true);
-                        }
-                    }
-                }
-            }
         }
 
-        // ── 2. Week Calendar Strip ──
-        RowLayout {
+        // ══════════════════════════════════════════════
+        // 2. CLEAN WEEK CALENDAR STRIP
+        // ══════════════════════════════════════════════
+        Rectangle {
             Layout.fillWidth: true
             visible: root.showWeekStrip
-            spacing: root.s(4)
+            implicitHeight: weekCol.implicitHeight + root.s(18)
+            radius: root.s(14)
+            color: root.surfaceFill(1)
 
-            Rectangle {
-                width: root.s(24); height: root.s(24); radius: root.s(12)
-                color: prevWMa.containsMouse ? ThemeBackend.surface1 : "transparent"
-                Text { anchors.centerIn: parent; text: "‹"; font.pixelSize: root.s(16); color: ThemeBackend.subtext0 }
-                MouseArea { id: prevWMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.weekOffset-- }
-            }
+            ColumnLayout {
+                id: weekCol
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.margins: root.s(10)
+                spacing: root.s(8)
 
-            Repeater {
-                model: root.weekDays
-                delegate: Rectangle {
-                    required property var modelData
+                RowLayout {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: root.s(46)
-                    radius: root.s(10)
-                    color: modelData.isToday ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.22) : "transparent"
-                    border.width: modelData.isToday ? 1 : 0
-                    border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.5)
+                    spacing: root.s(6)
 
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: root.s(2)
+                    Text {
+                        text: root.weekDays.length > 3 ? root.weekDays[3].monthLabel : Qt.formatDate(root.now, "MMMM yyyy")
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: root.s(11)
+                        font.bold: true
+                        color: ThemeBackend.text
+                    }
+
+                    Rectangle {
+                        visible: root.weekOffset !== 0
+                        implicitWidth: todTxt.implicitWidth + root.s(10)
+                        implicitHeight: root.s(18)
+                        radius: root.s(9)
+                        color: Qt.alpha(ThemeBackend.mauve, 0.22)
                         Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: modelData.label
+                            id: todTxt
+                            anchors.centerIn: parent
+                            text: "Today"
                             font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(10)
-                            color: modelData.isToday ? ThemeBackend.mauve : ThemeBackend.subtext0
+                            font.pixelSize: root.s(8.5)
+                            font.bold: true
+                            color: ThemeBackend.mauve
                         }
-                        Text {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: modelData.dayNum
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(13)
-                            font.weight: modelData.isToday ? Font.Bold : Font.Normal
-                            color: modelData.isToday ? ThemeBackend.mauve : ThemeBackend.text
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.weekOffset = 0
                         }
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: { if (root.weekOffset !== 0) root.weekOffset = 0; }
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        width: root.s(22); height: root.s(22); radius: root.s(11)
+                        color: prevWMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        Text { anchors.centerIn: parent; text: "‹"; font.pixelSize: root.s(15); color: ThemeBackend.subtext1 }
+                        MouseArea { id: prevWMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.weekOffset-- }
+                    }
+                    Rectangle {
+                        width: root.s(22); height: root.s(22); radius: root.s(11)
+                        color: nextWMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
+                        Text { anchors.centerIn: parent; text: "›"; font.pixelSize: root.s(15); color: ThemeBackend.subtext1 }
+                        MouseArea { id: nextWMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.weekOffset++ }
+                    }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: root.s(4)
+
+                    Repeater {
+                        model: root.weekDays
+                        delegate: Rectangle {
+                            required property var modelData
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.s(46)
+                            radius: root.s(11)
+                            color: modelData.isToday
+                                ? ThemeBackend.mauve
+                                : (dayHov.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                            Behavior on color { ColorAnimation { duration: 130 } }
+
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                spacing: root.s(2)
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: modelData.label
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(9)
+                                    font.bold: modelData.isToday
+                                    color: modelData.isToday ? ThemeBackend.crust : ThemeBackend.subtext0
+                                }
+                                Text {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    text: modelData.dayNum
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(13)
+                                    font.bold: modelData.isToday
+                                    color: modelData.isToday ? ThemeBackend.crust : ThemeBackend.text
+                                }
+                            }
+
+                            MouseArea {
+                                id: dayHov
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { if (root.weekOffset !== 0) root.weekOffset = 0; }
+                            }
+                        }
                     }
                 }
             }
-
-            Rectangle {
-                width: root.s(24); height: root.s(24); radius: root.s(12)
-                color: nextWMa.containsMouse ? ThemeBackend.surface1 : "transparent"
-                Text { anchors.centerIn: parent; text: "›"; font.pixelSize: root.s(16); color: ThemeBackend.subtext0 }
-                MouseArea { id: nextWMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.weekOffset++ }
-            }
         }
 
-        // ── 3. Crypto Tracker ──
+        // ══════════════════════════════════════════════
+        // 3. CRYPTO MARKETS (CRISP & BORDERLESS-FEEL)
+        // ══════════════════════════════════════════════
         ColumnLayout {
             Layout.fillWidth: true
             visible: root.showCrypto
@@ -420,94 +563,169 @@ Flickable {
 
             RowLayout {
                 Layout.fillWidth: true
+                Layout.leftMargin: root.s(2)
+                Layout.rightMargin: root.s(2)
+                spacing: root.s(6)
+
+                Text { text: "󰠓"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: root.colGold }
                 Text {
-                    text: "󰠓  Crypto"
+                    text: "CRYPTO"
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: root.s(12)
-                    font.weight: Font.DemiBold
-                    color: ThemeBackend.subtext1
+                    font.pixelSize: root.s(9)
+                    font.bold: true
+                    font.letterSpacing: 1.0
+                    color: ThemeBackend.subtext0
                 }
                 Item { Layout.fillWidth: true }
                 Text {
-                    text: root.cryptoLoading ? "…" : "󰑐"
+                    text: "󰑐"
                     font.family: ThemeBackend.iconFont
-                    font.pixelSize: root.s(13)
-                    color: ThemeBackend.subtext0
+                    font.pixelSize: root.s(12)
+                    color: (cRefMa.containsMouse || root.cryptoLoading) ? root.colGold : ThemeBackend.subtext0
+                    RotationAnimator on rotation {
+                        from: 0; to: 360
+                        duration: 850
+                        loops: Animation.Infinite
+                        running: root.cryptoLoading
+                    }
                     MouseArea {
+                        id: cRefMa
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.fetchCrypto()
                     }
                 }
             }
 
-            Repeater {
-                model: root.cryptoCoins
-                delegate: RowLayout {
-                    id: coinRow
-                    required property var modelData
-                    Layout.fillWidth: true
-                    spacing: root.s(8)
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: coinListCol.implicitHeight + root.s(8)
+                radius: root.s(14)
+                color: root.surfaceFill(1)
 
-                    Text {
-                        text: modelData.symbol
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: root.s(12)
-                        font.weight: Font.DemiBold
-                        color: ThemeBackend.text
-                        Layout.preferredWidth: root.s(42)
-                    }
+                ColumnLayout {
+                    id: coinListCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: root.s(4)
+                    spacing: root.s(2)
 
-                    Text {
-                        text: modelData.price > 0 ? ("$" + modelData.price.toLocaleString(Qt.locale("en_US"), "f", modelData.price >= 100 ? 0 : 2)) : "--"
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: root.s(12)
-                        color: ThemeBackend.subtext1
-                    }
+                    Repeater {
+                        model: root.cryptoCoins
+                        delegate: Rectangle {
+                            id: coinCard
+                            required property var modelData
+                            required property int index
+                            readonly property bool up: modelData.change >= 0
+                            readonly property color chCol: up ? root.colGreen : root.colRed
+                            readonly property color symCol: modelData.symbol === "BTC" ? root.colGold : (modelData.symbol === "ETH" ? root.colBlue : ThemeBackend.mauve)
 
-                    Item { Layout.fillWidth: true }
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: root.s(44)
+                            radius: root.s(10)
+                            color: coinMa.containsMouse ? Qt.rgba(1, 1, 1, 0.05) : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
 
-                    // Mini sparkline
-                    Canvas {
-                        width: root.s(54)
-                        height: root.s(18)
-                        property var pts: coinRow.modelData.spark || []
-                        property bool up: coinRow.modelData.change >= 0
-                        onPtsChanged: requestPaint()
-                        onPaint: {
-                            let ctx = getContext("2d");
-                            ctx.clearRect(0, 0, width, height);
-                            if (!pts || pts.length < 2) return;
-                            let mn = Math.min.apply(null, pts);
-                            let mx = Math.max.apply(null, pts);
-                            let span = (mx - mn) || 1;
-                            ctx.beginPath();
-                            for (let i = 0; i < pts.length; i++) {
-                                let x = (i / (pts.length - 1)) * width;
-                                let y = height - 2 - ((pts[i] - mn) / span) * (height - 4);
-                                if (i === 0) ctx.moveTo(x, y);
-                                else ctx.lineTo(x, y);
+                            MouseArea { id: coinMa; anchors.fill: parent; hoverEnabled: true }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: root.s(8)
+                                anchors.rightMargin: root.s(8)
+                                spacing: root.s(9)
+
+                                // Crisp Coin Badge
+                                Rectangle {
+                                    implicitWidth: root.s(40)
+                                    implicitHeight: root.s(24)
+                                    radius: root.s(7)
+                                    color: Qt.alpha(coinCard.symCol, 0.16)
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: coinCard.modelData.symbol
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: root.s(9.5)
+                                        font.bold: true
+                                        color: coinCard.symCol
+                                    }
+                                }
+
+                                Text {
+                                    text: coinCard.modelData.price > 0
+                                        ? ("$" + coinCard.modelData.price.toLocaleString(Qt.locale("en_US"), "f", coinCard.modelData.price >= 100 ? 0 : 2))
+                                        : "--"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(12.5)
+                                    font.bold: true
+                                    color: ThemeBackend.text
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                // Smooth Sparkline
+                                Canvas {
+                                    width: root.s(58)
+                                    height: root.s(22)
+                                    property var pts: coinCard.modelData.spark || []
+                                    property color lineCol: coinCard.chCol
+                                    onPtsChanged: requestPaint()
+                                    onPaint: {
+                                        let ctx = getContext("2d");
+                                        ctx.clearRect(0, 0, width, height);
+                                        if (!pts || pts.length < 2) return;
+                                        let mn = Math.min.apply(null, pts);
+                                        let mx = Math.max.apply(null, pts);
+                                        let span = (mx - mn) || 1;
+
+                                        ctx.beginPath();
+                                        for (let i = 0; i < pts.length; i++) {
+                                            let x = (i / (pts.length - 1)) * width;
+                                            let y = height - 3 - ((pts[i] - mn) / span) * (height - 6);
+                                            if (i === 0) ctx.moveTo(x, y);
+                                            else ctx.lineTo(x, y);
+                                        }
+                                        ctx.strokeStyle = lineCol.toString();
+                                        ctx.lineWidth = 1.7;
+                                        ctx.stroke();
+
+                                        ctx.lineTo(width, height);
+                                        ctx.lineTo(0, height);
+                                        ctx.closePath();
+                                        let grad = ctx.createLinearGradient(0, 0, 0, height);
+                                        grad.addColorStop(0, Qt.alpha(lineCol, 0.25).toString());
+                                        grad.addColorStop(1, Qt.alpha(lineCol, 0.0).toString());
+                                        ctx.fillStyle = grad;
+                                        ctx.fill();
+                                    }
+                                }
+
+                                // Crisp Change Pill
+                                Rectangle {
+                                    implicitWidth: root.s(50)
+                                    implicitHeight: root.s(22)
+                                    radius: root.s(7)
+                                    color: Qt.alpha(coinCard.chCol, 0.16)
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: (coinCard.up ? "+" : "-") + Math.abs(coinCard.modelData.change).toFixed(1) + "%"
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: root.s(9.5)
+                                        font.bold: true
+                                        color: coinCard.chCol
+                                    }
+                                }
                             }
-                            ctx.strokeStyle = up ? ThemeBackend.green.toString() : ThemeBackend.red.toString();
-                            ctx.lineWidth = 1.5;
-                            ctx.stroke();
                         }
-                    }
-
-                    Text {
-                        readonly property bool up: modelData.change >= 0
-                        text: (up ? "▲ " : "▼ ") + Math.abs(modelData.change).toFixed(1) + "%"
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: root.s(11)
-                        color: up ? ThemeBackend.green : ThemeBackend.red
-                        Layout.preferredWidth: root.s(52)
-                        horizontalAlignment: Text.AlignRight
                     }
                 }
             }
         }
 
-        // ── 4. World Clock ──
+        // ══════════════════════════════════════════════
+        // 4. WORLD CLOCK (2×2 SLEEK TILES)
+        // ══════════════════════════════════════════════
         ColumnLayout {
             Layout.fillWidth: true
             visible: root.showWorldClock
@@ -515,130 +733,167 @@ Flickable {
 
             RowLayout {
                 Layout.fillWidth: true
+                Layout.leftMargin: root.s(2)
+                spacing: root.s(6)
+                Text { text: "󰥔"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11.5); color: root.colBlue }
                 Text {
-                    text: "󰥔  World Clock"
+                    text: "WORLD CLOCK"
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: root.s(12)
-                    font.weight: Font.DemiBold
-                    color: ThemeBackend.subtext1
+                    font.pixelSize: root.s(9)
+                    font.bold: true
+                    font.letterSpacing: 1.0
+                    color: ThemeBackend.subtext0
                 }
-                Item { Layout.fillWidth: true }
             }
 
-            Repeater {
-                model: root.worldCities
-                delegate: Rectangle {
-                    required property var modelData
-                    readonly property var ct: root.cityTimeObj(Number(modelData.offset) || 0)
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: root.s(46)
-                    radius: root.s(10)
-                    color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                    border.width: modelData.local ? 1 : 0
-                    border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: root.s(8)
+                rowSpacing: root.s(8)
 
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: root.s(10)
-                        anchors.rightMargin: root.s(12)
-                        spacing: root.s(10)
+                Repeater {
+                    model: root.worldCities
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property var ct: root.cityTimeObj(Number(modelData.offset) || 0)
 
-                        Rectangle {
-                            width: root.s(28); height: root.s(28); radius: root.s(14)
-                            color: Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.8)
-                            Text {
-                                anchors.centerIn: parent
-                                text: ct.isNight ? "󰖔" : "󰖙"
-                                font.family: ThemeBackend.iconFont
-                                font.pixelSize: root.s(14)
-                                color: ct.isNight ? ThemeBackend.blue : ThemeBackend.yellow
-                            }
-                        }
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: root.s(70)
+                        radius: root.s(13)
+                        color: modelData.local
+                            ? Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.18 : 0.16)
+                            : root.surfaceFill(1)
+                        border.width: modelData.local ? 1 : 0
+                        border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
 
                         ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 1
+                            anchors.fill: parent
+                            anchors.margins: root.s(10)
+                            spacing: root.s(2)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: root.s(5)
+
+                                Text {
+                                    text: ct.isNight ? "󰖔" : "󰖙"
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: root.s(12)
+                                    color: ct.isNight ? root.colBlue : root.colGold
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: modelData.name
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: root.s(10.5)
+                                    font.bold: true
+                                    color: ThemeBackend.text
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    visible: !!modelData.local
+                                    implicitWidth: locTxt.implicitWidth + root.s(8)
+                                    implicitHeight: root.s(15)
+                                    radius: root.s(5)
+                                    color: ThemeBackend.mauve
+                                    Text {
+                                        id: locTxt
+                                        anchors.centerIn: parent
+                                        text: "LOCAL"
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: root.s(7)
+                                        font.bold: true
+                                        color: ThemeBackend.crust
+                                    }
+                                }
+                            }
+
                             Text {
-                                text: modelData.name
+                                text: ct.time
                                 font.family: ThemeBackend.fontFamily
-                                font.pixelSize: root.s(12)
-                                font.weight: Font.DemiBold
+                                font.pixelSize: root.s(18)
+                                font.bold: true
                                 color: ThemeBackend.text
                             }
+
                             Text {
+                                Layout.fillWidth: true
                                 text: ct.sub
                                 font.family: ThemeBackend.fontFamily
-                                font.pixelSize: root.s(10)
+                                font.pixelSize: root.s(8.5)
                                 color: ThemeBackend.subtext0
+                                elide: Text.ElideRight
                             }
-                        }
-
-                        Rectangle {
-                            visible: !!modelData.local
-                            implicitWidth: locTxt.implicitWidth + root.s(10)
-                            implicitHeight: root.s(18)
-                            radius: root.s(4)
-                            color: Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.9)
-                            Text {
-                                id: locTxt
-                                anchors.centerIn: parent
-                                text: "LOCAL"
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: root.s(9)
-                                font.weight: Font.Bold
-                                color: ThemeBackend.subtext1
-                            }
-                        }
-
-                        Text {
-                            text: ct.time
-                            font.family: ThemeBackend.fontFamily
-                            font.pixelSize: root.s(14)
-                            font.weight: Font.Medium
-                            color: ThemeBackend.text
                         }
                     }
                 }
             }
         }
 
-        // ── 5. Quick Wallpapers Strip ──
+        // ══════════════════════════════════════════════
+        // 5. WALLPAPERS STRIP (CLEAN, NO DOUBLE BOX)
+        // ══════════════════════════════════════════════
         ColumnLayout {
             Layout.fillWidth: true
             visible: root.showWallpapers
-            spacing: root.s(6)
+            spacing: root.s(7)
 
             RowLayout {
                 Layout.fillWidth: true
+                Layout.leftMargin: root.s(2)
+                Layout.rightMargin: root.s(2)
+                spacing: root.s(6)
+
+                Text { text: "󰸉"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11.5); color: ThemeBackend.mauve }
                 Text {
-                    text: "󰸉  Wallpapers"
+                    text: "WALLPAPERS"
                     font.family: ThemeBackend.fontFamily
-                    font.pixelSize: root.s(12)
-                    font.weight: Font.DemiBold
-                    color: ThemeBackend.subtext1
+                    font.pixelSize: root.s(9)
+                    font.bold: true
+                    font.letterSpacing: 1.0
+                    color: ThemeBackend.subtext0
                 }
                 Item { Layout.fillWidth: true }
-                Text {
-                    text: "󰒝"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: root.s(14)
-                    color: ThemeBackend.subtext0
+
+                Rectangle {
+                    implicitWidth: shufRow.implicitWidth + root.s(12)
+                    implicitHeight: root.s(22)
+                    radius: root.s(11)
+                    color: shufMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : root.surfaceFill(1)
+                    RowLayout {
+                        id: shufRow; anchors.centerIn: parent; spacing: root.s(4)
+                        Text { text: "󰒝"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: shufMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1 }
+                        Text { text: "Shuffle"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); font.bold: true; color: shufMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1 }
+                    }
                     MouseArea {
+                        id: shufMa
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: { if (typeof Wallpaper !== "undefined") Wallpaper.shuffle("", "fade"); }
                     }
                 }
-                Text {
-                    text: "󰊓"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: root.s(14)
-                    color: ThemeBackend.subtext0
+
+                Rectangle {
+                    width: root.s(22); height: root.s(22); radius: root.s(11)
+                    color: galMa.containsMouse ? Qt.alpha(root.colBlue, 0.22) : root.surfaceFill(1)
+                    Text {
+                        anchors.centerIn: parent
+                        text: "󰊓"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: root.s(10.5)
+                        color: galMa.containsMouse ? root.colBlue : ThemeBackend.subtext1
+                    }
                     MouseArea {
+                        id: galMa
                         anchors.fill: parent
+                        hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            SidebarLeftController.hide();
+                            if (typeof SidebarLeftController !== "undefined") SidebarLeftController.hide();
                             Quickshell.execDetached(["serpantinum", "msg", "toggle", "wallpaper"]);
                         }
                     }
@@ -647,11 +902,12 @@ Flickable {
 
             Flickable {
                 Layout.fillWidth: true
-                Layout.preferredHeight: root.s(68)
+                Layout.preferredHeight: root.s(76)
                 contentWidth: wpRow.implicitWidth
                 contentHeight: height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: Flickable.HorizontalFlick
 
                 Row {
                     id: wpRow
@@ -665,13 +921,14 @@ Flickable {
                             readonly property int sepIdx: modelData.indexOf("|")
                             readonly property string thumbPath: sepIdx >= 0 ? modelData.slice(0, sepIdx) : modelData
                             readonly property string origPath: sepIdx >= 0 ? modelData.slice(sepIdx + 1) : modelData
-                            width: root.s(104)
-                            height: root.s(66)
-                            radius: root.s(8)
-                            color: ThemeBackend.surface0
+
+                            width: root.s(116)
+                            height: root.s(74)
+                            radius: root.s(11)
+                            color: root.surfaceFill(1)
                             clip: true
-                            border.width: wpItemMa.containsMouse ? 2 : 1
-                            border.color: wpItemMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+                            border.width: wpItemMa.containsMouse ? 2 : 0
+                            border.color: ThemeBackend.mauve
 
                             Image {
                                 id: wpImg
@@ -680,8 +937,10 @@ Flickable {
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
-                                sourceSize.width: 220
-                                sourceSize.height: 140
+                                sourceSize.width: 240
+                                sourceSize.height: 150
+                                scale: wpItemMa.containsMouse ? 1.07 : 1.0
+                                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                                 onStatusChanged: {
                                     if (status === Image.Error && source !== ("file://" + origPath)) {
                                         source = "file://" + origPath;
@@ -704,42 +963,63 @@ Flickable {
             }
         }
 
-        // ── 6. Quick Note (optional, toggled in Settings) ──
-        ColumnLayout {
+        // ══════════════════════════════════════════════
+        // 6. QUICK NOTE (OPTIONAL)
+        // ══════════════════════════════════════════════
+        Rectangle {
             Layout.fillWidth: true
             visible: root.showQuickNote
-            spacing: root.s(6)
+            implicitHeight: root.s(106)
+            radius: root.s(14)
+            color: root.surfaceFill(1)
+            border.width: quickNoteEdit.activeFocus ? 1 : 0
+            border.color: Qt.alpha(ThemeBackend.mauve, 0.55)
 
-            Text {
-                text: "󰎞  Quick Note"
-                font.family: ThemeBackend.fontFamily
-                font.pixelSize: root.s(12)
-                font.weight: Font.DemiBold
-                color: ThemeBackend.subtext1
-            }
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: root.s(10)
+                spacing: root.s(6)
 
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: root.s(86)
-                radius: root.s(10)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.6)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.08)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: root.s(6)
+                    Text { text: "󰎞"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11); color: ThemeBackend.mauve }
+                    Text {
+                        text: "QUICK NOTE"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: root.s(9)
+                        font.bold: true
+                        font.letterSpacing: 1.0
+                        color: ThemeBackend.subtext0
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: noteSaveTimer.running ? "Saving…" : "Saved"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: root.s(8.5)
+                        color: noteSaveTimer.running ? root.colGold : root.colGreen
+                    }
+                }
 
                 ScrollView {
-                    anchors.fill: parent
-                    anchors.margins: root.s(8)
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
                     TextArea {
                         id: quickNoteEdit
-                        text: root.cfg.quickNote || ""
-                        placeholderText: "Type a quick note..."
+                        placeholderText: "Type a quick note…"
                         placeholderTextColor: ThemeBackend.overlay0
                         color: ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(12)
+                        selectionColor: Qt.alpha(ThemeBackend.mauve, 0.35)
+                        selectedTextColor: ThemeBackend.text
                         wrapMode: TextArea.Wrap
+                        padding: 0
                         background: null
-                        onTextChanged: noteSaveTimer.restart()
+                        onTextChanged: {
+                            if (!root._syncingNote) noteSaveTimer.restart();
+                        }
                     }
                 }
             }
@@ -749,6 +1029,7 @@ Flickable {
                 interval: 600
                 repeat: false
                 onTriggered: {
+                    if (typeof Config === "undefined") return;
                     let sObj = Object.assign({}, Config.getSetting("sidebar", {}));
                     sObj.quickNote = quickNoteEdit.text;
                     Config.setSetting("sidebar", sObj);

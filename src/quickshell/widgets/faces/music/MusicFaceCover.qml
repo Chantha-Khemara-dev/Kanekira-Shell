@@ -234,8 +234,8 @@ Item {
                         textColor: Festive.decorations && modelData === "toggle" ? Festive.gold : ThemeBackend.text
                         onClicked: {
                             if (!root.player) return;
-                            if (modelData === "previous" && root.player.canGoPrevious) root.player.previous();
-                            else if (modelData === "next" && root.player.canGoNext) root.player.next();
+                            if (modelData === "previous") MprisController.previousForPlayer(root.player);
+                            else if (modelData === "next") MprisController.nextForPlayer(root.player);
                             else if (modelData === "toggle" && root.player.canTogglePlaying) root.player.togglePlaying();
                         }
                     }

@@ -399,7 +399,7 @@ BarFaceBase {
                             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
                             textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
                             anchors.verticalCenter: parent.verticalCenter
-                            onClicked: if (player && player.canGoPrevious) player.previous()
+                            onClicked: MprisController.previousForPlayer(player)
 
                             ButtonDecor {
                                 bulbColor: Festive.red
@@ -443,7 +443,7 @@ BarFaceBase {
                             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
                             textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
                             anchors.verticalCenter: parent.verticalCenter
-                            onClicked: if (player && player.canGoNext) player.next()
+                            onClicked: MprisController.nextForPlayer(player)
 
                             ButtonDecor {
                                 bulbColor: Festive.green
@@ -577,7 +577,7 @@ BarFaceBase {
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
                         textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
                         anchors.horizontalCenter: parent.horizontalCenter
-                        onClicked: if (targetPlayer && targetPlayer.canGoPrevious) targetPlayer.previous()
+                        onClicked: MprisController.previousForPlayer(targetPlayer)
 
                         ButtonDecor {
                             bulbColor: Festive.red
@@ -619,7 +619,7 @@ BarFaceBase {
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : root.barOpacity
                         textColor: isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
                         anchors.horizontalCenter: parent.horizontalCenter
-                        onClicked: if (targetPlayer && targetPlayer.canGoNext) targetPlayer.next()
+                        onClicked: MprisController.nextForPlayer(targetPlayer)
 
                         ButtonDecor {
                             bulbColor: Festive.green

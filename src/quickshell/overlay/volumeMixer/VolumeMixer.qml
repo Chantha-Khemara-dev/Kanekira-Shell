@@ -542,9 +542,9 @@ StyledOverlayWidget {
                     size: Math.round(38 * root.d)
                     glyph: "skip_previous"
                     filledGlyph: true
-                    enabled: music.player?.canGoPrevious ?? false
+                    enabled: MprisController.canGoPreviousForPlayer(music.player)
                     tip: "Previous"
-                    onClicked: if (music.player) music.player.previous()
+                    onClicked: MprisController.previousForPlayer(music.player)
                 }
                 OverlayButton {
                     anchors.verticalCenter: parent.verticalCenter
@@ -561,9 +561,9 @@ StyledOverlayWidget {
                     size: Math.round(38 * root.d)
                     glyph: "skip_next"
                     filledGlyph: true
-                    enabled: music.player?.canGoNext ?? false
+                    enabled: MprisController.canGoNextForPlayer(music.player)
                     tip: "Next"
-                    onClicked: if (music.player) music.player.next()
+                    onClicked: MprisController.nextForPlayer(music.player)
                 }
             }
         }

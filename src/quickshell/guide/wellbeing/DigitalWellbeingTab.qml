@@ -7,7 +7,7 @@ WellbeingState {
     deferredStages: 3
 
     ColumnLayout {
-        width: Math.min(parent.width - rootObj.s(24), rootObj.s(1000))
+        width: parent.width - rootObj.s(24)
         height: parent.height - rootObj.s(24)
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top

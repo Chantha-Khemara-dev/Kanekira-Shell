@@ -188,7 +188,7 @@ Item {
             "bash",
             Caching.qsDir + "/media/art_fetch.sh",
             root.targetPlayer ? (root.targetPlayer.dbusName || root.targetPlayer.identity || "") : "",
-            root.targetPlayer ? (root.targetPlayer.trackArtUrl || "") : "",
+            root.targetPlayer ? (MprisController.artUrlOf(root.targetPlayer) || "") : "",
             root.targetPlayer ? (root.targetPlayer.trackTitle || "") : "",
             root.targetPlayer ? (root.targetPlayer.trackArtist || "") : ""
         ]

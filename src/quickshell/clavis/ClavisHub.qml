@@ -371,7 +371,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 anchors.margins: -hubWindow.s(4)
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { try { if (MprisController.activePlayer) MprisController.activePlayer.previous(); } catch (e) {} }
+                                onClicked: { try { MprisController.previousForPlayer(MprisController.activePlayer); } catch (e) {} }
                             }
                         }
 
@@ -402,7 +402,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 anchors.margins: -hubWindow.s(4)
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: { try { if (MprisController.activePlayer) MprisController.activePlayer.next(); } catch (e) {} }
+                                onClicked: { try { MprisController.nextForPlayer(MprisController.activePlayer); } catch (e) {} }
                             }
                         }
                     }

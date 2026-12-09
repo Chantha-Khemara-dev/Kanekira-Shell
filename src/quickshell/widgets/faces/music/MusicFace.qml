@@ -298,7 +298,7 @@ Item {
                         accentColor: ThemeBackend.surface1
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
                         textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
-                        onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
+                        onClicked: MprisController.previousForPlayer(root.player)
                     }
 
                     Item {
@@ -356,7 +356,7 @@ Item {
                         accentColor: ThemeBackend.surface1
                         bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
                         textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
-                        onClicked: if (root.player && root.player.canGoNext) root.player.next()
+                        onClicked: MprisController.nextForPlayer(root.player)
                     }
                 }
 

@@ -112,6 +112,110 @@ Singleton {
         return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
     }
 
+    // Helpers used by the ported InnerTune service/UI.
+    function titleOf(player) {
+        if (!player) return "";
+        try {
+            if (player.trackTitle) return String(player.trackTitle);
+            let m = player.metadata || {};
+            return String(m["xesam:title"] || "");
+        } catch (e) { return ""; }
+    }
+
+    function artistOf(player) {
+        if (!player) return "";
+        try {
+            if (player.trackArtist) return String(player.trackArtist);
+            let m = player.metadata || {};
+            let a = m["xesam:artist"];
+            if (Array.isArray(a)) return a.join(", ");
+            return String(a || "");
+        } catch (e) { return ""; }
+    }
+
+    function artUrlOf(player) {
+        if (!player) return "";
+        try {
+            if (player.trackArtUrl) return String(player.trackArtUrl);
+            let m = player.metadata || {};
+            let art = String(m["mpris:artUrl"] || m["artUrl"] || "");
+            if (art) return art;
+            // The YtMusic mpv player streams audio only, so mpv-mpris exposes no
+            // mpris:artUrl. Fall back to the square YTM thumbnail YtMusic tracks.
+            if (root._isYtMusicPlayer(player) && YtMusic.currentThumbnail) return String(YtMusic.currentThumbnail);
+            return "";
+        } catch (e) { return ""; }
+    }
+
+    // The YtMusic mpv player is a passive MPRIS shell: mpv-mpris reports
+    // CanGoNext/CanGoPrevious as false and owns no playlist. Route transport
+    // through YtMusic itself when that player is selected, matching iNiR.
+    function _isYtMusicPlayer(player) {
+        return player !== null && player !== undefined
+            && typeof YtMusic !== "undefined"
+            && player === YtMusic.mpvPlayer
+            && YtMusic.currentVideoId !== "";
+    }
+
+    function nextForPlayer(player) {
+        if (_isYtMusicPlayer(player)) {
+            YtMusic.playNext();
+            return;
+        }
+        if (player && player.canGoNext) player.next();
+    }
+
+    function previousForPlayer(player) {
+        if (_isYtMusicPlayer(player)) {
+            YtMusic.playPrevious();
+            return;
+        }
+        if (player && player.canGoPrevious) player.previous();
+    }
+
+    function canGoNextForPlayer(player) {
+        if (_isYtMusicPlayer(player)) return YtMusic.canGoNext;
+        return player ? player.canGoNext : false;
+    }
+
+    function canGoPreviousForPlayer(player) {
+        if (_isYtMusicPlayer(player)) return YtMusic.canGoPrevious;
+        return player ? player.canGoPrevious : false;
+    }
+
+    readonly property bool isYtMusicActive: {
+        try {
+            return typeof YtMusic !== "undefined" && YtMusic.currentVideoId !== ""
+                && root.activePlayer === YtMusic.mpvPlayer;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function togglePlaying() {
+        try {
+            if (root.isYtMusicActive) {
+                YtMusic.togglePlaying();
+            } else if (root.targetPlayer && root.targetPlayer.canControl) {
+                root.targetPlayer.togglePlaying();
+            }
+        } catch (e) {}
+    }
+
+    function safeTogglePlaying(player) {
+        try {
+            if (player !== null && player !== undefined) {
+                if (_isYtMusicPlayer(player)) {
+                    YtMusic.togglePlaying();
+                } else if (player.canControl !== false) {
+                    player.togglePlaying();
+                }
+                return;
+            }
+            togglePlaying();
+        } catch (e) {}
+    }
+
     readonly property string activePlayerId: activePlayer ? (activePlayer.dbusName || activePlayer.identity || "") : ""
     readonly property bool hasActivePlayer: activePlayer !== null
     readonly property bool isPlaying: {
@@ -137,6 +241,10 @@ Singleton {
     }
     readonly property string currentArtUrl: {
         if (!activePlayer) return "";
+        try {
+            if (typeof YtMusic !== "undefined" && YtMusic.currentThumbnail && root._isYtMusicPlayer(activePlayer))
+                return String(YtMusic.currentThumbnail);
+        } catch (e) {}
         if (activePlayer.trackArtUrl && activePlayer.trackArtUrl !== "") return activePlayer.trackArtUrl;
         if (activePlayer.metadata) {
             let m = activePlayer.metadata;
@@ -214,6 +322,13 @@ Singleton {
             root.queueFetch();
         }
         function onPlaybackStateChanged() {
+            root.queueFetch();
+        }
+    }
+
+    Connections {
+        target: typeof YtMusic !== "undefined" ? YtMusic : null
+        function onCurrentThumbnailChanged() {
             root.queueFetch();
         }
     }
