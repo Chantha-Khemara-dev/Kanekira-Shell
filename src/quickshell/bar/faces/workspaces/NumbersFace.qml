@@ -52,7 +52,7 @@ Item {
         width: numbersFaceRoot.isVertical ? numbersFaceRoot.pillSize : actualEnd - actualStart
         height: numbersFaceRoot.isVertical ? actualEnd - actualStart : numbersFaceRoot.pillSize
         radius: numbersFaceRoot.pillRadius
-        color: numbersGlass.active ? "transparent" : ((widget && widget.isCompact) ? Qt.lighter(widget.moduleAccent, 1.05) : widget.moduleAccent)
+        color: numbersGlass.active ? "transparent" : ((widget && widget.isCompact) ? ThemeBackend.stepSurface(widget.moduleAccent, 1.05) : widget.moduleAccent)
 
         GlassFill {
             id: numbersGlass
@@ -197,7 +197,7 @@ Item {
                     font.weight: wsPill.isActive ? Font.Black : (wsPill.isOccupied ? Font.Bold : Font.Medium)
 
                     color: wsPill.isActive
-                        ? (numbersGlass.active ? ThemeBackend.text : ThemeBackend.crust)
+                        ? (numbersGlass.active ? ThemeBackend.text : ThemeBackend.onColor(activeHighlight.color))
                         : (wsPill.isHovered
                             ? ThemeBackend.text
                             : (wsPill.isOccupied

@@ -116,6 +116,9 @@ Item {
         return o;
     }
 
+    property string _lastSavedJson: ""
+    property bool _selfWriting: false
+
     function saveNow() {
         saveTimer.stop();
         let data = [];
@@ -124,15 +127,26 @@ Item {
             if (item.isRemoving) continue;
             data.push(toJson(item));
         }
-        layoutWriter.setText(JSON.stringify(data));
+        let nextJson = JSON.stringify(data);
+        if (nextJson === loaderRoot._lastSavedJson) return;
+        loaderRoot._lastSavedJson = nextJson;
+        loaderRoot._selfWriting = true;
+        layoutWriter.setText(nextJson);
+        selfWriteClearTimer.restart();
+    }
+
+    Timer {
+        id: selfWriteClearTimer
+        interval: 250
+        repeat: false
+        onTriggered: loaderRoot._selfWriting = false
     }
 
     FileView {
         id: layoutWriter
         printErrors: false
         path: Caching.getStateDir("widgets/" + loaderRoot.safeMonitorName) + "/layout.json"
-        watchChanges: true
-        onFileChanged: reload()
+        watchChanges: false
     }
 
     Timer {
@@ -463,10 +477,8 @@ Item {
                 let item = widgetsModel.get(i);
                 if (String(item.wId).trim() === target) {
                     if (i < widgetsModel.count - 1) {
-                        let obj = toRecord(item);
-                        widgetsModel.remove(i, 1);
-                        widgetsModel.append(obj);
-                        loaderRoot.saveNow();
+                        widgetsModel.move(i, widgetsModel.count - 1, 1);
+                        saveTimer.restart();
                     }
                     break;
                 }
@@ -476,7 +488,7 @@ Item {
         function onRedactModeChanged(monitor, active) {
             if (!loaderRoot.isTargetMonitor(monitor)) return;
             if (!active && loaderRoot.isRedacting) {
-                loaderRoot.saveNow();
+                saveTimer.restart();
             }
             loaderRoot.isRedacting = active;
         }
@@ -488,7 +500,7 @@ Item {
         function setRedactMode(active: string): string {
             let flag = (active === "true" || active === "1");
             if (!flag && loaderRoot.isRedacting) {
-                loaderRoot.saveNow();
+                saveTimer.restart();
             }
             loaderRoot.isRedacting = flag;
             return "ok";
@@ -663,10 +675,8 @@ Item {
                 let item = widgetsModel.get(i);
                 if (String(item.wId).trim() === target) {
                     if (i < widgetsModel.count - 1) {
-                        let obj = toRecord(item);
-                        widgetsModel.remove(i, 1);
-                        widgetsModel.append(obj);
-                        loaderRoot.saveNow();
+                        widgetsModel.move(i, widgetsModel.count - 1, 1);
+                        saveTimer.restart();
                     }
                     return "ok";
                 }
@@ -697,7 +707,7 @@ Item {
         delegate: Widget {
             screen: loaderRoot.screen
             isRedacting: loaderRoot.isRedacting
-            visible: !loaderRoot.isRedacting && !(model.isRemoving || false)
+            visible: !(model.isRemoving || false)
             wId: model.wId
             wType: model.wType
             wVariant: model.wVariant

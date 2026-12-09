@@ -32,12 +32,12 @@ Item {
 
     property color accentColor: ThemeBackend.blue
     property color baseColor: ThemeBackend.surface0
-    property color hoverColor: Qt.lighter(baseColor, 1.2)
+    property color hoverColor: ThemeBackend.stepSurface(baseColor, 1.2)
     property color dropdownColor: ThemeBackend.base
     property color borderColor: ThemeBackend.surface1
     property color textColor: ThemeBackend.text
     property color iconColor: textColor
-    property color activeTextColor: ThemeBackend.crust
+    property color activeTextColor: ThemeBackend.onColor(accentColor)
     property color subTextColor: ThemeBackend.subtext0
 
     property real cornerRadius: ThemeBackend.clampedBorderRadius

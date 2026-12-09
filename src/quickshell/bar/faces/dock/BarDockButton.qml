@@ -66,7 +66,7 @@ Item {
         clip: true
         color: (!face.showButtonBox || btnGlass.active)
             ? "transparent"
-            : Qt.alpha(btnMa.pressed ? Qt.darker(ThemeBackend.surface0, 1.12) : (btnMa.containsMouse ? Qt.lighter(ThemeBackend.surface0, 1.12) : ThemeBackend.surface0), face.barOpacity)
+            : Qt.alpha(btnMa.pressed ? Qt.darker(ThemeBackend.surface0, 1.12) : (btnMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : ThemeBackend.surface0), face.barOpacity)
 
         Behavior on color {
             ColorAnimation { duration: 150 }

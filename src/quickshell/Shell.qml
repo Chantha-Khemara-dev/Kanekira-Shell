@@ -3,7 +3,6 @@ import Quickshell
 import Quickshell.Io
 import "widgets"
 import "guide"
-import "end4widgets"
 import "notifications/weather"
 import "notifications/battery"
 
@@ -225,7 +224,10 @@ ShellRoot {
         active: !performanceMode && quickactionsEnabled
         source: "quickactions/Floating.qml"
     }
-    End4WidgetsLayer {}
+    Loader {
+        active: !performanceMode && (Config.getSetting("general", {}).end4Widgets === true)
+        source: "end4widgets/End4WidgetsLayer.qml"
+    }
 
     Component.onCompleted: {
         Qt.application.organization = "serpantinum";

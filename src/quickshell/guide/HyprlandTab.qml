@@ -268,7 +268,7 @@ GuideTab {
             Layout.fillWidth: true
             Layout.leftMargin: rootObj.s(4)
             height: 1
-            color: Qt.rgba(1, 1, 1, 0.06)
+            color: ThemeBackend.subtleBorder(0.06)
         }
     }
 

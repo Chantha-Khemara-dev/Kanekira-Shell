@@ -118,7 +118,7 @@ Rectangle {
                     clip: true
                     color: (!editor.showButtonBox || btnGlass.active)
                         ? "transparent"
-                        : (dragMa.pressed ? Qt.darker(ThemeBackend.surface0, 1.12) : (dragMa.containsMouse ? Qt.lighter(ThemeBackend.surface0, 1.12) : ThemeBackend.surface0))
+                        : (dragMa.pressed ? Qt.darker(ThemeBackend.surface0, 1.12) : (dragMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : ThemeBackend.surface0))
 
                     Behavior on color { ColorAnimation { duration: 150 } }
 

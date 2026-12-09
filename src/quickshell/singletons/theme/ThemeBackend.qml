@@ -60,6 +60,44 @@ Item {
     property color teal: "#94e2d5"
     readonly property var accentNames: ["mauve", "blue", "sapphire", "teal", "green", "yellow", "peach", "red", "maroon", "pink"]
 
+    // ── Light / dark mode luminance & contrast helpers ──
+    function luma(c) {
+        if (!c) return 0;
+        let col = Qt.color(c);
+        return 0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b;
+    }
+
+    readonly property bool isLight: luma(base) > 0.5
+    readonly property bool isDarkMode: !isLight
+
+    function onColor(bg) {
+        let darkInk = isLight ? text : crust;
+        let lightInk = isLight ? crust : text;
+        return luma(bg) > 0.45 ? darkInk : lightInk;
+    }
+
+    function stepSurface(c, factor) {
+        let col = Qt.color(c);
+        let f = (factor !== undefined) ? Number(factor) : 1.15;
+        if (!isLight) return Qt.lighter(col, f);
+        let d = 1.0 + Math.max(0.03, (f - 1.0) * 0.42);
+        return Qt.darker(col, d);
+    }
+
+    function subtleBorder(alpha) {
+        let a = (alpha !== undefined) ? Number(alpha) : 0.08;
+        return isLight
+            ? Qt.rgba(text.r, text.g, text.b, Math.min(1.0, a * 1.6))
+            : Qt.rgba(1, 1, 1, a);
+    }
+
+    function subtleFill(alpha) {
+        let a = (alpha !== undefined) ? Number(alpha) : 0.06;
+        return isLight
+            ? Qt.rgba(text.r, text.g, text.b, Math.min(1.0, a * 1.25))
+            : Qt.rgba(1, 1, 1, a);
+    }
+
     property string configPath: Quickshell.env("QS_COLORS_JSON") ?? "~/.local/state/serpantinum/qs_colors.json"
     property string matugenConfigPath: (typeof Caching !== "undefined" && Caching.stateDir ? Caching.stateDir : ((Quickshell.env("HOME") ?? "") + "/.local/state/serpantinum")) + "/qs_matugen_colors.json"
 

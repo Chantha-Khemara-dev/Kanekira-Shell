@@ -83,7 +83,7 @@ BarPillFaceBase {
 
     property color batDynamicColor: {
         if (isDesktop) return ThemeBackend.red;
-        if (isCharging) return isVertical ? ThemeBackend.green : Qt.lighter(ThemeBackend.green, 1.15);
+        if (isCharging) return isVertical ? ThemeBackend.green : ThemeBackend.stepSurface(ThemeBackend.green, 1.15);
         if (batCap <= 15) return ThemeBackend.red;
         if (batCap <= 25) return ThemeBackend.peach;
         return root.moduleAccent;
@@ -173,7 +173,7 @@ BarPillFaceBase {
                 iconFontSize: s(root.isCompact ? 14 : 15)
                 buttonText: (!root.isVertical && root.effectiveShowPercent) ? root.batPercent : ""
                 textFontSize: s(root.isCompact ? 11 : 12)
-                accentColor: Qt.lighter(ThemeBackend.surface0, root.isCompact && !root.lockLook ? 1.18 : 1.28)
+                accentColor: ThemeBackend.stepSurface(ThemeBackend.surface0, root.isCompact && !root.lockLook ? 1.18 : 1.28)
                 textColor: root.lockLook ? root.lockBatColor : root.batDynamicColor
                 onClicked: root.togglePanel("system")
             }
@@ -238,8 +238,8 @@ BarPillFaceBase {
                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                 radius: Math.max(0, ThemeBackend.borderRadius - s(2))
-                property color baseColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
-                color: batPillGlass.active ? "transparent" : (batMouseArea.pressed ? Qt.darker(baseColor, 1.15) : (batMouseArea.containsMouse ? Qt.lighter(baseColor, 1.08) : baseColor))
+                property color baseColor: root.isCompact ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
+                color: batPillGlass.active ? "transparent" : (batMouseArea.pressed ? Qt.darker(baseColor, 1.15) : (batMouseArea.containsMouse ? ThemeBackend.stepSurface(baseColor, 1.08) : baseColor))
                 Behavior on color { ColorAnimation { duration: 150 } }
                 property color baseBorderColor: root.isCompact ? ThemeBackend.surface2 : ThemeBackend.surface1
 
@@ -347,7 +347,7 @@ BarPillFaceBase {
                             text: batIconText.text
                             font.family: batIconText.font.family
                             font.pixelSize: batIconText.font.pixelSize
-                            color: batPillGlass.active ? ThemeBackend.text : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.85)
+                            color: batPillGlass.active ? ThemeBackend.text : Qt.alpha(ThemeBackend.onColor(batPill.accentColor), 0.85)
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -357,7 +357,7 @@ BarPillFaceBase {
                             font.family: batPercentText.font.family
                             font.pixelSize: batPercentText.font.pixelSize
                             font.bold: batPercentText.font.bold
-                            color: batPillGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                            color: batPillGlass.active ? ThemeBackend.text : ThemeBackend.onColor(batPill.accentColor)
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -447,8 +447,8 @@ BarPillFaceBase {
                 Behavior on height { NumberAnimation { duration: 480; easing.type: Easing.OutQuint } }
 
                 radius: Math.max(0, ThemeBackend.borderRadius - s(2))
-                property color baseColor: root.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
-                color: batBtnGlass.active ? "transparent" : (sideBatMouseArea.pressed ? Qt.darker(baseColor, 1.15) : (sideBatMouseArea.containsMouse ? Qt.lighter(baseColor, 1.08) : baseColor))
+                property color baseColor: root.isCompact ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.18) : ThemeBackend.surface0
+                color: batBtnGlass.active ? "transparent" : (sideBatMouseArea.pressed ? Qt.darker(baseColor, 1.15) : (sideBatMouseArea.containsMouse ? ThemeBackend.stepSurface(baseColor, 1.08) : baseColor))
                 Behavior on color { ColorAnimation { duration: 150 } }
 
                 GlassFill {
@@ -565,7 +565,7 @@ BarPillFaceBase {
                         text: sideBatIconText.text
                         font.family: sideBatIconText.font.family
                         font.pixelSize: sideBatIconText.font.pixelSize
-                        color: batBtnGlass.active ? ThemeBackend.text : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.85)
+                        color: batBtnGlass.active ? ThemeBackend.text : Qt.alpha(ThemeBackend.onColor(batBtn.accentColor), 0.85)
                     }
                 }
 

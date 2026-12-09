@@ -27,7 +27,7 @@ Rectangle {
         : ThemeBackend.mauve
     Behavior on activeColor { ColorAnimation { duration: 160 } }
     readonly property color idleColor: ThemeBackend.subtext1
-    readonly property color hoverFill: Qt.rgba(1, 1, 1, 0.055)
+    readonly property color hoverFill: ThemeBackend.subtleFill(0.055)
 
     function itemRadius(h) {
         return popup.s(12);
@@ -118,7 +118,7 @@ Rectangle {
         anchors.right: !I18n.rtl ? parent.right : undefined
         anchors.left: I18n.rtl ? parent.left : undefined
         width: 1
-        color: Qt.rgba(1, 1, 1, 0.08)
+        color: ThemeBackend.subtleBorder(0.08)
     }
 
     GlassFill {
@@ -164,7 +164,7 @@ Rectangle {
                 cornerRadius: popup.s(14)
                 buttonIcon: "󰋚"
                 iconFontSize: popup.s(14)
-                accentColor: Qt.rgba(1, 1, 1, 0.06)
+                accentColor: ThemeBackend.subtleFill(0.06)
                 textColor: ThemeBackend.subtext0
                 onClicked: if (popup && typeof popup.goBackTab === "function") popup.goBackTab()
                 ToolTip {
@@ -175,7 +175,7 @@ Rectangle {
                     padding: popup.s(7)
                     text: "Previous page"
                     contentItem: Text { text: histTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
-                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14) }
+                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: ThemeBackend.subtleBorder(0.14) }
                 }
             }
 
@@ -185,8 +185,8 @@ Rectangle {
                 cornerRadius: popup.s(14)
                 buttonIcon: sidebar.navEditMode ? "󰄬" : "󰏫"
                 iconFontSize: popup.s(14)
-                accentColor: sidebar.navEditMode ? "#a6e3a1" : Qt.rgba(1, 1, 1, 0.06)
-                textColor: sidebar.navEditMode ? ThemeBackend.crust : ThemeBackend.subtext0
+                accentColor: sidebar.navEditMode ? ThemeBackend.green : ThemeBackend.subtleFill(0.06)
+                textColor: sidebar.navEditMode ? ThemeBackend.onColor(ThemeBackend.green) : ThemeBackend.subtext0
                 onClicked: sidebar.navEditMode = !sidebar.navEditMode
                 ToolTip {
                     id: editNavTip
@@ -196,7 +196,7 @@ Rectangle {
                     padding: popup.s(7)
                     text: sidebar.navEditMode ? "Done editing" : "Edit navigation"
                     contentItem: Text { text: editNavTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
-                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14) }
+                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: ThemeBackend.subtleBorder(0.14) }
                 }
             }
 
@@ -206,7 +206,7 @@ Rectangle {
                 cornerRadius: popup.s(14)
                 buttonIcon: (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") ? "󰌨" : "󰏌"
                 iconFontSize: popup.s(14)
-                accentColor: Qt.rgba(1, 1, 1, 0.06)
+                accentColor: ThemeBackend.subtleFill(0.06)
                 textColor: ThemeBackend.subtext0
                 onClicked: {
                     const key = (popup && popup.currentTabModel) ? String(popup.currentTabModel.key || "home") : "home";
@@ -224,7 +224,7 @@ Rectangle {
                     padding: popup.s(7)
                     text: (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") ? "Switch to popup" : "Open as a window"
                     contentItem: Text { text: popoutTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
-                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: Qt.rgba(1, 1, 1, 0.14) }
+                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: ThemeBackend.subtleBorder(0.14) }
                 }
             }
         }
@@ -244,9 +244,9 @@ Rectangle {
                 anchors.leftMargin: popup.s(10)
                 anchors.rightMargin: popup.s(10)
                 spacing: popup.s(6)
-                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(12); color: "#a6e3a1" }
-                Text { Layout.fillWidth: true; text: "Editing navigation"; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(11); font.bold: true; color: "#a6e3a1" }
-                Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(13); color: "#a6e3a1" }
+                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(12); color: ThemeBackend.green }
+                Text { Layout.fillWidth: true; text: "Editing navigation"; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(11); font.bold: true; color: ThemeBackend.green }
+                Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(13); color: ThemeBackend.green }
             }
             MouseArea {
                 anchors.fill: parent
@@ -263,11 +263,11 @@ Rectangle {
             radius: popup.s(12)
             color: popup.searchActive
                 ? Qt.alpha(ThemeBackend.mauve, 0.12)
-                : (searchPillHover.containsMouse ? Qt.rgba(1, 1, 1, 0.085) : Qt.rgba(1, 1, 1, 0.045))
+                : (searchPillHover.containsMouse ? ThemeBackend.subtleFill(0.085) : ThemeBackend.subtleFill(0.045))
             border.width: 1
             border.color: popup.searchActive
                 ? Qt.alpha(ThemeBackend.mauve, 0.65)
-                : (searchPillHover.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : Qt.rgba(1, 1, 1, 0.08))
+                : (searchPillHover.containsMouse ? ThemeBackend.subtleBorder(0.16) : ThemeBackend.subtleBorder(0.08))
             Behavior on color { ColorAnimation { duration: 140 } }
             Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -294,9 +294,9 @@ Rectangle {
                     implicitWidth: popup.s(20)
                     implicitHeight: popup.s(19)
                     radius: popup.s(5)
-                    color: Qt.rgba(1, 1, 1, 0.07)
+                    color: ThemeBackend.subtleFill(0.07)
                     border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.10)
+                    border.color: ThemeBackend.subtleBorder(0.10)
                     Text {
                         anchors.centerIn: parent
                         text: "/"
@@ -608,7 +608,7 @@ Rectangle {
                                         font.pixelSize: popup.s(13.5)
                                         fontSizeMode: Text.Fit
                                         minimumPixelSize: popup.s(10)
-                                        color: ThemeBackend.crust
+                                        color: ThemeBackend.onColor(tabDelegate.tabColor)
                                     }
                                 }
 
@@ -631,7 +631,7 @@ Rectangle {
                                     text: tabDelegate.isHidden ? "󰈉" : "󰈈"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: popup.s(15)
-                                    color: tabDelegate.isHidden ? ThemeBackend.subtext0 : "#a6e3a1"
+                                    color: tabDelegate.isHidden ? ThemeBackend.subtext0 : ThemeBackend.green
                                     Layout.alignment: Qt.AlignVCenter
                                     MouseArea {
                                         anchors.fill: parent
@@ -735,7 +735,8 @@ Rectangle {
                                         readonly property int parentIndex: tabDelegate.tabIndex
                                         property bool isCurrent: false
                                         Component.onCompleted: isCurrent = Qt.binding(() => sidebar.curTab === parentIndex && sidebar.expTab === parentIndex && sidebar.curSub === subIndex)
-                                        readonly property color fg: isCurrent ? sidebar.activeColor : (subMa.containsMouse ? ThemeBackend.text : sidebar.idleColor)
+                                        readonly property color activeInk: ThemeBackend.isLight ? Qt.darker(tabDelegate.tabColor, 1.8) : sidebar.activeColor
+                                        readonly property color fg: isCurrent ? activeInk : (subMa.containsMouse ? ThemeBackend.text : sidebar.idleColor)
                                         color: (!isCurrent && subMa.containsMouse && !subHoverGlass.active) ? sidebar.hoverFill : "transparent"
                                         Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -763,7 +764,7 @@ Rectangle {
                                                 radius: popup.s(6)
                                                 color: sub.isCurrent
                                                     ? Qt.alpha(tabDelegate.tabColor, 0.22)
-                                                    : (subMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : Qt.rgba(1, 1, 1, 0.03))
+                                                    : (subMa.containsMouse ? ThemeBackend.subtleFill(0.08) : ThemeBackend.subtleFill(0.03))
                                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                                 Text {
@@ -777,7 +778,7 @@ Rectangle {
                                                     font.pixelSize: popup.s(12)
                                                     fontSizeMode: Text.Fit
                                                     minimumPixelSize: popup.s(9)
-                                                    color: sub.isCurrent ? tabDelegate.tabColor : sub.fg
+                                                    color: sub.isCurrent ? sub.activeInk : sub.fg
                                                     Behavior on color { ColorAnimation { duration: 100 } }
                                                 }
                                             }

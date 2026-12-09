@@ -1298,7 +1298,7 @@ Item {
             radius: ThemeBackend.clampedBorderRadius
             color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.10)
+            border.color: ThemeBackend.subtleBorder(0.10)
 
             WallpaperBlur {
                 z: -1

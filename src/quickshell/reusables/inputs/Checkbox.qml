@@ -19,7 +19,7 @@ Item {
     property color accentColor: ThemeBackend.mauve
     property color baseColor: ThemeBackend.surface0
     property color hoverColor: ThemeBackend.surface2
-    property color checkColor: ThemeBackend.crust
+    property color checkColor: ThemeBackend.onColor(accentColor)
     property color textColor: ThemeBackend.text
 
     property bool action_highlight: false

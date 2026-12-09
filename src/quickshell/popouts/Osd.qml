@@ -36,13 +36,18 @@ PanelWindow {
 
     function s(val) { return (typeof Scaler !== "undefined") ? Scaler.s(val) : val; }
 
-    readonly property color briColor: Qt.lighter(ThemeBackend.mauve, 1.1)
-    readonly property color volColor: Qt.lighter(ThemeBackend.sapphire, 1.5)
-    readonly property color micColor: Qt.lighter(ThemeBackend.mauve, 1.3)
-    readonly property color capsColor: Qt.lighter(ThemeBackend.peach, 1.2)
-    readonly property color numColor: Qt.lighter(ThemeBackend.sapphire, 1.4)
-    readonly property color airColor: Qt.lighter(ThemeBackend.red, 1.2)
-    readonly property color kbColor: Qt.lighter(ThemeBackend.teal, 1.25)
+    function osdAccent(c, lightFactor) {
+        if (!ThemeBackend.isLight) return Qt.lighter(c, lightFactor);
+        return ThemeBackend.luma(c) > 0.45 ? Qt.darker(c, 2.2) : c;
+    }
+
+    readonly property color briColor: osdAccent(ThemeBackend.mauve, 1.1)
+    readonly property color volColor: osdAccent(ThemeBackend.sapphire, 1.5)
+    readonly property color micColor: osdAccent(ThemeBackend.mauve, 1.3)
+    readonly property color capsColor: osdAccent(ThemeBackend.peach, 1.2)
+    readonly property color numColor: osdAccent(ThemeBackend.sapphire, 1.4)
+    readonly property color airColor: osdAccent(ThemeBackend.red, 1.2)
+    readonly property color kbColor: osdAccent(ThemeBackend.teal, 1.25)
 
     property string kind: OsdController.kind
     property int briVal: OsdController.briVal
@@ -539,15 +544,15 @@ PanelWindow {
 
                     accentColor: activeColor
                     gradColor1: activeColor
-                    gradColor2: Qt.lighter(activeColor, 1.05)
-                    gradColor3: Qt.lighter(activeColor, 1.10)
+                    gradColor2: ThemeBackend.stepSurface(activeColor, 1.05)
+                    gradColor3: ThemeBackend.stepSurface(activeColor, 1.10)
                     cornerRadius: osdWindow.isMinimalStyle ? osdWindow.s(2) : (osdWindow.isCompactStyle ? osdWindow.s(3) : osdWindow.s(5))
                     handleSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(12) : osdWindow.s(22))
                     showValueBubble: false
 
-                    handleColor: (osdWindow.isMutedState) ? ThemeBackend.overlay0 : Qt.lighter(activeColor, 1.15)
-                    handleHoverColor: (osdWindow.isMutedState) ? ThemeBackend.subtext0 : Qt.lighter(activeColor, 1.5)
-                    handleDragColor: (osdWindow.isMutedState) ? ThemeBackend.text : Qt.lighter(activeColor, 1.45)
+                    handleColor: (osdWindow.isMutedState) ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(activeColor, 1.15)
+                    handleHoverColor: (osdWindow.isMutedState) ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(activeColor, 1.5)
+                    handleDragColor: (osdWindow.isMutedState) ? ThemeBackend.text : ThemeBackend.stepSurface(activeColor, 1.45)
                     handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
 
                     onDragStarted: OsdController.cancelHide()
@@ -699,7 +704,7 @@ PanelWindow {
                         buttonText: osdWindow.toggleStatus
                         textFontSize: osdWindow.s(11)
                         accentColor: osdWindow.isToggleActive ? osdWindow.toggleActiveColor : ThemeBackend.surface1
-                        textColor: osdWindow.isToggleActive ? ThemeBackend.base : ThemeBackend.subtext0
+                        textColor: osdWindow.isToggleActive ? ThemeBackend.onColor(accentColor) : ThemeBackend.subtext0
 
                         onClicked: {
                             OsdController.restartTimer();
@@ -746,14 +751,14 @@ PanelWindow {
 
                     accentColor: activeColor
                     gradColor1: activeColor
-                    gradColor2: Qt.lighter(activeColor, 1.05)
-                    gradColor3: Qt.lighter(activeColor, 1.10)
+                    gradColor2: ThemeBackend.stepSurface(activeColor, 1.05)
+                    gradColor3: ThemeBackend.stepSurface(activeColor, 1.10)
                     cornerRadius: osdWindow.isMinimalStyle ? osdWindow.s(2) : (osdWindow.isCompactStyle ? osdWindow.s(3) : osdWindow.s(5))
                     handleSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(12) : osdWindow.s(22))
 
-                    handleColor: (osdWindow.isMutedState) ? ThemeBackend.overlay0 : Qt.lighter(activeColor, 1.15)
-                    handleHoverColor: (osdWindow.isMutedState) ? ThemeBackend.subtext0 : Qt.lighter(activeColor, 1.5)
-                    handleDragColor: (osdWindow.isMutedState) ? ThemeBackend.text : Qt.lighter(activeColor, 1.45)
+                    handleColor: (osdWindow.isMutedState) ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(activeColor, 1.15)
+                    handleHoverColor: (osdWindow.isMutedState) ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(activeColor, 1.5)
+                    handleDragColor: (osdWindow.isMutedState) ? ThemeBackend.text : ThemeBackend.stepSurface(activeColor, 1.45)
                     handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
 
                     onDragStarted: OsdController.cancelHide()

@@ -78,7 +78,8 @@ Item {
 
             property bool enableLoading: true
 
-            shown: Config.options.background.widgets[loaderDelegate.modelData.key].enable
+            shown: Config.ready
+                && Config.options.background.widgets[loaderDelegate.modelData.key].enable
                 && loaderDelegate.enableLoading
                 && (loaderDelegate.modelData.alwaysOnLock
                     ? (GlobalStates.screenLocked || root.onThisScreen)

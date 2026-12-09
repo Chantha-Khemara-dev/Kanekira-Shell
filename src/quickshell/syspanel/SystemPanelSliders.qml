@@ -137,9 +137,9 @@ Rectangle {
                 cornerRadius: slidersBox.panel.s(6)
                 handleSize: slidersBox.panel.s(22)
 
-                handleColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.overlay0 : Qt.lighter(row.baseAccent, 1.15))
-                handleHoverColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.subtext0 : Qt.lighter(row.baseAccent, 1.5))
-                handleDragColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.text : Qt.lighter(row.baseAccent, 1.45))
+                handleColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(row.baseAccent, 1.15))
+                handleHoverColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(row.baseAccent, 1.5))
+                handleDragColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.text : ThemeBackend.stepSurface(row.baseAccent, 1.45))
                 handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
 
                 onDragStarted: {

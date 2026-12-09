@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQml
 import Quickshell.Services.Pipewire
 import "../"
 import "../reusables"
@@ -216,6 +217,8 @@ HostedPanel {
                 }
             }
 
+            Component.onCompleted: syncTabIndex(window.activeTabIndex)
+
             function pokeGlass() {
                 if (ThemeBackend.liquidGlass) bgBlur.pokeTrack();
             }
@@ -360,7 +363,7 @@ HostedPanel {
                                 anchors.fill: parent
                                 radius: ThemeBackend.borderRadius
                                 color: coreGlass.active ? "transparent" : (Festive.decorations ? Qt.tint(ThemeBackend.base, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.10)) : ThemeBackend.base)
-                                border.color: window.activeMute ? window.displayMuteColor : Qt.lighter(window.displayTabColor, 1.1)
+                                border.color: window.activeMute ? window.displayMuteColor : ThemeBackend.stepSurface(window.displayTabColor, 1.1)
                                 border.width: (coreGlass.active || Festive.decorations) ? 0 : 2
                                 clip: !coreGlass.active
                                 Behavior on border.color { ColorAnimation { duration: 250 } }
@@ -368,7 +371,7 @@ HostedPanel {
                                 property real orbWavePhase: 0.8
                                 readonly property real orbFillLevel: Math.max(0.0, Math.min(1.0, window.activeVol / 100.0))
                                 readonly property real orbWaveAmp: orbFillLevel < 0.99 ? (window.s(6) * Math.sin(orbFillLevel * Math.PI)) : 0
-                                readonly property color orbColor1: window.activeMute ? Qt.lighter(window.displayMuteColor, 1.15) : Qt.lighter(window.displayTabColor, 1.15)
+                                readonly property color orbColor1: window.activeMute ? ThemeBackend.stepSurface(window.displayMuteColor, 1.15) : ThemeBackend.stepSurface(window.displayTabColor, 1.15)
                                 readonly property color orbColor2: window.activeMute ? window.displayMuteColor : window.displayTabColor
 
                                 NumberAnimation {
@@ -470,7 +473,7 @@ HostedPanel {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.weight: Font.Black
                                                 font.pixelSize: window.s(26)
-                                                color: coreGlass.active ? ThemeBackend.text : (Festive.decorations ? (window.activeMute ? Festive.cream : window.festiveTabInk) : ThemeBackend.crust)
+                                                color: coreGlass.active ? ThemeBackend.text : (Festive.decorations ? (window.activeMute ? Festive.cream : window.festiveTabInk) : ThemeBackend.onColor(window.activeMute ? window.displayMuteColor : window.displayTabColor))
                                                 text: window.activeMute ? I18n.t("volumepopup.mute") : window.activeVol + "%"
                                             }
                                         }
@@ -592,22 +595,22 @@ HostedPanel {
                                             : (Festive.decorations ? Festive.green : window.tabColor)
                                         gradColor2: window.activeMute
                                             ? (Festive.decorations ? Qt.darker(Festive.red, 1.35) : ThemeBackend.surface2)
-                                            : (Festive.decorations ? Qt.lighter(Festive.green, 1.08) : Qt.lighter(window.tabColor, 1.05))
+                                            : (Festive.decorations ? Qt.lighter(Festive.green, 1.08) : ThemeBackend.stepSurface(window.tabColor, 1.05))
                                         gradColor3: window.activeMute
                                             ? (Festive.decorations ? Qt.darker(Festive.red, 1.25) : ThemeBackend.surface2)
-                                            : (Festive.decorations ? Qt.lighter(Festive.green, 1.15) : Qt.lighter(window.tabColor, 1.10))
+                                            : (Festive.decorations ? Qt.lighter(Festive.green, 1.15) : ThemeBackend.stepSurface(window.tabColor, 1.10))
                                         cornerRadius: window.s(5)
                                         handleSize: window.s(18)
 
                                         handleColor: window.activeMute
                                             ? (Festive.decorations ? Festive.snowShade : ThemeBackend.overlay0)
-                                            : (Festive.decorations ? Festive.cream : Qt.lighter(window.tabColor, 1.15))
+                                            : (Festive.decorations ? Festive.cream : ThemeBackend.stepSurface(window.tabColor, 1.15))
                                         handleHoverColor: window.activeMute
                                             ? (Festive.decorations ? Festive.snow : ThemeBackend.subtext0)
-                                            : (Festive.decorations ? Festive.snow : Qt.lighter(window.tabColor, 1.5))
+                                            : (Festive.decorations ? Festive.snow : ThemeBackend.stepSurface(window.tabColor, 1.5))
                                         handleDragColor: window.activeMute
                                             ? (Festive.decorations ? Festive.snow : ThemeBackend.text)
-                                            : (Festive.decorations ? Festive.gold : Qt.lighter(window.tabColor, 1.45))
+                                            : (Festive.decorations ? Festive.gold : ThemeBackend.stepSurface(window.tabColor, 1.45))
                                         handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
 
                                         onMoved: (val) => {
@@ -682,7 +685,7 @@ HostedPanel {
                                 : ThemeBackend.surface0
                             accentColor: window.displayTabColor
                             textColor: ThemeBackend.subtext0
-                            activeTextColor: Festive.decorations ? window.festiveTabInk : ThemeBackend.crust
+                            activeTextColor: Festive.decorations ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)
                             fontPixelSize: window.s(12)
 
                             onValueChanged: function(index, value) {
@@ -691,6 +694,12 @@ HostedPanel {
                                 else if (index === 1) window.activeTab = "inputs";
                                 else window.activeTab = "apps";
                             }
+                        }
+
+                        Binding {
+                            target: tabSwitch
+                            property: "currentIndex"
+                            value: window.activeTabIndex
                         }
 
                         Loader {
@@ -793,14 +802,14 @@ HostedPanel {
                                         backgroundColor: ThemeBackend.surface1
                                         accentColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.surface2 : window.displayTabColor
                                         gradColor1: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.surface2 : window.displayTabColor
-                                        gradColor2: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.surface2 : Qt.lighter(window.displayTabColor, 1.05)
-                                        gradColor3: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.surface2 : Qt.lighter(window.displayTabColor, 1.10)
+                                        gradColor2: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.surface2 : ThemeBackend.stepSurface(window.displayTabColor, 1.05)
+                                        gradColor3: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.surface2 : ThemeBackend.stepSurface(window.displayTabColor, 1.10)
                                         cornerRadius: window.s(5)
                                         handleSize: window.s(18)
 
-                                        handleColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.overlay0 : Qt.lighter(window.displayTabColor, 1.15)
-                                        handleHoverColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.subtext0 : Qt.lighter(window.displayTabColor, 1.5)
-                                        handleDragColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.text : Qt.lighter(window.displayTabColor, 1.45)
+                                        handleColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(window.displayTabColor, 1.15)
+                                        handleHoverColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(window.displayTabColor, 1.5)
+                                        handleDragColor: (controlsRow.row && controlsRow.row.nodeMute) ? ThemeBackend.text : ThemeBackend.stepSurface(window.displayTabColor, 1.45)
                                         handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
 
                                         onMoved: (val) => {
@@ -924,7 +933,7 @@ HostedPanel {
 
                                         Text {
                                             font.family: ThemeBackend.iconFont; font.pixelSize: window.s(18)
-                                            color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? window.festiveTabInk : ThemeBackend.crust) : ThemeBackend.text
+                                            color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)) : ThemeBackend.text
                                             Behavior on color { ColorAnimation { duration: 250 } }
                                             text: {
                                                 if (window.activeTab === "inputs") return "󰍬";
@@ -941,13 +950,13 @@ HostedPanel {
                                             Text {
                                                 Layout.fillWidth: true; elide: Text.ElideRight
                                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(13)
-                                                color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? window.festiveTabInk : ThemeBackend.crust) : ThemeBackend.text
+                                                color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)) : ThemeBackend.text
                                                 text: delegateRoot.nodeDesc
                                             }
                                             Text {
                                                 Layout.fillWidth: true; elide: Text.ElideRight
                                                 font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(10.5)
-                                                color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? Qt.alpha(window.festiveTabInk, 0.82) : Qt.darker(ThemeBackend.crust, 1.5)) : ThemeBackend.subtext0
+                                                color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? Qt.alpha(window.festiveTabInk, 0.82) : Qt.alpha(ThemeBackend.onColor(window.displayTabColor), 0.82)) : ThemeBackend.subtext0
                                                 text: isActiveNode ? I18n.t("volumepopup.active_default") : delegateRoot.nodeNameStr
                                             }
                                         }
@@ -970,6 +979,158 @@ HostedPanel {
                                     readonly property var row: delegateRoot
                                     active: Festive.decorations && delegateRoot.isActiveNode
                                     sourceComponent: festivePillDecorComp
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        id: sfxCard
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: window.s(88)
+                        visible: window.activeTab === "outputs"
+                        radius: Math.min(ThemeBackend.borderRadius, window.s(24))
+                        color: sfxGlass.active ? "transparent" : ThemeBackend.surface0
+                        opacity: window.introContent
+                        transform: Translate { y: window.s(10) * (1.0 - window.introContent) }
+
+                        readonly property bool sfxMuted: (typeof Sounds !== "undefined") ? Sounds.isMuted : false
+                        readonly property int sfxVol: (typeof Sounds !== "undefined") ? Math.round(Sounds.masterVolume * 100) : 100
+
+                        function saveSfxSettings(muted, vol) {
+                            if (typeof Sounds !== "undefined") {
+                                Sounds.generalSettings = Object.assign({}, Sounds.generalSettings || {}, {
+                                    "muteSfx": muted,
+                                    "sfxVolume": vol
+                                });
+                            }
+                            if (typeof Config !== "undefined" && Config.dataReady) {
+                                let cur = Object.assign({}, Config.getSetting("general", {}));
+                                cur.muteSfx = muted;
+                                cur.sfxVolume = vol;
+                                Config.setSetting("general", cur);
+                            }
+                        }
+
+                        Timer {
+                            id: sfxSaveDebounce
+                            interval: 250
+                            repeat: false
+                            property int pendingVol: 100
+                            onTriggered: sfxCard.saveSfxSettings(sfxCard.sfxMuted, pendingVol)
+                        }
+
+                        GlassFill {
+                            id: sfxGlass
+                            anchors.fill: parent
+                            radius: parent.radius
+                            tintColor: ThemeBackend.surface0
+                            tintAmount: 0.3
+                        }
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: window.s(12)
+                            anchors.rightMargin: window.s(12)
+                            anchors.topMargin: window.s(10)
+                            anchors.bottomMargin: window.s(12)
+                            spacing: window.s(10)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: window.s(10)
+
+                                Text {
+                                    font.family: ThemeBackend.iconFont
+                                    font.pixelSize: window.s(18)
+                                    color: sfxCard.sfxMuted ? ThemeBackend.overlay0 : ThemeBackend.text
+                                    text: "󰂚"
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: window.s(2)
+                                    Text {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        font.family: ThemeBackend.fontFamily
+                                        font.weight: Font.Bold
+                                        font.pixelSize: window.s(13)
+                                        color: ThemeBackend.text
+                                        text: "Serpantinum System Sounds"
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: window.s(10.5)
+                                        color: ThemeBackend.subtext0
+                                        text: sfxCard.sfxMuted ? "UI & system effects muted" : "UI & system effects only"
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: window.s(20)
+                                spacing: window.s(10)
+
+                                IconButton {
+                                    Layout.alignment: Qt.AlignVCenter
+                                    size: window.s(24)
+                                    cornerRadius: window.s(8)
+                                    buttonIcon: sfxCard.sfxMuted || sfxCard.sfxVol === 0 ? "󰖁" : (sfxCard.sfxVol > 50 ? "󰕾" : "󰖀")
+                                    iconFontSize: window.s(14)
+                                    accentColor: ThemeBackend.surface1
+                                    textColor: isHoveredOrHighlighted ? ThemeBackend.text : (sfxCard.sfxMuted ? ThemeBackend.overlay0 : ThemeBackend.subtext0)
+                                    onClicked: {
+                                        let nextMute = !sfxCard.sfxMuted;
+                                        sfxCard.saveSfxSettings(nextMute, sfxCard.sfxVol);
+                                    }
+                                }
+
+                                Draggable {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: window.s(16)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    from: 0.0
+                                    to: 100.0
+                                    value: sfxCard.sfxMuted ? 0 : sfxCard.sfxVol
+                                    backgroundColor: ThemeBackend.surface1
+                                    accentColor: sfxCard.sfxMuted ? ThemeBackend.surface2 : window.displayTabColor
+                                    gradColor1: sfxCard.sfxMuted ? ThemeBackend.surface2 : window.displayTabColor
+                                    gradColor2: sfxCard.sfxMuted ? ThemeBackend.surface2 : ThemeBackend.stepSurface(window.displayTabColor, 1.05)
+                                    gradColor3: sfxCard.sfxMuted ? ThemeBackend.surface2 : ThemeBackend.stepSurface(window.displayTabColor, 1.10)
+                                    cornerRadius: window.s(5)
+                                    handleSize: window.s(18)
+                                    handleColor: sfxCard.sfxMuted ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(window.displayTabColor, 1.15)
+                                    handleHoverColor: sfxCard.sfxMuted ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(window.displayTabColor, 1.5)
+                                    handleDragColor: sfxCard.sfxMuted ? ThemeBackend.text : ThemeBackend.stepSurface(window.displayTabColor, 1.45)
+                                    handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
+
+                                    onMoved: (val) => {
+                                        let pct = Math.max(0, Math.min(100, Math.round(val)));
+                                        let nextMute = pct === 0;
+                                        if (typeof Sounds !== "undefined") {
+                                            Sounds.generalSettings = Object.assign({}, Sounds.generalSettings || {}, {
+                                                "muteSfx": nextMute,
+                                                "sfxVolume": pct
+                                            });
+                                        }
+                                        sfxSaveDebounce.pendingVol = pct;
+                                        sfxSaveDebounce.restart();
+                                    }
+                                }
+
+                                Text {
+                                    Layout.preferredWidth: window.s(30)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    font.family: ThemeBackend.fontFamily
+                                    font.weight: Font.Bold
+                                    font.pixelSize: window.s(11)
+                                    color: ThemeBackend.subtext0
+                                    text: (sfxCard.sfxMuted ? 0 : sfxCard.sfxVol) + "%"
+                                    horizontalAlignment: Text.AlignRight
                                 }
                             }
                         }

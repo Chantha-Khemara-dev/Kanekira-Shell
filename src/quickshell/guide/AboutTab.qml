@@ -250,7 +250,7 @@ GuideTab {
                                     buttonIcon: modelData.icon
                                     iconFontSize: rootObj.s(16)
                                     accentColor: ThemeBackend.surface0
-                                    textColor: "#ffffff"
+                                    textColor: ThemeBackend.text
                                 }
 
                                 MarqueeText {
@@ -329,7 +329,7 @@ GuideTab {
                                     buttonIcon: modelData.icon
                                     iconFontSize: rootObj.s(16)
                                     accentColor: ThemeBackend.surface0
-                                    textColor: "#ffffff"
+                                    textColor: ThemeBackend.text
                                 }
 
                                 MarqueeText {

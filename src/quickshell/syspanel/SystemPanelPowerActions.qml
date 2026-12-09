@@ -60,7 +60,7 @@ RowLayout {
                 )
             border.width: 1
             border.color: isDisabled
-                ? Qt.rgba(1, 1, 1, 0.04)
+                ? ThemeBackend.subtleBorder(0.05)
                 : ((actionMa.containsMouse || actionCapsule.fillLevel > 0.01)
                     ? Qt.alpha(accentTone, 0.55)
                     : Qt.alpha(accentTone, 0.22))
@@ -214,7 +214,7 @@ RowLayout {
                     height: panel.s(36)
                     radius: panel.s(11)
                     color: isDisabled
-                        ? Qt.rgba(1, 1, 1, 0.04)
+                        ? ThemeBackend.subtleFill(0.05)
                         : Qt.alpha(actionCapsule.accentTone, actionMa.containsMouse ? 0.26 : 0.16)
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -261,13 +261,13 @@ RowLayout {
                         width: panel.s(36)
                         height: panel.s(36)
                         radius: panel.s(11)
-                        color: capsuleGlass.active ? Qt.rgba(1, 1, 1, 0.18) : Qt.alpha(ThemeBackend.crust, 0.22)
+                        color: capsuleGlass.active ? ThemeBackend.subtleFill(0.18) : Qt.alpha(ThemeBackend.onColor(actionCapsule.accentTone), 0.22)
 
                         Text {
                             anchors.centerIn: parent
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: panel.s(18)
-                            color: capsuleGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                            color: capsuleGlass.active ? ThemeBackend.text : ThemeBackend.onColor(actionCapsule.accentTone)
                             text: icon
                         }
                     }
@@ -279,7 +279,7 @@ RowLayout {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: panel.s(10.5)
-                        color: capsuleGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                        color: capsuleGlass.active ? ThemeBackend.text : ThemeBackend.onColor(actionCapsule.accentTone)
                         elide: Text.ElideRight
                     }
                 }

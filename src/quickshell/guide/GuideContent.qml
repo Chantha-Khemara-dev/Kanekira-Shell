@@ -33,6 +33,7 @@ Item {
             spacing: popup.s(12)
 
             Rectangle {
+                id: tabBadgeCircle
                 Layout.preferredWidth: popup.s(38)
                 Layout.preferredHeight: popup.s(38)
                 Layout.alignment: Qt.AlignVCenter
@@ -55,7 +56,7 @@ Item {
                     text: popup.currentTabModel ? (popup.currentTabModel.icon || "󰒓") : "󰒓"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: popup.s(18)
-                    color: ThemeBackend.crust
+                    color: ThemeBackend.onColor(tabBadgeCircle.color)
                 }
             }
 
@@ -95,7 +96,7 @@ Item {
                 cornerRadius: popup.s(10)
                 buttonIcon: "󰅖"
                 iconFontSize: popup.s(15)
-                accentColor: Qt.rgba(1, 1, 1, 0.06)
+                accentColor: ThemeBackend.subtleFill(0.06)
                 textColor: ThemeBackend.subtext0
                 onClicked: if (popup && typeof popup.closePopup === "function") popup.closePopup()
             }

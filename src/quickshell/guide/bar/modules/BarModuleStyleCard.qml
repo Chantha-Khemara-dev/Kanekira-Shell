@@ -29,8 +29,8 @@ Rectangle {
     color: ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed
         ? Qt.darker(ThemeBackend.surface0, 1.15)
         : (selected
-            ? (hover.hovered ? Qt.lighter(ThemeBackend.surface0, 1.30) : Qt.lighter(ThemeBackend.surface0, 1.24))
-            : (hover.hovered ? Qt.lighter(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
+            ? (hover.hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
+            : (hover.hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
 
     GlassFill {
         id: glass

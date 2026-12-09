@@ -30,7 +30,7 @@ Rectangle {
     radius: panelRadius
     color: Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.14)
+    border.color: ThemeBackend.subtleBorder(0.14)
     clip: true
 
     WallpaperBlur {
@@ -125,7 +125,7 @@ while True:
         radius: root.cardRadius
         color: glass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.08)
+        border.color: ThemeBackend.subtleBorder(0.08)
         clip: true
 
         GlassFill {
@@ -152,7 +152,7 @@ while True:
         radius: btnRadius
         color: pad.active ? pad.activeTint : Qt.alpha(ThemeBackend.surface1, 0.55)
         border.width: 1
-        border.color: pad.active ? pad.activeTint : Qt.rgba(1, 1, 1, 0.12)
+        border.color: pad.active ? pad.activeTint : ThemeBackend.subtleBorder(0.12)
         Behavior on color { ColorAnimation { duration: 90 } }
 
         Text {
@@ -161,7 +161,7 @@ while True:
             font.family: ThemeBackend.fontFamily
             font.pixelSize: 11
             font.bold: true
-            color: pad.active ? ThemeBackend.crust : ThemeBackend.text
+            color: pad.active ? ThemeBackend.onColor(pad.activeTint) : ThemeBackend.text
         }
     }
 

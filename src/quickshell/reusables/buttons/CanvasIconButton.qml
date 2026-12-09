@@ -15,7 +15,7 @@ Item {
     property int iconSize: 18
 
     property color accentColor: ThemeBackend.blue
-    property color textColor: ThemeBackend.crust
+    property color textColor: ThemeBackend.onColor(accentColor)
     property real bgOpacity: 1.0
     property real glassShadow: 1
     function withBgOpacity(c) { return Qt.rgba(c.r, c.g, c.b, c.a * root.bgOpacity); }
@@ -42,7 +42,7 @@ Item {
         anchors.fill: parent
         radius: root.cornerRadius
         clip: !glass.active
-        color: glass.active ? "transparent" : root.withBgOpacity(!root.enabled ? root.accentColor : (btnMa.pressed ? Qt.darker(root.accentColor, 1.12) : (root.isHoveredOrHighlighted ? Qt.lighter(root.accentColor, 1.12) : root.accentColor)))
+        color: glass.active ? "transparent" : root.withBgOpacity(!root.enabled ? root.accentColor : (btnMa.pressed ? Qt.darker(root.accentColor, 1.12) : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.accentColor, 1.12) : root.accentColor)))
         opacity: root.enabled ? 1.0 : 0.5
 
         Behavior on color { ColorAnimation { duration: 150 } }

@@ -92,7 +92,7 @@ Item {
 
                 color: qaGlass.active ? "transparent"
                     : (isActive ? meta.accent
-                    : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.surface1 : Qt.darker(ThemeBackend.surface0, 1.04)))
+                    : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : (ThemeBackend.isLight ? ThemeBackend.base : Qt.darker(ThemeBackend.surface0, 1.04))))
 
                 GlassFill {
                     id: qaGlass
@@ -141,7 +141,7 @@ Item {
                     anchors.centerIn: parent
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: card.panel.s(16)
-                    color: (qaBtn.isActive && !qaGlass.active) ? ThemeBackend.crust
+                    color: (qaBtn.isActive && !qaGlass.active) ? ThemeBackend.onColor(qaBtn.meta.accent)
                         : ((qaBtn.isActive || qaMa.containsMouse) ? ThemeBackend.text : ThemeBackend.subtext1)
                     text: qaBtn.meta.icon
                     Behavior on color {

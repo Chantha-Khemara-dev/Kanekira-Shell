@@ -29,8 +29,8 @@ Rectangle {
     color: ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed && tile.interactive
         ? Qt.darker(ThemeBackend.surface0, 1.15)
         : (selected
-            ? (hovered ? Qt.lighter(ThemeBackend.surface0, 1.30) : Qt.lighter(ThemeBackend.surface0, 1.24))
-            : (hovered ? Qt.lighter(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
+            ? (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
+            : (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
     Behavior on color { ColorAnimation { duration: 150 } }
 
     scale: ((mouse.pressed && tile.interactive) ? 0.985 : (hovered ? 1.015 : 1.0)) * tile.popScale

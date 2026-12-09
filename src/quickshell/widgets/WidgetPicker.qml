@@ -270,10 +270,484 @@ Item {
         }
     }
 
+    function previewComponentFor(wId) {
+        if (wId === "time" || wId === "iris_clock" || wId === "end4_clock") return previewClockComp;
+        if (wId === "weather" || wId === "iris_weather" || wId === "end4_weather") return previewWeatherComp;
+        if (wId === "music" || wId === "end4_media") return previewMusicComp;
+        if (wId === "visualizer" || wId === "end4_visualizer") return previewVisualizerComp;
+        if (wId === "notes" || wId === "end4_notes") return previewNotesComp;
+        if (wId === "timer" || wId === "end4_timers") return previewTimerComp;
+        if (wId === "text" || wId === "end4_text") return previewTextComp;
+        if (wId === "image" || wId === "end4_image" || wId === "end4_image_card" || wId === "end4_sticker") return previewImageComp;
+        if (wId === "calendar" || wId === "iris_upnext" || wId === "end4_calendar") return previewCalendarComp;
+        if (wId === "cpu" || wId === "ram" || wId === "disk" || wId === "temp" || wId === "battery") return previewMetricComp;
+        if (wId === "sysall" || wId === "iris_vitals" || wId === "end4_resources") return previewSysAllComp;
+        if (wId === "github") return previewGithubComp;
+        return previewFallbackComp;
+    }
+
+    Component {
+        id: previewClockComp
+        Item {
+            anchors.fill: parent
+            Rectangle {
+                anchors.centerIn: parent
+                width: s(40); height: s(40); radius: s(20)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#2b2438" }
+                    GradientStop { position: 1.0; color: "#1a1625" }
+                }
+                border.width: 2
+                border.color: "#fb923c"
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: -s(5)
+                    width: 2; height: s(10); radius: 1
+                    color: "#fb923c"
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: s(4)
+                    width: s(9); height: 2; radius: 1
+                    color: "#f8fafc"
+                }
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: s(4); height: s(4); radius: s(2)
+                    color: "#fb923c"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewWeatherComp
+        Item {
+            anchors.fill: parent
+            Rectangle {
+                anchors.fill: parent; anchors.margins: s(4); radius: s(9)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#1e3a5f" }
+                    GradientStop { position: 1.0; color: "#0f2137" }
+                }
+                Row {
+                    anchors.centerIn: parent
+                    spacing: s(5)
+                    Text {
+                        text: "󰖕"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(21)
+                        color: "#fbbf24"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: "28°"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(13)
+                        font.bold: true
+                        color: "#f8fafc"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewMusicComp
+        Item {
+            anchors.fill: parent
+            Rectangle {
+                anchors.fill: parent; anchors.margins: s(4); radius: s(9)
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#3b1d4a" }
+                    GradientStop { position: 1.0; color: "#1d142c" }
+                }
+                Row {
+                    anchors.fill: parent; anchors.margins: s(6); spacing: s(7)
+                    Rectangle {
+                        width: s(32); height: s(32); radius: s(7)
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "#ec4899" }
+                            GradientStop { position: 1.0; color: "#8b5cf6" }
+                        }
+                        anchors.verticalCenter: parent.verticalCenter
+                        Text {
+                            anchors.centerIn: parent
+                            text: "󰎈"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(16)
+                            color: "#ffffff"
+                        }
+                    }
+                    Column {
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: s(3)
+                        Rectangle { width: s(36); height: s(4); radius: 2; color: "#f8fafc" }
+                        Rectangle { width: s(24); height: s(3); radius: 1.5; color: Qt.rgba(1, 1, 1, 0.45) }
+                        Row {
+                            spacing: s(5)
+                            Text { text: "󰒮"; font.family: ThemeBackend.iconFont; font.pixelSize: s(9); color: Qt.rgba(1, 1, 1, 0.7) }
+                            Text { text: "󰐊"; font.family: ThemeBackend.iconFont; font.pixelSize: s(10); color: "#f472b6" }
+                            Text { text: "󰒭"; font.family: ThemeBackend.iconFont; font.pixelSize: s(9); color: Qt.rgba(1, 1, 1, 0.7) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewVisualizerComp
+        Item {
+            anchors.fill: parent
+            Row {
+                anchors.centerIn: parent
+                spacing: s(3.5)
+                Repeater {
+                    model: [
+                        { h: 12, c: "#38bdf8" }, { h: 24, c: "#60a5fa" },
+                        { h: 34, c: "#818cf8" }, { h: 20, c: "#a78bfa" },
+                        { h: 30, c: "#c084fc" }, { h: 16, c: "#e879f9" },
+                        { h: 26, c: "#f472b6" }, { h: 14, c: "#fb7185" }
+                    ]
+                    Rectangle {
+                        required property var modelData
+                        width: s(5)
+                        height: s(modelData.h)
+                        radius: s(2.5)
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: modelData.c
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewNotesComp
+        Item {
+            anchors.fill: parent
+            Rectangle {
+                anchors.centerIn: parent
+                width: s(40); height: s(42); radius: s(8)
+                color: Qt.rgba(0.98, 0.75, 0.14, 0.20)
+                border.width: 1
+                border.color: Qt.rgba(0.98, 0.75, 0.14, 0.65)
+                Column {
+                    anchors.centerIn: parent; spacing: s(4)
+                    Rectangle { width: s(24); height: s(3); radius: 1.5; color: "#fbbf24" }
+                    Rectangle { width: s(19); height: s(2.5); radius: 1.2; color: Qt.rgba(1, 1, 1, 0.65) }
+                    Rectangle { width: s(22); height: s(2.5); radius: 1.2; color: Qt.rgba(1, 1, 1, 0.45) }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewTimerComp
+        Item {
+            anchors.fill: parent
+            Column {
+                anchors.centerIn: parent
+                spacing: s(3)
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "02:00"
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: s(13)
+                    font.bold: true
+                    color: "#f8fafc"
+                }
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: s(6)
+                    Rectangle {
+                        width: s(14); height: s(14); radius: s(7)
+                        color: "#38bdf8"
+                        Text { anchors.centerIn: parent; text: "󰐊"; font.family: ThemeBackend.iconFont; font.pixelSize: s(8); color: "#0f172a" }
+                    }
+                    Rectangle {
+                        width: s(14); height: s(14); radius: s(7)
+                        color: Qt.rgba(1, 1, 1, 0.16)
+                        Text { anchors.centerIn: parent; text: "󰑐"; font.family: ThemeBackend.iconFont; font.pixelSize: s(8); color: "#f8fafc" }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewTextComp
+        Item {
+            anchors.fill: parent
+            Text {
+                anchors.centerIn: parent
+                text: "Aa"
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(22)
+                font.bold: true
+                color: "#c084fc"
+            }
+        }
+    }
+
+    Component {
+        id: previewImageComp
+        Item {
+            anchors.fill: parent
+            readonly property string wId: parent ? (parent.wId || "") : ""
+            Rectangle {
+                anchors.fill: parent; anchors.margins: s(4); radius: s(8)
+                clip: true
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: "#0ea5e9" }
+                    GradientStop { position: 0.65; color: "#6366f1" }
+                    GradientStop { position: 1.0; color: "#1e1b4b" }
+                }
+                Rectangle {
+                    x: s(10); y: s(8)
+                    width: s(10); height: s(10); radius: s(5)
+                    color: "#fde047"
+                }
+                Rectangle {
+                    width: s(42); height: s(42); rotation: 45
+                    x: s(8); y: s(26)
+                    color: "#1e293b"
+                }
+                Rectangle {
+                    width: s(34); height: s(34); rotation: 45
+                    x: s(36); y: s(30)
+                    color: "#334155"
+                }
+                Text {
+                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: s(4)
+                    text: parent.parent.wId === "end4_sticker" ? "󰞅" : "󰋩"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: s(13)
+                    color: "#ffffff"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewCalendarComp
+        Item {
+            anchors.fill: parent
+            Rectangle {
+                anchors.centerIn: parent
+                width: s(40); height: s(42); radius: s(8)
+                color: "#1e293b"
+                border.width: 1
+                border.color: Qt.rgba(1, 1, 1, 0.14)
+                clip: true
+                Rectangle {
+                    width: parent.width; height: s(12)
+                    color: "#ef4444"
+                    Text {
+                        anchors.centerIn: parent
+                        text: "DEC"
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(7)
+                        font.bold: true
+                        color: "#ffffff"
+                    }
+                }
+                Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: s(5)
+                    text: "8"
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: s(16)
+                    font.bold: true
+                    color: "#f8fafc"
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewMetricComp
+        Item {
+            id: metricRoot
+            anchors.fill: parent
+            readonly property string wId: parent ? (parent.wId || "") : ""
+            readonly property var modelData: parent ? parent.modelData : null
+            readonly property color metricColor: {
+                if (wId === "cpu") return "#38bdf8";
+                if (wId === "ram") return "#34d399";
+                if (wId === "disk") return "#a78bfa";
+                if (wId === "temp") return "#fb923c";
+                return "#2dd4bf";
+            }
+            readonly property string metricVal: {
+                if (wId === "cpu") return "32%";
+                if (wId === "ram") return "54%";
+                if (wId === "disk") return "68%";
+                if (wId === "temp") return "48°";
+                return "85%";
+            }
+            Column {
+                anchors.centerIn: parent
+                spacing: s(4)
+                width: parent.width - s(18)
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: s(5)
+                    Text {
+                        text: (metricRoot.modelData && metricRoot.modelData.icon) ? metricRoot.modelData.icon : ""
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(15)
+                        color: metricRoot.metricColor
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                    Text {
+                        text: metricRoot.metricVal
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(11)
+                        font.bold: true
+                        color: "#f8fafc"
+                        anchors.verticalCenter: parent.verticalCenter
+                    }
+                }
+                Rectangle {
+                    width: parent.width
+                    height: s(4)
+                    radius: s(2)
+                    color: Qt.rgba(1, 1, 1, 0.14)
+                    Rectangle {
+                        width: parent.width * (metricRoot.wId === "cpu" ? 0.35 : (metricRoot.wId === "ram" ? 0.55 : 0.72))
+                        height: parent.height
+                        radius: s(2)
+                        color: metricRoot.metricColor
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewSysAllComp
+        Column {
+            anchors.centerIn: parent
+            width: parent.width - s(18)
+            spacing: s(2)
+            Repeater {
+                model: [
+                    { lbl: "CPU", val: "32%", w: 0.35, col: "#38bdf8" },
+                    { lbl: "RAM", val: "54%", w: 0.55, col: "#34d399" },
+                    { lbl: "TMP", val: "48°", w: 0.48, col: "#fb923c" },
+                    { lbl: "DSK", val: "68%", w: 0.68, col: "#a78bfa" },
+                    { lbl: "BAT", val: "85%", w: 0.85, col: "#2dd4bf" }
+                ]
+                delegate: Row {
+                    required property var modelData
+                    width: parent.width
+                    spacing: s(4)
+                    Text {
+                        width: s(18)
+                        text: modelData.lbl
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(6)
+                        font.bold: true
+                        color: Qt.rgba(1, 1, 1, 0.65)
+                    }
+                    Rectangle {
+                        width: parent.width - s(40)
+                        height: s(3)
+                        radius: s(1.5)
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Qt.rgba(1, 1, 1, 0.14)
+                        Rectangle {
+                            width: parent.width * modelData.w
+                            height: parent.height
+                            radius: s(1.5)
+                            color: modelData.col
+                        }
+                    }
+                    Text {
+                        width: s(17)
+                        horizontalAlignment: Text.AlignRight
+                        text: modelData.val
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(6)
+                        font.bold: true
+                        color: "#f8fafc"
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewGithubComp
+        Item {
+            anchors.fill: parent
+            Column {
+                anchors.centerIn: parent
+                spacing: s(3)
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: s(4)
+                    Text { text: "󰊤"; font.family: ThemeBackend.iconFont; font.pixelSize: s(13); color: "#f8fafc" }
+                    Text { text: "GitHub"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true; color: "#f8fafc"; anchors.verticalCenter: parent.verticalCenter }
+                }
+                Grid {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    columns: 7; spacing: s(2)
+                    Repeater {
+                        model: [1, 3, 2, 4, 1, 2, 3, 2, 4, 3, 1, 4, 2, 3]
+                        Rectangle {
+                            required property int modelData
+                            width: s(5); height: s(5); radius: s(1.5)
+                            color: "#34d399"
+                            opacity: modelData * 0.25
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: previewFallbackComp
+        Item {
+            id: fbRoot
+            anchors.fill: parent
+            readonly property string wId: parent ? (parent.wId || "") : ""
+            readonly property var modelData: parent ? parent.modelData : null
+            readonly property color accentCol: {
+                if (wId === "iris_controls" || wId === "translator") return "#38bdf8";
+                if (wId === "user" || wId === "end4_user_card") return "#f472b6";
+                if (wId === "video") return "#fb7185";
+                if (wId === "snake" || wId === "end4_todo") return "#34d399";
+                if (wId === "uptime" || wId === "end4_world_clock") return "#fbbf24";
+                if (wId === "end4_image_converter") return "#a78bfa";
+                return "#60a5fa";
+            }
+            Rectangle {
+                anchors.centerIn: parent
+                width: s(34); height: s(34); radius: s(17)
+                color: Qt.rgba(fbRoot.accentCol.r, fbRoot.accentCol.g, fbRoot.accentCol.b, 0.22)
+                border.width: 1
+                border.color: Qt.rgba(fbRoot.accentCol.r, fbRoot.accentCol.g, fbRoot.accentCol.b, 0.5)
+                Text {
+                    anchors.centerIn: parent
+                    text: (fbRoot.modelData && fbRoot.modelData.icon) ? fbRoot.modelData.icon : "󰕰"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: s(18)
+                    color: fbRoot.accentCol
+                }
+            }
+        }
+    }
+
     AttachedSurface {
         id: pickerSurface
         kind: "widgetpicker"
         offset: {
+            if (!root.visible || root.opacity < 0.01) return Qt.point(0, 0);
             root.x;
             root.y;
             root.width;
@@ -831,457 +1305,11 @@ Item {
                                         opacity: tile.isPlaced ? 0.55 : 1.0
                                         Behavior on opacity { NumberAnimation { duration: 160 } }
 
-                                        // 1) CLOCK ("time", "iris_clock", "end4_clock")
-                                        Item {
+                                        Loader {
                                             anchors.fill: parent
-                                            visible: tile.wId === "time" || tile.wId === "iris_clock" || tile.wId === "end4_clock"
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: s(40); height: s(40); radius: s(20)
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: "#2b2438" }
-                                                    GradientStop { position: 1.0; color: "#1a1625" }
-                                                }
-                                                border.width: 2
-                                                border.color: "#fb923c"
-                                                Rectangle {
-                                                    anchors.centerIn: parent
-                                                    anchors.verticalCenterOffset: -s(5)
-                                                    width: 2; height: s(10); radius: 1
-                                                    color: "#fb923c"
-                                                }
-                                                Rectangle {
-                                                    anchors.centerIn: parent
-                                                    anchors.horizontalCenterOffset: s(4)
-                                                    width: s(9); height: 2; radius: 1
-                                                    color: "#f8fafc"
-                                                }
-                                                Rectangle {
-                                                    anchors.centerIn: parent
-                                                    width: s(4); height: s(4); radius: s(2)
-                                                    color: "#fb923c"
-                                                }
-                                            }
-                                        }
-
-                                        // 2) WEATHER ("weather", "iris_weather", "end4_weather")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "weather" || tile.wId === "iris_weather" || tile.wId === "end4_weather"
-                                            Rectangle {
-                                                anchors.fill: parent; anchors.margins: s(4); radius: s(9)
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: "#1e3a5f" }
-                                                    GradientStop { position: 1.0; color: "#0f2137" }
-                                                }
-                                                Row {
-                                                    anchors.centerIn: parent
-                                                    spacing: s(5)
-                                                    Text {
-                                                        text: "󰖕"
-                                                        font.family: ThemeBackend.iconFont
-                                                        font.pixelSize: s(21)
-                                                        color: "#fbbf24"
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                    Text {
-                                                        text: "28°"
-                                                        font.family: ThemeBackend.fontFamily
-                                                        font.pixelSize: s(13)
-                                                        font.bold: true
-                                                        color: "#f8fafc"
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 3) MUSIC ("music", "end4_media")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "music" || tile.wId === "end4_media"
-                                            Rectangle {
-                                                anchors.fill: parent; anchors.margins: s(4); radius: s(9)
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: "#3b1d4a" }
-                                                    GradientStop { position: 1.0; color: "#1d142c" }
-                                                }
-                                                Row {
-                                                    anchors.fill: parent; anchors.margins: s(6); spacing: s(7)
-                                                    Rectangle {
-                                                        width: s(32); height: s(32); radius: s(7)
-                                                        gradient: Gradient {
-                                                            GradientStop { position: 0.0; color: "#ec4899" }
-                                                            GradientStop { position: 1.0; color: "#8b5cf6" }
-                                                        }
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        Text {
-                                                            anchors.centerIn: parent
-                                                            text: "󰎈"
-                                                            font.family: ThemeBackend.iconFont
-                                                            font.pixelSize: s(16)
-                                                            color: "#ffffff"
-                                                        }
-                                                    }
-                                                    Column {
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        spacing: s(3)
-                                                        Rectangle { width: s(36); height: s(4); radius: 2; color: "#f8fafc" }
-                                                        Rectangle { width: s(24); height: s(3); radius: 1.5; color: Qt.rgba(1, 1, 1, 0.45) }
-                                                        Row {
-                                                            spacing: s(5)
-                                                            Text { text: "󰒮"; font.family: ThemeBackend.iconFont; font.pixelSize: s(9); color: Qt.rgba(1, 1, 1, 0.7) }
-                                                            Text { text: "󰐊"; font.family: ThemeBackend.iconFont; font.pixelSize: s(10); color: "#f472b6" }
-                                                            Text { text: "󰒭"; font.family: ThemeBackend.iconFont; font.pixelSize: s(9); color: Qt.rgba(1, 1, 1, 0.7) }
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 4) VISUALIZER ("visualizer", "end4_visualizer")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "visualizer" || tile.wId === "end4_visualizer"
-                                            Row {
-                                                anchors.centerIn: parent
-                                                spacing: s(3.5)
-                                                Repeater {
-                                                    model: [
-                                                        { h: 12, c: "#38bdf8" }, { h: 24, c: "#60a5fa" },
-                                                        { h: 34, c: "#818cf8" }, { h: 20, c: "#a78bfa" },
-                                                        { h: 30, c: "#c084fc" }, { h: 16, c: "#e879f9" },
-                                                        { h: 26, c: "#f472b6" }, { h: 14, c: "#fb7185" }
-                                                    ]
-                                                    Rectangle {
-                                                        required property var modelData
-                                                        width: s(5)
-                                                        height: s(modelData.h)
-                                                        radius: s(2.5)
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        color: modelData.c
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 5) NOTES ("notes", "end4_notes")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "notes" || tile.wId === "end4_notes"
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: s(40); height: s(42); radius: s(8)
-                                                color: Qt.rgba(0.98, 0.75, 0.14, 0.20)
-                                                border.width: 1
-                                                border.color: Qt.rgba(0.98, 0.75, 0.14, 0.65)
-                                                Column {
-                                                    anchors.centerIn: parent; spacing: s(4)
-                                                    Rectangle { width: s(24); height: s(3); radius: 1.5; color: "#fbbf24" }
-                                                    Rectangle { width: s(19); height: s(2.5); radius: 1.2; color: Qt.rgba(1, 1, 1, 0.65) }
-                                                    Rectangle { width: s(22); height: s(2.5); radius: 1.2; color: Qt.rgba(1, 1, 1, 0.45) }
-                                                }
-                                            }
-                                        }
-
-                                        // 6) TIMER ("timer", "end4_timers")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "timer" || tile.wId === "end4_timers"
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: s(3)
-                                                Text {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    text: "02:00"
-                                                    font.family: ThemeBackend.fontFamily
-                                                    font.pixelSize: s(13)
-                                                    font.bold: true
-                                                    color: "#f8fafc"
-                                                }
-                                                Row {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    spacing: s(6)
-                                                    Rectangle {
-                                                        width: s(14); height: s(14); radius: s(7)
-                                                        color: "#38bdf8"
-                                                        Text { anchors.centerIn: parent; text: "󰐊"; font.family: ThemeBackend.iconFont; font.pixelSize: s(8); color: "#0f172a" }
-                                                    }
-                                                    Rectangle {
-                                                        width: s(14); height: s(14); radius: s(7)
-                                                        color: Qt.rgba(1, 1, 1, 0.16)
-                                                        Text { anchors.centerIn: parent; text: "󰑐"; font.family: ThemeBackend.iconFont; font.pixelSize: s(8); color: "#f8fafc" }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 7) TEXT ("text", "end4_text")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "text" || tile.wId === "end4_text"
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: "Aa"
-                                                font.family: ThemeBackend.fontFamily
-                                                font.pixelSize: s(22)
-                                                font.bold: true
-                                                color: "#c084fc"
-                                            }
-                                        }
-
-                                        // 8) IMAGE / PHOTO ("image", "end4_image", "end4_image_card", "end4_sticker")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "image" || tile.wId === "end4_image" || tile.wId === "end4_image_card" || tile.wId === "end4_sticker"
-                                            Rectangle {
-                                                anchors.fill: parent; anchors.margins: s(4); radius: s(8)
-                                                clip: true
-                                                gradient: Gradient {
-                                                    GradientStop { position: 0.0; color: "#0ea5e9" }
-                                                    GradientStop { position: 0.65; color: "#6366f1" }
-                                                    GradientStop { position: 1.0; color: "#1e1b4b" }
-                                                }
-                                                // Sun
-                                                Rectangle {
-                                                    x: s(10); y: s(8)
-                                                    width: s(10); height: s(10); radius: s(5)
-                                                    color: "#fde047"
-                                                }
-                                                // Mountain silhouette
-                                                Rectangle {
-                                                    width: s(42); height: s(42); rotation: 45
-                                                    x: s(8); y: s(26)
-                                                    color: "#1e293b"
-                                                }
-                                                Rectangle {
-                                                    width: s(34); height: s(34); rotation: 45
-                                                    x: s(36); y: s(30)
-                                                    color: "#334155"
-                                                }
-                                                Text {
-                                                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: s(4)
-                                                    text: tile.wId === "end4_sticker" ? "󰞅" : "󰋩"
-                                                    font.family: ThemeBackend.iconFont
-                                                    font.pixelSize: s(13)
-                                                    color: "#ffffff"
-                                                }
-                                            }
-                                        }
-
-                                        // 8b) CALENDAR / UP NEXT ("calendar", "iris_upnext", "end4_calendar")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "calendar" || tile.wId === "iris_upnext" || tile.wId === "end4_calendar"
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: s(40); height: s(42); radius: s(8)
-                                                color: "#1e293b"
-                                                border.width: 1
-                                                border.color: Qt.rgba(1, 1, 1, 0.14)
-                                                clip: true
-                                                Rectangle {
-                                                    width: parent.width; height: s(12)
-                                                    color: "#ef4444"
-                                                    Text {
-                                                        anchors.centerIn: parent
-                                                        text: "DEC"
-                                                        font.family: ThemeBackend.fontFamily
-                                                        font.pixelSize: s(7)
-                                                        font.bold: true
-                                                        color: "#ffffff"
-                                                    }
-                                                }
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    anchors.verticalCenterOffset: s(5)
-                                                    text: "8"
-                                                    font.family: ThemeBackend.fontFamily
-                                                    font.pixelSize: s(16)
-                                                    font.bold: true
-                                                    color: "#f8fafc"
-                                                }
-                                            }
-                                        }
-
-                                        // 9) SYSTEM METRICS ("cpu", "ram", "disk", "temp", "battery")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "cpu" || tile.wId === "ram" || tile.wId === "disk" || tile.wId === "temp" || tile.wId === "battery"
-                                            readonly property color metricColor: {
-                                                if (tile.wId === "cpu") return "#38bdf8";
-                                                if (tile.wId === "ram") return "#34d399";
-                                                if (tile.wId === "disk") return "#a78bfa";
-                                                if (tile.wId === "temp") return "#fb923c";
-                                                return "#2dd4bf";
-                                            }
-                                            readonly property string metricVal: {
-                                                if (tile.wId === "cpu") return "32%";
-                                                if (tile.wId === "ram") return "54%";
-                                                if (tile.wId === "disk") return "68%";
-                                                if (tile.wId === "temp") return "48°";
-                                                return "85%";
-                                            }
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: s(4)
-                                                width: parent.width - s(18)
-                                                Row {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    spacing: s(5)
-                                                    Text {
-                                                        text: tile.modelData.icon || ""
-                                                        font.family: ThemeBackend.iconFont
-                                                        font.pixelSize: s(15)
-                                                        color: parent.parent.parent.metricColor
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                    Text {
-                                                        text: parent.parent.parent.metricVal
-                                                        font.family: ThemeBackend.fontFamily
-                                                        font.pixelSize: s(11)
-                                                        font.bold: true
-                                                        color: "#f8fafc"
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                    }
-                                                }
-                                                Rectangle {
-                                                    width: parent.width
-                                                    height: s(4)
-                                                    radius: s(2)
-                                                    color: Qt.rgba(1, 1, 1, 0.14)
-                                                    Rectangle {
-                                                        width: parent.width * (tile.wId === "cpu" ? 0.35 : (tile.wId === "ram" ? 0.55 : 0.72))
-                                                        height: parent.height
-                                                        radius: s(2)
-                                                        color: parent.parent.parent.metricColor
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 9b) SYSTEM ALL ("sysall", "iris_vitals", "end4_resources")
-                                        Column {
-                                            anchors.centerIn: parent
-                                            width: parent.width - s(18)
-                                            spacing: s(2)
-                                            visible: tile.wId === "sysall" || tile.wId === "iris_vitals" || tile.wId === "end4_resources"
-
-                                            Repeater {
-                                                model: [
-                                                    { lbl: "CPU", val: "32%", w: 0.35, col: "#38bdf8" },
-                                                    { lbl: "RAM", val: "54%", w: 0.55, col: "#34d399" },
-                                                    { lbl: "TMP", val: "48°", w: 0.48, col: "#fb923c" },
-                                                    { lbl: "DSK", val: "68%", w: 0.68, col: "#a78bfa" },
-                                                    { lbl: "BAT", val: "85%", w: 0.85, col: "#2dd4bf" }
-                                                ]
-                                                delegate: Row {
-                                                    required property var modelData
-                                                    width: parent.width
-                                                    spacing: s(4)
-                                                    Text {
-                                                        width: s(18)
-                                                        text: modelData.lbl
-                                                        font.family: ThemeBackend.fontFamily
-                                                        font.pixelSize: s(6)
-                                                        font.bold: true
-                                                        color: Qt.rgba(1, 1, 1, 0.65)
-                                                    }
-                                                    Rectangle {
-                                                        width: parent.width - s(40)
-                                                        height: s(3)
-                                                        radius: s(1.5)
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        color: Qt.rgba(1, 1, 1, 0.14)
-                                                        Rectangle {
-                                                            width: parent.width * modelData.w
-                                                            height: parent.height
-                                                            radius: s(1.5)
-                                                            color: modelData.col
-                                                        }
-                                                    }
-                                                    Text {
-                                                        width: s(17)
-                                                        horizontalAlignment: Text.AlignRight
-                                                        text: modelData.val
-                                                        font.family: ThemeBackend.fontFamily
-                                                        font.pixelSize: s(6)
-                                                        font.bold: true
-                                                        color: "#f8fafc"
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 10) GITHUB ("github")
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId === "github"
-                                            Column {
-                                                anchors.centerIn: parent
-                                                spacing: s(3)
-                                                Row {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    spacing: s(4)
-                                                    Text { text: "󰊤"; font.family: ThemeBackend.iconFont; font.pixelSize: s(13); color: "#f8fafc" }
-                                                    Text { text: "GitHub"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true; color: "#f8fafc"; anchors.verticalCenter: parent.verticalCenter }
-                                                }
-                                                Grid {
-                                                    anchors.horizontalCenter: parent.horizontalCenter
-                                                    columns: 7; spacing: s(2)
-                                                    Repeater {
-                                                        model: [1, 3, 2, 4, 1, 2, 3, 2, 4, 3, 1, 4, 2, 3]
-                                                        Rectangle {
-                                                            required property int modelData
-                                                            width: s(5); height: s(5); radius: s(1.5)
-                                                            color: "#34d399"
-                                                            opacity: modelData * 0.25
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        // 11) FALLBACK (vibrant semantic colors for all remaining widgets)
-                                        Item {
-                                            anchors.fill: parent
-                                            visible: tile.wId !== "time" && tile.wId !== "iris_clock" && tile.wId !== "end4_clock"
-                                                && tile.wId !== "weather" && tile.wId !== "iris_weather" && tile.wId !== "end4_weather"
-                                                && tile.wId !== "music" && tile.wId !== "end4_media"
-                                                && tile.wId !== "visualizer" && tile.wId !== "end4_visualizer"
-                                                && tile.wId !== "notes" && tile.wId !== "end4_notes"
-                                                && tile.wId !== "timer" && tile.wId !== "end4_timers"
-                                                && tile.wId !== "text" && tile.wId !== "end4_text"
-                                                && tile.wId !== "image" && tile.wId !== "end4_image" && tile.wId !== "end4_image_card" && tile.wId !== "end4_sticker"
-                                                && tile.wId !== "calendar" && tile.wId !== "iris_upnext" && tile.wId !== "end4_calendar"
-                                                && tile.wId !== "cpu" && tile.wId !== "ram" && tile.wId !== "disk" && tile.wId !== "temp" && tile.wId !== "battery"
-                                                && tile.wId !== "sysall" && tile.wId !== "iris_vitals" && tile.wId !== "end4_resources"
-                                                && tile.wId !== "github"
-
-                                            readonly property color accentCol: {
-                                                let id = tile.wId;
-                                                if (id === "iris_controls" || id === "translator") return "#38bdf8";
-                                                if (id === "user" || id === "end4_user_card") return "#f472b6";
-                                                if (id === "video") return "#fb7185";
-                                                if (id === "snake" || id === "end4_todo") return "#34d399";
-                                                if (id === "uptime" || id === "end4_world_clock") return "#fbbf24";
-                                                if (id === "end4_image_converter") return "#a78bfa";
-                                                return "#60a5fa";
-                                            }
-                                            Rectangle {
-                                                anchors.centerIn: parent
-                                                width: s(34); height: s(34); radius: s(17)
-                                                color: Qt.rgba(parent.accentCol.r, parent.accentCol.g, parent.accentCol.b, 0.22)
-                                                border.width: 1
-                                                border.color: Qt.rgba(parent.accentCol.r, parent.accentCol.g, parent.accentCol.b, 0.5)
-                                                Text {
-                                                    anchors.centerIn: parent
-                                                    text: tile.modelData.icon || "󰕰"
-                                                    font.family: ThemeBackend.iconFont
-                                                    font.pixelSize: s(18)
-                                                    color: parent.parent.accentCol
-                                                }
-                                            }
+                                            readonly property string wId: tile.wId
+                                            readonly property var modelData: tile.modelData
+                                            sourceComponent: root.previewComponentFor(tile.wId)
                                         }
                                     }
 

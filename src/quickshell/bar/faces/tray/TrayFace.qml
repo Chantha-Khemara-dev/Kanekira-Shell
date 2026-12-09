@@ -174,8 +174,8 @@ BarFaceBase {
                     layer.enabled: true
                     layer.smooth: true
                     layer.effect: ShaderEffect {
-                        property color accentColor: root.moduleAccent
-                        fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/icon_recolor.frag.qsb"
+                        property color accentColor: (ThemeBackend.isLight && ThemeBackend.luma(root.moduleAccent) > 0.45) ? ThemeBackend.text : root.moduleAccent
+                        fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/" + (ThemeBackend.isLight ? "icon_recolor_light.frag.qsb" : "icon_recolor.frag.qsb")
                     }
                 }
 
@@ -207,7 +207,7 @@ BarFaceBase {
 
                 property bool isHovered: trayMouse.containsMouse
                 property bool initAnimTrigger: false
-                opacity: initAnimTrigger ? (isHovered ? 1.0 : (root.isCompact ? 0.9 : 0.8)) : 0.0
+                opacity: initAnimTrigger ? (isHovered ? 1.0 : (ThemeBackend.isLight ? 0.95 : (root.isCompact ? 0.9 : 0.8))) : 0.0
                 scale: initAnimTrigger ? (isHovered ? 1.15 : 1.0) : 0.0
 
                 Component.onCompleted: {

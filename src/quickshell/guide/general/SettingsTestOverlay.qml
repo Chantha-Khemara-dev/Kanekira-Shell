@@ -60,7 +60,7 @@ PanelWindow {
         radius: 14
         color: Qt.alpha(ThemeBackend.base, Math.max(0.82, ThemeBackend.elementOpacity))
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.14)
+        border.color: ThemeBackend.subtleBorder(0.14)
         clip: true
 
         WallpaperBlur { z: -1; surfaceEnabled: overlay.visible }
@@ -87,7 +87,7 @@ PanelWindow {
                         : chipMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.65)
                         : Qt.alpha(ThemeBackend.surface0, 0.5)
                     border.width: 1
-                    border.color: active ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+                    border.color: active ? ThemeBackend.mauve : ThemeBackend.subtleBorder(0.08)
 
                     Row {
                         id: chipRow

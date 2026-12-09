@@ -506,6 +506,7 @@ Item {
 
         Loader {
             id: preview
+            asynchronous: true
             enabled: false
             property string widgetId: String(widgetProxy.wId)
             property string wImagePath: imgResolver.resolved
@@ -579,6 +580,14 @@ Item {
                     if (changed && !redactorMode.isInitializing) {
                         widgetProxy.triggerSync();
                     }
+                }
+                if (typeof redactorMode.tryBeginEnter === "function") {
+                    redactorMode.tryBeginEnter();
+                }
+            }
+            onStatusChanged: {
+                if (status === Loader.Error && typeof redactorMode.tryBeginEnter === "function") {
+                    redactorMode.tryBeginEnter();
                 }
             }
         }
@@ -713,6 +722,7 @@ Item {
     WallpaperBlur {
         id: chromeBackdrop
         standalone: true
+        surfaceEnabled: widgetProxy.isSelected
         opacity: 0
         x: bottomChrome.x
         y: bottomChrome.y

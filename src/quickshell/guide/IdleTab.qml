@@ -344,7 +344,7 @@ GuideTab {
             iconSize: 32
             iconFontSize: 16
             iconAccentColor: ThemeBackend.surface0
-            iconTextColor: "#ffffff"
+            iconTextColor: ThemeBackend.text
 
             baseColor: Qt.alpha(ThemeBackend.surface0, 0.4)
             borderColor: isPipelineValid ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.red, 0.6)
@@ -840,7 +840,7 @@ GuideTab {
                             buttonIcon: "󰔛"
                             iconFontSize: rootObj.s(16)
                             accentColor: ThemeBackend.surface0
-                            textColor: "#ffffff"
+                            textColor: ThemeBackend.text
                         }
 
                         ColumnLayout {

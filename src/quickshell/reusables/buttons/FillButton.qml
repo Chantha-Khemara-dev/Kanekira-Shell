@@ -29,7 +29,7 @@ Item {
     property color textColor: ThemeBackend.text
     property color restTextColor: root.accentColor
     property real bgOpacity: 1.0
-    property color filledTextColor: ThemeBackend.crust
+    property color filledTextColor: ThemeBackend.onColor(accentColor)
     property int fillDuration: 800
     property int autoResetTimeout: 1200
     property bool action_highlight: false

@@ -8,6 +8,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
+import Quickshell.Widgets
 import "../"
 import "../reusables"
 import "../WindowRegistry.js" as WindowRegistry
@@ -707,6 +708,22 @@ PanelWindow {
             return null;
         }
         return null;
+    }
+
+    function resolveAppIconSource(fontIcon, iconVal) {
+        if (fontIcon && fontIcon !== "") return "";
+        let ic = iconVal || "";
+        if (!ic) return "";
+        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
+        if (ic.startsWith("/")) return "file://" + ic;
+        let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
+        if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
+            let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
+            if (resolved && resolved.length > 0) {
+                return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
+            }
+        }
+        return "image://icon/" + baseName;
     }
 
     function loadApps() {
@@ -2301,38 +2318,17 @@ PanelWindow {
                                             color: "transparent"
                                             clip: true
 
-                                            Image {
+                                            IconImage {
                                                 id: delegateIcon
-                                                anchors.fill: parent
+                                                anchors.centerIn: parent
+                                                implicitSize: Math.max(16, Math.min(parent.width, parent.height))
                                                 property bool failedLoad: false
-                                                cache: true
 
                                                 visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
 
-                                                source: {
-                                                    if (model.fontIcon && model.fontIcon !== "") return "";
-                                                    let ic = model.icon || "";
-                                                    if (!ic) return "";
-                                                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                                    if (ic.startsWith("/")) return "file://" + ic;
+                                                source: launcherWindow.resolveAppIconSource(model.fontIcon, model.icon)
 
-                                                    let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
-                                                    if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-                                                        let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
-                                                        if (resolved && resolved.length > 0) {
-                                                            return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
-                                                        }
-                                                    }
-
-                                                    return "image://icon/" + baseName;
-                                                }
-
-                                                sourceSize: Qt.size(64, 64)
-                                                fillMode: Image.PreserveAspectFit
-                                                asynchronous: true
-                                                smooth: true
-                                                mipmap: true
-
+                                                onSourceChanged: failedLoad = false
                                                 onStatusChanged: {
                                                     if (status === Image.Error) {
                                                         failedLoad = true;
@@ -2352,7 +2348,7 @@ PanelWindow {
                                                 }
                                                 font.family: ThemeBackend.iconFont
                                                 font.pixelSize: launcherWindow.s(16)
-                                                color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.subtext0
+                                                color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.onColor(ThemeBackend.mauve)) : ThemeBackend.subtext0
                                                 verticalAlignment: Text.AlignVCenter
                                                 horizontalAlignment: Text.AlignHCenter
 
@@ -2373,7 +2369,7 @@ PanelWindow {
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: launcherWindow.s(13)
                                             font.weight: delegateRoot.isSelected ? Font.Bold : Font.Medium
-                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.text
+                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.onColor(ThemeBackend.mauve)) : ThemeBackend.text
                                             horizontalAlignment: I18n.textAlignment
                                             elide: Text.ElideRight
                                             verticalAlignment: Text.AlignVCenter
@@ -2389,7 +2385,7 @@ PanelWindow {
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: launcherWindow.s(10)
                                             font.weight: Font.Normal
-                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust) : ThemeBackend.subtext0
+                                            color: delegateRoot.isSelected ? (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.onColor(ThemeBackend.mauve)) : ThemeBackend.subtext0
                                             horizontalAlignment: I18n.textAlignment
                                             opacity: delegateRoot.isSelected ? 0.85 : 0.72
                                             elide: Text.ElideRight
@@ -2497,34 +2493,14 @@ PanelWindow {
                                     Behavior on color { ColorAnimation { duration: 140 } }
                                     Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                                    Image {
+                                    IconImage {
                                         id: gridImg
                                         anchors.centerIn: parent
-                                        width: launcherWindow.s(26)
-                                        height: launcherWindow.s(26)
+                                        implicitSize: launcherWindow.s(26)
                                         property bool failedLoad: false
-                                        cache: true
                                         visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
-                                        source: {
-                                            if (model.fontIcon && model.fontIcon !== "") return "";
-                                            let ic = model.icon || "";
-                                            if (!ic) return "";
-                                            if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                            if (ic.startsWith("/")) return "file://" + ic;
-                                            let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
-                                            if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-                                                let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
-                                                if (resolved && resolved.length > 0) {
-                                                    return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
-                                                }
-                                            }
-                                            return "image://icon/" + baseName;
-                                        }
-                                        sourceSize: Qt.size(64, 64)
-                                        fillMode: Image.PreserveAspectFit
-                                        asynchronous: true
-                                        smooth: true
-                                        mipmap: true
+                                        source: launcherWindow.resolveAppIconSource(model.fontIcon, model.icon)
+                                        onSourceChanged: failedLoad = false
                                         onStatusChanged: if (status === Image.Error) failedLoad = true
                                     }
 

@@ -22,7 +22,7 @@ Item {
     property bool checked: false
     property color accentColor: ThemeBackend.blue
     property color baseColor: ThemeBackend.surface0
-    property color handleColor: ThemeBackend.crust
+    property color handleColor: ThemeBackend.onColor(accentColor)
     property color handleOffColor: ThemeBackend.text
     property color textColor: ThemeBackend.text
 
@@ -89,7 +89,7 @@ Item {
             implicitWidth: root.trackWidth
             implicitHeight: root.trackHeight
             radius: Math.min(height / 2, root.cornerRadius)
-            color: trackGlass.active ? "transparent" : (root.checked ? root.accentColor : (root.isHoveredOrHighlighted ? Qt.lighter(root.baseColor, 1.2) : root.baseColor))
+            color: trackGlass.active ? "transparent" : (root.checked ? root.accentColor : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.baseColor, 1.2) : root.baseColor))
             opacity: root.enabled ? 1.0 : 0.5
             Layout.alignment: Qt.AlignVCenter
 

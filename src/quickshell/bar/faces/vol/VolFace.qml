@@ -109,8 +109,8 @@ BarPillFaceBase {
             buttonText: root.showPercent ? root.volPercent : ""
             textFontSize: s(root.isCompact ? 11 : 12)
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            accentColor: root.festiveFill(isActive ? (root.isCompact ? Qt.lighter(root.moduleAccent, 1.08) : root.moduleAccent) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), isActive)
-            textColor: isActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
+            accentColor: root.festiveFill(isActive ? ThemeBackend.stepSurface(root.moduleAccent, root.isCompact ? 1.08 : 1.0) : ThemeBackend.stepSurface(ThemeBackend.surface1, root.isCompact ? 1.12 : 1.0), isActive)
+            textColor: isActive ? ThemeBackend.onColor(accentColor) : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
 
             property real targetWidth: (root.showIcon || root.showPercent) ? implicitWidth : 0
             width: targetWidth
@@ -153,8 +153,8 @@ BarPillFaceBase {
             cornerRadius: Math.max(0, ThemeBackend.borderRadius - s(2))
             buttonIcon: root.showIcon ? root.volIcon : ""
             iconFontSize: s(root.isCompact ? 14 : 15)
-            accentColor: root.festiveFill(root.isSoundActive ? (root.isCompact ? Qt.lighter(root.moduleAccent, 1.08) : root.moduleAccent) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), root.isSoundActive)
-            textColor: root.isSoundActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
+            accentColor: root.festiveFill(root.isSoundActive ? ThemeBackend.stepSurface(root.moduleAccent, root.isCompact ? 1.08 : 1.0) : ThemeBackend.stepSurface(ThemeBackend.surface1, root.isCompact ? 1.12 : 1.0), root.isSoundActive)
+            textColor: root.isSoundActive ? ThemeBackend.onColor(accentColor) : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
             onClicked: root.togglePanel("volume", root.panelTab)
 
             Loader {

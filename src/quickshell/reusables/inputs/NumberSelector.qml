@@ -391,7 +391,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: Math.max(2, root.buttonCornerRadius - 2)
-                color: root.isEditing ? Qt.rgba(255, 255, 255, 0.05) : (centerMa.containsMouse ? Qt.rgba(255, 255, 255, 0.03) : "transparent")
+                color: root.isEditing ? ThemeBackend.subtleFill(0.05) : (centerMa.containsMouse ? ThemeBackend.subtleFill(0.03) : "transparent")
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 

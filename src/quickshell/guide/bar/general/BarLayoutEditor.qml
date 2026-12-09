@@ -41,7 +41,7 @@ Rectangle {
                 buttonIcon: "󰒓"
                 iconFontSize: rootObj.s(16)
                 accentColor: ThemeBackend.surface0
-                textColor: "#ffffff"
+                textColor: ThemeBackend.text
             }
 
             ColumnLayout {

@@ -136,9 +136,17 @@ Singleton {
     }
 
     readonly property PwNode defaultSink: Pipewire.defaultAudioSink
+    readonly property PwNode effectiveSink: (root.defaultSink && root.defaultSink.name !== "serpantinum_sink")
+        ? root.defaultSink
+        : (root.outputs.length > 0 ? root.outputs[0] : null)
 
-    readonly property string activeOutputName: root.defaultSink && root.defaultSink.name ? root.defaultSink.name : ""
+    readonly property string activeOutputName: root.effectiveSink && root.effectiveSink.name ? root.effectiveSink.name : ""
     readonly property PwNode defaultSource: Pipewire.defaultAudioSource
+    readonly property PwNode effectiveSource: (root.defaultSource
+        && root.defaultSource.properties?.["device.class"] !== "monitor"
+        && !root.defaultSource.name?.endsWith(".monitor"))
+        ? root.defaultSource
+        : (root.inputs.length > 0 ? root.inputs[0] : null)
 
     function setDefaultOutput(node) {
         if (node) Pipewire.preferredDefaultAudioSink = node;
@@ -154,6 +162,14 @@ Singleton {
 
     function setVolume(node, pct) {
         if (node && node.audio) node.audio.volume = Math.max(0, Math.min(1.5, pct / 100.0));
+    }
+
+    function setVolumeAndUnmute(node, pct, forceUnmute) {
+        if (!node || !node.audio) return;
+        if ((forceUnmute || pct > 0) && node.audio.muted) {
+            node.audio.muted = false;
+        }
+        root.setVolume(node, pct);
     }
 
     function getNodeName(node) {

@@ -187,8 +187,8 @@ GuideTab {
 
                             Rectangle {
                                 width: s(28); height: s(28); radius: s(14)
-                                color: Qt.rgba(0.58, 0.89, 0.84, 0.18)
-                                Text { anchors.centerIn: parent; text: "󰂵"; color: "#94e2d5"; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
+                                color: Qt.alpha(ThemeBackend.teal, ThemeBackend.isLight ? 0.14 : 0.18)
+                                Text { anchors.centerIn: parent; text: "󰂵"; color: ThemeBackend.teal; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
                             }
 
                             ColumnLayout {
@@ -249,8 +249,8 @@ GuideTab {
 
                             Rectangle {
                                 width: s(28); height: s(28); radius: s(14)
-                                color: Qt.rgba(0.65, 0.89, 0.63, 0.18)
-                                Text { anchors.centerIn: parent; text: "󰖲"; color: "#a6e3a1"; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
+                                color: Qt.alpha(ThemeBackend.green, ThemeBackend.isLight ? 0.14 : 0.18)
+                                Text { anchors.centerIn: parent; text: "󰖲"; color: ThemeBackend.green; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
                             }
 
                             ColumnLayout {
@@ -270,12 +270,12 @@ GuideTab {
                                         height: s(28)
                                         width: bsTxt.implicitWidth + s(16)
                                         radius: s(14)
-                                        color: active ? "#a6e3a1" : ThemeBackend.surface1
+                                        color: active ? ThemeBackend.green : ThemeBackend.surface1
                                         Text {
                                             id: bsTxt
                                             anchors.centerIn: parent
                                             text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
-                                            color: active ? ThemeBackend.crust : ThemeBackend.text
+                                            color: active ? ThemeBackend.onColor(ThemeBackend.green) : ThemeBackend.text
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: s(10.5)
                                             font.bold: active

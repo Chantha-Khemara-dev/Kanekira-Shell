@@ -15,17 +15,15 @@ WidgetPicker {
     anchors.bottomMargin: s(12)
     anchors.horizontalCenter: parent.horizontalCenter
     z: 200000
-    maxWidth: redactor ? Math.round(redactor.width * redactor.stageScale) : s(1200)
+    maxWidth: redactor ? Math.round(redactor.width * 0.80) : s(1200)
 
-    // Hide the picker whenever it would cover a widget — even when the panel
-    // is expanded. Clicking empty space clears the selection and brings it back.
-    opacity: (redactor && redactor.stageScale < 0.92) ? 1.0 : 0.0
-    visible: opacity > 0
-    enabled: opacity > 0
-    Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+    // Slide & fade in lockstep with the desktop card zoom (no mid-animation visible flip)
+    readonly property real revealProgress: redactor ? Math.max(0.0, Math.min(1.0, (redactor.stageProgress - 0.15) / 0.85)) : 0.0
+    opacity: (redactor && redactor.stageEntered) ? revealProgress : 0.0
+    visible: redactor ? redactor.stageEntered : false
+    enabled: redactor ? (redactor.stageEntered && !redactor.stageExiting && revealProgress > 0.5) : false
     transform: Translate {
-        y: (redactor && redactor.stageScale < 0.92) ? 0 : s(28)
-        Behavior on y { NumberAnimation { duration: 360; easing.type: Easing.OutQuint } }
+        y: s(28) * (1.0 - toolbar.revealProgress)
     }
 
     // ── Left Undo / Redo (placed in leadingComponent before category tabs) ──

@@ -74,7 +74,25 @@ Item {
 
         function onPresetApplied(monitor, widgetsList) {
             if (String(monitor).replace(/[^a-zA-Z0-9_-]/g, "_") !== redactorWindow.safeMonitorName) return;
+            redactorMode._layoutDirty = false;
             redactorMode.loadLayoutFromText(JSON.stringify(widgetsList));
+        }
+
+        function onWidgetAdded(monitor) {
+            if (!redactorWindow.visible && String(monitor).replace(/[^a-zA-Z0-9_-]/g, "_") === redactorWindow.safeMonitorName)
+                redactorMode._layoutDirty = true;
+        }
+        function onWidgetRemoved(monitor) {
+            if (!redactorWindow.visible && String(monitor).replace(/[^a-zA-Z0-9_-]/g, "_") === redactorWindow.safeMonitorName)
+                redactorMode._layoutDirty = true;
+        }
+        function onWidgetsByTypeRemoved(monitor) {
+            if (!redactorWindow.visible && String(monitor).replace(/[^a-zA-Z0-9_-]/g, "_") === redactorWindow.safeMonitorName)
+                redactorMode._layoutDirty = true;
+        }
+        function onWidgetsCleared(monitor) {
+            if (!redactorWindow.visible && String(monitor).replace(/[^a-zA-Z0-9_-]/g, "_") === redactorWindow.safeMonitorName)
+                redactorMode._layoutDirty = true;
         }
 
         function onPositionChanged(monitor, widgetId, x, y) {
@@ -556,7 +574,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55)
+        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55 * redactorMode.stageProgress)
     }
 
     MouseArea {
@@ -568,169 +586,312 @@ Item {
         }
     }
 
-    property real stageScale: 1.0
-    Behavior on stageScale { NumberAnimation { duration: 420; easing.type: Easing.OutQuint } }
+    property real stageProgress: 0.0
+    readonly property real stageScale: 1.0 - 0.20 * stageProgress
+    property bool stageEntered: false
+    property bool stageExiting: false
+    property bool _layoutDirty: true
+    property string _lastLayoutText: ""
+    property var _exitCallback: null
+    readonly property bool stageAnimating: stageEnterAnim.running || stageExitAnim.running
 
-    Timer {
-        id: stageEnterTimer
-        interval: 16
-        repeat: false
-        onTriggered: redactorMode.stageScale = 0.80
+    readonly property string _screenName: (redactorWindow && redactorWindow.screen && redactorWindow.screen.name) ? redactorWindow.screen.name : ""
+    readonly property string bgSnapshotPath: Caching.getCacheDir("wallpaper") + (_screenName !== "" ? ("/current_wallpaper_" + _screenName + ".png") : "/current_wallpaper.png")
+    readonly property string bgSnapshotUrl: "file://" + bgSnapshotPath
+
+    function prepareForOpen() {
+        enterFallbackTimer.stop();
+        enterSettleTimer.stop();
+        stageExitAnim.stop();
+        stageEnterAnim.stop();
+        redactorMode.stageExiting = false;
+        redactorMode.stageEntered = false;
+        redactorMode.stageProgress = 0.0;
+        if (!redactorMode.isReady || redactorMode._layoutDirty) {
+            redactorMode._layoutDirty = false;
+            redactorMode.reloadLayout();
+        }
+        enterFallbackTimer.restart();
+        redactorMode.tryBeginEnter();
     }
 
-    // Fast 1/4-res blurred wallpaper stage behind the scaled-down desktop card
+    function allPreviewsSettled() {
+        if (!redactorMode.isReady) return false;
+        if (stageFrameImg.status === Image.Loading || stageBgImg.status === Image.Loading) return false;
+        if (barPreviewLoader.status === Loader.Loading || dockPreviewLoader.status === Loader.Loading) return false;
+        for (let i = 0; i < widgetRepeater.count; i++) {
+            let p = widgetRepeater.itemAt(i);
+            if (p && p.preview && p.preview.status === Loader.Loading) return false;
+        }
+        return true;
+    }
+
+    function beginEnterNow() {
+        if (!redactorWindow || !redactorWindow.visible) return;
+        if (redactorMode.stageEntered || redactorMode.stageExiting) return;
+        enterFallbackTimer.stop();
+        enterSettleTimer.stop();
+        redactorMode.stageEntered = true;
+        WidgetSync.setRedactMode(redactorWindow.safeMonitorName, true);
+        stageEnterAnim.restart();
+    }
+
+    function tryBeginEnter() {
+        if (!redactorWindow || !redactorWindow.visible) return;
+        if (redactorMode.stageEntered || redactorMode.stageExiting) return;
+        if (redactorMode.allPreviewsSettled()) {
+            enterSettleTimer.restart();
+        }
+    }
+
+    function startExit(onDone) {
+        if (redactorMode.stageExiting) return;
+        redactorMode.stageExiting = true;
+        redactorMode._exitCallback = onDone || null;
+        enterFallbackTimer.stop();
+        enterSettleTimer.stop();
+        stageEnterAnim.stop();
+        if (!redactorMode.stageEntered || redactorMode.stageProgress <= 0.01) {
+            redactorMode.stageEntered = false;
+            redactorMode.stageProgress = 0.0;
+            redactorMode.stageExiting = false;
+            let cb = redactorMode._exitCallback;
+            redactorMode._exitCallback = null;
+            if (cb) cb();
+            return;
+        }
+        stageExitAnim.from = redactorMode.stageProgress;
+        stageExitAnim.restart();
+    }
+
+    NumberAnimation {
+        id: stageEnterAnim
+        target: redactorMode
+        property: "stageProgress"
+        from: 0.0
+        to: 1.0
+        duration: 380
+        easing.type: Easing.OutQuint
+    }
+
+    NumberAnimation {
+        id: stageExitAnim
+        target: redactorMode
+        property: "stageProgress"
+        to: 0.0
+        duration: 220
+        easing.type: Easing.OutCubic
+        onFinished: {
+            redactorMode.stageEntered = false;
+            redactorMode.stageExiting = false;
+            let cb = redactorMode._exitCallback;
+            redactorMode._exitCallback = null;
+            if (cb) cb();
+        }
+    }
+
+    Timer {
+        id: enterSettleTimer
+        interval: 16
+        repeat: false
+        onTriggered: redactorMode.beginEnterNow()
+    }
+
+    Timer {
+        id: enterFallbackTimer
+        interval: 140
+        repeat: false
+        onTriggered: redactorMode.beginEnterNow()
+    }
+
+    // Pre-baked 1/8-res blurred wallpaper backdrop behind the scaled desktop card
     Rectangle {
         anchors.fill: parent
         color: ThemeBackend.crust
+        opacity: redactorMode.stageProgress
         z: -10
-
-        WallpaperLayerProvider {
-            id: stageBgWallpaper
-            anchors.fill: parent
-            hostScreen: redactorWindow.screen
-            visible: false
-        }
 
         Image {
             id: stageBgImg
             anchors.fill: parent
             visible: false
-            source: stageBgWallpaper.snapshotUrl
-            sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width / 4)), Math.max(1, Math.round(redactorMode.height / 4)))
+            source: redactorMode.bgSnapshotUrl
+            sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width / 8)), Math.max(1, Math.round(redactorMode.height / 8)))
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
+            onStatusChanged: if (status !== Image.Loading) redactorMode.tryBeginEnter()
         }
 
-        MultiEffect {
+        Item {
+            id: stageBgBlurWrap
             anchors.fill: parent
-            source: stageBgImg
-            visible: stageBgImg.status === Image.Ready
-            blurEnabled: true
-            blur: 1.0
-            blurMax: 48
-            saturation: -0.15
-            autoPaddingEnabled: false
-            opacity: Math.min(1.0, (1.0 - redactorMode.stageScale) / 0.20)
-        }
+            layer.enabled: redactorWindow.visible
+            layer.smooth: true
 
-        Rectangle {
-            anchors.fill: parent
-            color: Qt.rgba(0, 0, 0, 0.44)
-            opacity: Math.min(1.0, (1.0 - redactorMode.stageScale) / 0.20)
+            MultiEffect {
+                anchors.fill: parent
+                source: stageBgImg
+                visible: redactorWindow.visible && stageBgImg.status === Image.Ready
+                blurEnabled: true
+                blur: 1.0
+                blurMax: 24
+                saturation: -0.15
+                autoPaddingEnabled: false
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.44)
+            }
         }
     }
 
-    // Scaled desktop card (like iRiS Edit Stage)
+    // Scaled desktop card (like iNiS/iRiS Edit Stage)
     Item {
         id: desktopStage
         width: redactorMode.width
         height: redactorMode.height
         scale: redactorMode.stageScale
         transformOrigin: Item.Top
-        y: s(10)
+        y: s(10) * redactorMode.stageProgress
+        opacity: redactorMode.stageEntered ? 1.0 : 0.0
+        visible: redactorWindow.visible
 
-        // Desktop frame & wallpaper inside the card
         Rectangle {
-            id: stageFrame
+            id: stageCardMask
             anchors.fill: parent
-            radius: s(22)
-            color: ThemeBackend.base
-            clip: true
-
-            Image {
-                anchors.fill: parent
-                fillMode: Image.PreserveAspectCrop
-                source: stageBgWallpaper.snapshotUrl
-                sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width * 0.8)), Math.max(1, Math.round(redactorMode.height * 0.8)))
-                asynchronous: true
-                cache: true
-            }
-        }
-
-        RedactorSnapOverlay {
-            z: 50
-            guideLines: geometry.guideLines
-            measureLines: geometry.measureLines
-        }
-
-        // Real TopBar / SideBar + Dock live preview inside desktopStage
-        Item {
-            id: stageShellChromePreview
-            anchors.fill: parent
-            z: 55
-            enabled: false
-
-            StageBarPreview {
-                id: realBarPreview
-                hostScreen: redactorWindow.screen
-            }
-
-            // Real dock live preview (pinned + running apps, position, style)
-            StageDockPreview {
-                id: realDockPreview
-            }
+            radius: s(22) * redactorMode.stageProgress
+            color: "black"
+            visible: false
+            layer.enabled: redactorWindow.visible
+            layer.smooth: true
         }
 
         Item {
-            id: workspaceArea
-            readonly property var owner: redactorMode
+            id: stageClipContainer
             anchors.fill: parent
+            layer.enabled: redactorWindow.visible
+            layer.smooth: true
+            layer.mipmap: redactorMode.stageAnimating
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: stageCardMask
+            }
 
-            Loader {
+            // Desktop frame & wallpaper inside the card
+            Rectangle {
+                id: stageFrame
                 anchors.fill: parent
-                active: redactorMode.gridEnabled
-                sourceComponent: ShaderEffect {
-                    id: gridShader
+                color: ThemeBackend.base
+
+                Image {
+                    id: stageFrameImg
                     anchors.fill: parent
-                    property vector2d itemSize: Qt.vector2d(width, height)
-                    property real stepSize: s(20)
-                    property real lineWidth: 1.0
-                    property color lineColor: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
-
-                    fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/grid_pattern.frag.qsb"
+                    fillMode: Image.PreserveAspectCrop
+                    source: redactorMode.bgSnapshotUrl
+                    sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width * 0.8)), Math.max(1, Math.round(redactorMode.height * 0.8)))
+                    asynchronous: true
+                    cache: true
+                    onStatusChanged: if (status !== Image.Loading) redactorMode.tryBeginEnter()
                 }
             }
 
-            Repeater {
-                id: widgetRepeater
-                model: redactorMode.activeWidgetsModel
-                delegate: WidgetProxy {}
+            RedactorSnapOverlay {
+                z: 50
+                guideLines: geometry.guideLines
+                measureLines: geometry.measureLines
             }
 
-            // Snapped drop-preview directly on the desktop stage (iRiS style)
-            Rectangle {
-                id: stageDropPreview
-                visible: redactorMode.isPickerDragging && redactorMode.dragOverStage
-                x: redactorMode.dragSnapX
-                y: redactorMode.dragSnapY
-                width: redactorMode.dragSnapW
-                height: redactorMode.dragSnapH
-                z: 45
-                radius: s(20)
-                color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.72)
-                border.width: 2
-                border.color: ThemeBackend.blue
+            // Real TopBar / SideBar + Dock live preview inside desktopStage (loaded asynchronously off main thread)
+            Item {
+                id: stageShellChromePreview
+                anchors.fill: parent
+                z: 55
+                enabled: false
 
-                readonly property var tInfo: redactorMode.dragWidgetType !== "" ? WidgetRegistry.types[redactorMode.dragWidgetType] : null
-
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: s(6)
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        font.family: ThemeBackend.iconFont
-                        font.pixelSize: s(30)
-                        color: ThemeBackend.blue
-                        text: (stageDropPreview.tInfo && stageDropPreview.tInfo.icon) ? stageDropPreview.tInfo.icon : "󰀻"
+                Loader {
+                    id: barPreviewLoader
+                    anchors.fill: parent
+                    asynchronous: true
+                    active: redactorMode.isReady || redactorWindow.visible
+                    onLoaded: redactorMode.tryBeginEnter()
+                    sourceComponent: StageBarPreview {
+                        hostScreen: redactorWindow.screen
                     }
-                    Text {
-                        Layout.alignment: Qt.AlignHCenter
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: s(13)
-                        font.bold: true
-                        color: ThemeBackend.text
-                        text: (stageDropPreview.tInfo && stageDropPreview.tInfo.name) ? stageDropPreview.tInfo.name : redactorMode.dragWidgetType
+                }
+
+                // Real dock live preview (pinned + running apps, position, style)
+                Loader {
+                    id: dockPreviewLoader
+                    anchors.fill: parent
+                    asynchronous: true
+                    active: redactorMode.isReady || redactorWindow.visible
+                    onLoaded: redactorMode.tryBeginEnter()
+                    sourceComponent: StageDockPreview {}
+                }
+            }
+
+            Item {
+                id: workspaceArea
+                readonly property var owner: redactorMode
+                anchors.fill: parent
+
+                Loader {
+                    anchors.fill: parent
+                    active: redactorMode.gridEnabled
+                    sourceComponent: ShaderEffect {
+                        id: gridShader
+                        anchors.fill: parent
+                        property vector2d itemSize: Qt.vector2d(width, height)
+                        property real stepSize: s(20)
+                        property real lineWidth: 1.0
+                        property color lineColor: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+
+                        fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/grid_pattern.frag.qsb"
+                    }
+                }
+
+                Repeater {
+                    id: widgetRepeater
+                    model: redactorMode.activeWidgetsModel
+                    delegate: WidgetProxy {}
+                }
+
+                // Snapped drop-preview directly on the desktop stage (iRiS style)
+                Rectangle {
+                    id: stageDropPreview
+                    visible: redactorMode.isPickerDragging && redactorMode.dragOverStage
+                    x: redactorMode.dragSnapX
+                    y: redactorMode.dragSnapY
+                    width: redactorMode.dragSnapW
+                    height: redactorMode.dragSnapH
+                    z: 45
+                    radius: s(20)
+                    color: Qt.rgba(ThemeBackend.base.r, ThemeBackend.base.g, ThemeBackend.base.b, 0.72)
+                    border.width: 2
+                    border.color: ThemeBackend.blue
+
+                    readonly property var tInfo: redactorMode.dragWidgetType !== "" ? WidgetRegistry.types[redactorMode.dragWidgetType] : null
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: s(6)
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(30)
+                            color: ThemeBackend.blue
+                            text: (stageDropPreview.tInfo && stageDropPreview.tInfo.icon) ? stageDropPreview.tInfo.icon : "󰀻"
+                        }
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(13)
+                            font.bold: true
+                            color: ThemeBackend.text
+                            text: (stageDropPreview.tInfo && stageDropPreview.tInfo.name) ? stageDropPreview.tInfo.name : redactorMode.dragWidgetType
+                        }
                     }
                 }
             }
@@ -738,18 +899,22 @@ Item {
 
         // Crisp hairline border around the scaled desktop card
         Rectangle {
+            id: stageBorderRing
             anchors.fill: parent
-            radius: s(22)
+            radius: s(22) * redactorMode.stageProgress
             color: "transparent"
-            border.width: 2
-            border.color: Qt.rgba(1, 1, 1, 0.18)
+            border.width: Math.max(1.5, s(2))
+            border.color: Qt.rgba(1, 1, 1, 0.22)
+            opacity: redactorMode.stageProgress
+            antialiasing: true
             z: 100
         }
     }
 
     RedactorEmptyState {
-        anchors.centerIn: workspaceArea
-        visible: redactorMode.isReady && (redactorMode.activeWidgetsModel ? redactorMode.activeWidgetsModel.count === 0 : true)
+        anchors.centerIn: desktopStage
+        visible: redactorMode.stageEntered && redactorMode.isReady && (redactorMode.activeWidgetsModel ? redactorMode.activeWidgetsModel.count === 0 : true)
+        opacity: redactorMode.stageProgress
     }
 
     FileView {
@@ -757,10 +922,17 @@ Item {
         path: (Caching.getStateDir && redactorWindow.safeMonitorName) ? (Caching.getStateDir("widgets/" + redactorWindow.safeMonitorName) + "/layout.json") : ""
         watchChanges: false
         onLoaded: redactorMode.loadLayoutFromText(text())
+        onLoadFailed: redactorMode.loadLayoutFromText("[]")
     }
 
     function loadLayoutFromText(content) {
         let trimmed = (content || "").trim();
+        if (redactorMode.isReady && trimmed === redactorMode._lastLayoutText) {
+            redactorMode.updateToolbarObscured();
+            Qt.callLater(() => redactorMode.tryBeginEnter());
+            return;
+        }
+        redactorMode._lastLayoutText = trimmed;
         activeWidgetsModel.clear();
         redactorMode.isInitializing = true;
         if (trimmed !== "" && trimmed !== "[]") {
@@ -807,19 +979,20 @@ Item {
             } catch (e) {}
         }
         redactorMode.isReady = true;
-        redactorMode.resetHistory();
+        redactorMode._layoutDirty = false;
         redactorMode.updateToolbarObscured();
-        Qt.callLater(() => {
-            WidgetSync.setRedactMode(redactorWindow.safeMonitorName, true);
-        });
         initTimer.restart();
+        Qt.callLater(() => redactorMode.tryBeginEnter());
     }
 
     Timer {
         id: initTimer
-        interval: 200
+        interval: 220
         repeat: false
-        onTriggered: redactorMode.isInitializing = false
+        onTriggered: {
+            redactorMode.isInitializing = false;
+            redactorMode.resetHistory();
+        }
     }
 
     function reloadLayout() {
@@ -829,15 +1002,18 @@ Item {
     Connections {
         target: redactorWindow
         function onSafeMonitorNameChanged() {
+            redactorMode._layoutDirty = true;
             redactorMode.reloadLayout();
         }
     }
 
     Component.onCompleted: {
-        stageEnterTimer.start();
         let envData = Quickshell.env("QS_WIDGET_DATA") || Quickshell.env("QS_LAYOUT_DATA") || Quickshell.env("QS_LAYOUT_JSON");
         if (envData && envData.trim() !== "") {
             redactorMode.loadLayoutFromText(envData);
+        }
+        if (redactorWindow && redactorWindow.visible) {
+            redactorMode.prepareForOpen();
         }
     }
 

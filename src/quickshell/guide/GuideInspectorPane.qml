@@ -82,7 +82,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         width: 1
-        color: Qt.rgba(1, 1, 1, 0.08)
+        color: ThemeBackend.subtleBorder(0.08)
     }
 
     ColumnLayout {
@@ -185,7 +185,7 @@ Rectangle {
                 cornerRadius: s(16)
                 buttonIcon: "󰂚"
                 iconFontSize: s(15)
-                accentColor: Qt.rgba(1, 1, 1, 0.07)
+                accentColor: ThemeBackend.subtleFill(0.07)
                 textColor: ThemeBackend.text
                 onClicked: inspector.popup.gotoTab("notifications")
             }
@@ -238,7 +238,7 @@ Rectangle {
                         Layout.preferredHeight: s(44)
                         implicitHeight: s(44)
                         radius: s(10)
-                        color: rowHover.containsMouse ? Qt.rgba(1, 1, 1, 0.07) : Qt.rgba(1, 1, 1, 0.025)
+                        color: rowHover.containsMouse ? ThemeBackend.subtleFill(0.07) : ThemeBackend.subtleFill(0.025)
                         Behavior on color { ColorAnimation { duration: 110 } }
 
                         RowLayout {
@@ -257,7 +257,7 @@ Rectangle {
                                     text: modelData.icon
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(14)
-                                    color: ThemeBackend.crust
+                                    color: ThemeBackend.onColor(modelData.color)
                                 }
                             }
 
@@ -315,7 +315,7 @@ Rectangle {
             radius: s(12)
             color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.72)
             border.width: 1
-            border.color: Qt.rgba(1, 1, 1, 0.10)
+            border.color: ThemeBackend.subtleBorder(0.10)
 
             RowLayout {
                 anchors.fill: parent
@@ -367,7 +367,7 @@ Rectangle {
                     cornerRadius: s(14)
                     buttonIcon: (inspector.activePlayer && inspector.activePlayer.isPlaying) ? "󰏤" : "󰐊"
                     iconFontSize: s(13)
-                    accentColor: Qt.rgba(1, 1, 1, 0.1)
+                    accentColor: ThemeBackend.subtleFill(0.1)
                     textColor: ThemeBackend.text
                     onClicked: if (inspector.activePlayer) inspector.activePlayer.togglePlaying()
                 }

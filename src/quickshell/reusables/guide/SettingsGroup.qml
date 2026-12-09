@@ -53,7 +53,7 @@ Item {
     property int iconFontSize: 16
     property real iconCornerRadius: ThemeBackend.borderRadius
     property color iconAccentColor: ThemeBackend.surface0
-    property color iconTextColor: "#ffffff"
+    property color iconTextColor: ThemeBackend.onColor(iconAccentColor)
 
     property string title: ""
     property string description: ""

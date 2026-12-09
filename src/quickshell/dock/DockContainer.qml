@@ -453,6 +453,7 @@ Item {
                             rows: 3
                             readonly property real dotSize: Math.max(3, Math.round(launcherDockButton.btnSize * 0.135))
                             readonly property real dotGap: Math.max(2, Math.round(launcherDockButton.btnSize * 0.095))
+                            readonly property color dotBase: dockWindow.dockBackground ? ThemeBackend.text : "#ffffff"
                             spacing: dotGap
 
                             Repeater {
@@ -461,7 +462,7 @@ Item {
                                     width: parent.dotSize
                                     height: parent.dotSize
                                     radius: Math.max(1, Math.round(width * 0.35))
-                                    color: launcherBtnMa.containsMouse ? ThemeBackend.text : Qt.alpha(ThemeBackend.text, 0.86)
+                                    color: launcherBtnMa.containsMouse ? parent.dotBase : Qt.alpha(parent.dotBase, 0.86)
                                     Behavior on color { ColorAnimation { duration: 120 } }
                                 }
                             }

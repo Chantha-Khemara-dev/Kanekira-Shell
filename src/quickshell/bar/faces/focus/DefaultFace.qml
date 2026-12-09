@@ -47,7 +47,7 @@ Item {
             cornerRadius: face.s(face.isCompact ? 9 : 10)
             buttonIcon: "✦"
             iconFontSize: face.s(face.isCompact ? 14 : 15)
-            accentColor: face.isCompact ? Qt.lighter(ThemeBackend.surface0, 1.18) : ((face.isVertical && face.isSolid && !face.distinctPills) ? "transparent" : ThemeBackend.surface0)
+            accentColor: face.isCompact ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.18) : ((face.isVertical && face.isSolid && !face.distinctPills) ? "transparent" : ThemeBackend.surface0)
             bgOpacity: face.barOpacity
             textColor: isHoveredOrHighlighted ? ThemeBackend.text : (face.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2)
             onClicked: if (face.widget) face.widget.togglePanel("applauncher")

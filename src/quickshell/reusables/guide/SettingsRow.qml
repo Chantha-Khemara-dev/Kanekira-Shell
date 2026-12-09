@@ -381,7 +381,7 @@ Rectangle {
     property real cornerRadius: root.s(12)
     property color baseColor: root.inBlob ? (root.blobPlacement.nested ? Qt.alpha(ThemeBackend.surface1, 0.32) : "transparent") : Qt.alpha(ThemeBackend.surface0, 0.52)
     property color hoverColor: Qt.alpha(ThemeBackend.surface1, 0.5)
-    property color borderColor: root.inBlob ? "transparent" : Qt.rgba(1, 1, 1, 0.06)
+    property color borderColor: root.inBlob ? "transparent" : ThemeBackend.subtleBorder(0.06)
     property int borderWidth: root.inBlob ? 0 : 1
 
     property real horizontalPadding: root.s(14)
@@ -397,7 +397,8 @@ Rectangle {
         const t = String(root.title || root.icon || "a");
         let h = 0;
         for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) & 0x7fffffff;
-        return _m3Palette[h % _m3Palette.length];
+        let baseAccent = Qt.color(_m3Palette[h % _m3Palette.length]);
+        return ThemeBackend.isLight ? Qt.darker(baseAccent, 1.85) : baseAccent;
     }
 
     property string icon: ""
@@ -405,7 +406,7 @@ Rectangle {
     property int iconSize: 32
     property int iconFontSize: 15
     property real iconCornerRadius: root.s(root.iconSize) / 2
-    property color iconAccentColor: Qt.alpha(root._autoAccent, 0.18)
+    property color iconAccentColor: Qt.alpha(root._autoAccent, ThemeBackend.isLight ? 0.14 : 0.18)
     property color iconTextColor: root._autoAccent
     property bool iconInteractive: false
 

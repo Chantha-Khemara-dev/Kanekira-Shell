@@ -292,7 +292,7 @@ Singleton {
                     property bool shadow: true
                     property list<string> menuHidden: []
                     property JsonObject clock: JsonObject {
-                        property bool enable: true
+                        property bool enable: false
                         property bool showOnlyWhenLocked: false
                         property string placementStrategy: "leastBusy" // "free", "leastBusy", "mostBusy"
                         property real x: 100

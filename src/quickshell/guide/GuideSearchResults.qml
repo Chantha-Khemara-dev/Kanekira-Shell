@@ -104,7 +104,7 @@ Flickable {
                             buttonIcon: tabGroup.modelData.icon || "󰒓"
                             iconFontSize: popup.s(16)
                             accentColor: ThemeBackend.surface0
-                            textColor: "#ffffff"
+                            textColor: ThemeBackend.text
                         }
 
                         Text {
@@ -233,7 +233,7 @@ Flickable {
                                             text: directItemRow.modelData.icon || "󰒓"
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: popup.s(14)
-                                            color: directItemRow.isSelected ? ThemeBackend.mauve : "#ffffff"
+                                            color: directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                         }
                                     }
@@ -322,7 +322,7 @@ Flickable {
                                             buttonIcon: subGroup.modelData.icon || "󰒓"
                                             iconFontSize: popup.s(13)
                                             accentColor: ThemeBackend.surface0
-                                            textColor: "#ffffff"
+                                            textColor: ThemeBackend.text
                                         }
 
                                         Text {
@@ -451,7 +451,7 @@ Flickable {
                                             text: subItemRow.modelData.icon || "󰒓"
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: popup.s(14)
-                                            color: subItemRow.isSelected ? ThemeBackend.mauve : "#ffffff"
+                                            color: subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                         }
                                     }

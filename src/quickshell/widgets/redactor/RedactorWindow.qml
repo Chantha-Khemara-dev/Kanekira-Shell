@@ -31,10 +31,11 @@ PanelWindow {
 
     WlrLayershell.namespace: "qs-widget-redactor-" + win.safeMonitorName
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+    WlrLayershell.keyboardFocus: win.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     exclusionMode: ExclusionMode.Ignore
-    focusable: true
+    focusable: win.visible
+    visible: host.isActive || _exiting
 
     anchors.top: true
     anchors.left: true
@@ -46,18 +47,23 @@ PanelWindow {
 
     function s(val) { return Scaler.s(val); }
 
-    Timer {
-        id: exitTimer
-        interval: 100
-        repeat: false
-        onTriggered: host.close()
+    property bool _exiting: false
+
+    function enterRedactor() {
+        _exiting = false;
+        redactorMode.prepareForOpen();
     }
 
     function exitRedactor() {
+        if (_exiting) return;
+        _exiting = true;
         redactorMode.selectedId = "";
         host.targetSelectedWidgetId = "";
-        WidgetSync.setRedactMode(win.safeMonitorName, false);
-        exitTimer.start();
+        redactorMode.startExit(() => {
+            WidgetSync.setRedactMode(win.safeMonitorName, false);
+            host.close();
+            _exiting = false;
+        });
     }
 
     Component.onDestruction: {

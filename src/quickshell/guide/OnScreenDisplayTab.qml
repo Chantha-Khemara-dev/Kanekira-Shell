@@ -218,7 +218,7 @@ GuideTab {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(11)
                             font.bold: true
-                            color: "#ffffff"
+                            color: ThemeBackend.text
                         }
                     }
 
@@ -333,7 +333,7 @@ GuideTab {
                                             horizontalPadding: rootObj.s(6)
                                             textFontSize: rootObj.s(11)
                                             accentColor: ThemeBackend.surface1
-                                            textColor: "#ffffff"
+                                            textColor: ThemeBackend.text
                                             buttonText: "X: " + osdTabRoot.horizontalPosition + "%  Y: " + osdTabRoot.verticalPosition + "%"
                                         }
 

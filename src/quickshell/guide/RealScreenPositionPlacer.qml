@@ -113,7 +113,7 @@ PanelWindow {
                 height: parent.height
                 color: isCenter
                     ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.75)
-                    : (isMajor ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.11))
+                    : (isMajor ? ThemeBackend.subtleBorder(0.24) : ThemeBackend.subtleBorder(0.11))
             }
         }
 
@@ -129,7 +129,7 @@ PanelWindow {
                 height: isCenter ? 2 : 1
                 color: isCenter
                     ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.75)
-                    : (isMajor ? Qt.rgba(1, 1, 1, 0.24) : Qt.rgba(1, 1, 1, 0.11))
+                    : (isMajor ? ThemeBackend.subtleBorder(0.24) : ThemeBackend.subtleBorder(0.11))
             }
         }
     }

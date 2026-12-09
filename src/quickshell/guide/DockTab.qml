@@ -458,7 +458,7 @@ GuideTab {
                                     Layout.preferredHeight: dockTabRoot.rootObj.s(52)
                                     radius: ThemeBackend.borderRadius
                                     border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                                    border.color: ThemeBackend.subtleBorder(0.06)
                                     color: appCardGlass1.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, appCardHover.hovered ? 0.48 : 0.3)
 
                                     HoverHandler { id: appCardHover }

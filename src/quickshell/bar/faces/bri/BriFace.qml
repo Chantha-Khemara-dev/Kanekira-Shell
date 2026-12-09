@@ -202,8 +202,8 @@ BarFaceBase {
             buttonText: root.showPercent ? root.briPercent : ""
             textFontSize: s(root.isCompact ? 11 : 12)
             acceptedButtons: Qt.LeftButton
-            accentColor: root.festiveFill(root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), root.isActive)
-            textColor: root.isActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
+            accentColor: root.festiveFill(root.isActive ? ThemeBackend.stepSurface(ThemeBackend.mauve, root.isCompact ? 1.08 : 1.0) : ThemeBackend.stepSurface(ThemeBackend.surface1, root.isCompact ? 1.12 : 1.0), root.isActive)
+            textColor: root.isActive ? ThemeBackend.onColor(accentColor) : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
 
             property real targetWidth: (root.showIcon || root.showPercent) ? implicitWidth : 0
             width: targetWidth
@@ -263,8 +263,8 @@ BarFaceBase {
             cornerRadius: Math.max(0, ThemeBackend.borderRadius - s(2))
             buttonIcon: root.showIcon ? root.briIcon : ""
             iconFontSize: s(root.isCompact ? 14 : 15)
-            accentColor: root.festiveFill(root.isActive ? (root.isCompact ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve) : (root.isCompact ? Qt.lighter(ThemeBackend.surface1, 1.12) : ThemeBackend.surface1), root.isActive)
-            textColor: root.isActive ? ThemeBackend.base : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
+            accentColor: root.festiveFill(root.isActive ? ThemeBackend.stepSurface(ThemeBackend.mauve, root.isCompact ? 1.08 : 1.0) : ThemeBackend.stepSurface(ThemeBackend.surface1, root.isCompact ? 1.12 : 1.0), root.isActive)
+            textColor: root.isActive ? ThemeBackend.onColor(accentColor) : (root.isCompact ? ThemeBackend.text : ThemeBackend.subtext0)
             onClicked: root.togglePanel("brightness")
 
             Loader {

@@ -17,7 +17,7 @@ Rectangle {
     radius: root.cornerRadius
     color: blobGlass.active ? "transparent" : root.baseColor
     border.width: 1
-    border.color: Qt.rgba(1, 1, 1, 0.11)
+    border.color: ThemeBackend.subtleBorder(0.11)
     clip: true
 
     implicitHeight: blobCol.implicitHeight

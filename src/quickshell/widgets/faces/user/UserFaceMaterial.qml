@@ -258,7 +258,7 @@ Item {
                 buttonText: I18n.t("widgets.user.lock", "Lock")
                 textFontSize: root.u(13)
                 accentColor: Qt.tint(ThemeBackend.text, Qt.alpha(Festive.decorations ? Festive.red : ThemeBackend.mauve, Festive.decorations ? 0.2 : 0.12))
-                textColor: ThemeBackend.crust
+                textColor: ThemeBackend.onColor(accentColor)
                 onClicked: Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/lock.sh"])
             }
 
@@ -288,7 +288,7 @@ Item {
                 hoverColor: powerButton.hoverColor
                 bgOpacity: ThemeBackend.elementOpacity
                 textColor: ThemeBackend.text
-                filledTextColor: ThemeBackend.crust
+                filledTextColor: ThemeBackend.onColor(accentColor)
                 fillDuration: 1375
                 autoResetTimeout: 450
 
@@ -316,7 +316,7 @@ Item {
                 hoverColor: ThemeBackend.surface2 !== undefined ? ThemeBackend.surface2 : Qt.lighter(ThemeBackend.surface1, 1.12)
                 bgOpacity: ThemeBackend.elementOpacity
                 textColor: ThemeBackend.text
-                filledTextColor: ThemeBackend.crust
+                filledTextColor: ThemeBackend.onColor(accentColor)
                 fillDuration: 2000
                 autoResetTimeout: 450
 
