@@ -271,17 +271,17 @@ Item {
     }
 
     function previewComponentFor(wId) {
-        if (wId === "time" || wId === "iris_clock" || wId === "end4_clock") return previewClockComp;
-        if (wId === "weather" || wId === "iris_weather" || wId === "end4_weather") return previewWeatherComp;
-        if (wId === "music" || wId === "end4_media") return previewMusicComp;
-        if (wId === "visualizer" || wId === "end4_visualizer") return previewVisualizerComp;
-        if (wId === "notes" || wId === "end4_notes") return previewNotesComp;
-        if (wId === "timer" || wId === "end4_timers") return previewTimerComp;
-        if (wId === "text" || wId === "end4_text") return previewTextComp;
-        if (wId === "image" || wId === "end4_image" || wId === "end4_image_card" || wId === "end4_sticker") return previewImageComp;
-        if (wId === "calendar" || wId === "iris_upnext" || wId === "end4_calendar") return previewCalendarComp;
+        if (wId === "time" || wId === "iris_clock") return previewClockComp;
+        if (wId === "weather" || wId === "iris_weather") return previewWeatherComp;
+        if (wId === "music") return previewMusicComp;
+        if (wId === "visualizer") return previewVisualizerComp;
+        if (wId === "notes") return previewNotesComp;
+        if (wId === "timer") return previewTimerComp;
+        if (wId === "text") return previewTextComp;
+        if (wId === "image") return previewImageComp;
+        if (wId === "calendar" || wId === "iris_upnext") return previewCalendarComp;
         if (wId === "cpu" || wId === "ram" || wId === "disk" || wId === "temp" || wId === "battery") return previewMetricComp;
-        if (wId === "sysall" || wId === "iris_vitals" || wId === "end4_resources") return previewSysAllComp;
+        if (wId === "sysall" || wId === "iris_vitals") return previewSysAllComp;
         if (wId === "github") return previewGithubComp;
         return previewFallbackComp;
     }
@@ -522,7 +522,7 @@ Item {
                 }
                 Text {
                     anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: s(4)
-                    text: parent.parent.wId === "end4_sticker" ? "󰞅" : "󰋩"
+                    text: "󰋩"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: s(13)
                     color: "#ffffff"
@@ -719,11 +719,10 @@ Item {
             readonly property var modelData: parent ? parent.modelData : null
             readonly property color accentCol: {
                 if (wId === "iris_controls" || wId === "translator") return "#38bdf8";
-                if (wId === "user" || wId === "end4_user_card") return "#f472b6";
+                if (wId === "user") return "#f472b6";
                 if (wId === "video") return "#fb7185";
-                if (wId === "snake" || wId === "end4_todo") return "#34d399";
-                if (wId === "uptime" || wId === "end4_world_clock") return "#fbbf24";
-                if (wId === "end4_image_converter") return "#a78bfa";
+                if (wId === "snake") return "#34d399";
+                if (wId === "uptime") return "#fbbf24";
                 return "#60a5fa";
             }
             Rectangle {

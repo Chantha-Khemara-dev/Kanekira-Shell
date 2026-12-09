@@ -42,7 +42,6 @@ resolve_caelestia_qml() {
 }
 CAELESTIA_QML="$(resolve_caelestia_qml)"
 CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
-END4_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/end4-pC/shell.qml"
 INIR_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/inir/shell.qml"
 TRANSITION_QML="$SHELL_ROOT/modes/transition/shell.qml"
 PICKER_QML="$SHELL_ROOT/modes/mode-switcher/shell.qml"
@@ -67,10 +66,6 @@ is_caelestia_running() {
 
 is_serpantinum_running() {
     pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1
-}
-
-is_end4_running() {
-    pgrep -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1
 }
 
 is_inir_running() {
@@ -116,8 +111,6 @@ if [[ "${1:-}" == "" || "${1:-}" == "picker" || "${1:-}" == "--picker" ]]; then
     CUR_MODE="$(tr -d '[:space:]' < "$ACTIVE_MODE_FILE" 2>/dev/null || echo "serpantinum")"
     if is_caelestia_running; then
         CUR_MODE="caelestia"
-    elif is_end4_running; then
-        CUR_MODE="end4"
     elif is_inir_running; then
         if [[ "$(get_inir_family)" == "iris" ]]; then
             CUR_MODE="iris"
@@ -272,8 +265,6 @@ sync_caelestia_wp_to_serp() {
 CURRENT_MODE="$(tr -d '[:space:]' < "$ACTIVE_MODE_FILE" 2>/dev/null || true)"
 if is_caelestia_running; then
     CURRENT_MODE="caelestia"
-elif is_end4_running; then
-    CURRENT_MODE="end4"
 elif is_inir_running; then
     if [[ "$(get_inir_family)" == "iris" ]]; then
         CURRENT_MODE="iris"
@@ -297,10 +288,7 @@ case "${REQUESTED,,}" in
     caelestia|mode3)
         TARGET_MODE="caelestia"
         ;;
-    end4|end-4|end4pc|end4-pc|mode4)
-        TARGET_MODE="end4"
-        ;;
-    inir|ii|mode5)
+    inir|ii|mode4|mode5)
         TARGET_MODE="inir"
         ;;
     iris|mode6)
@@ -309,15 +297,14 @@ case "${REQUESTED,,}" in
     ""|cycle|toggle)
         case "$CURRENT_MODE" in
             win11) TARGET_MODE="caelestia" ;;
-            caelestia) TARGET_MODE="end4" ;;
-            end4) TARGET_MODE="inir" ;;
+            caelestia) TARGET_MODE="inir" ;;
             inir) TARGET_MODE="iris" ;;
             iris) TARGET_MODE="normal" ;;
             *) TARGET_MODE="win11" ;;
         esac
         ;;
     *)
-        echo "Usage: $0 [serpantinum|win11|caelestia|end4|inir|iris|cycle]" >&2
+        echo "Usage: $0 [serpantinum|win11|caelestia|inir|iris|cycle]" >&2
         exit 2
         ;;
 esac
@@ -327,7 +314,6 @@ count_running_shells() {
     is_serpantinum_running && c=$((c + 1))
     is_win11_running && c=$((c + 1))
     is_caelestia_running && c=$((c + 1))
-    is_end4_running && c=$((c + 1))
     is_inir_running && c=$((c + 1))
     printf '%d' "$c"
 }
@@ -338,8 +324,6 @@ if [[ "$(count_running_shells)" -eq 1 ]]; then
     elif [[ "$TARGET_MODE" == "win11" && "$CURRENT_MODE" == "win11" ]] && is_win11_running; then
         exit 0
     elif [[ "$TARGET_MODE" == "caelestia" && "$CURRENT_MODE" == "caelestia" ]] && is_caelestia_running; then
-        exit 0
-    elif [[ "$TARGET_MODE" == "end4" && "$CURRENT_MODE" == "end4" ]] && is_end4_running; then
         exit 0
     elif [[ "$TARGET_MODE" == "inir" && "$CURRENT_MODE" == "inir" ]] && is_inir_running; then
         exit 0
@@ -392,13 +376,6 @@ stop_caelestia() {
     pkill -TERM -f "[c]aelestia-winshot-" >/dev/null 2>&1 || true
 }
 
-stop_end4() {
-    if is_end4_running; then
-        pkill -TERM -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1 || true
-        wait_proc_exit "[q]uickshell/end4-pC/shell\.qml"
-    fi
-}
-
 stop_inir() {
     if is_inir_running; then
         pkill -TERM -f "[q]uickshell/inir" >/dev/null 2>&1 || true
@@ -444,7 +421,6 @@ except Exception:
 
     stop_win11
     stop_caelestia
-    stop_end4
     stop_inir
 
     echo "serpantinum" > "$ACTIVE_MODE_FILE"
@@ -461,7 +437,6 @@ elif [[ "$TARGET_MODE" == "win11" ]]; then
     fi
     stop_serpantinum
     stop_caelestia
-    stop_end4
     stop_inir
 
     SYNCED_WP="$(WIN11_CFG="$WIN11_CFG" python3 -c '
@@ -514,7 +489,6 @@ elif [[ "$TARGET_MODE" == "caelestia" ]]; then
     SYNCED_WP="$(get_active_wallpaper)"
     stop_serpantinum
     stop_win11
-    stop_end4
     stop_inir
 
     if [[ -n "$SYNCED_WP" && -f "$SYNCED_WP" ]]; then
@@ -560,27 +534,8 @@ elif [[ "$TARGET_MODE" == "caelestia" ]]; then
     if [[ -n "$SYNCED_WP" && -f "$SYNCED_WP" ]]; then
         "$QS_BIN" -p "$CAELESTIA_QML" ipc call wallpaper set "$SYNCED_WP" >/dev/null 2>&1 9>&- || true
     fi
-elif [[ "$TARGET_MODE" == "end4" ]]; then
-    # Mode 4 (End-4 pC)
-    stop_serpantinum
-    stop_win11
-    stop_caelestia
-    stop_inir
-
-    echo "end4" > "$ACTIVE_MODE_FILE"
-    export MALLOC_ARENA_MAX="2"
-    export QT_IMAGEIO_MAXALLOC="128"
-    setsid -f "$QS_BIN" -p "$END4_QML" </dev/null >/tmp/hypr-end4.log 2>&1 9>&-
-
-    for _ in $(seq 1 35); do
-        if has_layer "quickshell:iiBackdrop" || has_layer "quickshell:iiBackground" || has_layer "quickshell:wBackdrop" || niri msg layers 2>/dev/null | grep -q "quickshell:iris-"; then
-            sleep 0.35
-            break
-        fi
-        sleep 0.1
-    done
 elif [[ "$TARGET_MODE" == "inir" || "$TARGET_MODE" == "iris" ]]; then
-    # Mode 5 (iNiR ii) & Mode 6 (iRiS)
+    # Mode 4 (iNiR ii) & Mode 5 (iRiS)
     TARGET_FAMILY="ii"
     [[ "$TARGET_MODE" == "iris" ]] && TARGET_FAMILY="iris"
     echo "$TARGET_MODE" > "$ACTIVE_MODE_FILE"
@@ -588,7 +543,6 @@ elif [[ "$TARGET_MODE" == "inir" || "$TARGET_MODE" == "iris" ]]; then
     stop_serpantinum
     stop_win11
     stop_caelestia
-    stop_end4
     pkill -TERM -f "[s]erpantinum/modes/win11/orbit-standalone\.qml" >/dev/null 2>&1 || true
 
     if is_inir_running; then

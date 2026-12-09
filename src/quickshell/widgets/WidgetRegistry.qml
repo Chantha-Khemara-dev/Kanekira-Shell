@@ -928,7 +928,6 @@ QtObject {
             variants: {
                 "bars": { file: "faces/visualizer/VisualizerFace.qml", icon: "1", label: I18n.t("widgets.variants.bars") },
                 "continuous": { file: "faces/visualizer/VisualizerFaceContinuous.qml", icon: "2", label: I18n.t("widgets.variants.continuous") },
-                "end4": { file: "faces/end4/End4VisualizerFace.qml", icon: "3", defaultWidth: 380, defaultHeight: 130, label: "End4" }
             },
             additionalSettings: [
                 {
@@ -959,8 +958,6 @@ QtObject {
                 "lockscreen":     { file: "faces/clock/ClockFaceLockscreen.qml",     icon: "7", label: I18n.t("widgets.variants.lockscreen", "Lockscreen") },
                 "stretched":      { file: "faces/clock/ClockFaceStretched.qml",      icon: "8", label: I18n.t("widgets.variants.stretched", "Stretched") },
                 "prism":          { file: "faces/iris/PrismClockFace.qml",           icon: "9", defaultWidth: 260, defaultHeight: 160, label: "Prism" },
-                "end4":           { file: "faces/end4/End4ClockFace.qml",            icon: "10", defaultWidth: 260, defaultHeight: 140, label: "End4" },
-                "world":          { file: "faces/end4/End4WorldClockFace.qml",       icon: "11", defaultWidth: 290, defaultHeight: 260, label: "World" }
             }
         },
         "music": {
@@ -976,7 +973,6 @@ QtObject {
                 "lyrics":       { file: "faces/music/MusicFaceLyrics.qml",       icon: "3", label: I18n.t("widgets.variants.lyrics") },
                 "simpleLyrics": { file: "faces/music/MusicFaceLyricsSimple.qml", icon: "4", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.simpleLyrics", "Simple Lyrics") : "Simple Lyrics" },
                 "cover":        { file: "faces/music/MusicFaceCover.qml",        icon: "5", defaultWidth: 300, defaultHeight: 300, label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.cover", "Cover") : "Cover" },
-                "end4":         { file: "faces/end4/End4MediaFace.qml",          icon: "6", defaultWidth: 380, defaultHeight: 140, label: "End4" }
             },
             additionalSettings: [
                 {
@@ -1054,7 +1050,6 @@ QtObject {
                 "round":   { file: "faces/weather/WeatherFaceRound.qml",   icon: "3", label: I18n.t("widgets.variants.round") },
                 "material": { file: "faces/weather/WeatherFaceMaterial.qml", icon: "4", defaultWidth: 400, defaultHeight: 260, label: I18n.t("widgets.variants.material", "Material") },
                 "prism": { file: "faces/iris/PrismWeatherFace.qml", icon: "5", defaultWidth: 270, defaultHeight: 170, label: "Prism" },
-                "end4": { file: "faces/end4/End4WeatherFace.qml", icon: "6", defaultWidth: 340, defaultHeight: 150, label: "End4" }
             }
         },
         "image": {
@@ -1078,9 +1073,6 @@ QtObject {
                 "framed":   { file: "faces/image/ImageFaceFramed.qml",   icon: "10", label: I18n.t("widgets.variants.framed", "Framed") },
                 "masked":   { file: "faces/image/ImageFaceMasked.qml",   icon: "11", label: I18n.t("widgets.variants.masked", "Masked") },
                 "hexagon":  { file: "faces/image/ImageFaceHexagon.qml",  icon: "12", label: I18n.t("widgets.variants.hexagon", "Hexagon") },
-                "end4":     { file: "faces/end4/End4CustomImageFace.qml",icon: "13", defaultWidth: 220, defaultHeight: 220, label: "End4" },
-                "card":     { file: "faces/end4/End4ImageCardFace.qml",  icon: "14", defaultWidth: 240, defaultHeight: 240, label: "Card" },
-                "sticker":  { file: "faces/end4/End4StickerFace.qml",    icon: "15", defaultWidth: 180, defaultHeight: 180, label: "Sticker" }
             },
             additionalSettings: [
                 {
@@ -1131,7 +1123,6 @@ QtObject {
             variants: {
                 "default": { file: "faces/user/UserFace.qml", icon: "1", label: I18n.t("widgets.variants.default") },
                 "material": { file: "faces/user/UserFaceMaterial.qml", icon: "2", label: I18n.t("widgets.variants.material", "Material") },
-                "end4": { file: "faces/end4/End4UserCardFace.qml", icon: "3", defaultWidth: 270, defaultHeight: 120, label: "End4" }
             }
         },
         "uptime": {
@@ -1155,7 +1146,6 @@ QtObject {
                 "circles": { file: "faces/usage/SystemAllFaceCircles.qml", icon: "2", label: "Circles" },
                 "compact": { file: "faces/usage/SystemAllFaceCompact.qml", icon: "3", label: "Compact" },
                 "prism":   { file: "faces/iris/PrismVitalsFace.qml", icon: "4", defaultWidth: 320, defaultHeight: 150, label: "Prism" },
-                "end4":    { file: "faces/end4/End4ResourcesFace.qml", icon: "5", defaultWidth: 380, defaultHeight: 130, label: "End4" }
             }
         },
         "cpu": {
@@ -1247,7 +1237,6 @@ QtObject {
             defaultVariant: "default",
             variants: {
                 "default": { file: "faces/calendar/CalendarFace.qml", icon: "1", label: I18n.t("widgets.variants.default", "Default") },
-                "end4": { file: "faces/end4/End4CalendarFace.qml", icon: "2", defaultWidth: 280, defaultHeight: 280, label: "End4" }
             }
         },
         "notes": {
@@ -1259,7 +1248,6 @@ QtObject {
             defaultVariant: "default",
             variants: {
                 "default": { file: "faces/notes/NotesFace.qml", icon: "1", label: typeof I18n !== "undefined" ? I18n.t("widgets.variants.default", "Default") : "Default" },
-                "end4": { file: "faces/end4/End4NotesFace.qml", icon: "2", defaultWidth: 280, defaultHeight: 240, label: "End4" }
             }
         },
         "translator": {
@@ -1284,7 +1272,6 @@ QtObject {
                 "timer":     { file: "faces/timer/TimerFaceTimer.qml",     icon: "1", label: I18n.t("quickactions.timer.tabs.timer", "Timer") },
                 "stopwatch": { file: "faces/timer/TimerFaceStopwatch.qml", icon: "2", label: I18n.t("quickactions.timer.tabs.stopwatch", "Stopwatch") },
                 "pomodoro":  { file: "faces/timer/TimerFacePomodoro.qml",  icon: "3", label: I18n.t("quickactions.timer.tabs.pomodoro", "Pomodoro") },
-                "end4":      { file: "faces/end4/End4TimersFace.qml",      icon: "4", defaultWidth: 320, defaultHeight: 160, label: "End4" }
             }
         },
         "text": {
@@ -1296,7 +1283,6 @@ QtObject {
             defaultVariant: "default",
             variants: {
                 "default": { file: "faces/text/TextFace.qml", icon: "1", label: I18n.t("widgets.variants.default", "Default") },
-                "end4": { file: "faces/end4/End4CustomTextFace.qml", icon: "2", defaultWidth: 240, defaultHeight: 90, label: "End4" }
             },
             additionalSettings: [
                 {
@@ -1345,24 +1331,6 @@ QtObject {
             defaultVariant: "default",
             variants: { "default": { file: "faces/iris/PrismControlsFace.qml", icon: "1", label: "Prism" } }
         },
-        "end4_todo": {
-            name: "To-Do",
-            icon: "󰄬",
-            category: "info",
-            defaultWidth: 280,
-            defaultHeight: 260,
-            defaultVariant: "default",
-            variants: { "default": { file: "faces/end4/End4TodoFace.qml", icon: "1", label: "Default" } }
-        },
-        "end4_converter": {
-            name: "Converter",
-            icon: "󰈟",
-            category: "info",
-            defaultWidth: 290,
-            defaultHeight: 240,
-            defaultVariant: "default",
-            variants: { "default": { file: "faces/end4/End4ImageConverterFace.qml", icon: "1", label: "Default" } }
-        }
     })
 
     function parseAnchors(item) {

@@ -46,14 +46,6 @@ ShellRoot {
             logo: Quickshell.shellPath("assets/caelestia-logo.svg")
         },
         {
-            id: "end4",
-            name: "End-4 pC",
-            accent: "#f5c2e7",
-            logoSize: 78,
-            tintLogo: true,
-            logo: Quickshell.shellPath("assets/end4-logo.svg")
-        },
-        {
             id: "inir",
             name: "iNiR",
             accent: "#a6e3a1",
@@ -74,9 +66,8 @@ ShellRoot {
     function modeIndex(m) {
         if (m === "win11") return 1
         if (m === "caelestia") return 2
-        if (m === "end4") return 3
-        if (m === "inir") return 4
-        if (m === "iris") return 5
+        if (m === "inir") return 3
+        if (m === "iris") return 4
         return 0
     }
 
@@ -120,7 +111,7 @@ ShellRoot {
         onLoaded: {
             if (Quickshell.env("HYPR_CURRENT_MODE")) return
             const m = text().trim()
-            if (m === "serpantinum" || m === "win11" || m === "caelestia" || m === "end4" || m === "inir" || m === "iris") {
+            if (m === "serpantinum" || m === "win11" || m === "caelestia" || m === "inir" || m === "iris") {
                 root.currentMode = m
                 root.selectedIndex = root.modeIndex(m)
             }
@@ -170,12 +161,9 @@ ShellRoot {
                     root.pickMode("caelestia")
                     event.accepted = true
                 } else if (event.key === Qt.Key_4) {
-                    root.pickMode("end4")
-                    event.accepted = true
-                } else if (event.key === Qt.Key_5) {
                     root.pickMode("inir")
                     event.accepted = true
-                } else if (event.key === Qt.Key_6) {
+                } else if (event.key === Qt.Key_5) {
                     root.pickMode("iris")
                     event.accepted = true
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {

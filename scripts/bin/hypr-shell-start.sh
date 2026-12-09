@@ -40,7 +40,6 @@ resolve_caelestia_qml() {
 }
 CAELESTIA_QML="$(resolve_caelestia_qml)"
 CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
-END4_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/end4-pC/shell.qml"
 INIR_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/inir/shell.qml"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinumd")"
@@ -90,11 +89,6 @@ elif [[ "$MODE" == "caelestia" ]]; then
     export QS_DISABLE_CRASH_HANDLER=1
     export LC_TIME="${LC_TIME:-en_GB.UTF-8}"
     exec "$QS_BIN" -p "$CAELESTIA_QML" >/tmp/hypr-caelestia.log 2>&1
-elif [[ "$MODE" == "end4" ]]; then
-    pgrep -f "[q]uickshell/end4-pC/shell\.qml" >/dev/null 2>&1 && exit 0
-    export MALLOC_ARENA_MAX="2"
-    export QT_IMAGEIO_MAXALLOC="128"
-    exec "$QS_BIN" -p "$END4_QML" >/tmp/hypr-end4.log 2>&1
 elif [[ "$MODE" == "inir" || "$MODE" == "iris" ]]; then
     (pgrep -f "[q]uickshell/inir" >/dev/null 2>&1 || pgrep -f "[i]nir-shell" >/dev/null 2>&1) && exit 0
     _fam="ii"

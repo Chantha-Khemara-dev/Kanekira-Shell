@@ -1,5 +1,0 @@
-module end4widgets.widgets.images
-CustomImage 1.0 CustomImage.qml
-ImageCardWidget 1.0 ImageCardWidget.qml
-ImageConverterWidget 1.0 ImageConverterWidget.qml
-StickerWidget 1.0 StickerWidget.qml
