@@ -580,7 +580,12 @@ Item {
     MouseArea {
         anchors.fill: parent
         z: -1
-        onClicked: {
+        // Deselect on press (not click): click is a composed event that
+        // also reaches this background when pressing pill buttons or sheet
+        // controls, which would instantly deselect the widget (and close
+        // its settings sheet). A press goes only to the topmost accepting
+        // MouseArea, so presses on widgets/buttons/sheet never reach here.
+        onPressed: {
             redactorMode.selectedId = "";
             host.targetSelectedWidgetId = "";
         }

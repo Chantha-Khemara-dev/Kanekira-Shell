@@ -384,30 +384,75 @@ Item {
         border.color: Qt.rgba(1, 1, 1, 0.14)
         z: 60
 
-        property real lockedScreenX: s(12)
-        property real lockedScreenY: s(12)
+        // Keep the sheet fully on screen, glued to the widget: prefer its
+        // right side, then its left, else clamp centered. Placement is
+        // done empirically in scene (window) coordinates via mapToItem(),
+        // then converted back to sheet-local units by the measured
+        // scene/local ratio. This avoids hand-inverting the stacked
+        // transforms above the sheet (desktopStage scale about its
+        // top-center origin + bottomChrome inverse scale about its own
+        // origin), whose algebra kept landing the sheet shifted — the
+        // measured mapping converges in one correction regardless.
+        function snapToScreen() {
+            if (!visible || !widgetProxy || !redactorMode) return;
+            // Scene rects measured through the real transform chain.
+            let wTl = widgetProxy.mapToItem(null, 0, 0);
+            let wTr = widgetProxy.mapToItem(null, widgetProxy.width, 0);
+            let wBl = widgetProxy.mapToItem(null, 0, widgetProxy.height);
+            let wBr = widgetProxy.mapToItem(null, widgetProxy.width, widgetProxy.height);
+            let wLeft = Math.min(wTl.x, wTr.x, wBl.x, wBr.x);
+            let wRight = Math.max(wTl.x, wTr.x, wBl.x, wBr.x);
+            let wTop = Math.min(wTl.y, wTr.y, wBl.y, wBr.y);
+            let winTl = redactorMode.mapToItem(null, 0, 0);
+            let sTl = settingsSheet.mapToItem(null, 0, 0);
+            let sTr = settingsSheet.mapToItem(null, settingsSheet.width, 0);
+            let sBl = settingsSheet.mapToItem(null, 0, settingsSheet.height);
+            let sW = Math.abs(sTr.x - sTl.x);
+            let sH = Math.abs(sBl.y - sTl.y);
+            if (sW <= 0 || sH <= 0) return;
 
-        function updatePosition() {
-            let rightX = widgetProxy.x + widgetProxy.width + widgetProxy.selectionGap + s(14);
-            let leftX = widgetProxy.x - widgetProxy.selectionGap - width - s(14);
-            let sx;
-            if (rightX + width <= redactorMode.safeWidth - s(12)) {
-                sx = rightX;
-            } else if (leftX >= s(12)) {
-                sx = leftX;
+            // The sheet lives inside stageClipContainer, whose layer is
+            // masked to the scaled desktop card — anything past the card
+            // edge is clipped away (the card right edge sits ~10% inside
+            // the screen, hence a correctly-placed sheet still looked cut
+            // off at a hard vertical edge). So clamp to the CARD's scene
+            // rect, not the window's: desktopStage is scaled by
+            // stageScale about its top-center origin and offset by
+            // s(10)*stageProgress, with size = redactorMode size.
+            let sScale = (redactorMode.stageScale > 0.1) ? redactorMode.stageScale : 1.0;
+            let originX = redactorMode.width / 2;
+            let cardL = winTl.x + originX + sScale * (0 - originX);
+            let cardR = winTl.x + originX + sScale * (redactorMode.width - originX);
+            let cardT = winTl.y + s(10) * redactorMode.stageProgress;
+            let cardB = cardT + sScale * redactorMode.height;
+
+            let gap = s(14);
+            let desiredX;
+            let rightX = wRight + gap;
+            let leftX = wLeft - gap - sW;
+            if (rightX + sW <= cardR - s(12)) {
+                desiredX = rightX;
+            } else if (leftX >= cardL + s(12)) {
+                desiredX = leftX;
             } else {
-                sx = Math.max(s(12), Math.min(redactorMode.safeWidth - width - s(12), widgetProxy.x + (widgetProxy.width - width) / 2));
+                desiredX = Math.max(cardL + s(12), Math.min(cardR - sW - s(12), (wLeft + wRight - sW) / 2));
             }
-            let maxScreenY = Math.max(s(12), redactorMode.safeHeight - height - s(90));
-            let sy = Math.max(s(12), Math.min(maxScreenY, widgetProxy.y));
-            lockedScreenX = sx;
-            lockedScreenY = sy;
+            let maxY = Math.max(cardT + s(12), cardB - sH - s(12));
+            let desiredY = Math.max(cardT + s(12), Math.min(maxY, wTop));
+
+            // Scene px -> sheet-local units (measured ratio), then nudge.
+            settingsSheet.x += (desiredX - sTl.x) * (settingsSheet.width / sW);
+            settingsSheet.y += (desiredY - sTl.y) * (settingsSheet.height / sH);
         }
 
-        onVisibleChanged: if (visible) updatePosition()
+        onVisibleChanged: if (visible) snapToScreen()
 
-        x: lockedScreenX - widgetProxy.x
-        y: lockedScreenY - widgetProxy.y
+        Timer {
+            interval: 16
+            repeat: true
+            running: settingsSheet.visible
+            onTriggered: settingsSheet.snapToScreen()
+        }
 
         GlassFill {
             id: sheetGlass
