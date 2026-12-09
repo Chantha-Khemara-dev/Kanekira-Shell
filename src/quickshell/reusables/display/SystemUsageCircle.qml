@@ -40,15 +40,21 @@ Item {
         width: root.diameter
         height: root.diameter
 
-        layer.enabled: true
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: "#000000"
-            shadowVerticalOffset: root.s(1.5)
-            shadowHorizontalOffset: 0
-            shadowBlur: 0.35
-            shadowOpacity: 0.55
-        }
+        // The drop shadow must apply to the ring only. It used to sit on
+        // gaugeBox (which also contains the text Column), so MultiEffect
+        // drew a second, offset copy of every glyph — at large widget
+        // sizes the shadow copy read as doubled/overlapping text.
+        Item {
+            anchors.fill: parent
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#000000"
+                shadowVerticalOffset: root.s(1.5)
+                shadowHorizontalOffset: 0
+                shadowBlur: 0.35
+                shadowOpacity: 0.55
+            }
 
         ShaderEffect {
             anchors.fill: parent
@@ -62,6 +68,7 @@ Item {
             property color trackColor: root.trackColor
 
             fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/gauges/circular_wave_gauge_smooth.frag.qsb"
+        }
         }
 
         Column {

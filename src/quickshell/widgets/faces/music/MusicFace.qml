@@ -15,6 +15,21 @@ Item {
     id: root
     anchors.fill: parent
 
+
+    property var _wHost: null
+    readonly property bool hostLiquidForced: _wHost && _wHost.liquidOverride === 1
+    function _resolveWidgetHost() {
+        var a = root.parent;
+        var d = 0;
+        while (a && d < 64) {
+            if (a.isWidgetLiquidHost === true) { _wHost = a; return; }
+            a = a.parent; d++;
+        }
+        _wHost = null;
+    }
+    Timer { interval: 1; running: true; repeat: false; onTriggered: root._resolveWidgetHost() }
+    onParentChanged: root._resolveWidgetHost()
+
     property bool previewMode: false
 
     readonly property bool christmasRunning: Festive.decorations && root.visible
@@ -101,7 +116,7 @@ Item {
     Rectangle {
         id: bgContainer
         anchors.fill: parent
-        color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
+        color: root.hostLiquidForced ? "transparent" : Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
         radius: ThemeBackend.borderRadius
 
         WallpaperBlur {

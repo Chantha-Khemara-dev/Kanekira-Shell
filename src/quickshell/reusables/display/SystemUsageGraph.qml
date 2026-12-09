@@ -1,9 +1,14 @@
 import QtQuick
 import "../../"
 import "../"
+import "glassNesting.js" as Nesting
 
 Item {
     id: root
+    property var widgetHost: null
+    readonly property bool hostLiquidForced: widgetHost && widgetHost.liquidOverride === 1
+    Component.onCompleted: widgetHost = Nesting.findWidgetLiquidHost(root)
+    onParentChanged: widgetHost = Nesting.findWidgetLiquidHost(root)
 
     property var history: []
     property var statsSource: history
@@ -96,6 +101,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.cardRadius
+        visible: !root.hostLiquidForced
         color: cardGlass.active ? "transparent" : Qt.alpha(root.colorBase, root.bgOpacity)
 
         GlassFill {

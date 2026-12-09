@@ -8,6 +8,7 @@ Item {
 
     required property var model
     required property int index
+    property bool isWidgetLiquidHost: true
     readonly property var redactorMode: parent.owner
 
     function s(val) { return Scaler.s(val); }
@@ -21,6 +22,10 @@ Item {
 
     property int currentZ: index
     z: (widgetProxy.isSelected ? 50000 : 0) + currentZ
+    // Exposed for the workspace stacking fix: while a widget is selected
+    // or its settings sheet is open, the editing chrome (pill/handles/
+    // sheet) must render above the stage bar/dock previews.
+    readonly property bool sheetOpen: bottomChrome.sheetOpen
     opacity: (redactorMode.selectedId === "" || widgetProxy.isSelected) ? 1.0 : 0.6
     Behavior on opacity { NumberAnimation { duration: 150 } }
 
@@ -56,7 +61,15 @@ Item {
         const v = Number(raw);
         return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
     }
-    readonly property bool glassBgVisible: widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0
+    // Per-widget Liquid Glass (0/1 in the model row; absent = follow theme).
+    readonly property var wLiquidRaw: (model && model.wLiquid !== undefined) ? model.wLiquid : undefined
+    readonly property bool hasLiquidOverride: widgetProxy.wLiquidRaw !== undefined && widgetProxy.wLiquidRaw !== null && widgetProxy.wLiquidRaw !== ""
+    readonly property bool liquidEnabled: widgetProxy.hasLiquidOverride
+        ? (widgetProxy.wLiquidRaw === true || widgetProxy.wLiquidRaw === 1 || widgetProxy.wLiquidRaw === "1" || widgetProxy.wLiquidRaw === "true")
+        : ThemeBackend.liquidGlass
+    readonly property int liquidOverride: widgetProxy.hasLiquidOverride ? (widgetProxy.liquidEnabled ? 1 : 0) : -1
+    readonly property bool liquidForcedOn: widgetProxy.hasLiquidOverride && widgetProxy.liquidEnabled
+    readonly property bool glassBgVisible: widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0 || widgetProxy.liquidForcedOn
     readonly property real glassFillAlpha: widgetProxy.wGlass > 0
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - widgetProxy.wGlass / 100)))
         : ThemeBackend.elementOpacity
@@ -468,15 +481,30 @@ Item {
 
             // 1. Wallpaper Blur layer (active and blurring strictly when wBlur > 0)
             WallpaperBlur {
+                id: proxyBlur
                 anchors.fill: parent
                 radius: parent.radius
-                visible: widgetProxy.wBlur > 0
-                surfaceEnabled: widgetProxy.wBlur > 0
+                visible: widgetProxy.wBlur > 0 || widgetProxy.liquidForcedOn
+                surfaceEnabled: widgetProxy.wBlur > 0 || widgetProxy.liquidForcedOn
                 forceEnabled: true
                 blurStrength: widgetProxy.wBlur / 100
                 fillAlpha: 0.0
                 tint: widgetProxy.wGlass > 0 ? Math.max(0.0, 0.25 * (1 - widgetProxy.wGlass / 100)) : 0
+                liquidOverride: widgetProxy.liquidOverride
                 standalone: true
+            }
+
+            // While editing, the proxy moves (drag) and the stage zooms/scales:
+            // neither changes this blur's own x/y, so its geometry tracking
+            // would never re-fire and the captured wallpaper stayed stale
+            // until the desktop window recaptured the scene after Done.
+            // Keep poking geometry tracking at frame rate while glass shows;
+            // refreshGeometry() is sig-cached, so this is cheap when still.
+            Timer {
+                interval: 16
+                repeat: true
+                running: widgetProxy.glassBgVisible
+                onTriggered: proxyBlur.pokeTrack()
             }
 
             // 2. Tinted Glass / Frosted Surface layer (independent of theme opacity)
@@ -490,6 +518,9 @@ Item {
                         // Glass mode: transparency scales with wGlass
                         let alpha = Math.max(0.06, 0.52 * (1.0 - (widgetProxy.wGlass / 100) * 0.85));
                         return Qt.rgba(c.r, c.g, c.b, alpha);
+                    } else if (widgetProxy.liquidForcedOn && widgetProxy.wBlur <= 0) {
+                        // Liquid only: let the liquid scene show through
+                        return Qt.rgba(c.r, c.g, c.b, 0.10);
                     } else {
                         // Blur only: solid frosted container tint
                         return Qt.rgba(c.r, c.g, c.b, 0.55);
@@ -597,7 +628,9 @@ Item {
             z: 30
             anchors.fill: parent
             anchors.margins: -widgetProxy.selectionGap
-            opacity: widgetProxy.isSelected ? 1.0 : 0.0
+            // Dim while the settings sheet covers part of the widget, so
+            // the outline does not draw across/behind the sheet.
+            opacity: widgetProxy.isSelected ? (bottomChrome.sheetOpen ? 0.25 : 1.0) : 0.0
             visible: opacity > 0
             Behavior on opacity { NumberAnimation { duration: 150 } }
 

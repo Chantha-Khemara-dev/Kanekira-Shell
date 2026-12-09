@@ -26,6 +26,14 @@ Item {
     readonly property bool isGlassFill: true
     property bool allowed: true
     property bool forceClear: false
+    // -1 follows the global liquid-glass theme (default, unchanged);
+    // 0/1 force this surface off/on (per-widget override, see WallpaperBlur).
+    property int liquidOverride: -1
+    property var widgetHost: null
+    readonly property int inheritedLiquidOverride: widgetHost ? widgetHost.liquidOverride : -1
+    readonly property int effectiveLiquidOverride: liquidOverride >= 0 ? liquidOverride : inheritedLiquidOverride
+    readonly property bool hostLiquidForced: liquidOverride < 0 && inheritedLiquidOverride === 1
+    readonly property bool liquidOn: liquidOverride >= 0 ? liquidOverride === 1 : ThemeBackend.liquidGlass
     property bool forceOpaque: false
     property bool followBackdropHover: true
     property int nestLevel: 0
@@ -34,7 +42,7 @@ Item {
     property Item registeredBackdrop: null
     property Item backdropOverride: null
 
-    readonly property bool active: allowed && tintColor.a > 0.02 && root.visible && ThemeBackend.liquidGlass && backdrop !== null && backdrop.active && width > 0 && height > 0
+    readonly property bool active: allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && width > 0 && height > 0
 
     function findBackdrop() {
         if (root.backdropOverride) {
@@ -120,7 +128,7 @@ Item {
     Timer {
         interval: 450
         repeat: true
-        running: (root.backdrop === null || !root.backdrop.active) && root.allowed && ThemeBackend.liquidGlass && root.visible && root.resolveAttempts < 24
+        running: (root.backdrop === null || !root.backdrop.active) && root.allowed && root.liquidOn && root.visible && root.resolveAttempts < 24
         onTriggered: {
             root.resolveAttempts++;
             root.resolve();
@@ -129,7 +137,7 @@ Item {
 
     onBackdropOverrideChanged: resolve()
     onVisibleChanged: {
-        if (visible && ThemeBackend.liquidGlass) {
+        if (visible && liquidOn) {
             resolveAttempts = 0;
             resolve();
         }
@@ -147,12 +155,23 @@ Item {
         refresh(true);
     }
     onParentChanged: {
+        widgetHost = Nesting.findWidgetLiquidHost(root);
         if (completed) resolve();
     }
     onAllowedChanged: {
-        if (allowed && backdrop === null && visible && ThemeBackend.liquidGlass) resolve();
+        if (allowed && backdrop === null && visible && liquidOn) resolve();
+    }
+    onLiquidOverrideChanged: {
+        if (visible && liquidOn) resolve();
+    }
+    onLiquidOnChanged: {
+        if (visible && liquidOn) {
+            resolveAttempts = 0;
+            resolve();
+        }
     }
     Component.onCompleted: {
+        widgetHost = Nesting.findWidgetLiquidHost(root);
         completed = true;
         if (allowed && visible) resolve();
     }

@@ -175,6 +175,50 @@ Item {
         redactorMode.updateToolbarObscured();
     }
 
+    // Copy/clone: duplicate a widget with all its look/settings, nudged so
+    // the copy doesn't hide exactly underneath the original. The copy
+    // becomes the selection and is synced to the desktop like a new widget.
+    function cloneWidget(widgetId) {
+        let srcId = String(widgetId);
+        if (!srcId || !activeWidgetsModel) return;
+        let src = null;
+        for (let i = 0; i < activeWidgetsModel.count; i++) {
+            let it = activeWidgetsModel.get(i);
+            if (String(it.wId) === srcId) { src = it; break; }
+        }
+        if (!src) return;
+
+        let w = Number(src.wWidth) || 0;
+        let h = Number(src.wHeight) || 0;
+        let off = s(24);
+        let sx = Number(src.wX) || 0;
+        let sy = Number(src.wY) || 0;
+        let nx = Math.max(0, Math.min(Math.max(0, redactorMode.safeWidth - w), sx + off));
+        let ny = Math.max(0, Math.min(Math.max(0, redactorMode.safeHeight - h), sy + off));
+        if (nx === sx && sx > off) nx = sx - off;
+        if (ny === sy && sy > off) ny = sy - off;
+
+        let newId = "w_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        let entry = {};
+        for (let k in src) entry[k] = src[k];
+        entry.wId = newId;
+        entry.wX = nx;
+        entry.wY = ny;
+        activeWidgetsModel.append(entry);
+
+        redactorMode.topZ += 1;
+        redactorMode.selectedId = newId;
+        host.targetSelectedWidgetId = newId;
+        WidgetSync.addWidget(redactorWindow.safeMonitorName, newId, String(src.wType), nx, ny, w, h, Number(src.wOpacity), String(src.wImagePath || ""), Number(src.wRotation) || 0, String(src.wVariant || ""));
+        // Copy every custom setting (wLiquid, wBlur, colors, ...) across.
+        for (let k in src) {
+            if (WidgetRegistry.standardKeys.includes(k)) continue;
+            WidgetSync.setProperty(redactorWindow.safeMonitorName, newId, k, src[k]);
+        }
+        WidgetSync.bringToFront(redactorWindow.safeMonitorName, newId);
+        redactorMode.updateToolbarObscured();
+    }
+
     function removeAllWidgets() {
         redactorMode.selectedId = "";
         host.targetSelectedWidgetId = "";
@@ -534,10 +578,19 @@ Item {
         if (action === "fillScreen") {
             let item = (itemIndex >= 0 && itemIndex < activeWidgetsModel.count) ? activeWidgetsModel.get(itemIndex) : null;
             if (!item) return;
+            // Clamp to the face constraints the desktop host enforces, so
+            // the filled size in the redactor matches the desktop size.
+            let fitW = redactorMode.safeWidth;
+            let fitH = redactorMode.safeHeight;
+            if (proxy && proxy.preview && proxy.preview.item) {
+                let clamped = geometry.clampResize(proxy.preview.item, fitW, fitH, 0, 0, true);
+                fitW = clamped.w;
+                fitH = clamped.h;
+            }
             activeWidgetsModel.setProperty(itemIndex, "wX", 0);
             activeWidgetsModel.setProperty(itemIndex, "wY", 0);
-            activeWidgetsModel.setProperty(itemIndex, "wWidth", redactorMode.safeWidth);
-            activeWidgetsModel.setProperty(itemIndex, "wHeight", redactorMode.safeHeight);
+            activeWidgetsModel.setProperty(itemIndex, "wWidth", fitW);
+            activeWidgetsModel.setProperty(itemIndex, "wHeight", fitH);
             activeWidgetsModel.setProperty(itemIndex, "wRotation", 0);
             proxy.finalizeSync();
         } else if (action === "pickImage") {
@@ -549,13 +602,21 @@ Item {
             if (!item) return;
 
             let rot = Math.abs(Math.round(proxy.wRotation || 0)) % 360;
+            let targetW = (rot % 180 === 0) ? redactorMode.safeWidth : redactorMode.safeHeight;
+            let clampedW = targetW;
+            let clampedH = item.wHeight;
+            if (proxy.preview && proxy.preview.item) {
+                let clamped = geometry.clampResize(proxy.preview.item, targetW, item.wHeight, 1, 0, false);
+                clampedW = clamped.w;
+                clampedH = clamped.h;
+            }
             if (rot % 180 === 0) {
                 activeWidgetsModel.setProperty(itemIndex, "wX", 0);
-                activeWidgetsModel.setProperty(itemIndex, "wWidth", redactorMode.safeWidth);
             } else {
                 activeWidgetsModel.setProperty(itemIndex, "wY", 0);
-                activeWidgetsModel.setProperty(itemIndex, "wWidth", redactorMode.safeHeight);
             }
+            activeWidgetsModel.setProperty(itemIndex, "wWidth", clampedW);
+            activeWidgetsModel.setProperty(itemIndex, "wHeight", clampedH);
             proxy.finalizeSync();
         } else if (extraArg !== undefined) {
             setWidgetProperty(action, extraArg, itemId);
@@ -593,6 +654,17 @@ Item {
 
     property real stageProgress: 0.0
     readonly property real stageScale: 1.0 - 0.20 * stageProgress
+    // While a widget is selected or its settings sheet is open, the whole
+    // workspace lifts above the stage bar/dock previews (z:55), so the
+    // pill/handles/sheet are never covered by the navbar or dock when
+    // they sit at the card's top/bottom edges.
+    readonly property bool anyEditorChromeVisible: {
+        for (let i = 0; i < widgetRepeater.count; i++) {
+            let p = widgetRepeater.itemAt(i);
+            if (p && (p.sheetOpen || p.isSelected)) return true;
+        }
+        return false;
+    }
     property bool stageEntered: false
     property bool stageExiting: false
     property bool _layoutDirty: true
@@ -755,6 +827,18 @@ Item {
     // Scaled desktop card (like iNiS/iRiS Edit Stage)
     Item {
         id: desktopStage
+
+        // Stage glass capture: while editing, every WallpaperBlur inside the
+        // card (widget previews, face-internal surfaces, bar/dock previews)
+        // must sample the stage's snapshot wallpaper in stage coordinates,
+        // the same image the card itself shows. Without this they capture
+        // the live wallpaper engine at real screen coordinates, which is
+        // offset/scaled wrong inside the scaled card. WallpaperBlur picks
+        // this up through glassScreen/glassSpace ancestor inheritance; after
+        // Done the desktop windows go back to the live engine scene.
+        readonly property var glassScreen: redactorMode.redactorWindow ? redactorMode.redactorWindow.screen : null
+        readonly property Item glassSpace: stageClipContainer
+
         width: redactorMode.width
         height: redactorMode.height
         scale: redactorMode.stageScale
@@ -841,6 +925,10 @@ Item {
                 id: workspaceArea
                 readonly property var owner: redactorMode
                 anchors.fill: parent
+                // Above the bar/dock previews (z:55) only while editing
+                // chrome is shown; otherwise the previews stay on top of
+                // the widgets like the real desktop stack.
+                z: redactorMode.anyEditorChromeVisible ? 60 : 0
 
                 Loader {
                     anchors.fill: parent

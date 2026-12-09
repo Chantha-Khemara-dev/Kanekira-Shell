@@ -283,8 +283,31 @@ ShellRoot {
                 property bool snapReadyB: false
                 property int snapRevA: 0
                 property int snapRevB: 0
+                // Poster revision for the underlay Images + Niri backdrop.
+                // Bumps ONCE per wallpaper change (when the layer snapshot
+                // first becomes ready), unlike snapRev which bumps on every
+                // live frame grab. Pointing the full-screen poster/backdrop
+                // Images at snapRev made them re-decode + re-upload a
+                // full-screen texture (and re-run the backdrop blur pass)
+                // ~5x/s underneath the opaque video -> the video juddered.
+                property int posterRevA: 0
+                property int posterRevB: 0
+                // posterRev bumps only in the layer-snapshot processes'
+                // onExited (ffmpeg frame copied to the static poster file).
+                // It must NOT bump on snapReady flips: the live grab sets
+                // snapReady on its first grab, which during preload still
+                // captures a black frame - that poisoned poster/backdrop.
                 readonly property string layerSnapshotPathA: wpCacheDir + "/layer_" + barWindow.screen.name + "_a.png"
                 readonly property string layerSnapshotPathB: wpCacheDir + "/layer_" + barWindow.screen.name + "_b.png"
+                // Static per-layer posters (ffmpeg first frame, copied once
+                // per wallpaper change). The layer snapshots above are
+                // rewritten by every live grab - including a black first
+                // grab during preload, which used to poison the poster +
+                // overview backdrop black until the next change. Posters
+                // are never touched by grabs, so they can't go black or
+                // race a half-written file.
+                readonly property string posterPathA: wpCacheDir + "/poster_" + barWindow.screen.name + "_a.png"
+                readonly property string posterPathB: wpCacheDir + "/poster_" + barWindow.screen.name + "_b.png"
 
                 property url liveFrameUrlA: ""
                 property url liveFrameUrlB: ""
@@ -292,6 +315,11 @@ ShellRoot {
                 property var _liveGrabResultB: null
                 property bool _grabbingA: false
                 property bool _grabbingB: false
+                // Watchdog timestamps: if a grabToImage callback ever fails
+                // to fire, the _grabbing flag would stay true forever and
+                // live glass would freeze while the video keeps playing.
+                property var _grabStartA: 0
+                property var _grabStartB: 0
                 property int _grabTickCount: 0
                 readonly property bool liveVideoPlayingA: barWindow.isVideoA && barWindow.pathA !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused && (barWindow.activeLayer === 0 || barWindow.transitionProgress < 1.0)
                 readonly property bool liveVideoPlayingB: barWindow.isVideoB && barWindow.pathB !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused && (barWindow.activeLayer === 1 || barWindow.transitionProgress < 1.0)
@@ -311,35 +339,60 @@ ShellRoot {
 
                 Timer {
                     id: liveFrameGrabTimer
-                    interval: 350
+                    interval: 200
                     repeat: true
-                    running: (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass)
+                    // Also grab live frames when a per-widget Liquid Glass
+                    // surface is on screen (wLiquid) even if the global
+                    // blur theme is off, or its glass would freeze.
+                    running: (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
                     onTriggered: {
                         if (barWindow.width <= 0 || barWindow.height <= 0) return;
-                        const gw = Math.max(1, Math.round(barWindow.width / 8));
-                        const gh = Math.max(1, Math.round(barWindow.height / 8));
-                        if (barWindow.liveVideoPlayingA && !barWindow._grabbingA && videoLoaderA.item) {
+                        // Small grab: glass is frosted/refracted anyway, and
+                        // a /4 grab + PNG save every 200ms stalled the GUI
+                        // thread enough to judder the video itself.
+                        const gw = Math.max(1, Math.round(barWindow.width / 6));
+                        const gh = Math.max(1, Math.round(barWindow.height / 6));
+                        if (barWindow.liveVideoPlayingA && (!barWindow._grabbingA || Date.now() - barWindow._grabStartA > 1000) && videoLoaderA.item) {
                             barWindow._grabbingA = true;
+                            barWindow._grabStartA = Date.now();
                             layerA.grabToImage(function(result) {
                                 barWindow._grabbingA = false;
+                                barWindow._grabStartA = 0;
                                 if (result && result.url && barWindow.isVideoA) {
                                     barWindow._liveGrabResultA = result;
                                     barWindow.liveFrameUrlA = result.url;
-                                    if (++barWindow._grabTickCount >= 8) {
+                                    // Publish every grabbed frame to the
+                                    // layer snapshot WallpaperBlur samples
+                                    // (~200ms), so glass follows the live
+                                    // video in realtime instead of stepping
+                                    // once a second or freezing entirely.
+                                    // (100ms churn made the video itself
+                                    // judder under grab/repaint load.)
+                                    if (result.saveToFile("file://" + barWindow.layerSnapshotPathA)) {
+                                        barWindow.snapReadyA = true;
+                                        barWindow.snapRevA++;
+                                    }
+                                    if (++barWindow._grabTickCount >= 10) {
                                         barWindow._grabTickCount = 0;
                                         gc();
                                     }
                                 }
                             }, Qt.size(gw, gh));
                         }
-                        if (barWindow.liveVideoPlayingB && !barWindow._grabbingB && videoLoaderB.item) {
+                        if (barWindow.liveVideoPlayingB && (!barWindow._grabbingB || Date.now() - barWindow._grabStartB > 1000) && videoLoaderB.item) {
                             barWindow._grabbingB = true;
+                            barWindow._grabStartB = Date.now();
                             layerB.grabToImage(function(result) {
                                 barWindow._grabbingB = false;
+                                barWindow._grabStartB = 0;
                                 if (result && result.url && barWindow.isVideoB) {
                                     barWindow._liveGrabResultB = result;
                                     barWindow.liveFrameUrlB = result.url;
-                                    if (++barWindow._grabTickCount >= 8) {
+                                    if (result.saveToFile("file://" + barWindow.layerSnapshotPathB)) {
+                                        barWindow.snapReadyB = true;
+                                        barWindow.snapRevB++;
+                                    }
+                                    if (++barWindow._grabTickCount >= 10) {
                                         barWindow._grabTickCount = 0;
                                         gc();
                                     }
@@ -469,15 +522,17 @@ ShellRoot {
                     property string targetPath: ""
                     command: [
                         "bash", "-c",
-                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null",
+                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null; cp -f \"$2\" \"$3\" 2>/dev/null || true",
                         "_",
                         targetPath,
-                        barWindow.layerSnapshotPathA
+                        barWindow.layerSnapshotPathA,
+                        barWindow.posterPathA
                     ]
                     onExited: exitCode => {
                         if (exitCode === 0) {
                             barWindow.snapReadyA = true;
                             barWindow.snapRevA++;
+                            barWindow.posterRevA++;
                         }
                     }
                 }
@@ -488,15 +543,17 @@ ShellRoot {
                     property string targetPath: ""
                     command: [
                         "bash", "-c",
-                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null",
+                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null; cp -f \"$2\" \"$3\" 2>/dev/null || true",
                         "_",
                         targetPath,
-                        barWindow.layerSnapshotPathB
+                        barWindow.layerSnapshotPathB,
+                        barWindow.posterPathB
                     ]
                     onExited: exitCode => {
                         if (exitCode === 0) {
                             barWindow.snapReadyB = true;
                             barWindow.snapRevB++;
+                            barWindow.posterRevB++;
                         }
                     }
                 }
@@ -985,8 +1042,14 @@ ShellRoot {
                         Image {
                             id: imgA
                             anchors.fill: parent
+                            // The layer snapshot is rewritten by the live
+                            // grab every ~200ms; a load landing mid-write
+                            // fails to decode. Retry with a fresh URL until
+                            // it lands (source is otherwise stable per
+                            // wallpaper, so the error would stick forever).
+                            property int retryRev: 0
                             source: barWindow.isVideoA
-                                ? (barWindow.snapReadyA ? ("file://" + barWindow.layerSnapshotPathA + "?rev=" + barWindow.snapRevA) : ("file://" + barWindow.wpMonitorSnapshotPath))
+                                ? (barWindow.snapReadyA ? ("file://" + barWindow.posterPathA + "?rev=" + barWindow.posterRevA + "-" + retryRev) : ("file://" + barWindow.wpMonitorSnapshotPath + "?rev=m" + retryRev))
                                 : (barWindow.pathA ? "file://" + barWindow.pathA : "")
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -994,6 +1057,13 @@ ShellRoot {
                             cache: false
                             sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
                             sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                        }
+
+                        Timer {
+                            running: imgA.status === Image.Error
+                            interval: 650
+                            repeat: true
+                            onTriggered: imgA.retryRev++
                         }
 
                         Loader {
@@ -1055,8 +1125,9 @@ ShellRoot {
                         Image {
                             id: imgB
                             anchors.fill: parent
+                            property int retryRev: 0
                             source: barWindow.isVideoB
-                                ? (barWindow.snapReadyB ? ("file://" + barWindow.layerSnapshotPathB + "?rev=" + barWindow.snapRevB) : ("file://" + barWindow.wpMonitorSnapshotPath))
+                                ? (barWindow.snapReadyB ? ("file://" + barWindow.posterPathB + "?rev=" + barWindow.posterRevB + "-" + retryRev) : ("file://" + barWindow.wpMonitorSnapshotPath + "?rev=m" + retryRev))
                                 : (barWindow.pathB ? "file://" + barWindow.pathB : "")
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
@@ -1064,6 +1135,13 @@ ShellRoot {
                             cache: false
                             sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
                             sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                        }
+
+                        Timer {
+                            running: imgB.status === Image.Error
+                            interval: 650
+                            repeat: true
+                            onTriggered: imgB.retryRev++
                         }
 
                         Loader {
@@ -1201,8 +1279,11 @@ ShellRoot {
                             readonly property string activePath: barWindow.activeLayer === 0 ? barWindow.pathA : barWindow.pathB
                             readonly property bool activeIsVideo: barWindow.activeLayer === 0 ? barWindow.isVideoA : barWindow.isVideoB
                             readonly property bool activeSnapReady: barWindow.activeLayer === 0 ? barWindow.snapReadyA : barWindow.snapReadyB
-                            readonly property int activeSnapRev: barWindow.activeLayer === 0 ? barWindow.snapRevA : barWindow.snapRevB
-                            readonly property string activeSnapPath: barWindow.activeLayer === 0 ? barWindow.layerSnapshotPathA : barWindow.layerSnapshotPathB
+                            // Poster rev, not the per-grab snapRev: the
+                            // backdrop is a blurred still, it must not
+                            // re-decode/re-blur on every live frame.
+                            readonly property int activeSnapRev: barWindow.activeLayer === 0 ? barWindow.posterRevA : barWindow.posterRevB
+                            readonly property string activeSnapPath: barWindow.activeLayer === 0 ? barWindow.posterPathA : barWindow.posterPathB
 
                             Image {
                                 id: backdropImg
@@ -1212,11 +1293,24 @@ ShellRoot {
                                 cache: false
                                 smooth: true
                                 visible: false
+                                // Retry on decode error: the snapshot file is
+                                // rewritten every live grab, and a load
+                                // landing mid-write fails ("Unable to read
+                                // image data") leaving the overview backdrop
+                                // black forever since the URL never changes.
+                                property int retryRev: 0
                                 sourceSize.width: parent.width > 0 ? Math.max(1, Math.round(parent.width / 2)) : 0
                                 sourceSize.height: parent.height > 0 ? Math.max(1, Math.round(parent.height / 2)) : 0
                                 source: backdropWin.activeIsVideo
-                                    ? (backdropWin.activeSnapReady ? ("file://" + backdropWin.activeSnapPath + "?rev=" + backdropWin.activeSnapRev) : ("file://" + barWindow.wpMonitorSnapshotPath))
+                                    ? (backdropWin.activeSnapReady ? ("file://" + backdropWin.activeSnapPath + "?rev=" + backdropWin.activeSnapRev + "-" + retryRev) : ("file://" + barWindow.wpMonitorSnapshotPath + "?rev=m" + retryRev))
                                     : (backdropWin.activePath ? ("file://" + backdropWin.activePath) : "")
+                            }
+
+                            Timer {
+                                running: backdropImg.status === Image.Error
+                                interval: 650
+                                repeat: true
+                                onTriggered: backdropImg.retryRev++
                             }
 
                             MultiEffect {

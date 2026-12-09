@@ -15,8 +15,11 @@ Item {
     property real snakeSpeed: 1
     readonly property bool christmasRunning: Festive.decorations && root.visible
 
-    property real minWidth: root.previewMode ? 50 : Math.round(Screen.width * Math.SQRT1_2 / 2)
-    property real minHeight: root.previewMode ? 50 : Math.round(Screen.height * Math.SQRT1_2 / 2)
+    // Same minimum in the redactor preview and on the desktop: differing
+    // values made the desktop clamp a redactor-sized snake back up to
+    // half-screen, so the enlarged/shrunk size never matched.
+    property real minWidth: 50
+    property real minHeight: 50
     property real maxWidth: 99999
     property real maxHeight: 99999
     property real minAspect: 0
@@ -34,7 +37,11 @@ Item {
         simKey: root.previewMode || root.widgetId === "" ? "" : "widget-" + root.widgetId
         segments: root.snakeLength
         speed: root.snakeSpeed
-        unit: root.previewMode ? Math.min(1, Math.min(root.width, root.height) / 360) : 1
+        // Scale the snake body proportionally with the box size (360px
+        // box = unit 1) instead of capping at 1: enlarging the widget —
+        // up to full-screen — must enlarge the snake with it, identically
+        // in the redactor preview and on the desktop.
+        unit: Math.max(0.05, Math.min(root.width, root.height) / 360)
         color: Festive.decorations ? Festive.green : ThemeBackend.primary
         shadowStrength: (0.299 * ThemeBackend.base.r + 0.587 * ThemeBackend.base.g + 0.114 * ThemeBackend.base.b) < 0.5 ? 0.56 : 0.36
 

@@ -325,6 +325,9 @@ Item {
         anchors.fill: parent
         radius: root.cornerRadius
         clip: true
+        // Same fix as Dropdown: borderColor existed but was never drawn.
+        border.width: 1
+        border.color: root.borderColor
         color: glass.active ? "transparent" : (root.isHoveredOrHighlighted ? Qt.darker(root.baseColor, 1.14) : root.baseColor)
         opacity: root.enabled ? 1.0 : 0.5
 

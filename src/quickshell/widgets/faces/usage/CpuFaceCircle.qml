@@ -1,26 +1,10 @@
 import QtQuick
-import Quickshell
 import "../../../reusables"
 import "../../../"
 
+// Rendering + metric logic live in UsageFaceCircleBase (selected via
+// `type`). This file used to render its own SystemUsageCircle on top of
+// the base's, which drew every glyph twice.
 UsageFaceCircleBase {
-    id: root
-
-    property real rawCpu: isNaN(SysData.cpu) ? 0.0 : SysData.cpu / 100.0
-    property real cpuUsage: rawCpu
-    Behavior on cpuUsage { enabled: root.visible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
-
-    SystemUsageCircle {
-        anchors.fill: parent
-        value: root.cpuUsage
-        accentColor: Qt.lighter(ThemeBackend.mauve, 1.35)
-        icon: String.fromCodePoint(0xF035B)
-        title: I18n.t("quickactions.systemusage.cpu")
-        valueText: Math.round(root.cpuUsage * 100) + "%"
-        useSineWave: root.sineWave
-        lineThickness: root.lineThickness
-        isLive: root.visible
-        compact: root.compactMode
-        scaleFunc: Scaler.s
-    }
+    type: "cpu"
 }

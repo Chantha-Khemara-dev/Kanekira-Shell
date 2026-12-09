@@ -89,9 +89,11 @@ MusicEqualizerState {
         if (active) {
             forceActiveFocus();
             resetAndPlayIntro();
+            registerSpectrum();
             triggerLocalArtFetch();
         } else {
             exitAnim.stop();
+            unregisterSpectrum();
             if (lyricsPickerPopup.visible || lyricsPickerPopup.opened) {
                 lyricsPickerPopup.closePicker();
             }
@@ -111,6 +113,7 @@ MusicEqualizerState {
         if (active) {
             forceActiveFocus();
             resetAndPlayIntro();
+            registerSpectrum();
             triggerLocalArtFetch();
             updateLyricsSubscription();
         }
@@ -118,6 +121,7 @@ MusicEqualizerState {
 
     Component.onDestruction: {
         _destroyed = true;
+        unregisterSpectrum();
         Lyrics.customPlayer = null;
     }
 

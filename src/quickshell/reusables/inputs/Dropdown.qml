@@ -357,6 +357,11 @@ Item {
         id: mainBtn
         anchors.fill: parent
         radius: root.cornerRadius
+        // borderColor was declared (and passed by callers) but never drawn,
+        // so dropdowns rendered as flat, borderless boxes that visually
+        // disappeared into dark surfaces.
+        border.width: 1
+        border.color: root.borderColor
         color: glass.active ? "transparent" : ((root.isOpen || root.isHoveredOrHighlighted) ? root.hoverColor : root.baseColor)
         opacity: root.enabled ? 1.0 : 0.5
 

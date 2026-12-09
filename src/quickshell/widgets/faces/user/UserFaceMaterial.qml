@@ -27,6 +27,23 @@ Item {
     property bool isRound: false
     readonly property bool christmasRunning: Festive.decorations && root.visible
 
+    // Per-widget Liquid Glass: when the enclosing widget host forces liquid
+    // on, this face's opaque panel must yield so the host glass shows on the
+    // item (same pattern as UserFace). Without a host it follows the theme.
+    property var _wHost: null
+    readonly property bool hostLiquidForced: _wHost && _wHost.liquidOverride === 1
+    function _resolveWidgetHost() {
+        var a = root.parent;
+        var d = 0;
+        while (a && d < 64) {
+            if (a.isWidgetLiquidHost === true) { _wHost = a; return; }
+            a = a.parent; d++;
+        }
+        _wHost = null;
+    }
+    Timer { interval: 1; running: true; repeat: false; onTriggered: root._resolveWidgetHost() }
+    onParentChanged: root._resolveWidgetHost()
+
     readonly property real k: Math.max(0.6, Math.min(1.6, Math.min(root.width / Scaler.s(250), root.height / Scaler.s(124))))
     function u(v) { return Scaler.s(v) * root.k; }
 
@@ -76,7 +93,7 @@ Item {
         id: panel
         anchors.fill: parent
         radius: ThemeBackend.clampedBorderRadius
-        color: Qt.alpha(ThemeBackend.base, root.surfaceOpacity)
+        color: root.hostLiquidForced ? "transparent" : Qt.alpha(ThemeBackend.base, root.surfaceOpacity)
 
         Item {
             id: hero

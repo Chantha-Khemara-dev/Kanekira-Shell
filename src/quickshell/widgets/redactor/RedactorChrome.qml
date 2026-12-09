@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import "../../"
 import ".."
@@ -12,6 +13,9 @@ Item {
     readonly property var redactorMode: parent.redactorMode
     required property Item backdropItem
     property bool dragging: false
+    // True while any PillSlider in the settings sheet is being dragged.
+    // Sheet snapping is frozen during the drag (see snapToScreen).
+    property bool sliderDragging: false
 
     function s(val) { return Scaler.s(val); }
 
@@ -48,8 +52,14 @@ Item {
                 let ratio = Math.max(0, Math.min(1, mx / Math.max(1, width)));
                 psRoot.moved(psRoot.minVal + ratio * (psRoot.maxVal - psRoot.minVal));
             }
-            onPressed: mouse => updateFromX(mouse.x)
+            // Freeze sheet snapping for the whole drag: resizing the
+            // widget (Scale) re-glues the sheet to the widget's new edge
+            // every 16ms, which slid the sheet — and this slider — under
+            // the cursor, feeding back into the value and shaking.
+            onPressed: mouse => { bottomChrome.sliderDragging = true; updateFromX(mouse.x); }
             onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x); }
+            onReleased: bottomChrome.sliderDragging = false
+            onCanceled: bottomChrome.sliderDragging = false
         }
     }
 
@@ -89,6 +99,14 @@ Item {
         let d = widgetProxy.getDefaultSize(preview.item);
         let nw = Math.round(d.w * scaleVal);
         let nh = Math.round(d.h * scaleVal);
+        // Clamp with the same constraints the desktop host applies on
+        // load, otherwise preset/scale enlargements get clamped again
+        // on the desktop and the size there differs from the redactor.
+        if (redactorMode && redactorMode.geometry && preview.item) {
+            let clamped = redactorMode.geometry.clampResize(preview.item, nw, nh, 0, 0, true);
+            nw = clamped.w;
+            nh = clamped.h;
+        }
         redactorMode.activeWidgetsModel.setProperty(widgetProxy.wIndex, "wWidth", nw);
         redactorMode.activeWidgetsModel.setProperty(widgetProxy.wIndex, "wHeight", nh);
         widgetProxy.finalizeSync();
@@ -115,27 +133,92 @@ Item {
     }
 
     property int posMode: 1
-    onCalculatedPosModeChanged: if (!dragging) posMode = calculatedPosMode
+    // While the settings sheet is open, freeze this chrome's position in
+    // scene coordinates: the x/y bindings below (and posMode flips) track
+    // the widget's size/position, so scaling or moving the widget carried
+    // the whole sheet along and made it jump/shake. The sheet must stay
+    // exactly where it is; only its own drag (or card-edge clamping) may
+    // move it. Unfreezing on close lets the pill re-glue to the widget.
+    property bool sheetPosFrozen: false
+    property real frozenAbsX: 0
+    property real frozenAbsY: 0
+    // Card-edge clamp for the pill itself: the x/y bindings below clamp to
+    // the window's safe rect, but the pill is drawn inside
+    // stageClipContainer, masked to the scaled desktop card. A widget near
+    // the card's left edge put the pill's left half past the card edge, so
+    // it was cut off (the widget name showing as "nage"). Measured in scene
+    // coordinates like the sheet's snapToScreen, applied as offsets on the
+    // bindings; each tick only adds the measured overflow, so it converges
+    // in a tick and follows the widget as it moves.
+    property real clampDx: 0
+    property real clampDy: 0
+    function clampPillToCard() {
+        if (!visible || sheetOpen || !redactorMode || !widgetProxy) return;
+        let tl = mapToItem(null, 0, 0);
+        let br = mapToItem(null, width, height);
+        let sceneW = Math.abs(br.x - tl.x);
+        let sceneH = Math.abs(br.y - tl.y);
+        if (sceneW <= 0 || sceneH <= 0) return;
+        let winTl = redactorMode.mapToItem(null, 0, 0);
+        let sScale = (redactorMode.stageScale > 0.1) ? redactorMode.stageScale : 1.0;
+        let originX = redactorMode.width / 2;
+        let cardL = winTl.x + originX + sScale * (0 - originX);
+        let cardR = winTl.x + originX + sScale * (redactorMode.width - originX);
+        let cardT = winTl.y + s(10) * redactorMode.stageProgress;
+        let cardB = cardT + sScale * redactorMode.height;
+        let margin = 8;
+        let wantX = Math.max(cardL + margin, Math.min(Math.max(cardL + margin, cardR - sceneW - margin), tl.x));
+        let wantY = Math.max(cardT + margin, Math.min(Math.max(cardT + margin, cardB - sceneH - margin), tl.y));
+        // wantX/wantY are the current corner clamped inside the card; shift
+        // the offsets by the measured overflow (scene px -> local units).
+        let nextDx = clampDx + (wantX - tl.x) * (width / sceneW);
+        let nextDy = clampDy + (wantY - tl.y) * (height / sceneH);
+        if (Math.abs(nextDx - clampDx) > 0.5) clampDx = nextDx;
+        if (Math.abs(nextDy - clampDy) > 0.5) clampDy = nextDy;
+    }
+    Timer {
+        interval: 16
+        running: bottomChrome.visible && !bottomChrome.sheetOpen
+        onTriggered: bottomChrome.clampPillToCard()
+    }
+    onSheetOpenChanged: {
+        if (sheetOpen) {
+            frozenAbsX = widgetProxy.x + x;
+            frozenAbsY = widgetProxy.y + y;
+            sheetPosFrozen = true;
+        } else {
+            sheetPosFrozen = false;
+            posMode = calculatedPosMode;
+        }
+    }
+    onCalculatedPosModeChanged: if (!dragging && !sheetOpen) posMode = calculatedPosMode
     Component.onCompleted: posMode = calculatedPosMode
 
     x: {
-        if (posMode === 2) return widgetProxy.width + widgetProxy.selectionGap + s(8);
-        if (posMode === 3) return -widgetProxy.selectionGap - implicitWidth - s(8);
-        let idealX = (widgetProxy.width - implicitWidth) / 2;
-        let screenX = widgetProxy.x + idealX;
-        let clampedScreenX = Math.max(s(8), Math.min(redactorMode.safeWidth - implicitWidth - s(8), screenX));
-        return clampedScreenX - widgetProxy.x;
+        let bx;
+        if (sheetPosFrozen) bx = frozenAbsX - widgetProxy.x;
+        else if (posMode === 2) bx = widgetProxy.width + widgetProxy.selectionGap + s(8);
+        else if (posMode === 3) bx = -widgetProxy.selectionGap - implicitWidth - s(8);
+        else {
+            let idealX = (widgetProxy.width - implicitWidth) / 2;
+            let screenX = widgetProxy.x + idealX;
+            let clampedScreenX = Math.max(s(8), Math.min(redactorMode.safeWidth - implicitWidth - s(8), screenX));
+            bx = clampedScreenX - widgetProxy.x;
+        }
+        return bx + clampDx;
     }
 
     y: {
-        if (posMode === 1) return -widgetProxy.selectionGap - implicitHeight - s(10);
-        if (posMode === 0) return widgetProxy.height + widgetProxy.selectionGap + s(10);
-        if (posMode === 2 || posMode === 3) {
+        let by;
+        if (sheetPosFrozen) by = frozenAbsY - widgetProxy.y;
+        else if (posMode === 1) by = -widgetProxy.selectionGap - implicitHeight - s(10);
+        else if (posMode === 0) by = widgetProxy.height + widgetProxy.selectionGap + s(10);
+        else if (posMode === 2 || posMode === 3) {
             let idealY = (widgetProxy.height - implicitHeight) / 2;
             let screenY = widgetProxy.y + idealY;
-            return Math.max(s(8), Math.min(limitY - implicitHeight - s(8), screenY)) - widgetProxy.y;
-        }
-        return Math.min(limitY - implicitHeight - s(15), Math.max(s(15), widgetProxy.y + widgetProxy.height - implicitHeight - s(15))) - widgetProxy.y;
+            by = Math.max(s(8), Math.min(limitY - implicitHeight - s(8), screenY)) - widgetProxy.y;
+        } else by = Math.min(limitY - implicitHeight - s(15), Math.max(s(15), widgetProxy.y + widgetProxy.height - implicitHeight - s(15))) - widgetProxy.y;
+        return by + clampDy;
     }
 
     property var variantsList: WidgetRegistry.variantList(widgetProxy.wType)
@@ -163,6 +246,18 @@ Item {
     property real lastGlass: 35
     function setGlass(percent) {
         redactorMode.setWidgetProperty("wGlass", Math.round(Math.max(0, Math.min(100, percent))));
+    }
+    // Per-widget Liquid Glass (0/1 in the model row). Absent = follow the
+    // global theme. The button writes the opposite of the effective state,
+    // and setWidgetProperty changes this widget only (model + preview +
+    // desktop sync), never its neighbours.
+    readonly property var liquidRaw: bottomChrome.currentRow ? bottomChrome.currentRow.wLiquid : undefined
+    readonly property bool hasLiquidOverride: bottomChrome.liquidRaw !== undefined && bottomChrome.liquidRaw !== null && bottomChrome.liquidRaw !== ""
+    readonly property bool liquidOn: bottomChrome.hasLiquidOverride
+        ? (bottomChrome.liquidRaw === true || bottomChrome.liquidRaw === 1 || bottomChrome.liquidRaw === "1" || bottomChrome.liquidRaw === "true")
+        : ThemeBackend.liquidGlass
+    function toggleLiquid() {
+        redactorMode.setWidgetProperty("wLiquid", bottomChrome.liquidOn ? 0 : 1);
     }
     function applyGlassToAll(percent) {
         const model = redactorMode.activeWidgetsModel;
@@ -199,12 +294,19 @@ Item {
     // ── Floating Capsule Pill (like iRiS Screenshots 1, 2, 3) ──
     Rectangle {
         id: chromeCard
-        implicitWidth: pillRow.implicitWidth + s(12)
-        implicitHeight: s(40)
+        implicitWidth: pillRow.implicitWidth + s(20)
+        implicitHeight: s(48)
         radius: height / 2
         color: chromeGlass.active ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.94)
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.14)
+        // Hide the pill while the settings sheet is open: the sheet often
+        // clamps against the card edge right where the pill sits, and the
+        // pill then peeks out from behind/through the sheet's glass. The
+        // sheet has its own × close button in its header.
+        opacity: bottomChrome.sheetOpen ? 0 : 1
+        visible: opacity > 0
+        Behavior on opacity { NumberAnimation { duration: 150 } }
 
         GlassFill {
             id: chromeGlass
@@ -217,7 +319,7 @@ Item {
         RowLayout {
             id: pillRow
             anchors.centerIn: parent
-            spacing: s(6)
+            spacing: s(10)
 
             // Locked icon prefix (Screenshot 3)
             Text {
@@ -243,14 +345,19 @@ Item {
             // Locked blue unlock circle (Screenshot 3)
             Rectangle {
                 visible: bottomChrome.isLocked
-                width: s(30)
-                height: s(30)
+                width: s(36)
+                height: s(36)
                 radius: width / 2
+                Accessible.role: Accessible.Button
+                Accessible.name: "Unlock widget"
+                ToolTip.visible: lockUnlockMa.containsMouse
+                ToolTip.delay: 450
+                ToolTip.text: "Unlock widget"
                 color: lockUnlockMa.containsMouse ? Qt.lighter(ThemeBackend.blue, 1.1) : ThemeBackend.blue
                 Text {
                     anchors.centerIn: parent
                     font.family: ThemeBackend.iconFont
-                    font.pixelSize: s(14)
+                    font.pixelSize: s(17)
                     color: ThemeBackend.crust
                     text: "󰌾"
                 }
@@ -266,15 +373,15 @@ Item {
             // Unlocked controls (Screenshots 1 & 2)
             Rectangle {
                 visible: !bottomChrome.isLocked
-                implicitWidth: sizeGroupRow.implicitWidth + s(6)
-                implicitHeight: s(30)
+                implicitWidth: sizeGroupRow.implicitWidth + s(10)
+                implicitHeight: s(36)
                 radius: height / 2
                 color: Qt.rgba(1, 1, 1, 0.07)
 
                 RowLayout {
                     id: sizeGroupRow
                     anchors.centerIn: parent
-                    spacing: s(2)
+                    spacing: s(4)
 
                     Repeater {
                         model: [
@@ -285,14 +392,14 @@ Item {
                         delegate: Rectangle {
                             required property var modelData
                             readonly property bool active: bottomChrome.sizeLabel === modelData.key
-                            implicitWidth: s(30)
-                            implicitHeight: s(24)
+                            implicitWidth: s(38)
+                            implicitHeight: s(30)
                             radius: height / 2
                             color: active ? ThemeBackend.text : (szPillMa.containsMouse ? Qt.rgba(1, 1, 1, 0.12) : "transparent")
                             Text {
                                 anchors.centerIn: parent
                                 font.family: ThemeBackend.iconFont
-                                font.pixelSize: s(13)
+                                font.pixelSize: s(16)
                                 color: active ? ThemeBackend.crust : ThemeBackend.text
                                 text: modelData.icon
                             }
@@ -308,14 +415,20 @@ Item {
                 }
             }
 
-            // Bring to front (Layers)
+            // Bring to front: raises this widget above overlapping widgets.
+            // (Icon was U+F0528 md-tooltip_text, which rendered as a chat bubble.)
             Rectangle {
                 visible: !bottomChrome.isLocked
-                width: s(30); height: s(30); radius: width / 2
-                color: layerMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                width: s(36); height: s(36); radius: width / 2
+                Accessible.role: Accessible.Button
+                Accessible.name: "Bring to front"
+                ToolTip.visible: layerMa.containsMouse
+                ToolTip.delay: 450
+                ToolTip.text: "Bring to front"
+                color: layerMa.pressed ? Qt.rgba(1, 1, 1, 0.22) : layerMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
                 Text {
                     anchors.centerIn: parent
-                    font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.text; text: "󰔨"
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(17); color: ThemeBackend.text; text: "󰀾"
                 }
                 MouseArea {
                     id: layerMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -323,14 +436,41 @@ Item {
                 }
             }
 
-            // Lock button
+            // Copy / Clone: duplicate this widget with all its settings,
+            // offset so the copy doesn't hide underneath the original.
             Rectangle {
                 visible: !bottomChrome.isLocked
-                width: s(30); height: s(30); radius: width / 2
-                color: lockMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                width: s(36); height: s(36); radius: width / 2
+                Accessible.role: Accessible.Button
+                Accessible.name: "Copy widget"
+                ToolTip.visible: cloneMa.containsMouse
+                ToolTip.delay: 450
+                ToolTip.text: "Copy / Clone widget"
+                color: cloneMa.pressed ? Qt.rgba(1, 1, 1, 0.22) : cloneMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
                 Text {
                     anchors.centerIn: parent
-                    font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.text; text: "󰌾"
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(17); color: ThemeBackend.text; text: "󰆏"
+                }
+                MouseArea {
+                    id: cloneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                    onClicked: redactorMode.cloneWidget(widgetProxy.wId)
+                }
+            }
+
+            // Lock button: fixes this widget in place (no drag/resize on the desktop).
+            // Shown only while unlocked, so it draws the open lock, not the closed one.
+            Rectangle {
+                visible: !bottomChrome.isLocked
+                width: s(36); height: s(36); radius: width / 2
+                Accessible.role: Accessible.Button
+                Accessible.name: "Lock widget"
+                ToolTip.visible: lockMa.containsMouse
+                ToolTip.delay: 450
+                ToolTip.text: "Lock widget"
+                color: lockMa.pressed ? Qt.rgba(1, 1, 1, 0.22) : lockMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07)
+                Text {
+                    anchors.centerIn: parent
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(17); color: ThemeBackend.subtext0; text: "󰍀"
                 }
                 MouseArea {
                     id: lockMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -341,11 +481,16 @@ Item {
             // Remove (minus circle)
             Rectangle {
                 visible: !bottomChrome.isLocked
-                width: s(30); height: s(30); radius: width / 2
+                width: s(36); height: s(36); radius: width / 2
+                Accessible.role: Accessible.Button
+                Accessible.name: "Remove widget"
+                ToolTip.visible: rmMa.containsMouse
+                ToolTip.delay: 450
+                ToolTip.text: "Remove widget"
                 color: rmMa.containsMouse ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.28) : Qt.rgba(1, 1, 1, 0.07)
                 Text {
                     anchors.centerIn: parent
-                    font.family: ThemeBackend.iconFont; font.pixelSize: s(15)
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(18)
                     color: rmMa.containsMouse ? ThemeBackend.red : ThemeBackend.text
                     text: "󰍴"
                 }
@@ -358,11 +503,16 @@ Item {
             // Settings sheet toggle (white circle like Screenshot 1 & 2)
             Rectangle {
                 visible: !bottomChrome.isLocked
-                width: s(30); height: s(30); radius: width / 2
+                width: s(36); height: s(36); radius: width / 2
+                Accessible.role: Accessible.Button
+                Accessible.name: "Widget settings"
+                ToolTip.visible: tuneMa.containsMouse
+                ToolTip.delay: 450
+                ToolTip.text: "Widget settings"
                 color: bottomChrome.sheetOpen ? ThemeBackend.blue : (tuneMa.containsMouse ? Qt.lighter(ThemeBackend.text, 1.05) : ThemeBackend.text)
                 Text {
                     anchors.centerIn: parent
-                    font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.crust; text: "󰒓"
+                    font.family: ThemeBackend.iconFont; font.pixelSize: s(17); color: ThemeBackend.crust; text: "󰒓"
                 }
                 MouseArea {
                     id: tuneMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -383,9 +533,23 @@ Item {
         border.width: 1
         border.color: Qt.rgba(1, 1, 1, 0.14)
         z: 60
+        // Last placement side chosen by snapToScreen (hysteresis): the
+        // sheet keeps its current side while it still fits, instead of
+        // flip-flopping right<->left/below when a resizing widget's edge
+        // oscillates around the fit threshold.
+        property string placeMode: ""
+        // True once the sheet has been placed for this open. After that
+        // the sheet is DETACHED from the widget: resizing/moving the
+        // widget no longer moves the sheet (that glued following is what
+        // shook while scaling), the user can drag the sheet freely, and
+        // snapToScreen only clamps it back inside the card.
+        property bool placed: false
 
         // Keep the sheet fully on screen, glued to the widget: prefer its
-        // right side, then its left, else clamp centered. Placement is
+        // right side, then its left; when the widget spans the full card
+        // width (so neither side fits), place the sheet below or above
+        // the widget instead of overlapping it; else clamp centered.
+        // Placement is
         // done empirically in scene (window) coordinates via mapToItem(),
         // then converted back to sheet-local units by the measured
         // scene/local ratio. This avoids hand-inverting the stacked
@@ -395,6 +559,11 @@ Item {
         // measured mapping converges in one correction regardless.
         function snapToScreen() {
             if (!visible || !widgetProxy || !redactorMode) return;
+            // While a sheet slider is being dragged the sheet must not
+            // move at all: Scale changes resize the widget, and re-gluing
+            // to its moving edge slid the slider under the cursor and
+            // shook (feedback loop). Snapping resumes on release.
+            if (bottomChrome.sliderDragging) return;
             // Scene rects measured through the real transform chain.
             let wTl = widgetProxy.mapToItem(null, 0, 0);
             let wTr = widgetProxy.mapToItem(null, widgetProxy.width, 0);
@@ -403,6 +572,7 @@ Item {
             let wLeft = Math.min(wTl.x, wTr.x, wBl.x, wBr.x);
             let wRight = Math.max(wTl.x, wTr.x, wBl.x, wBr.x);
             let wTop = Math.min(wTl.y, wTr.y, wBl.y, wBr.y);
+            let wBottom = Math.max(wTl.y, wTr.y, wBl.y, wBr.y);
             let winTl = redactorMode.mapToItem(null, 0, 0);
             let sTl = settingsSheet.mapToItem(null, 0, 0);
             let sTr = settingsSheet.mapToItem(null, settingsSheet.width, 0);
@@ -427,25 +597,71 @@ Item {
             let cardB = cardT + sScale * redactorMode.height;
 
             let gap = s(14);
-            let desiredX;
+            let margin = s(12);
+            let maxY = Math.max(cardT + margin, cardB - sH - margin);
+            let topClampedY = Math.max(cardT + margin, Math.min(maxY, wTop));
+            let centerX = Math.max(cardL + margin, Math.min(cardR - sW - margin, (wLeft + wRight - sW) / 2));
             let rightX = wRight + gap;
             let leftX = wLeft - gap - sW;
-            if (rightX + sW <= cardR - s(12)) {
-                desiredX = rightX;
-            } else if (leftX >= cardL + s(12)) {
-                desiredX = leftX;
+            let belowY = wBottom + gap;
+            let aboveY = wTop - gap - sH;
+
+            let desiredX;
+            let desiredY;
+            if (!settingsSheet.placed) {
+                // First placement for this open: glue next to the widget
+                // (right -> left -> below -> above -> center). Hysteresis
+                // on placeMode keeps the chosen side stable if this runs
+                // again before `placed` settles.
+                let fitsRight = rightX + sW <= cardR - margin;
+                let fitsLeft = leftX >= cardL + margin;
+                let fitsBelow = belowY + sH <= cardB - margin;
+                let fitsAbove = aboveY >= cardT + margin;
+                let chosen = "";
+                if (settingsSheet.placeMode === "right" && fitsRight) chosen = "right";
+                else if (settingsSheet.placeMode === "left" && fitsLeft) chosen = "left";
+                else if (settingsSheet.placeMode === "below" && fitsBelow) chosen = "below";
+                else if (settingsSheet.placeMode === "above" && fitsAbove) chosen = "above";
+                else if (fitsRight) chosen = "right";
+                else if (fitsLeft) chosen = "left";
+                else if (fitsBelow) chosen = "below";
+                else if (fitsAbove) chosen = "above";
+                else chosen = "center";
+                settingsSheet.placeMode = chosen;
+
+                if (chosen === "right" || chosen === "left") {
+                    desiredX = chosen === "right" ? rightX : leftX;
+                    desiredY = topClampedY;
+                } else if (chosen === "below") {
+                    // Full-width widget with room underneath: sit below it,
+                    // centered, instead of covering it.
+                    desiredX = centerX;
+                    desiredY = belowY;
+                } else if (chosen === "above") {
+                    // No room below either (e.g. full-width widget docked at
+                    // the card bottom): sit above it instead.
+                    desiredX = centerX;
+                    desiredY = aboveY;
+                } else {
+                    desiredX = centerX;
+                    desiredY = topClampedY;
+                }
+                settingsSheet.placed = true;
             } else {
-                desiredX = Math.max(cardL + s(12), Math.min(cardR - sW - s(12), (wLeft + wRight - sW) / 2));
+                // Detached: the sheet stays exactly where the user left
+                // it (draggable) — resizing/moving the widget never moves
+                // it. Only clamp back inside the card if it (or a taller
+                // tab) would spill past an edge.
+                desiredX = Math.max(cardL + margin, Math.min(cardR - sW - margin, sTl.x));
+                desiredY = Math.max(cardT + margin, Math.min(cardB - sH - margin, sTl.y));
             }
-            let maxY = Math.max(cardT + s(12), cardB - sH - s(12));
-            let desiredY = Math.max(cardT + s(12), Math.min(maxY, wTop));
 
             // Scene px -> sheet-local units (measured ratio), then nudge.
             settingsSheet.x += (desiredX - sTl.x) * (settingsSheet.width / sW);
             settingsSheet.y += (desiredY - sTl.y) * (settingsSheet.height / sH);
         }
 
-        onVisibleChanged: if (visible) snapToScreen()
+        onVisibleChanged: if (visible) { placeMode = ""; placed = false; snapToScreen(); }
 
         Timer {
             interval: 16
@@ -462,7 +678,15 @@ Item {
             tintAmount: 0.80
         }
 
-        MouseArea { anchors.fill: parent }
+        // Dragging the sheet by any non-control area (header, gaps)
+        // moves it freely; snapToScreen afterwards only clamps it inside
+        // the card. Controls above this MouseArea keep their own presses.
+        MouseArea {
+            anchors.fill: parent
+            drag.target: settingsSheet
+            drag.axis: Drag.XAndYAxis
+            cursorShape: Qt.OpenHandCursor
+        }
 
         ColumnLayout {
             id: sheetCol
@@ -748,6 +972,22 @@ Item {
                     Text { text: Math.round(bottomChrome.glassPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
                 }
 
+                // 04 Liquid Glass: this widget only, neighbours untouched
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "04"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Liquid Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    ClickButton {
+                        implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
+                        buttonIcon: "󰖌"; buttonText: bottomChrome.liquidOn ? "On" : "Off"; textFontSize: s(11)
+                        accentColor: bottomChrome.liquidOn ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.22) : Qt.rgba(1, 1, 1, 0.08)
+                        textColor: bottomChrome.liquidOn ? ThemeBackend.blue : ThemeBackend.text
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Liquid Glass (this widget only)"
+                        onClicked: bottomChrome.toggleLiquid()
+                    }
+                }
+
                 ClickButton {
                     Layout.fillWidth: true
                     implicitHeight: s(30)
@@ -773,7 +1013,7 @@ Item {
                     Text { text: "Layer"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
                     ClickButton {
                         implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
-                        buttonIcon: "󰔨"; buttonText: "Bring to Front"; textFontSize: s(11)
+                        buttonIcon: "󰀾"; buttonText: "Bring to Front"; textFontSize: s(11)
                         accentColor: Qt.rgba(1, 1, 1, 0.08); textColor: ThemeBackend.text
                         onClicked: widgetProxy.bringToFront()
                     }
@@ -789,6 +1029,18 @@ Item {
                         accentColor: Qt.rgba(1, 1, 1, 0.08); textColor: ThemeBackend.text
                         onClicked: widgetProxy.rotateWidget()
                     }
+                }
+
+                ClickButton {
+                    Layout.fillWidth: true
+                    implicitHeight: s(32)
+                    cornerRadius: s(10)
+                    buttonIcon: "󰆏"
+                    buttonText: "Copy / Clone Widget"
+                    textFontSize: s(11)
+                    accentColor: Qt.rgba(1, 1, 1, 0.08)
+                    textColor: ThemeBackend.text
+                    onClicked: redactorMode.cloneWidget(widgetProxy.wId)
                 }
 
                 ClickButton {

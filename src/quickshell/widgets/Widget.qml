@@ -21,6 +21,7 @@ PanelWindow {
     property real wRotation: 0
 
     property var customProps: ({})
+    property bool isWidgetLiquidHost: true
 
     // Frost behind the face, per widget: `wBlur` in the layout (0-100 %). Absent means off, so a widget frosts only
     // when someone asks it to (one widget's blur never spills onto its neighbours).
@@ -39,7 +40,20 @@ PanelWindow {
         return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v))
     }
     readonly property bool wGlassEnabled: root.wGlass > 0
-    readonly property bool glassBgVisible: root.wBlurEnabled || root.wGlassEnabled
+
+    // Per-widget Liquid Glass (0/1 in customProps.wLiquid). Absent means
+    // "follow the global theme", so widgets that never set it keep whatever
+    // the theme does; setting it here changes this widget only.
+    readonly property var wLiquidRaw: root.customProps ? root.customProps.wLiquid : undefined
+    readonly property bool hasLiquidOverride: root.wLiquidRaw !== undefined && root.wLiquidRaw !== null && root.wLiquidRaw !== ""
+    readonly property bool liquidEnabled: root.hasLiquidOverride
+        ? (root.wLiquidRaw === true || root.wLiquidRaw === 1 || root.wLiquidRaw === "1" || root.wLiquidRaw === "true")
+        : ThemeBackend.liquidGlass
+    readonly property int liquidOverride: root.hasLiquidOverride ? (root.liquidEnabled ? 1 : 0) : -1
+    // Explicitly switched on for this widget alone: enough to show its plate
+    // even when Frost/Glass are both 0 and the global theme has no blur.
+    readonly property bool liquidForcedOn: root.hasLiquidOverride && root.liquidEnabled
+    readonly property bool glassBgVisible: root.wBlurEnabled || root.wGlassEnabled || root.liquidForcedOn
     readonly property real glassFillAlpha: root.wGlassEnabled
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - root.wGlass / 100)))
         : ThemeBackend.elementOpacity
@@ -50,6 +64,13 @@ PanelWindow {
         && DesktopMenuController.isVisible
         && DesktopMenuController.mode === "widget"
         && DesktopMenuController.targetWidgetId === String(root.wId)
+        && (!DesktopMenuController.screen || !root.screen || !DesktopMenuController.screen.name || !root.screen.name || DesktopMenuController.screen.name === root.screen.name)
+
+    // This widget is being dragged directly from the desktop menu's drag
+    // handle: position animation must stay off so it follows the pointer
+    // exactly instead of chasing every step with a 400ms animation.
+    readonly property bool isDirectDragging: typeof DesktopMenuController !== "undefined"
+        && DesktopMenuController.draggingWidgetId === String(root.wId)
         && (!DesktopMenuController.screen || !root.screen || !DesktopMenuController.screen.name || !root.screen.name || DesktopMenuController.screen.name === root.screen.name)
 
     function applyCustomProps() {
@@ -74,6 +95,15 @@ PanelWindow {
 
     onCustomPropsChanged: applyCustomProps()
 
+    // Recapture the wallpaper scene when this window moves, or when it
+    // reappears after editing finishes (Done): the blur's own x/y never
+    // changes in those cases, so geometry tracking would otherwise stay
+    // stale from before the move.
+    onWXChanged: hostBlur.pokeTrack()
+    onWYChanged: hostBlur.pokeTrack()
+    onVisibleChanged: if (visible) hostBlur.pokeTrack()
+    onIsRedactingChanged: if (!isRedacting) hostBlur.pokeTrack()
+
     property bool isRedacting: false
     property bool initialized: false
 
@@ -83,14 +113,14 @@ PanelWindow {
     property real animX: wX
     property real animY: wY
     Behavior on animX {
-        enabled: root.initialized && !root.isRedacting
+        enabled: root.initialized && !root.isRedacting && !root.isDirectDragging
         NumberAnimation {
             duration: 400
             easing.type: Easing.OutCubic
         }
     }
     Behavior on animY {
-        enabled: root.initialized && !root.isRedacting
+        enabled: root.initialized && !root.isRedacting && !root.isDirectDragging
         NumberAnimation {
             duration: 400
             easing.type: Easing.OutCubic
@@ -195,6 +225,13 @@ PanelWindow {
         rotation: root.wRotation || 0
         opacity: root.wOpacity
 
+        // Host proxy for faces: on the desktop the host root is a PanelWindow,
+        // whose `.parent` chain face items can never walk up to (items stop at
+        // the window's contentItem). Faces resolve their per-widget Liquid
+        // Glass override by walking ancestors, so surface it here on an Item.
+        property bool isWidgetLiquidHost: true
+        readonly property int liquidOverride: root.liquidOverride
+
         // 🌟 Smooth Spring Animation on Hover
         property bool isHovered: widgetMenuArea.containsMouse
         scale: isHovered && !root.isRedacting ? 1.025 : 1.0
@@ -217,14 +254,16 @@ PanelWindow {
 
             // 1. Wallpaper Blur layer (active and blurring strictly when wBlur > 0)
             WallpaperBlur {
+                id: hostBlur
                 anchors.fill: parent
                 radius: parent.radius
-                visible: root.wBlurEnabled
-                surfaceEnabled: root.wBlurEnabled
+                visible: root.wBlurEnabled || root.liquidForcedOn
+                surfaceEnabled: root.wBlurEnabled || root.liquidForcedOn
                 forceEnabled: true
                 blurStrength: root.wBlur / 100
                 fillAlpha: 0.0
                 tint: root.wGlassEnabled ? Math.max(0.0, 0.25 * (1 - root.wGlass / 100)) : 0
+                liquidOverride: root.liquidOverride
                 standalone: true
             }
 
@@ -239,6 +278,9 @@ PanelWindow {
                         // Glass mode: transparency scales with wGlass
                         let alpha = Math.max(0.06, 0.52 * (1.0 - (root.wGlass / 100) * 0.85));
                         return Qt.rgba(c.r, c.g, c.b, alpha);
+                    } else if (root.liquidForcedOn && !root.wBlurEnabled) {
+                        // Liquid only: let the liquid scene show through
+                        return Qt.rgba(c.r, c.g, c.b, 0.10);
                     } else {
                         // Blur only: solid frosted container tint
                         return Qt.rgba(c.r, c.g, c.b, 0.55);
@@ -325,7 +367,7 @@ PanelWindow {
         enabled: !root.isRedacting
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
-                DesktopMenuController.toggle(root.screen, (root.animX - root.auraMargin) + mouse.x, (root.animY - root.auraMargin) + mouse.y, "widget", root.wId);
+                DesktopMenuController.toggle(root.screen, (root.animX - root.auraMargin) + mouse.x, (root.animY - root.auraMargin) + mouse.y, "widget", root.wId, root.wX, root.wY, root.effectiveWidth, root.effectiveHeight);
             } else {
                 DesktopMenuController.hide();
             }

@@ -9,6 +9,21 @@ import "../../../bar/faces/christmas"
 Item {
     id: root
     anchors.fill: parent
+
+
+    property var _wHost: null
+    readonly property bool hostLiquidForced: _wHost && _wHost.liquidOverride === 1
+    function _resolveWidgetHost() {
+        var a = root.parent;
+        var d = 0;
+        while (a && d < 64) {
+            if (a.isWidgetLiquidHost === true) { _wHost = a; return; }
+            a = a.parent; d++;
+        }
+        _wHost = null;
+    }
+    Timer { interval: 1; running: true; repeat: false; onTriggered: root._resolveWidgetHost() }
+    onParentChanged: root._resolveWidgetHost()
     clip: true
 
     property bool previewMode: false
@@ -25,7 +40,7 @@ Item {
     Rectangle {
         id: cardBg
         anchors.fill: parent
-        color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
+        color: root.hostLiquidForced ? "transparent" : Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
         radius: ThemeBackend.clampedBorderRadius
         clip: true
 
@@ -116,7 +131,7 @@ Item {
                         buttonText: SystemInfo.username !== "" ? SystemInfo.username : "User"
                         textFontSize: Scaler.s(12)
                         accentColor: ThemeBackend.surface1
-                        bgOpacity: ThemeBackend.elementOpacity
+                        bgOpacity: root.hostLiquidForced ? 0.4 : ThemeBackend.elementOpacity
                         textColor: ThemeBackend.text
                         onClicked: Quickshell.execDetached(["bash", "-c", Caching.serpantinumDir + "/scripts/qs_manager.sh toggle settings"])
                     }
@@ -146,7 +161,7 @@ Item {
                             buttonText: "Lock"
                             textFontSize: Scaler.s(12)
                             accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.22)) : ThemeBackend.surface1
-                            bgOpacity: ThemeBackend.elementOpacity
+                            bgOpacity: root.hostLiquidForced ? 0.4 : ThemeBackend.elementOpacity
                             textColor: Festive.decorations ? Festive.gold : ThemeBackend.mauve
 
                             onClicked: {
@@ -197,7 +212,7 @@ Item {
                             : modelData.color
                         baseColor: ThemeBackend.surface1
                         hoverColor: ThemeBackend.surface2 !== undefined ? ThemeBackend.surface2 : Qt.lighter(ThemeBackend.surface1, 1.12)
-                        bgOpacity: ThemeBackend.elementOpacity
+                        bgOpacity: root.hostLiquidForced ? 0.4 : ThemeBackend.elementOpacity
                         textColor: ThemeBackend.text
                         filledTextColor: ThemeBackend.crust
                         fillDuration: modelData.cmd === "poweroff" ? 2000 : (modelData.cmd === "sleep" ? 1100 : Math.round(550 * modelData.weight))

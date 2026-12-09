@@ -258,6 +258,10 @@ PanelWindow {
         Quickshell.execDetached(["bash", "-c", cmd]);
     }
 
+    function widgetMonitorName() {
+        return (desktopMenuWindow.screen && desktopMenuWindow.screen.name) ? desktopMenuWindow.screen.name : ((DesktopMenuController.screen && DesktopMenuController.screen.name) ? DesktopMenuController.screen.name : "");
+    }
+
     function openRedactor(selectedWidgetId) {
         DesktopMenuController.hide();
         let targetId = selectedWidgetId !== undefined ? String(selectedWidgetId) : "";
@@ -380,6 +384,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             spacing: desktopMenuWindow.s(4)
 
+                            // Open Redactor (this widget selected).
                             IconButton {
                                 visible: desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
@@ -393,6 +398,92 @@ PanelWindow {
                                 iconFontSize: desktopMenuWindow.s(16)
                                 onClicked: {
                                     desktopMenuWindow.openRedactor(DesktopMenuController.targetWidgetId);
+                                }
+                            }
+
+                            // Direct-drag grip: press and pull to move the widget
+                            // on the desktop without opening the redactor;
+                            // WidgetSync persists the new position to the layout.
+                            // The menu stays open during the drag (and the widget
+                            // keeps its selection aura), then closes on release.
+                            Item {
+                                id: dragHandle
+                                visible: desktopMenuWindow.isWidgetMode
+                                width: desktopMenuWindow.s(46)
+                                height: desktopMenuWindow.s(36)
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: desktopMenuWindow.s(8)
+                                    color: dragMa.pressed ? Qt.darker(desktopMenuWindow.primaryButtonColor, 1.12)
+                                        : (dragMa.containsMouse ? ThemeBackend.stepSurface(desktopMenuWindow.primaryButtonColor, 1.12) : desktopMenuWindow.primaryButtonColor)
+                                    opacity: ThemeBackend.elementOpacity
+                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                }
+
+                                // Grip dots: affordance that this spot is grabbable
+                                Item {
+                                    width: desktopMenuWindow.s(15)
+                                    height: desktopMenuWindow.s(21)
+                                    anchors.centerIn: parent
+
+                                    Repeater {
+                                        model: 6
+                                        Rectangle {
+                                            width: desktopMenuWindow.s(3.5)
+                                            height: desktopMenuWindow.s(3.5)
+                                            radius: width / 2
+                                            color: desktopMenuWindow.primaryTextColor
+                                            x: (index % 2) * desktopMenuWindow.s(7.5)
+                                            y: Math.floor(index / 2) * desktopMenuWindow.s(7.5)
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: dragMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+                                    property real startPointerX: 0
+                                    property real startPointerY: 0
+                                    property real startWidgetX: 0
+                                    property real startWidgetY: 0
+
+                                    function endDrag() {
+                                        DesktopMenuController.draggingWidgetId = "";
+                                        DesktopMenuController.hide();
+                                    }
+
+                                    onPressed: (mouse) => {
+                                        let wId = DesktopMenuController.targetWidgetId;
+                                        if (!wId) return;
+                                        let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
+                                        startPointerX = p.x;
+                                        startPointerY = p.y;
+                                        startWidgetX = DesktopMenuController.targetWidgetX;
+                                        startWidgetY = DesktopMenuController.targetWidgetY;
+                                        DesktopMenuController.draggingWidgetId = String(wId);
+                                        mouse.accepted = true;
+                                    }
+
+                                    onPositionChanged: (mouse) => {
+                                        if (!pressed) return;
+                                        let wId = DesktopMenuController.targetWidgetId;
+                                        if (!wId || typeof WidgetSync === "undefined") return;
+                                        let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
+                                        let maxX = Math.max(0, desktopMenuWindow.width - DesktopMenuController.targetWidgetW);
+                                        let maxY = Math.max(0, desktopMenuWindow.height - DesktopMenuController.targetWidgetH);
+                                        let nx = Math.round(Math.max(0, Math.min(maxX, startWidgetX + (p.x - startPointerX))));
+                                        let ny = Math.round(Math.max(0, Math.min(maxY, startWidgetY + (p.y - startPointerY))));
+                                        DesktopMenuController.targetWidgetX = nx;
+                                        DesktopMenuController.targetWidgetY = ny;
+                                        WidgetSync.setPosition(desktopMenuWindow.widgetMonitorName(), String(wId), nx, ny);
+                                    }
+
+                                    onReleased: endDrag()
+                                    onCanceled: endDrag()
                                 }
                             }
 
@@ -484,6 +575,24 @@ PanelWindow {
                                 }
                             }
 
+                            // Widget settings (same target as the old Settings row,
+                            // which is hidden in widget mode so it isn't duplicated).
+                            IconButton {
+                                visible: desktopMenuWindow.isWidgetMode
+                                width: desktopMenuWindow.s(38)
+                                height: desktopMenuWindow.s(36)
+                                size: height
+                                cornerRadius: desktopMenuWindow.s(8)
+                                accentColor: desktopMenuWindow.buttonColor
+                                bgOpacity: ThemeBackend.elementOpacity
+                                textColor: ThemeBackend.text
+                                buttonIcon: "󰒓"
+                                iconFontSize: desktopMenuWindow.s(16)
+                                onClicked: {
+                                    desktopMenuWindow.openGuide("display_widgets");
+                                }
+                            }
+
                             DeleteButton {
                                 visible: desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
@@ -515,6 +624,10 @@ PanelWindow {
 
                 Rectangle {
                     id: clickButtonsBox
+                    // Every row left in here is desktop-only now: the widget
+                    // mode's "Open Redactor" row was removed as a duplicate
+                    // of the old pencil button, replaced by the drag grip.
+                    visible: !desktopMenuWindow.isWidgetMode
                     width: parent.width
                     height: clickButtonsCol.implicitHeight + desktopMenuWindow.s(8)
                     color: desktopMenuWindow.popupSectionColor
@@ -537,32 +650,6 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.margins: desktopMenuWindow.s(4)
                         spacing: desktopMenuWindow.s(2)
-
-                        ClickButton {
-                            visible: desktopMenuWindow.isWidgetMode
-                            width: parent.width
-                            height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
-                            contentAlignment: Qt.AlignLeft
-                            horizontalPadding: desktopMenuWindow.s(10)
-                            buttonIcon: "󰕰"
-                            iconFontSize: desktopMenuWindow.s(15)
-                            textFontSize: desktopMenuWindow.s(12)
-                            buttonText: {
-                                if (typeof I18n !== "undefined" && typeof I18n.t === "function") {
-                                    let val = I18n.t("guide.display.widgets.open", "Open Redactor");
-                                    if (val && val !== "guide.display.widgets.open") return val;
-                                    return "Open Redactor";
-                                }
-                                return "Open Redactor";
-                            }
-                            accentColor: desktopMenuWindow.primaryButtonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: desktopMenuWindow.primaryTextColor
-                            onClicked: {
-                                desktopMenuWindow.openRedactor("");
-                            }
-                        }
 
                         ClickButton {
                             visible: !desktopMenuWindow.isWidgetMode
@@ -777,6 +864,9 @@ PanelWindow {
 
                 Rectangle {
                     id: settingsBox
+                    // In widget mode the pill above already carries the gear
+                    // (widget settings), so this box only shows on the desktop.
+                    visible: !desktopMenuWindow.isWidgetMode
                     width: parent.width
                     height: settingsCol.implicitHeight + desktopMenuWindow.s(8)
                     color: desktopMenuWindow.popupSectionColor

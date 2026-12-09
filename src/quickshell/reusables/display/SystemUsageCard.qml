@@ -2,9 +2,14 @@ import QtQuick
 import QtQuick.Layouts
 import "../../"
 import "../"
+import "glassNesting.js" as Nesting
 
 Item {
     id: root
+    property var widgetHost: null
+    readonly property bool hostLiquidForced: widgetHost && widgetHost.liquidOverride === 1
+    Component.onCompleted: widgetHost = Nesting.findWidgetLiquidHost(root)
+    onParentChanged: widgetHost = Nesting.findWidgetLiquidHost(root)
 
     property real value: 0.0
     property color colorBase: ThemeBackend.surface0
@@ -117,12 +122,13 @@ Item {
         anchors.bottomMargin: -root.s(2)
         radius: root.cardRadius
         color: root.shadowColor
-        visible: root.hasShadow
+        visible: root.hasShadow && !root.hostLiquidForced
     }
 
     Rectangle {
         anchors.fill: parent
         radius: root.cardRadius
+        visible: !root.hostLiquidForced
         color: cardGlass.active ? "transparent" : Qt.alpha(root.colorBase, root.bgOpacity)
 
         GlassFill {

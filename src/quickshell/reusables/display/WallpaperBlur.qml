@@ -18,12 +18,30 @@ Item {
     property real tint: 0.0
     property real rim: 0.45
     property bool forceEnabled: false
+    // Per-surface override: -1 follows ThemeBackend.liquidGlass (the panel
+    // default, unchanged), 0 forces the frosted blur path, 1 forces liquid.
+    // Desktop widgets set this from their own wLiquid so one widget's liquid
+    // glass never affects its neighbours.
+    property int liquidOverride: -1
+    // Widget-host inheritance: faces carry their own WallpaperBlur/GlassFill
+    // surfaces, which would otherwise only follow the global theme and cover
+    // the host plate with an opaque card. When this surface has no override
+    // of its own, inherit the enclosing widget's wLiquid (panels: none).
+    property var widgetHost: null
+    readonly property int inheritedLiquidOverride: widgetHost ? widgetHost.liquidOverride : -1
+    readonly property int effectiveLiquidOverride: liquidOverride >= 0 ? liquidOverride : inheritedLiquidOverride
+    // True when the enclosing widget host forces Liquid Glass on (per-widget).
+    // Inner face blurs should not render their own liquid/card on top of the
+    // host's liquid plate; they go transparent so the host shows through.
+    readonly property bool hostLiquidForced: liquidOverride < 0 && inheritedLiquidOverride === 1
     property real fillAlpha: 0.0
     property Item maskItem: null
     property Item field: null
     property real bezelSize: Math.max(5, Math.min(26, Math.min(width, height) * 0.36))
 
-    readonly property bool liquid: ThemeBackend.liquidGlass
+    // Own override wins; otherwise follow global theme. (Do NOT inherit the
+    // host's liquid here - that made faces paint a second liquid card.)
+    readonly property bool liquid: liquidOverride >= 0 ? liquidOverride === 1 : ThemeBackend.liquidGlass
     readonly property real blurPad: liquid ? 0 : 64 * Math.max(1, blurStrength)
     readonly property bool isGlassBackdrop: true
     readonly property Item texture: sceneLoader.item ? sceneLoader.item.texture : null
@@ -39,6 +57,7 @@ Item {
     property bool completed: false
 
     Component.onCompleted: {
+        widgetHost = Nesting.findWidgetLiquidHost(root);
         inheritedOwner = findInheritedOwner();
         coordOwner = findCoordOwner();
         sharedProvider = findSharedProvider();
@@ -46,7 +65,14 @@ Item {
         scrollOwner = findScrollOwner();
         nestLevel = (standalone || inheritedOwner !== null) ? 0 : Nesting.nestLevel(root, null, true);
         completed = true;
+        syncLiveRegistration();
         if (active) refreshGeometry();
+    }
+    Component.onDestruction: {
+        if (root._liveRegistered) {
+            root._liveRegistered = false;
+            ThemeBackend.liveLiquidSurfaces = Math.max(0, ThemeBackend.liveLiquidSurfaces - 1);
+        }
     }
     readonly property bool transitioning: engine ? (engine.transitionProgress > 0.0 && engine.transitionProgress < 1.0) : false
     readonly property bool needsOldLayer: engine !== null && (transitioning || engine.isPreloading || engine.transitionProgress < 1.0)
@@ -121,6 +147,7 @@ Item {
     }
 
     onParentChanged: {
+        widgetHost = Nesting.findWidgetLiquidHost(root);
         inheritedOwner = findInheritedOwner();
         coordOwner = findCoordOwner();
         sharedProvider = findSharedProvider();
@@ -134,7 +161,7 @@ Item {
     readonly property var hostScreen: effectiveScreenOverride ? effectiveScreenOverride : (hostWindow ? hostWindow.screen : null)
     readonly property string screenName: hostScreen && hostScreen.name ? hostScreen.name : ""
     readonly property bool parentVisible: parent ? parent.visible : true
-    readonly property bool active: completed && surfaceEnabled && parentVisible && (alwaysOn || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    readonly property bool active: completed && surfaceEnabled && parentVisible && (alwaysOn || liquidOverride === 1 || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
     readonly property bool useSharedBlur: !root.liquid && root.tint === 0 && root.field === null && root.maskItem === null && !root.snapshotMode && root.parentBlur !== null && root.parentBlur.active && !root.parentBlur.liquid && root.parentBlur.tint === 0 && root.parentBlur.blurStrength === root.blurStrength && root.parentBlur.blurTexture !== null
@@ -164,6 +191,38 @@ Item {
     }
 
     readonly property int incomingSlot: engine ? engine.activeLayer : 0
+    // True while the engine's active layer is a playing video wallpaper.
+    // The engine grabs fresh frames into the layer snapshot (bumping
+    // snapRev); surfaces must repaint then or the glass stays frozen on
+    // the first frame while the video moves behind it.
+    readonly property bool liveVideo: engine ? (incomingSlot === 0 ? engine.liveVideoPlayingA === true : engine.liveVideoPlayingB === true) : false
+
+    property bool _liveRegistered: false
+    function syncLiveRegistration() {
+        const want = root.active && root.liquid && !root.snapshotMode && root.liveVideo;
+        if (want === root._liveRegistered) return;
+        root._liveRegistered = want;
+        ThemeBackend.liveLiquidSurfaces = Math.max(0, ThemeBackend.liveLiquidSurfaces + (want ? 1 : -1));
+    }
+    // Self-heal the shared counter: if any transition was ever missed, the
+    // count could sit at 0 while surfaces are registered, stopping the
+    // engine's grab timer and freezing every widget's glass mid-video.
+    // Force a deregister+register cycle once a second to reconcile.
+    function resyncLiveRegistration() {
+        if (root._liveRegistered) {
+            root._liveRegistered = false;
+            ThemeBackend.liveLiquidSurfaces = Math.max(0, ThemeBackend.liveLiquidSurfaces - 1);
+        }
+        root.syncLiveRegistration();
+    }
+
+    Timer {
+        id: liveResyncTimer
+        interval: 1000
+        repeat: true
+        running: root.active && root.liquid && !root.snapshotMode
+        onTriggered: root.resyncLiveRegistration()
+    }
     readonly property string newSource: (!root.useSharedProvider && !root.useSharedBlur && root.active) ? layerSource(incomingSlot) : ""
     readonly property string oldSource: (!root.useSharedProvider && !root.useSharedBlur && root.active && root.needsOldLayer) ? layerSource(incomingSlot === 0 ? 1 : 0) : ""
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
@@ -176,6 +235,9 @@ Item {
     signal blurUpdateNeeded()
 
     function refreshTexture() {
+        // New live-video frame sampled: repaint for a beat so the glass
+        // refraction/texture picks it up instead of freezing.
+        if (root.liveVideo) root.pokeTrack();
         if (root.liquid) {
             if (root.consumers > 0 && root.texture) root.texture.scheduleUpdate();
         } else if (root.active) {
@@ -203,7 +265,9 @@ Item {
         pokeTrack();
     }
     onConsumersChanged: refreshTexture()
-    onLiquidChanged: refreshTexture()
+    onLiquidChanged: { syncLiveRegistration(); refreshTexture(); }
+    onLiveVideoChanged: syncLiveRegistration()
+    onEngineChanged: syncLiveRegistration()
     onTintChanged: refreshTexture()
     onBlurStrengthChanged: refreshTexture()
 
@@ -285,7 +349,12 @@ Item {
 
     Timer {
         id: trackSettle
-        interval: 350
+        // Live-video surfaces get poked every frame grab; a long settle
+        // window would keep them repainting at vsync non-stop and judder
+        // the wallpaper video itself. The image swap + scheduleUpdate()
+        // already present the new texture, so live surfaces only need a
+        // couple of frames of geometry tracking.
+        interval: root.liveVideo ? 40 : 350
         repeat: false
         onTriggered: root.trackingGeometry = false
     }
@@ -304,6 +373,7 @@ Item {
     onScaleChanged: pokeTrack()
 
     onActiveChanged: {
+        syncLiveRegistration();
         if (active) {
             refreshGeometry();
             pokeTrack();
@@ -363,6 +433,12 @@ Item {
                             property alias oldLayer: oldLayerItem
                             property alias newLayer: newLayerItem
 
+                            // Double-buffered layer images: a hidden preloader
+                            // decodes the next frame (live video revs arrive
+                            // ~10x/s) and only then swaps the visible image,
+                            // which hits the pixmap cache instantly. Pointing
+                            // the visible Image straight at each new source
+                            // blanked it while loading -> black flicker.
                             Item {
                                 id: oldLayerItem
                                 width: root.screenWidth
@@ -372,15 +448,33 @@ Item {
                                 layer.textureSize: root.textureSize
                                 layer.smooth: true
 
+                                property string shownSource: ""
+                                readonly property string wantedSource: root.needsOldLayer ? root.oldSource : ""
+
                                 Image {
                                     anchors.fill: parent
-                                    source: root.needsOldLayer ? root.oldSource : ""
+                                    source: oldLayerItem.shownSource
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                     cache: true
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: root.refreshTexture()
+                                }
+                                Image {
+                                    anchors.fill: parent
+                                    visible: false
+                                    source: oldLayerItem.wantedSource
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    smooth: true
+                                    sourceSize: root.textureSize
+                                    onStatusChanged: {
+                                        if (status === Image.Ready && source !== "" && String(source) !== oldLayerItem.shownSource)
+                                            oldLayerItem.shownSource = String(source);
+                                        root.refreshTexture();
+                                    }
                                 }
                             }
 
@@ -393,15 +487,33 @@ Item {
                                 layer.textureSize: root.textureSize
                                 layer.smooth: true
 
+                                property string shownSource: ""
+                                readonly property string wantedSource: root.newSource
+
                                 Image {
                                     anchors.fill: parent
-                                    source: root.newSource
+                                    source: newLayerItem.shownSource
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                     cache: true
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: root.refreshTexture()
+                                }
+                                Image {
+                                    anchors.fill: parent
+                                    visible: false
+                                    source: newLayerItem.wantedSource
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    smooth: true
+                                    sourceSize: root.textureSize
+                                    onStatusChanged: {
+                                        if (status === Image.Ready && source !== "" && String(source) !== newLayerItem.shownSource)
+                                            newLayerItem.shownSource = String(source);
+                                        root.refreshTexture();
+                                    }
                                 }
                             }
                         }

@@ -8,6 +8,21 @@ import "../../../"
 Item {
     id: root
     anchors.fill: parent
+
+
+    property var _wHost: null
+    readonly property bool hostLiquidForced: _wHost && _wHost.liquidOverride === 1
+    function _resolveWidgetHost() {
+        var a = root.parent;
+        var d = 0;
+        while (a && d < 64) {
+            if (a.isWidgetLiquidHost === true) { _wHost = a; return; }
+            a = a.parent; d++;
+        }
+        _wHost = null;
+    }
+    Timer { interval: 1; running: true; repeat: false; onTriggered: root._resolveWidgetHost() }
+    onParentChanged: root._resolveWidgetHost()
     clip: true
 
     property bool previewMode: false
@@ -56,7 +71,7 @@ Item {
         height: root.pillLength
         radius: root.pillRadius
         rotation: 45
-        color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
+        color: root.hostLiquidForced ? "transparent" : Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
         antialiasing: true
 
         WallpaperBlur {
