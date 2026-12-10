@@ -45,7 +45,9 @@ PanelWindow {
     // "follow the global theme", so widgets that never set it keep whatever
     // the theme does; setting it here changes this widget only.
     readonly property var wLiquidRaw: root.customProps ? root.customProps.wLiquid : undefined
+    // -1 = cleared override ("shared", follows theme): ListModel cannot unset a role.
     readonly property bool hasLiquidOverride: root.wLiquidRaw !== undefined && root.wLiquidRaw !== null && root.wLiquidRaw !== ""
+        && root.wLiquidRaw !== -1 && root.wLiquidRaw !== "-1"
     readonly property bool liquidEnabled: root.hasLiquidOverride
         ? (root.wLiquidRaw === true || root.wLiquidRaw === 1 || root.wLiquidRaw === "1" || root.wLiquidRaw === "true")
         : ThemeBackend.liquidGlass
@@ -63,7 +65,7 @@ PanelWindow {
     readonly property real wCornerRadius: {
         const raw = root.customProps ? root.customProps.wRadius : undefined
         const v = Number(raw)
-        return raw === undefined || raw === null || raw === "" || isNaN(v)
+        return raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0
             ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v))
     }
 

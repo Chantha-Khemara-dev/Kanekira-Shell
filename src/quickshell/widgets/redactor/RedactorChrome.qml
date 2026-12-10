@@ -535,6 +535,7 @@ Item {
     // desktop sync), never its neighbours.
     readonly property var liquidRaw: bottomChrome.currentRow ? bottomChrome.currentRow.wLiquid : undefined
     readonly property bool hasLiquidOverride: bottomChrome.liquidRaw !== undefined && bottomChrome.liquidRaw !== null && bottomChrome.liquidRaw !== ""
+        && bottomChrome.liquidRaw !== -1 && bottomChrome.liquidRaw !== "-1"
     readonly property bool liquidOn: bottomChrome.hasLiquidOverride
         ? (bottomChrome.liquidRaw === true || bottomChrome.liquidRaw === 1 || bottomChrome.liquidRaw === "1" || bottomChrome.liquidRaw === "true")
         : ThemeBackend.liquidGlass
@@ -548,7 +549,7 @@ Item {
     property int liquidAllTick: 0
     function liquidEffective(row) {
         const raw = row ? row.wLiquid : undefined;
-        if (raw !== undefined && raw !== null && raw !== "")
+        if (raw !== undefined && raw !== null && raw !== "" && raw !== -1 && raw !== "-1")
             return raw === true || raw === 1 || raw === "1" || raw === "true";
         return ThemeBackend.liquidGlass;
     }
@@ -597,7 +598,7 @@ Item {
     readonly property real cornerVal: {
         const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wRadius : undefined;
         const v = Number(raw);
-        return (raw === undefined || raw === null || raw === "" || isNaN(v))
+        return (raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0)
             ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v));
     }
     function setCorner(v) {
@@ -626,20 +627,22 @@ Item {
     }
 
     // ── Look tab: Background plate modes (iRiS cards) ──
+    // ListModel.setProperty cannot unset a role (undefined/null are no-ops,
+    // verified), so "cleared" is the -1 sentinel (iRiS: range min -1 = Theme).
     readonly property bool cornerAuto: {
         const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wRadius : undefined;
-        return raw === undefined || raw === null || raw === "";
+        return raw === undefined || raw === null || raw === "" || Number(raw) < 0;
     }
     function setCornerAuto() {
-        redactorMode.setWidgetProperty("wRadius", undefined);
+        redactorMode.setWidgetProperty("wRadius", -1);
     }
     readonly property bool hasBlurOverride: {
         const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wBlur : undefined;
-        return raw !== undefined && raw !== null && raw !== "";
+        return raw !== undefined && raw !== null && raw !== "" && Number(raw) >= 0;
     }
     readonly property bool hasGlassOverride: {
         const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wGlass : undefined;
-        return raw !== undefined && raw !== null && raw !== "";
+        return raw !== undefined && raw !== null && raw !== "" && Number(raw) >= 0;
     }
     // Derived plate mode for the Background cards ("" = custom mix, none selected).
     readonly property string bgMode: {
@@ -663,9 +666,9 @@ Item {
     }
     function applyBgMode(mode) {
         if (mode === "shared") {
-            redactorMode.setWidgetProperty("wBlur", undefined);
-            redactorMode.setWidgetProperty("wGlass", undefined);
-            redactorMode.setWidgetProperty("wLiquid", undefined);
+            redactorMode.setWidgetProperty("wBlur", -1);
+            redactorMode.setWidgetProperty("wGlass", -1);
+            redactorMode.setWidgetProperty("wLiquid", -1);
         } else if (mode === "none") {
             bottomChrome.setBlur(0);
             bottomChrome.setGlass(0);
@@ -1372,8 +1375,9 @@ Item {
 
                     GridLayout {
                         Layout.fillWidth: true
-                        // iRiS: up to 4 design cards per row.
-                        columns: Math.max(1, Math.min(4, bottomChrome.variantsList.length))
+                        // iRiS: 4 design cards per row (1-2 designs keep full-width rows).
+                        columns: bottomChrome.variantsList.length <= 2
+                            ? Math.max(1, bottomChrome.variantsList.length) : 4
                         columnSpacing: s(8)
                         rowSpacing: s(8)
 
@@ -1401,7 +1405,7 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: bottomChrome.s(44)
+                                        Layout.preferredHeight: bottomChrome.s(52)
                                         radius: bottomChrome.s(9)
                                         clip: true
                                         // Faces are drawn for a dark plate, so the preview
@@ -1424,7 +1428,8 @@ Item {
                                             anchors.fill: parent
                                             clip: true
                                             readonly property var dSize: WidgetRegistry.defaultSize(widgetProxy.wType, designCard.modelData.id)
-                                            readonly property real fitScale: Math.min(
+                                            // Fill-crop (like iRiS glyph tiles): face fills the tile, edges clip.
+                                            readonly property real fitScale: Math.max(
                                                 width / Math.max(1, dSize.w),
                                                 height / Math.max(1, dSize.h))
                                             Loader {
@@ -1542,7 +1547,7 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: bottomChrome.s(34)
+                                        Layout.preferredHeight: bottomChrome.s(42)
                                         radius: bottomChrome.s(7)
                                         clip: true
                                         color: Qt.rgba(0.10, 0.10, 0.14, 1)
@@ -1626,9 +1631,11 @@ Item {
                         PillSlider {
                             id: cornerPill
                             anchors.fill: parent
-                            minVal: 0; maxVal: 64; value: bottomChrome.cornerVal
+                            // iRiS range: min -1 = Auto/Theme at far left, then 0..48 px.
+                            minVal: -1; maxVal: 48
+                            value: bottomChrome.cornerAuto ? -1 : bottomChrome.cornerVal
                             accentColor: ThemeBackend.text; bgColor: Qt.rgba(1, 1, 1, 0.10)
-                            onMoved: val => bottomChrome.setCorner(val)
+                            onMoved: val => { if (val < 0) bottomChrome.setCornerAuto(); else bottomChrome.setCorner(val); }
                             onDoubleClicked: bottomChrome.setCornerAuto()
                         }
                         Text {

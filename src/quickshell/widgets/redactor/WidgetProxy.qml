@@ -63,7 +63,9 @@ Item {
     }
     // Per-widget Liquid Glass (0/1 in the model row; absent = follow theme).
     readonly property var wLiquidRaw: (model && model.wLiquid !== undefined) ? model.wLiquid : undefined
+    // -1 = cleared override ("shared", follows theme): ListModel cannot unset a role.
     readonly property bool hasLiquidOverride: widgetProxy.wLiquidRaw !== undefined && widgetProxy.wLiquidRaw !== null && widgetProxy.wLiquidRaw !== ""
+        && widgetProxy.wLiquidRaw !== -1 && widgetProxy.wLiquidRaw !== "-1"
     readonly property bool liquidEnabled: widgetProxy.hasLiquidOverride
         ? (widgetProxy.wLiquidRaw === true || widgetProxy.wLiquidRaw === 1 || widgetProxy.wLiquidRaw === "1" || widgetProxy.wLiquidRaw === "true")
         : ThemeBackend.liquidGlass
@@ -77,7 +79,7 @@ Item {
     readonly property real wCornerRadius: {
         const raw = (model && model.wRadius !== undefined) ? model.wRadius : undefined;
         const v = Number(raw);
-        return raw === undefined || raw === null || raw === "" || isNaN(v)
+        return raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0
             ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v));
     }
     readonly property bool outlineOn: {
