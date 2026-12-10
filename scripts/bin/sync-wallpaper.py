@@ -221,17 +221,25 @@ def ensure_still(video):
     os.makedirs(STILLS_DIR, exist_ok=True)
     base = os.path.splitext(os.path.basename(video))[0]
     out = os.path.join(STILLS_DIR, base + ".png")
-    if os.path.exists(out) and os.path.getsize(out) > 0:
-        return out
     try:
-        subprocess.run(
-            ["ffmpeg", "-y", "-ss", "00:00:02", "-i", video,
-             "-vframes", "1", "-q:v", "2", out],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20,
-        )
+        fresh = os.path.exists(out) and os.path.getsize(out) > 0 \
+            and os.path.getmtime(out) >= os.path.getmtime(video)
     except Exception:
-        pass
-    return out if os.path.exists(out) and os.path.getsize(out) > 0 else ""
+        fresh = False
+    if fresh:
+        return out
+    for args in (["-ss", "00:00:02"], []):  # seek first, else first frame (short clips/gifs)
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", *args, "-i", video,
+                 "-vframes", "1", "-q:v", "2", out],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20,
+            )
+        except Exception:
+            pass
+        if os.path.exists(out) and os.path.getsize(out) > 0:
+            return out
+    return ""
 
 
 def update_awww_cache(image_path):
@@ -260,31 +268,137 @@ def update_awww_cache(image_path):
                     pass
 
 
+THEME_ROOTS = ["/usr/share/sddm/themes", "/usr/local/share/sddm/themes"]
+
+
+def parse_ini(path):
+    """Tiny INI reader: {section_lower: {key_lower: (key, value)}}."""
+    sections = {}
+    section = ""
+    for line in read_text(path).splitlines():
+        s = line.strip()
+        if not s or s.startswith(("#", ";")):
+            continue
+        if s.startswith("[") and "]" in s:
+            section = s[1:s.index("]")].strip().lower()
+            sections.setdefault(section, {})
+        elif "=" in s:
+            k, v = s.split("=", 1)
+            sections.setdefault(section, {})[k.strip().lower()] = (k.strip(), v.strip().strip("\"'"))
+    return sections
+
+
+def ini_get(sections, section, key):
+    return sections.get(section.lower(), {}).get(key.lower(), ("", ""))[1]
+
+
 def sddm_current_theme():
     theme = ""
-    confs = sorted(glob.glob("/etc/sddm.conf.d/*.conf")) + ["/etc/sddm.conf"]
+    # /etc/sddm.conf first, then conf.d in lexical order (later wins).
+    confs = ["/etc/sddm.conf"] + sorted(glob.glob("/etc/sddm.conf.d/*.conf"))
     for conf in confs:
-        for line in read_text(conf).splitlines():
-            m = re.match(r"\s*Current\s*=\s*(\S+)", line)
-            if m:
-                theme = m.group(1).strip()
-    return theme or "ii-pixel"
+        v = ini_get(parse_ini(conf), "Theme", "Current")
+        if v:
+            theme = v.strip()
+    return theme
 
 
-def sddm_bg_path():
-    theme = sddm_current_theme()
-    tdir = f"/usr/share/sddm/themes/{theme}"
-    bg = ""
-    for line in read_text(os.path.join(tdir, "theme.conf")).splitlines():
-        m = re.match(r"\s*(?:defaultB|b)ackground\s*=\s*(\S+)", line)
-        if m:
-            bg = m.group(1).strip()
-            break
-    if bg:
-        if os.path.isabs(bg):
-            return bg
-        return os.path.join(tdir, bg)
-    return os.path.join(tdir, "assets/background.png")
+def theme_dir(name):
+    if not name:
+        return ""
+    for root in THEME_ROOTS:
+        d = os.path.join(root, name)
+        if os.path.isdir(d):
+            return d
+    # Vendored fallback (before install): <repo>/config/sddm/themes/<name>
+    here = os.path.dirname(os.path.abspath(__file__))
+    repo = os.path.dirname(os.path.dirname(here))
+    d = os.path.join(repo, "config/sddm/themes", name)
+    return d if os.path.isdir(d) else ""
+
+
+def valid_theme_dir(d):
+    return os.path.isdir(d) and any(os.path.exists(os.path.join(d, f))
+                                    for f in ("metadata.desktop", "theme.conf", "Main.qml"))
+
+
+def list_sddm_themes():
+    """Installed (system + local) plus repo-vendored theme names, deduped."""
+    seen = {}
+    for root in ["/usr/local/share/sddm/themes", "/usr/share/sddm/themes"]:
+        if os.path.isdir(root):
+            for name in sorted(os.listdir(root)):
+                d = os.path.join(root, name)
+                if valid_theme_dir(d) and name not in seen:
+                    seen[name] = d
+    for name in vendored_themes():
+        d = theme_dir(name)
+        if d and name not in seen:
+            seen[name] = d
+    return seen  # {name: dir}
+
+
+BG_KEYS = ("background", "defaultbackground", "backgroundimage", "backgroundvideo",
+           "videobackground", "video", "wallpapervideo")
+
+
+def theme_conf_values(tdir):
+    """Merged [General] values from theme.conf.user (wins) over theme.conf."""
+    merged = {}
+    for fname in ("theme.conf", "theme.conf.user"):
+        for lk, (k, v) in parse_ini(os.path.join(tdir, fname)).get("general", {}).items():
+            merged[lk] = v
+    return merged
+
+
+def theme_background(name):
+    """Resolved absolute background path for a theme ('' if none configured)."""
+    tdir = theme_dir(name)
+    if not tdir:
+        return ""
+    vals = theme_conf_values(tdir)
+    for key in ("background", "defaultbackground", "backgroundimage"):
+        v = vals.get(key, "")
+        if v:
+            return v if os.path.isabs(v) else os.path.join(tdir, v)
+    # No key: fall back to a conventional file if one ships with the theme.
+    for cand in ("assets/background.png", "assets/background.jpg",
+                 "background.png", "background.jpg", "background.jpeg"):
+        p = os.path.join(tdir, cand)
+        if os.path.exists(p):
+            return p
+    return ""
+
+
+def theme_metadata(name):
+    meta = parse_ini(os.path.join(theme_dir(name), "metadata.desktop"))
+    plain = {}
+    for kv in meta.values():
+        for lk, (_k, v) in kv.items():
+            if "[" not in lk:  # skip localized Name[xx] etc.
+                plain.setdefault(lk, v)
+    if not plain.get("name"):  # some themes only carry identity in theme.conf
+        for kv in parse_ini(os.path.join(theme_dir(name), "theme.conf")).values():
+            for lk, (_k, v) in kv.items():
+                if "[" not in lk:
+                    plain.setdefault(lk, v)
+    return {k: plain.get(k, "") for k in
+            ("name", "description", "author", "version", "type", "mainscript", "website")}
+
+
+def theme_conf_summary(name):
+    """Layout/color hints from [General] for the settings preview."""
+    vals = theme_conf_values(theme_dir(name))
+    keep = {}
+    for lk, v in vals.items():
+        if lk in BG_KEYS or "color" in lk or lk.startswith("iris") or lk in (
+                "appearance", "blurred", "blur", "blurradius", "font", "fontfamily"):
+            keep[lk] = v
+    return keep
+
+
+def sddm_bg_path(theme=None):
+    return theme_background(theme or sddm_current_theme())
 
 
 def copy_file_fallback(src, dst):
@@ -311,29 +425,136 @@ def copy_file_fallback(src, dst):
     return False
 
 
-def apply_to_sddm(wp, force=False):
-    if not force and not sddm_sync_enabled():
-        return False
-    src = ensure_still(wp) if is_video(wp) else wp
-    if not src or not os.path.exists(src):
-        src = wp
-    if not src or not os.path.exists(src):
-        return False
-    dst = sddm_bg_path()
-    # Skip identical content (avoid rewriting the greeter file every poll).
+def write_text_fallback(path, content):
+    """Write directly, or via passwordless sudo -n (never prompts)."""
     try:
-        if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src):
-            h = lambda p: hashlib.md5(open(p, "rb").read()).hexdigest()  # noqa: E731
-            if h(dst) == h(src):
-                return True
+        write_text_atomic(path, content)
+        return True
     except Exception:
         pass
-    ok = copy_file_fallback(src, dst)
-    if ok:
-        update_awww_cache(src)
+    try:
+        d = os.path.dirname(path)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        tmp = path + ".tmp"
+        r = subprocess.run(["sudo", "-n", "tee", tmp], input=content.encode(),
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+        if r.returncode == 0:
+            r2 = subprocess.run(["sudo", "-n", "mv", tmp, path],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+            return r2.returncode == 0
+    except Exception:
+        pass
+    return False
+
+
+def ensure_readable(path):
+    try:
+        os.chmod(path, 0o644)
+    except Exception:
+        try:
+            subprocess.run(["sudo", "-n", "chmod", "644", path],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10)
+        except Exception:
+            pass
+
+
+def write_theme_conf_user(tdir, updates):
+    """Set [General] keys in theme.conf.user, preserving existing entries."""
+    path = os.path.join(tdir, "theme.conf.user")
+    existing = parse_ini(path)
+    general = {}
+    for lk, (k, v) in existing.get("general", {}).items():
+        general[k] = v
+    for k, v in updates.items():
+        general[k] = v
+    lines = []
+    written_general = False
+    for sec, kv in existing.items():
+        if sec == "general":
+            written_general = True
+            lines.append("[General]")
+            lines += [f"{k}={v}" for k, v in general.items()]
+        else:
+            lines.append(f"[{sec}]")
+            lines += [f"{k}={v}" for _lk, (k, v) in kv.items()]
+    if not written_general:
+        lines = ["[General]"] + [f"{k}={v}" for k, v in general.items()] + lines
+    return write_text_fallback(path, "\n".join(lines) + "\n")
+
+
+def sddm_source(wp):
+    """Media to hand SDDM: a still frame for video/gif, else the image itself."""
+    if wp and is_video(wp):
+        still = ensure_still(wp)
+        if still:
+            return still
+    return wp
+
+
+def apply_to_sddm(wp, force=False, theme=None):
+    if not wp or not os.path.exists(wp):
+        return False
+    name = theme or sddm_current_theme()
+    if not name:
+        return False
+    if not force and not sddm_sync_enabled():
+        return False
+    tdir = theme_dir(name)
+    if not tdir:
+        log(f"WARN SDDM theme dir missing for {name}")
+        return False
+    if not valid_theme_dir(tdir):
+        log(f"WARN SDDM theme {name} has no metadata/theme.conf/Main.qml")
+        return False
+
+    src = sddm_source(wp)
+    if not src or not os.path.exists(src):
+        return False
+    dst = theme_background(name) or os.path.join(tdir, "assets/background.png")
+    # Keep the destination inside the theme dir when possible.
+    try:
+        inside = os.path.commonpath([os.path.abspath(dst), os.path.abspath(tdir)]) \
+            == os.path.abspath(tdir)
+    except Exception:
+        inside = False
+    if not inside:
+        ext = os.path.splitext(src)[1].lower() or ".png"
+        dst = os.path.join(tdir, "assets/background" + ext)
+
+    # Skip identical content (avoid rewriting the greeter file every poll).
+    if os.path.exists(dst) and os.path.getsize(dst) == os.path.getsize(src) \
+            and md5_of(dst) == md5_of(src) and md5_of(src):
+        ok = True
     else:
+        ok = copy_file_fallback(src, dst)
+    if not ok:
         log(f"WARN could not write SDDM background {dst}")
-    return ok
+        return False
+    ensure_readable(dst)
+
+    updates = {}
+    try:
+        rel = os.path.relpath(dst, tdir)
+    except Exception:
+        rel = dst
+    updates["background"] = rel
+    # Themes with video keys get the real video; static-only themes keep the still.
+    vals = theme_conf_values(tdir)
+    video_keys = [k for k in ("backgroundvideo", "videobackground", "video", "wallpapervideo")
+                  if k in vals]
+    if is_video(wp) and video_keys:
+        vdst = os.path.join(tdir, "assets/background" + os.path.splitext(wp)[1].lower())
+        if copy_file_fallback(wp, vdst):
+            ensure_readable(vdst)
+            vrel = os.path.relpath(vdst, tdir)
+            for k in video_keys:
+                updates[k] = vrel
+    if not write_theme_conf_user(tdir, updates):
+        log(f"WARN could not write {tdir}/theme.conf.user")
+        return False
+    update_awww_cache(src)
+    return True
 
 
 def apply(wp, force_sddm=False):
@@ -467,22 +688,33 @@ def vendored_themes():
 
 
 def sddm_info():
-    themes = set()
-    sysdir = "/usr/share/sddm/themes"
-    if os.path.isdir(sysdir):
-        themes.update(d for d in os.listdir(sysdir) if os.path.isdir(os.path.join(sysdir, d)))
-    themes.update(vendored_themes())
+    installed = list_sddm_themes()
+    current = sddm_current_theme()
     wp = resolve()
-    bg = sddm_bg_path()
-    src = (ensure_still(wp) if wp and is_video(wp) else wp) or ""
-    matches = bool(src and os.path.exists(bg) and md5_of(src) == md5_of(bg) and md5_of(bg))
+    bg = theme_background(current) if current else ""
+    src = sddm_source(wp) if wp else ""
+    same_path = bool(wp and bg and os.path.realpath(wp) == os.path.realpath(bg))
+    matches = bool(src and bg and os.path.exists(bg) and md5_of(bg)
+                   and (same_path or md5_of(src) == md5_of(bg)))
+    backgrounds = {}
+    confs = {}
+    metas = {}
+    for name in installed:
+        backgrounds[name] = theme_background(name)
+        confs[name] = theme_conf_summary(name)
+        metas[name] = theme_metadata(name)
     return {
-        "themes": sorted(themes),
-        "currentTheme": sddm_current_theme(),
+        "themes": sorted(installed),
+        "themeDirs": installed,
+        "currentTheme": current,
         "sddmBackground": bg,
         "desktopWallpaper": wp,
+        "desktopStill": src,
         "sddmMatches": matches,
         "syncEnabled": sddm_sync_enabled(),
+        "themeBackgrounds": backgrounds,
+        "themeConf": confs,
+        "themeMeta": metas,
     }
 
 
@@ -492,11 +724,15 @@ def main():
         print(json.dumps(sddm_info()))
         return 0
     if "--apply-sddm" in args:
+        theme = None
+        if "--theme" in args:
+            i = args.index("--theme")
+            if i + 1 < len(args):
+                theme = args[i + 1]
         wp = resolve()
-        if wp:
-            apply_to_sddm(wp, force=True)
-            log(f"SDDM forced apply {wp}")
-        return 0
+        ok = bool(wp and apply_to_sddm(wp, force=True, theme=theme))
+        log(f"SDDM forced apply theme={theme or sddm_current_theme()} wp={wp} ok={ok}")
+        return 0 if ok else 1
     if "--apply" in args:
         i = args.index("--apply")
         if i + 1 < len(args):

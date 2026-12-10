@@ -9,21 +9,172 @@ import "../reusables"
 GuideTab {
     id: sddmTabRoot
 
+    function sc(val) {
+        return (rootObj && typeof rootObj.s === "function") ? rootObj.s(val) : val;
+    }
+
     property bool currentSync: true
     property var infoThemes: []
     property string currentTheme: ""
     property string selectedTheme: ""
     property string desktopWallpaper: ""
+    property string desktopStill: ""
     property string sddmBackground: ""
+    property var themeBackgrounds: ({})
+    property var themeConfMap: ({})
+    property var themeMetaMap: ({})
+    property var themeDirsMap: ({})
     property bool sddmMatches: false
     property string statusText: ""
+    property bool statusIsError: false
 
-    readonly property string syncScript: (typeof Caching !== "undefined" && Caching.serpantinumDir)
-        ? Caching.serpantinumDir + "/../scripts/bin/sync-wallpaper.py"
-        : Quickshell.shellPath("../../../scripts/bin/sync-wallpaper.py")
-    readonly property string themeHelper: (typeof Caching !== "undefined" && Caching.serpantinumDir)
-        ? Caching.serpantinumDir + "/../scripts/bin/sddm-apply-theme.sh"
-        : Quickshell.shellPath("../../../scripts/bin/sddm-apply-theme.sh")
+    // Live preview state
+    property string previewSourceMode: "desktop" // "desktop" | "sddm"
+    property bool demoPlaying: true
+    property int demoStep: 0
+    property int wpRev: 0
+    property date now: new Date()
+
+    readonly property string sessionLabel: {
+        let s = Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP")
+            || Quickshell.env("DESKTOP_SESSION") || "Wayland";
+        return String(s).split(":")[0];
+    }
+
+    readonly property string fallbackDesktopWp: {
+        if (desktopWallpaper !== "") return desktopWallpaper;
+        if (typeof Wallpaper !== "undefined" && typeof Wallpaper.getWallpaperPath === "function") {
+            let p = Wallpaper.getWallpaperPath("");
+            if (p) return String(p);
+        }
+        return Quickshell.env("HOME") + "/.cache/serpantinum/wallpaper/current_eDP-1";
+    }
+
+    readonly property string activeThemeName: selectedTheme || currentTheme || "Serpantinum"
+
+    readonly property string activePreviewPath: {
+        if (previewSourceMode === "sddm") {
+            let sel = selectedTheme || currentTheme;
+            let perTheme = sel ? (themeBackgrounds[sel] || "") : "";
+            if (perTheme !== "") return perTheme;
+            if (!sel || sel === currentTheme) return sddmBackground;
+            return "";
+        }
+        return fallbackDesktopWp;
+    }
+
+    readonly property var activeThemeConf: themeConfMap[activeThemeName] || ({})
+    readonly property var activeThemeMeta: themeMetaMap[activeThemeName] || ({})
+    readonly property string themeDisplayName: (activeThemeMeta.name || activeThemeName)
+    readonly property string themeStyleHint: activeThemeConf.appearance || activeThemeConf.irisloginstyle || ""
+
+    readonly property color themeAccent: {
+        let h = activeThemeConf.primarycolor || activeThemeConf.irisaccent || activeThemeConf.accentcolor || "";
+        return /^#[0-9a-fA-F]{6}$/.test(String(h)) ? String(h) : ThemeBackend.mauve;
+    }
+
+    // Static stand-in shown under/behind a video preview (and if QtMultimedia fails).
+    readonly property string stillPreviewPath: {
+        if (!isVideoPreview) return activePreviewPath;
+        if (previewSourceMode === "desktop") return desktopStill || "";
+        return (sddmBackground === desktopWallpaper) ? (desktopStill || "") : "";
+    }
+
+    readonly property string activePreviewUrl: {
+        let p = String(activePreviewPath || "").trim();
+        if (p === "") return "";
+        return p.startsWith("file://") ? p : ("file://" + p);
+    }
+
+    readonly property bool isVideoPreview: /\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(activePreviewPath)
+    readonly property bool isGifPreview: /\.gif$/i.test(activePreviewPath)
+
+    readonly property string serpBaseDir: (typeof Caching !== "undefined" && Caching.serpantinumDir) ? Caching.serpantinumDir : ""
+    readonly property string shellRel1: Quickshell.shellPath("../scripts/bin/sync-wallpaper.py")
+    readonly property string shellRel2: Quickshell.shellPath("../../scripts/bin/sync-wallpaper.py")
+    readonly property string shellRel3: Quickshell.shellPath("../../../scripts/bin/sync-wallpaper.py")
+    readonly property string helperRel1: Quickshell.shellPath("../scripts/bin/sddm-apply-theme.sh")
+    readonly property string helperRel2: Quickshell.shellPath("../../scripts/bin/sddm-apply-theme.sh")
+    readonly property string helperRel3: Quickshell.shellPath("../../../scripts/bin/sddm-apply-theme.sh")
+
+    readonly property string pyResolverScript:
+        "import os, sys, json, glob, subprocess\n" +
+        "candidates = [p for p in sys.argv[1:] if p]\n" +
+        "for p in candidates:\n" +
+        "    if os.path.isfile(p):\n" +
+        "        r = subprocess.run([sys.executable, p, '--sddm-info'], capture_output=True, text=True)\n" +
+        "        if r.returncode == 0 and r.stdout.strip().startswith('{'):\n" +
+        "            data = json.loads(r.stdout.strip())\n" +
+        "            th = data.get('themes') or []\n" +
+        "            ct = data.get('currentTheme') or ''\n" +
+        "            if ct and ct not in th:\n" +
+        "                th.insert(0, ct)\n" +
+        "            data['themes'] = th\n" +
+        "            print(json.dumps(data))\n" +
+        "            sys.exit(0)\n" +
+        "themes = []\n" +
+        "for base in ['/usr/share/sddm/themes', '/usr/local/share/sddm/themes']:\n" +
+        "    if os.path.isdir(base):\n" +
+        "        for name in sorted(os.listdir(base)):\n" +
+        "            full = os.path.join(base, name)\n" +
+        "            if os.path.isdir(full) and name not in themes:\n" +
+        "                themes.append(name)\n" +
+        "cur_theme = ''\n" +
+        "confs = ['/etc/sddm.conf'] + sorted(glob.glob('/etc/sddm.conf.d/*.conf'))\n" +
+        "for cf in confs:\n" +
+        "    if os.path.isfile(cf):\n" +
+        "        try:\n" +
+        "            in_theme = False\n" +
+        "            with open(cf, 'r', errors='ignore') as f:\n" +
+        "                for line in f:\n" +
+        "                    s = line.strip()\n" +
+        "                    if s.startswith('['):\n" +
+        "                        in_theme = (s.lower() == '[theme]')\n" +
+        "                    elif in_theme and s.lower().startswith('current='):\n" +
+        "                        cur_theme = s.split('=', 1)[1].strip().strip('\"\\'')\n" +
+        "        except Exception:\n" +
+        "            pass\n" +
+        "if cur_theme and cur_theme not in themes:\n" +
+        "    themes.insert(0, cur_theme)\n" +
+        "sddm_bg = ''\n" +
+        "if cur_theme:\n" +
+        "    tdir = os.path.join('/usr/share/sddm/themes', cur_theme)\n" +
+        "    for tc in ['theme.conf.user', 'theme.conf']:\n" +
+        "        tf = os.path.join(tdir, tc)\n" +
+        "        if os.path.isfile(tf):\n" +
+        "            try:\n" +
+        "                with open(tf, 'r', errors='ignore') as f:\n" +
+        "                    for line in f:\n" +
+        "                        s = line.strip()\n" +
+        "                        if s.lower().startswith('background='):\n" +
+        "                            val = s.split('=', 1)[1].strip().strip('\"\\'')\n" +
+        "                            if val:\n" +
+        "                                sddm_bg = val if os.path.isabs(val) else os.path.join(tdir, val)\n" +
+        "                                break\n" +
+        "            except Exception:\n" +
+        "                pass\n" +
+        "        if sddm_bg:\n" +
+        "            break\n" +
+        "home = os.path.expanduser('~')\n" +
+        "desk_wp = ''\n" +
+        "wpdir = os.path.join(home, '.cache/serpantinum/wallpaper')\n" +
+        "cands = []\n" +
+        "try:\n" +
+        "    names = sorted(os.listdir(wpdir))\n" +
+        "    names.sort(key=lambda n: (0 if n == 'current_eDP-1' else 1, n))\n" +
+        "    cands = [os.path.join(wpdir, n) for n in names if n.startswith('current_') and not n.endswith('_name') and '.' not in n[len('current_'):]]\n" +
+        "except Exception:\n" +
+        "    cands = []\n" +
+        "for cf in cands:\n" +
+        "    try:\n" +
+        "        v = open(cf, 'r', errors='ignore').read().strip().replace('file://', '')\n" +
+        "    except Exception:\n" +
+        "        v = ''\n" +
+        "    if v and os.path.exists(v):\n" +
+        "        desk_wp = os.path.realpath(v)\n" +
+        "        break\n" +
+        "matches = bool(desk_wp and sddm_bg and os.path.realpath(desk_wp) == os.path.realpath(sddm_bg))\n" +
+        "print(json.dumps({'themes': themes, 'currentTheme': cur_theme, 'desktopWallpaper': desk_wp, 'sddmBackground': sddm_bg, 'sddmMatches': matches}))\n"
 
     function syncSettings() {
         let s = (typeof Config !== "undefined" && typeof Config.getSetting === "function")
@@ -37,17 +188,14 @@ GuideTab {
         Config.setSetting("sddm", cur);
     }
 
-    function wpBasename() {
-        if (!sddmTabRoot.desktopWallpaper) return "—";
-        let parts = sddmTabRoot.desktopWallpaper.split("/");
-        return parts[parts.length - 1] || sddmTabRoot.desktopWallpaper;
+    function basenameOf(pathStr) {
+        if (!pathStr) return "—";
+        let parts = String(pathStr).split("/");
+        return parts[parts.length - 1] || pathStr;
     }
 
-    function bgBasename() {
-        if (!sddmTabRoot.sddmBackground) return "—";
-        let parts = sddmTabRoot.sddmBackground.split("/");
-        return parts[parts.length - 1] || sddmTabRoot.sddmBackground;
-    }
+    function wpBasename() { return basenameOf(sddmTabRoot.fallbackDesktopWp); }
+    function bgBasename() { return basenameOf(sddmTabRoot.sddmBackground); }
 
     function refreshInfo() {
         if (!infoProc.running) {
@@ -55,33 +203,154 @@ GuideTab {
         }
     }
 
+    // Dropdown.currentIndex is a plain property (assigning breaks any binding),
+    // so sync it imperatively whenever theme info (re)loads.
+    function syncThemeDropdown() {
+        if (typeof themeDropdown === "undefined" || !themeDropdown) return;
+        let want = sddmTabRoot.selectedTheme || sddmTabRoot.currentTheme;
+        let idx = sddmTabRoot.infoThemes.indexOf(want);
+        if (idx >= 0 && themeDropdown.currentIndex !== idx) {
+            themeDropdown.currentIndex = idx;
+        }
+    }
+
+    function launchTestWindow() {
+        let t = sddmTabRoot.activeThemeName;
+        if (!t || testWindowProc.running) return;
+        let dir = sddmTabRoot.themeDirsMap[t] || ("/usr/share/sddm/themes/" + t);
+        testWindowProc.targetTheme = t;
+        testWindowProc.command = [
+            "sh", "-c",
+            "if command -v sddm-greeter-qt6 >/dev/null 2>&1; then "
+            + "exec sddm-greeter-qt6 --test-mode --theme \"$1\"; "
+            + "elif command -v sddm-greeter >/dev/null 2>&1; then "
+            + "exec sddm-greeter --test-mode --theme \"$1\"; "
+            + "else exit 127; fi",
+            "sh", dir
+        ];
+        testWindowProc.running = true;
+        sddmTabRoot.statusIsError = false;
+        sddmTabRoot.statusText = "Launching SDDM test window (" + t + ")…";
+    }
+
+    function runApplyWallpaper() {
+        if (applySddmProc.running) return;
+        applySddmProc.command = [
+            "sh", "-c",
+            "for p in \"$@\"; do [ -f \"$p\" ] && exec python3 \"$p\" --apply-sddm; done; exit 1",
+            "sh",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.shellRel1,
+            sddmTabRoot.shellRel2,
+            sddmTabRoot.shellRel3,
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py",
+            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper.py",
+            "/usr/local/bin/sync-wallpaper.py"
+        ];
+        applySddmProc.running = true;
+    }
+
+    function runApplyTheme(themeName) {
+        if (!themeName || applyThemeProc.running) return;
+        applyThemeProc.command = [
+            "sh", "-c",
+            "t=\"$1\"; shift; for p in \"$@\"; do [ -f \"$p\" ] && exec pkexec \"$p\" \"$t\"; done; exit 127",
+            "sh",
+            themeName,
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sddm-apply-theme.sh") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sddm-apply-theme.sh") : "",
+            sddmTabRoot.helperRel1,
+            sddmTabRoot.helperRel2,
+            sddmTabRoot.helperRel3,
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sddm-apply-theme.sh",
+            Quickshell.env("HOME") + "/.local/bin/sddm-apply-theme.sh",
+            "/usr/local/bin/sddm-apply-theme.sh"
+        ];
+        applyThemeProc.running = true;
+    }
+
+    Timer {
+        interval: 1000
+        running: sddmTabRoot.visible
+        repeat: true
+        onTriggered: sddmTabRoot.now = new Date()
+    }
+
+    Timer {
+        interval: 650
+        running: sddmTabRoot.visible && sddmTabRoot.demoPlaying
+        repeat: true
+        onTriggered: sddmTabRoot.demoStep = (sddmTabRoot.demoStep + 1) % 12
+    }
+
+    Timer {
+        interval: 2200
+        running: sddmTabRoot.visible
+        repeat: true
+        onTriggered: sddmTabRoot.refreshInfo()
+    }
+
     Process {
         id: infoProc
-        command: ["python3", sddmTabRoot.syncScript, "--sddm-info"]
+        command: [
+            "python3", "-c", sddmTabRoot.pyResolverScript,
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.shellRel1,
+            sddmTabRoot.shellRel2,
+            sddmTabRoot.shellRel3,
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py",
+            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper.py",
+            "/usr/local/bin/sync-wallpaper.py"
+        ]
         stdout: StdioCollector {
             onStreamFinished: text => {
                 try {
                     let d = JSON.parse(text.trim());
-                    if (d.themes) sddmTabRoot.infoThemes = d.themes;
-                    if (d.currentTheme) {
-                        sddmTabRoot.currentTheme = d.currentTheme;
-                        if (!sddmTabRoot.selectedTheme) sddmTabRoot.selectedTheme = d.currentTheme;
+                    if (Array.isArray(d.themes)) sddmTabRoot.infoThemes = d.themes;
+                    if (d.currentTheme !== undefined) sddmTabRoot.currentTheme = d.currentTheme;
+                    if (!sddmTabRoot.selectedTheme) {
+                        if (d.currentTheme && d.themes && d.themes.indexOf(d.currentTheme) !== -1) {
+                            sddmTabRoot.selectedTheme = d.currentTheme;
+                        } else if (Array.isArray(d.themes) && d.themes.length > 0) {
+                            sddmTabRoot.selectedTheme = d.themes[0];
+                        }
                     }
-                    if (d.desktopWallpaper !== undefined) sddmTabRoot.desktopWallpaper = d.desktopWallpaper;
-                    if (d.sddmBackground !== undefined) sddmTabRoot.sddmBackground = d.sddmBackground;
+                    if (d.desktopWallpaper !== undefined && d.desktopWallpaper !== sddmTabRoot.desktopWallpaper) {
+                        sddmTabRoot.desktopWallpaper = d.desktopWallpaper;
+                        sddmTabRoot.wpRev++;
+                    }
+                    if (d.sddmBackground !== undefined && d.sddmBackground !== sddmTabRoot.sddmBackground) {
+                        sddmTabRoot.sddmBackground = d.sddmBackground;
+                        sddmTabRoot.wpRev++;
+                    }
+                    if (d.desktopStill !== undefined) sddmTabRoot.desktopStill = d.desktopStill || "";
+                    if (d.themeBackgrounds) sddmTabRoot.themeBackgrounds = d.themeBackgrounds;
+                    if (d.themeConf) sddmTabRoot.themeConfMap = d.themeConf;
+                    if (d.themeMeta) sddmTabRoot.themeMetaMap = d.themeMeta;
+                    if (d.themeDirs) sddmTabRoot.themeDirsMap = d.themeDirs;
                     sddmTabRoot.sddmMatches = !!d.sddmMatches;
-                } catch (e) { /* keep previous values */ }
+                    sddmTabRoot.syncThemeDropdown();
+                } catch (e) {
+                    if (!sddmTabRoot.statusText) {
+                        sddmTabRoot.statusIsError = true;
+                        sddmTabRoot.statusText = "Could not read SDDM info (sync-wallpaper.py not found?)";
+                    }
+                }
             }
         }
     }
 
     Process {
         id: applySddmProc
-        command: ["python3", sddmTabRoot.syncScript, "--apply-sddm"]
         onExited: (code, status) => {
+            sddmTabRoot.statusIsError = (code !== 0);
             sddmTabRoot.statusText = code === 0
                 ? I18n.t("guide.sddm.applied", "SDDM wallpaper updated")
-                : I18n.t("guide.sddm.apply_failed", "Could not update SDDM background (permissions?)");
+                : I18n.t("guide.sddm.apply_failed", "Could not update SDDM background (permissions or script path)");
+            sddmTabRoot.wpRev++;
             sddmTabRoot.refreshInfo();
         }
     }
@@ -89,6 +358,7 @@ GuideTab {
     Process {
         id: applyThemeProc
         onExited: (code, status) => {
+            sddmTabRoot.statusIsError = (code !== 0);
             if (code === 0) {
                 sddmTabRoot.statusText = I18n.t("guide.sddm.theme_applied", "Login theme switched — applies at next login");
             } else if (code === 126 || code === 127) {
@@ -100,10 +370,27 @@ GuideTab {
         }
     }
 
+    Process {
+        id: testWindowProc
+        property string targetTheme: ""
+        onExited: (code, status) => {
+            if (code === 0) {
+                sddmTabRoot.statusIsError = false;
+                sddmTabRoot.statusText = "SDDM test window launched (" + targetTheme + ")";
+            } else {
+                sddmTabRoot.statusIsError = true;
+                sddmTabRoot.statusText = code === 127
+                    ? "sddm-greeter not found on this system"
+                    : "SDDM test window failed to start (theme: " + targetTheme + ")";
+            }
+        }
+    }
+
     onVisibleChanged: {
         if (visible) {
             syncSettings();
             refreshInfo();
+            wpRev++;
         }
     }
 
@@ -114,26 +401,524 @@ GuideTab {
 
     Connections {
         target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
         function onSettingsLoaded() {
             sddmTabRoot.syncSettings();
+            sddmTabRoot.refreshInfo();
+        }
+        function onRawSettingsChanged() {
+            sddmTabRoot.refreshInfo();
+        }
+    }
+
+    Connections {
+        target: typeof Wallpaper !== "undefined" ? Wallpaper : null
+        ignoreUnknownSignals: true
+        function onWallpaperChanged(screenName, path, transition) {
+            if (path) {
+                sddmTabRoot.desktopWallpaper = String(path).replace(/^file:\/\//, "");
+            }
+            sddmTabRoot.wpRev++;
+            sddmTabRoot.refreshInfo();
+        }
+        function onWallpaperCleared(screenName) {
+            sddmTabRoot.wpRev++;
+            sddmTabRoot.refreshInfo();
         }
     }
 
     Flickable {
         anchors.fill: parent
-        anchors.topMargin: rootObj.s(8)
-        anchors.leftMargin: rootObj.s(8)
-        anchors.rightMargin: rootObj.s(8)
-        anchors.bottomMargin: rootObj.s(8)
-        contentHeight: settingsCol.implicitHeight
+        anchors.margins: sddmTabRoot.sc(10)
+        contentWidth: width
+        contentHeight: settingsCol.implicitHeight + sddmTabRoot.sc(20)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         ColumnLayout {
             id: settingsCol
             width: parent.width
-            spacing: rootObj.s(6)
+            spacing: sddmTabRoot.sc(10)
 
+            // ══════════════════════════════════════════════
+            // 1. LIVE SDDM GREETER & REAL-TIME WALLPAPER PREVIEW
+            // ══════════════════════════════════════════════
+            Rectangle {
+                id: previewCard
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.max(sddmTabRoot.sc(228), Math.min(sddmTabRoot.sc(296), width * 0.46))
+                radius: sddmTabRoot.sc(16)
+                color: ThemeBackend.crust
+                border.width: 1
+                border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
+                clip: true
+
+                // A. Static Image Wallpaper (also the still-frame fallback for video)
+                Image {
+                    id: staticWpImg
+                    anchors.fill: parent
+                    visible: !sddmTabRoot.isGifPreview
+                        && !(sddmTabRoot.isVideoPreview && videoHost.videoItem !== null && !videoHost.videoFailed)
+                    source: {
+                        let p = sddmTabRoot.isVideoPreview ? sddmTabRoot.stillPreviewPath : sddmTabRoot.activePreviewPath;
+                        if (!p) return "";
+                        let u = String(p).startsWith("file://") ? String(p) : ("file://" + p);
+                        return u + "?v=" + sddmTabRoot.wpRev;
+                    }
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: false
+                    scale: sddmTabRoot.demoPlaying && !sddmTabRoot.isVideoPreview
+                        ? (1.0 + Math.sin(sddmTabRoot.demoStep * 0.5) * 0.015)
+                        : 1.0
+                    Behavior on scale { NumberAnimation { duration: 650; easing.type: Easing.InOutSine } }
+                }
+
+                // B. Animated GIF Wallpaper
+                AnimatedImage {
+                    anchors.fill: parent
+                    visible: sddmTabRoot.isGifPreview
+                    source: sddmTabRoot.isGifPreview ? sddmTabRoot.activePreviewUrl : ""
+                    fillMode: Image.PreserveAspectCrop
+                    playing: sddmTabRoot.visible && sddmTabRoot.demoPlaying
+                    cache: false
+                }
+
+                // C. Real-Time Video Wallpaper Player (QtMultimedia)
+                Item {
+                    id: videoHost
+                    anchors.fill: parent
+                    visible: sddmTabRoot.isVideoPreview && videoItem !== null && !videoFailed
+
+                    property var playerObj: null
+                    property var videoItem: null
+                    property bool videoFailed: false
+
+                    Connections {
+                        target: videoHost.playerObj
+                        ignoreUnknownSignals: true
+                        function onErrorOccurred() {
+                            videoHost.videoFailed = true;
+                            sddmTabRoot.refreshInfo(); // fetch desktopStill for the fallback
+                        }
+                    }
+
+                    function rebuildVideo() {
+                        if (videoItem) { videoItem.destroy(); videoItem = null; }
+                        if (playerObj) { playerObj.stop(); playerObj.destroy(); playerObj = null; }
+                        videoFailed = false;
+
+                        if (!sddmTabRoot.isVideoPreview || sddmTabRoot.activePreviewUrl === "") return;
+
+                        try {
+                            let qmlStr = 'import QtQuick; import QtMultimedia; Item { '
+                                + 'property alias player: mp; '
+                                + 'MediaPlayer { id: mp; source: "' + sddmTabRoot.activePreviewUrl.replace(/["\\]/g, '\\$&') + '"; loops: MediaPlayer.Infinite; audioOutput: AudioOutput { muted: true }; videoOutput: vo } '
+                                + 'VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop } '
+                                + '}';
+                            let obj = Qt.createQmlObject(qmlStr, videoHost, "SddmVideoPreview");
+                            if (obj && obj.player) {
+                                videoItem = obj;
+                                playerObj = obj.player;
+                                if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) playerObj.play();
+                            }
+                        } catch (e) {}
+                    }
+
+                    Connections {
+                        target: sddmTabRoot
+                        function onActivePreviewUrlChanged() { videoHost.rebuildVideo(); }
+                        function onIsVideoPreviewChanged() { videoHost.rebuildVideo(); }
+                        function onVisibleChanged() {
+                            if (!videoHost.playerObj) return;
+                            if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) videoHost.playerObj.play();
+                            else videoHost.playerObj.pause();
+                        }
+                        function onDemoPlayingChanged() {
+                            if (!videoHost.playerObj) return;
+                            if (sddmTabRoot.demoPlaying && sddmTabRoot.visible) videoHost.playerObj.play();
+                            else videoHost.playerObj.pause();
+                        }
+                    }
+
+                    Component.onCompleted: rebuildVideo()
+                }
+
+                // Soft readable vignette over wallpaper
+                Rectangle {
+                    anchors.fill: parent
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.36) }
+                        GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.22) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.68) }
+                    }
+                }
+
+                // ── Top Controls Overlay ──
+                RowLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: sddmTabRoot.sc(10)
+                    spacing: sddmTabRoot.sc(6)
+                    z: 4
+
+                    // Source Segmented Toggle (Desktop Live vs SDDM Current)
+                    Rectangle {
+                        implicitWidth: srcRow.implicitWidth + sddmTabRoot.sc(6)
+                        implicitHeight: sddmTabRoot.sc(26)
+                        radius: sddmTabRoot.sc(13)
+                        color: Qt.rgba(0, 0, 0, 0.62)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.16)
+
+                        Row {
+                            id: srcRow
+                            anchors.centerIn: parent
+                            spacing: sddmTabRoot.sc(2)
+
+                            Repeater {
+                                model: [
+                                    { id: "desktop", label: "Desktop Live" },
+                                    { id: "sddm",    label: "SDDM Current" }
+                                ]
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property bool act: sddmTabRoot.previewSourceMode === modelData.id
+                                    height: sddmTabRoot.sc(20)
+                                    width: sLbl.implicitWidth + sddmTabRoot.sc(14)
+                                    radius: sddmTabRoot.sc(10)
+                                    color: act ? ThemeBackend.mauve : "transparent"
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                                    Text {
+                                        id: sLbl
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(9)
+                                        font.bold: act
+                                        color: act ? ThemeBackend.crust : "#ffffff"
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: sddmTabRoot.previewSourceMode = modelData.id
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Live / Video Badge
+                    Rectangle {
+                        implicitWidth: liveTagRow.implicitWidth + sddmTabRoot.sc(12)
+                        implicitHeight: sddmTabRoot.sc(24)
+                        radius: sddmTabRoot.sc(12)
+                        color: Qt.rgba(0, 0, 0, 0.58)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.14)
+
+                        RowLayout {
+                            id: liveTagRow
+                            anchors.centerIn: parent
+                            spacing: sddmTabRoot.sc(5)
+                            Rectangle {
+                                width: sddmTabRoot.sc(6); height: sddmTabRoot.sc(6); radius: sddmTabRoot.sc(3)
+                                color: sddmTabRoot.isVideoPreview ? ThemeBackend.blue : ThemeBackend.green
+                            }
+                            Text {
+                                text: sddmTabRoot.isVideoPreview ? "VIDEO WP" : "LIVE PREVIEW"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(8)
+                                font.bold: true
+                                font.letterSpacing: 0.6
+                                color: "#ffffff"
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    // Play / Pause Button
+                    Rectangle {
+                        width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26); radius: sddmTabRoot.sc(13)
+                        color: playMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0, 0, 0, 0.62)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.18)
+                        Text {
+                            anchors.centerIn: parent
+                            text: sddmTabRoot.demoPlaying ? "󰏤" : "󰐊"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: sddmTabRoot.sc(12)
+                            color: playMa.containsMouse ? ThemeBackend.crust : "#ffffff"
+                        }
+                        MouseArea {
+                            id: playMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sddmTabRoot.demoPlaying = !sddmTabRoot.demoPlaying
+                        }
+                    }
+
+                    // Launch Real SDDM Test Window
+                    Rectangle {
+                        implicitWidth: testBtnRow.implicitWidth + sddmTabRoot.sc(14)
+                        implicitHeight: sddmTabRoot.sc(26)
+                        radius: sddmTabRoot.sc(13)
+                        color: testMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0, 0, 0, 0.62)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.18)
+
+                        RowLayout {
+                            id: testBtnRow
+                            anchors.centerIn: parent
+                            spacing: sddmTabRoot.sc(4)
+                            Text {
+                                text: "󰍹"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: sddmTabRoot.sc(11)
+                                color: testMa.containsMouse ? ThemeBackend.crust : "#ffffff"
+                            }
+                            Text {
+                                text: "Test Window"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(9)
+                                font.bold: true
+                                color: testMa.containsMouse ? ThemeBackend.crust : "#ffffff"
+                            }
+                        }
+                        MouseArea {
+                            id: testMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sddmTabRoot.launchTestWindow()
+                        }
+                    }
+                }
+
+                // ── Center Mock SDDM Greeter Screen ──
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: sddmTabRoot.sc(7)
+                    z: 3
+
+                    // Subtle dark backing pill behind clock for crisp contrast on bright wallpapers
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: Math.max(clkTxt.implicitWidth, dateTxt.implicitWidth) + sddmTabRoot.sc(28)
+                        implicitHeight: clkCol.implicitHeight + sddmTabRoot.sc(10)
+                        radius: sddmTabRoot.sc(14)
+                        color: Qt.rgba(0.05, 0.05, 0.08, 0.42)
+
+                        ColumnLayout {
+                            id: clkCol
+                            anchors.centerIn: parent
+                            spacing: 0
+
+                            Text {
+                                id: clkTxt
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Qt.formatTime(sddmTabRoot.now, "HH:mm")
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(32)
+                                font.bold: true
+                                color: "#ffffff"
+                            }
+
+                            Text {
+                                id: dateTxt
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Qt.formatDate(sddmTabRoot.now, "dddd, dd MMMM")
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(9.5)
+                                color: Qt.rgba(1, 1, 1, 0.88)
+                            }
+                        }
+                    }
+
+                    // Frosted SDDM User & Password Box
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: sddmTabRoot.sc(224)
+                        implicitHeight: sddmTabRoot.sc(76)
+                        radius: sddmTabRoot.sc(14)
+                        color: Qt.rgba(0.07, 0.07, 0.10, 0.72)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.22)
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: sddmTabRoot.sc(9)
+                            spacing: sddmTabRoot.sc(7)
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: sddmTabRoot.sc(7)
+
+                                Rectangle {
+                                    width: sddmTabRoot.sc(24); height: sddmTabRoot.sc(24); radius: sddmTabRoot.sc(12)
+                                    color: Qt.alpha(sddmTabRoot.themeAccent, 0.35)
+                                    border.width: 1
+                                    border.color: sddmTabRoot.themeAccent
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰀄"
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: sddmTabRoot.sc(12)
+                                        color: "#ffffff"
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    text: Quickshell.env("USER") || "user"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: sddmTabRoot.sc(10.5)
+                                    font.bold: true
+                                    color: "#ffffff"
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    implicitWidth: sesTxt.implicitWidth + sddmTabRoot.sc(10)
+                                    implicitHeight: sddmTabRoot.sc(17)
+                                    radius: sddmTabRoot.sc(6)
+                                    color: Qt.rgba(1, 1, 1, 0.1)
+                                    Text {
+                                        id: sesTxt
+                                        anchors.centerIn: parent
+                                        text: sddmTabRoot.sessionLabel
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(8)
+                                        font.bold: true
+                                        color: Qt.rgba(1, 1, 1, 0.82)
+                                    }
+                                }
+                            }
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: sddmTabRoot.sc(26)
+                                radius: sddmTabRoot.sc(8)
+                                color: Qt.rgba(1, 1, 1, 0.12)
+                                border.width: 1
+                                border.color: sddmTabRoot.demoStep >= 9 ? ThemeBackend.green : Qt.rgba(1, 1, 1, 0.18)
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: sddmTabRoot.sc(8)
+                                    anchors.rightMargin: sddmTabRoot.sc(4)
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        readonly property int dotCount: Math.min(8, sddmTabRoot.demoStep)
+                                        text: sddmTabRoot.demoStep >= 9
+                                            ? "Unlocking session…"
+                                            : (dotCount === 0 ? "Password…" : "•".repeat(dotCount))
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(9.5)
+                                        color: sddmTabRoot.demoStep >= 9
+                                            ? ThemeBackend.green
+                                            : (dotCount === 0 ? Qt.rgba(1, 1, 1, 0.45) : "#ffffff")
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        width: sddmTabRoot.sc(18); height: sddmTabRoot.sc(18); radius: sddmTabRoot.sc(5)
+                                        color: sddmTabRoot.demoStep >= 9 ? ThemeBackend.green : sddmTabRoot.themeAccent
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: sddmTabRoot.demoStep >= 9 ? "󰄬" : "󰅂"
+                                            font.family: ThemeBackend.iconFont
+                                            font.pixelSize: sddmTabRoot.sc(10)
+                                            color: ThemeBackend.crust
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── Bottom Metadata & Sync Status Strip (Layout.minimumWidth: 0 prevents clipping) ──
+                RowLayout {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.margins: sddmTabRoot.sc(10)
+                    spacing: sddmTabRoot.sc(8)
+                    z: 4
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: "󰸉  " + sddmTabRoot.basenameOf(sddmTabRoot.activePreviewPath)
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: sddmTabRoot.sc(9.5)
+                        color: Qt.rgba(1, 1, 1, 0.9)
+                        elide: Text.ElideRight
+                    }
+
+                    Rectangle {
+                        implicitWidth: thPill.implicitWidth + sddmTabRoot.sc(12)
+                        implicitHeight: sddmTabRoot.sc(20)
+                        radius: sddmTabRoot.sc(6)
+                        color: Qt.rgba(0, 0, 0, 0.62)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                        Text {
+                            id: thPill
+                            anchors.centerIn: parent
+                            text: "Theme: " + sddmTabRoot.themeDisplayName
+                                + (sddmTabRoot.themeStyleHint ? " • " + sddmTabRoot.themeStyleHint : "")
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: sddmTabRoot.sc(8.5)
+                            font.bold: true
+                            color: "#ffffff"
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: syncPillRow.implicitWidth + sddmTabRoot.sc(12)
+                        implicitHeight: sddmTabRoot.sc(20)
+                        radius: sddmTabRoot.sc(6)
+                        color: sddmTabRoot.sddmMatches
+                            ? Qt.rgba(0.10, 0.28, 0.16, 0.85)
+                            : Qt.rgba(0.30, 0.22, 0.08, 0.85)
+                        border.width: 1
+                        border.color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow
+
+                        RowLayout {
+                            id: syncPillRow
+                            anchors.centerIn: parent
+                            spacing: sddmTabRoot.sc(4)
+                            Text {
+                                text: sddmTabRoot.sddmMatches ? "󰄬" : "󰀦"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: sddmTabRoot.sc(9.5)
+                                color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow
+                            }
+                            Text {
+                                text: sddmTabRoot.sddmMatches ? "Synced" : "Differs"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(8.5)
+                                font.bold: true
+                                color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ══════════════════════════════════════════════
+            // 2. WALLPAPER SYNC CONTROLS
+            // ══════════════════════════════════════════════
             SettingsBlob {
                 SettingsRow {
                     rootObj: sddmTabRoot.rootObj
@@ -152,7 +937,11 @@ GuideTab {
                         onToggled: function(val) {
                             sddmTabRoot.currentSync = val;
                             sddmTabRoot.updateSddmSetting("syncWallpaper", val);
-                            if (val && !applySddmProc.running) applySddmProc.running = true;
+                            sddmTabRoot.statusIsError = false;
+                            sddmTabRoot.statusText = val
+                                ? "Wallpaper sync on — applying current wallpaper to SDDM"
+                                : "Wallpaper sync off — login screen keeps its current background";
+                            if (val) sddmTabRoot.runApplyWallpaper();
                         }
                     }
                 }
@@ -165,46 +954,90 @@ GuideTab {
 
                     ClickButton {
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        implicitHeight: rootObj.s(32)
-                        horizontalPadding: rootObj.s(14)
+                        implicitHeight: sddmTabRoot.sc(32)
+                        horizontalPadding: sddmTabRoot.sc(14)
                         buttonText: I18n.t("guide.sddm.apply_now", "Apply to SDDM now")
                         buttonIcon: "󰌾"
-                        iconFontSize: rootObj.s(15)
-                        textFontSize: rootObj.s(11)
+                        iconFontSize: sddmTabRoot.sc(15)
+                        textFontSize: sddmTabRoot.sc(11)
                         accentColor: ThemeBackend.mauve
                         textColor: ThemeBackend.crust
                         cornerRadius: ThemeBackend.borderRadius
-                        onClicked: {
-                            if (!applySddmProc.running) applySddmProc.running = true;
-                        }
+                        onClicked: sddmTabRoot.runApplyWallpaper()
                     }
                 }
             }
 
+            // ══════════════════════════════════════════════
+            // 3. LOGIN THEME SELECTOR & APPLY
+            // ══════════════════════════════════════════════
             SettingsBlob {
+                z: 5
+
                 SettingsRow {
                     rootObj: sddmTabRoot.rootObj
                     icon: "󰏘"
                     title: I18n.t("guide.sddm.theme.title", "Login theme (SDDM)")
-                    description: (sddmTabRoot.currentTheme ? sddmTabRoot.currentTheme : "—") + "  •  " + sddmTabRoot.bgBasename()
+                    description: (sddmTabRoot.currentTheme ? sddmTabRoot.currentTheme : "No theme detected") + "  •  " + sddmTabRoot.bgBasename()
 
-                    Dropdown {
-                        id: themeDropdown
+                    RowLayout {
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        implicitWidth: rootObj.s(200)
-                        implicitHeight: rootObj.s(32)
-                        options: sddmTabRoot.infoThemes
-                        currentIndex: Math.max(0, sddmTabRoot.infoThemes.indexOf(sddmTabRoot.selectedTheme || sddmTabRoot.currentTheme))
-                        accentColor: ThemeBackend.mauve
-                        baseColor: ThemeBackend.surface0
-                        hoverColor: ThemeBackend.surface1
-                        dropdownColor: ThemeBackend.surface0
-                        borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                        textColor: ThemeBackend.text
-                        activeTextColor: ThemeBackend.crust
-                        fontPixelSize: rootObj.s(11)
-                        onValueChanged: function(index, value) {
-                            sddmTabRoot.selectedTheme = value;
+                        spacing: sddmTabRoot.sc(6)
+
+                        Rectangle {
+                            width: sddmTabRoot.sc(32)
+                            height: sddmTabRoot.sc(32)
+                            radius: ThemeBackend.borderRadius
+                            color: refThMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
+                            border.width: 1
+                            border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰑐"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: sddmTabRoot.sc(13)
+                                color: ThemeBackend.subtext1
+                            }
+
+                            MouseArea {
+                                id: refThMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    sddmTabRoot.refreshInfo();
+                                    sddmTabRoot.statusIsError = false;
+                                    sddmTabRoot.statusText = "Refreshing installed SDDM themes…";
+                                }
+                            }
+                        }
+
+                        Dropdown {
+                            id: themeDropdown
+                            implicitWidth: sddmTabRoot.sc(200)
+                            implicitHeight: sddmTabRoot.sc(32)
+                            options: sddmTabRoot.infoThemes
+                            placeholderText: sddmTabRoot.currentTheme
+                                ? sddmTabRoot.currentTheme
+                                : I18n.t("common.select", "Select theme")
+                            accentColor: ThemeBackend.mauve
+                            baseColor: ThemeBackend.surface0
+                            hoverColor: ThemeBackend.surface1
+                            dropdownColor: ThemeBackend.surface0
+                            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                            textColor: ThemeBackend.text
+                            activeTextColor: ThemeBackend.crust
+                            fontPixelSize: sddmTabRoot.sc(11)
+                            onClicked: sddmTabRoot.refreshInfo()
+                            onValueChanged: function(index, value) {
+                                sddmTabRoot.selectedTheme = value;
+                                sddmTabRoot.wpRev++;
+                                sddmTabRoot.statusIsError = false;
+                                sddmTabRoot.statusText = value === sddmTabRoot.currentTheme
+                                    ? "Previewing current login theme (" + value + ")"
+                                    : "Previewing theme " + value + " — press Apply theme (pkexec) to use it";
+                            }
                         }
                     }
                 }
@@ -217,48 +1050,68 @@ GuideTab {
 
                     ClickButton {
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        implicitHeight: rootObj.s(32)
-                        horizontalPadding: rootObj.s(14)
+                        implicitHeight: sddmTabRoot.sc(32)
+                        horizontalPadding: sddmTabRoot.sc(14)
                         buttonText: I18n.t("guide.sddm.theme_apply.btn", "Apply theme")
                         buttonIcon: "󰏘"
-                        iconFontSize: rootObj.s(15)
-                        textFontSize: rootObj.s(11)
+                        iconFontSize: sddmTabRoot.sc(15)
+                        textFontSize: sddmTabRoot.sc(11)
                         accentColor: ThemeBackend.mauve
                         textColor: ThemeBackend.crust
                         cornerRadius: ThemeBackend.borderRadius
                         onClicked: {
                             let t = sddmTabRoot.selectedTheme || sddmTabRoot.currentTheme;
-                            if (!t || applyThemeProc.running) return;
-                            applyThemeProc.command = ["pkexec", sddmTabRoot.themeHelper, t];
-                            applyThemeProc.running = true;
+                            sddmTabRoot.runApplyTheme(t);
                         }
                     }
                 }
             }
 
-            Text {
+            // ══════════════════════════════════════════════
+            // 4. STATUS & FEEDBACK BANNER
+            // ══════════════════════════════════════════════
+            Rectangle {
                 Layout.fillWidth: true
-                Layout.leftMargin: rootObj.s(4)
-                Layout.rightMargin: rootObj.s(4)
-                text: sddmTabRoot.sddmMatches
-                    ? I18n.t("guide.sddm.matches", "Login screen matches the desktop wallpaper")
-                    : I18n.t("guide.sddm.nomatch", "Login screen differs from the desktop wallpaper")
-                color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.subtext0
-                font.family: ThemeBackend.fontFamily
-                font.pixelSize: rootObj.s(11)
-                wrapMode: Text.WordWrap
-            }
+                implicitHeight: statusBannerRow.implicitHeight + sddmTabRoot.sc(16)
+                radius: sddmTabRoot.sc(12)
+                readonly property color stCol: sddmTabRoot.statusText !== ""
+                    ? (sddmTabRoot.statusIsError ? ThemeBackend.red : ThemeBackend.mauve)
+                    : (sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow)
+                color: Qt.alpha(stCol, 0.14)
+                border.width: 1
+                border.color: Qt.alpha(stCol, 0.35)
 
-            Text {
-                Layout.fillWidth: true
-                Layout.leftMargin: rootObj.s(4)
-                Layout.rightMargin: rootObj.s(4)
-                visible: sddmTabRoot.statusText !== ""
-                text: sddmTabRoot.statusText
-                color: ThemeBackend.subtext0
-                font.family: ThemeBackend.fontFamily
-                font.pixelSize: rootObj.s(11)
-                wrapMode: Text.WordWrap
+                RowLayout {
+                    id: statusBannerRow
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.margins: sddmTabRoot.sc(12)
+                    spacing: sddmTabRoot.sc(8)
+
+                    Text {
+                        text: sddmTabRoot.statusText !== ""
+                            ? (sddmTabRoot.statusIsError ? "󰅙" : "󰄬")
+                            : (sddmTabRoot.sddmMatches ? "󰄬" : "󰀦")
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: sddmTabRoot.sc(15)
+                        color: parent.parent.stCol
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: sddmTabRoot.statusText !== ""
+                            ? sddmTabRoot.statusText
+                            : (sddmTabRoot.sddmMatches
+                                ? I18n.t("guide.sddm.matches", "Login screen matches the desktop wallpaper")
+                                : I18n.t("guide.sddm.nomatch", "Login screen differs from the desktop wallpaper"))
+                        color: ThemeBackend.text
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: sddmTabRoot.sc(11)
+                        wrapMode: Text.WordWrap
+                    }
+                }
             }
         }
     }
