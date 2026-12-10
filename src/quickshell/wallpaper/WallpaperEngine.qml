@@ -339,7 +339,11 @@ ShellRoot {
 
                 Timer {
                     id: liveFrameGrabTimer
-                    interval: 200
+                    // 100ms: glass lagged ~a frame behind the 60fps video at
+                    // 200ms and read as "slow". The grab is /8 now (below),
+                    // so doubling the rate costs about the same encode time
+                    // as /6 @ 200ms did - no extra judder on the video.
+                    interval: 100
                     repeat: true
                     // Also grab live frames when a per-widget Liquid Glass
                     // surface is on screen (wLiquid) even if the global
@@ -348,10 +352,11 @@ ShellRoot {
                     onTriggered: {
                         if (barWindow.width <= 0 || barWindow.height <= 0) return;
                         // Small grab: glass is frosted/refracted anyway, and
-                        // a /4 grab + PNG save every 200ms stalled the GUI
-                        // thread enough to judder the video itself.
-                        const gw = Math.max(1, Math.round(barWindow.width / 6));
-                        const gh = Math.max(1, Math.round(barWindow.height / 6));
+                        // a large grab + PNG save stalled the GUI thread
+                        // enough to judder the video itself. /8 @ 100ms
+                        // keeps the encode load where /6 @ 200ms was.
+                        const gw = Math.max(1, Math.round(barWindow.width / 8));
+                        const gh = Math.max(1, Math.round(barWindow.height / 8));
                         if (barWindow.liveVideoPlayingA && (!barWindow._grabbingA || Date.now() - barWindow._grabStartA > 1000) && videoLoaderA.item) {
                             barWindow._grabbingA = true;
                             barWindow._grabStartA = Date.now();
@@ -363,11 +368,9 @@ ShellRoot {
                                     barWindow.liveFrameUrlA = result.url;
                                     // Publish every grabbed frame to the
                                     // layer snapshot WallpaperBlur samples
-                                    // (~200ms), so glass follows the live
+                                    // (~100ms), so glass follows the live
                                     // video in realtime instead of stepping
                                     // once a second or freezing entirely.
-                                    // (100ms churn made the video itself
-                                    // judder under grab/repaint load.)
                                     if (result.saveToFile("file://" + barWindow.layerSnapshotPathA)) {
                                         barWindow.snapReadyA = true;
                                         barWindow.snapRevA++;
