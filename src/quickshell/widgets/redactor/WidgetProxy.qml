@@ -87,6 +87,12 @@ Item {
         return raw === undefined || raw === null || raw === ""
             ? true : (raw === true || raw === 1 || raw === "1" || raw === "true");
     }
+    readonly property bool wOutlineExplicit: {
+        const raw = (model && model.wOutline !== undefined) ? model.wOutline : undefined;
+        return raw === true || raw === 1 || raw === "1" || raw === "true";
+    }
+    readonly property bool outlineOverlayVisible: widgetProxy.outlineOn
+        && (widgetProxy.glassBgVisible || widgetProxy.wOutlineExplicit)
 
     property alias preview: preview
     property string wType: model.wType || ""
@@ -542,12 +548,19 @@ Item {
                 }
             }
 
-            // 3. Glass / border highlight
-            border.width: widgetProxy.outlineOn ? 1 : 0
+            // 3. Glass / border highlight (overlay above preview owns it when visible)
+            border.width: widgetProxy.outlineOn && !widgetProxy.outlineOverlayVisible ? 1 : 0
             border.color: widgetProxy.wGlass > 0
                 ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (widgetProxy.wGlass / 100) * 0.22))
                 : Qt.alpha(ThemeBackend.mauve, 0.25)
         }
+
+        // Clip the face preview to the widget corners (same as desktop).
+        Rectangle {
+            anchors.fill: parent
+            radius: widgetProxy.wCornerRadius
+            color: "transparent"
+            clip: true
 
         Loader {
             id: preview
@@ -635,6 +648,18 @@ Item {
                     redactorMode.tryBeginEnter();
                 }
             }
+        }
+        }
+
+        // Outline above the preview (mirrors desktop Widget.qml).
+        Rectangle {
+            anchors.fill: parent
+            radius: widgetProxy.wCornerRadius
+            color: "transparent"
+            border.width: widgetProxy.outlineOverlayVisible ? 1 : 0
+            border.color: widgetProxy.wGlass > 0
+                ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (widgetProxy.wGlass / 100) * 0.22))
+                : Qt.alpha(ThemeBackend.mauve, 0.25)
         }
 
         Item {

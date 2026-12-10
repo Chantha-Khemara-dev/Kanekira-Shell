@@ -75,6 +75,14 @@ PanelWindow {
         return raw === undefined || raw === null || raw === ""
             ? true : (raw === true || raw === 1 || raw === "1" || raw === "true")
     }
+    readonly property bool wOutlineExplicit: {
+        const raw = root.customProps ? root.customProps.wOutline : undefined
+        return raw === true || raw === 1 || raw === "1" || raw === "true"
+    }
+    // Border overlay above the face (faces that draw their own opaque card
+    // would otherwise hide the plate border entirely).
+    readonly property bool outlineOverlayVisible: root.outlineOn
+        && (root.glassBgVisible || root.wOutlineExplicit)
 
     readonly property real auraMargin: 8
 
@@ -306,8 +314,8 @@ PanelWindow {
                 }
             }
 
-            // 3. Glass / hover border highlight
-            border.width: root.outlineOn ? 1 : 0
+            // 3. Glass / hover border highlight (overlay above face owns it when visible)
+            border.width: root.outlineOn && !root.outlineOverlayVisible ? 1 : 0
             border.color: root.wGlassEnabled
                 ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (root.wGlass / 100) * 0.22))
                 : Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)
@@ -315,6 +323,14 @@ PanelWindow {
                 ColorAnimation { duration: 200 }
             }
         }
+
+        // Clip the face to the widget corners (faces draw their own cards;
+        // without this the Corners setting has no visible effect on them).
+        Rectangle {
+            anchors.fill: parent
+            radius: root.wCornerRadius
+            color: "transparent"
+            clip: true
 
         Loader {
             id: faceLoader
@@ -348,6 +364,21 @@ PanelWindow {
                 }
                 root.applyCustomProps();
                 root.updateEffectiveSize();
+            }
+        }
+        }
+
+        // Outline above the face (same colors as the plate border).
+        Rectangle {
+            anchors.fill: parent
+            radius: root.wCornerRadius
+            color: "transparent"
+            border.width: root.outlineOverlayVisible ? 1 : 0
+            border.color: root.wGlassEnabled
+                ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (root.wGlass / 100) * 0.22))
+                : Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)
+            Behavior on border.color {
+                ColorAnimation { duration: 200 }
             }
         }
 

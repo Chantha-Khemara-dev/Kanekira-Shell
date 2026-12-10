@@ -1375,9 +1375,8 @@ Item {
 
                     GridLayout {
                         Layout.fillWidth: true
-                        // iRiS: 4 design cards per row (1-2 designs keep full-width rows).
-                        columns: bottomChrome.variantsList.length <= 2
-                            ? Math.max(1, bottomChrome.variantsList.length) : 4
+                        // iRiS: up to 4 design cards per row, filling the row.
+                        columns: Math.max(1, Math.min(4, bottomChrome.variantsList.length))
                         columnSpacing: s(8)
                         rowSpacing: s(8)
 
