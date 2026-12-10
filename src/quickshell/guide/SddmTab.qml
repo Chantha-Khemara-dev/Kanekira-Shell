@@ -126,6 +126,14 @@ GuideTab {
         return (sddmBackground === desktopWallpaper) ? (desktopStill || "") : "";
     }
 
+    // Wallpaper thumbnail for the login-style design cards (still frame for video).
+    readonly property string styleCardSource: {
+        let p = String(stillPreviewPath || activePreviewPath || "");
+        if (p === "") return "";
+        let u = p.startsWith("file://") ? p : ("file://" + p);
+        return u + "?v=" + wpRev;
+    }
+
     readonly property string activePreviewUrl: {
         let p = String(activePreviewPath || "").trim();
         if (p === "") return "";
@@ -1259,6 +1267,9 @@ GuideTab {
 
                 // Login look (only themes that offer several, e.g. ii-pixel in
                 // niri/iNiR: classic + iris cover/frame/lens). Hidden otherwise.
+                // iRiS-style design cards (like iNiR's widget Look tab): a mini
+                // preview carved from the real wallpaper per look, name + desc,
+                // selected card turns white with a check badge.
                 SettingsRow {
                     rootObj: sddmTabRoot.rootObj
                     hiddenByConfig: !sddmTabRoot.themeHasStyles
@@ -1273,51 +1284,184 @@ GuideTab {
                         }
                     }
 
-                    Rectangle {
-                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        implicitWidth: styleRow.implicitWidth + sddmTabRoot.sc(6)
-                        implicitHeight: sddmTabRoot.sc(32)
-                        radius: ThemeBackend.borderRadius
-                        color: ThemeBackend.surface0
-                        border.width: 1
-                        border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
+                    bottomContent: GridLayout {
+                        Layout.fillWidth: true
+                        columns: Math.max(2, Math.min(4, Math.floor(width / sddmTabRoot.sc(150))))
+                        columnSpacing: sddmTabRoot.sc(8)
+                        rowSpacing: sddmTabRoot.sc(8)
 
-                        Row {
-                            id: styleRow
-                            anchors.centerIn: parent
-                            spacing: sddmTabRoot.sc(2)
+                        Repeater {
+                            model: [
+                                { id: "classic", name: "Classic", desc: "Clock, then login" },
+                                { id: "cover", name: "Cover", desc: "Sharp picture, corner clock" },
+                                { id: "frame", name: "Frame", desc: "Picture in a mat" },
+                                { id: "lens", name: "Lens", desc: "Time cut from picture" }
+                            ]
 
-                            Repeater {
-                                model: [
-                                    { id: "classic", label: "Classic" },
-                                    { id: "cover", label: "Cover" },
-                                    { id: "frame", label: "Frame" },
-                                    { id: "lens", label: "Lens" }
-                                ]
-                                Rectangle {
-                                    required property var modelData
-                                    readonly property bool act: sddmTabRoot.currentStyle === modelData.id
-                                    height: sddmTabRoot.sc(26)
-                                    width: stLbl.implicitWidth + sddmTabRoot.sc(16)
-                                    radius: ThemeBackend.borderRadius
-                                    color: act ? ThemeBackend.mauve : "transparent"
-                                    Behavior on color { ColorAnimation { duration: 130 } }
+                            delegate: Rectangle {
+                                id: styleCard
+                                required property var modelData
+                                readonly property bool selected: sddmTabRoot.currentStyle === modelData.id
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: sddmTabRoot.sc(108)
+                                radius: sddmTabRoot.sc(12)
+                                color: selected ? "#ffffff" : Qt.alpha(ThemeBackend.surface0, 0.55)
+                                border.width: selected ? sddmTabRoot.sc(2) : 1
+                                border.color: selected ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.12)
+                                clip: true
+                                Behavior on color { ColorAnimation { duration: 150 } }
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: sddmTabRoot.sc(8)
+                                    spacing: sddmTabRoot.sc(5)
+
+                                    // Mini preview of this look, from the real wallpaper
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: sddmTabRoot.sc(46)
+                                        radius: sddmTabRoot.sc(8)
+                                        color: ThemeBackend.surface2
+                                        clip: true
+
+                                        Image {
+                                            anchors.fill: parent
+                                            anchors.margins: styleCard.modelData.id === "frame" ? sddmTabRoot.sc(5) : 0
+                                            anchors.bottomMargin: styleCard.modelData.id === "frame" ? sddmTabRoot.sc(11) : 0
+                                            source: sddmTabRoot.styleCardSource
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            sourceSize.width: sddmTabRoot.sc(320)
+                                            visible: sddmTabRoot.styleCardSource !== ""
+                                            layer.enabled: styleCard.modelData.id === "lens"
+                                            layer.effect: MultiEffect { blurEnabled: true; blurMax: 24; blur: 0.7 }
+                                        }
+
+                                        // Classic: centered clock pill
+                                        Rectangle {
+                                            visible: styleCard.modelData.id === "classic"
+                                            anchors.centerIn: parent
+                                            width: sddmTabRoot.sc(36)
+                                            height: sddmTabRoot.sc(20)
+                                            radius: sddmTabRoot.sc(10)
+                                            color: Qt.rgba(0, 0, 0, 0.5)
+                                            Column {
+                                                anchors.centerIn: parent
+                                                spacing: sddmTabRoot.sc(3)
+                                                Rectangle {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    width: sddmTabRoot.sc(18); height: sddmTabRoot.sc(3)
+                                                    radius: sddmTabRoot.sc(1.5)
+                                                    color: "#ffffff"
+                                                }
+                                                Rectangle {
+                                                    anchors.horizontalCenter: parent.horizontalCenter
+                                                    width: sddmTabRoot.sc(11); height: sddmTabRoot.sc(2.5)
+                                                    radius: sddmTabRoot.sc(1.2)
+                                                    color: Qt.rgba(1, 1, 1, 0.75)
+                                                }
+                                            }
+                                        }
+
+                                        // Cover: clock bars bottom-left, picture sharp
+                                        Column {
+                                            visible: styleCard.modelData.id === "cover"
+                                            anchors.left: parent.left
+                                            anchors.bottom: parent.bottom
+                                            anchors.margins: sddmTabRoot.sc(6)
+                                            spacing: sddmTabRoot.sc(3)
+                                            Rectangle {
+                                                width: sddmTabRoot.sc(24); height: sddmTabRoot.sc(5)
+                                                radius: sddmTabRoot.sc(2.5)
+                                                color: "#ffffff"
+                                            }
+                                            Rectangle {
+                                                width: sddmTabRoot.sc(15); height: sddmTabRoot.sc(3.5)
+                                                radius: sddmTabRoot.sc(1.7)
+                                                color: Qt.rgba(1, 1, 1, 0.8)
+                                            }
+                                        }
+
+                                        // Frame: small bar centered in the mat below the picture
+                                        Rectangle {
+                                            visible: styleCard.modelData.id === "frame"
+                                            anchors.bottom: parent.bottom
+                                            anchors.bottomMargin: sddmTabRoot.sc(4)
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            width: sddmTabRoot.sc(18); height: sddmTabRoot.sc(3)
+                                            radius: sddmTabRoot.sc(1.5)
+                                            color: Qt.alpha(ThemeBackend.text, 0.65)
+                                        }
+
+                                        // Lens: ring cut into the blurred picture + clock bar
+                                        Rectangle {
+                                            visible: styleCard.modelData.id === "lens"
+                                            anchors.left: parent.left
+                                            anchors.leftMargin: sddmTabRoot.sc(9)
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26)
+                                            radius: sddmTabRoot.sc(13)
+                                            color: "transparent"
+                                            border.width: sddmTabRoot.sc(2)
+                                            border.color: "#ffffff"
+                                        }
+                                        Rectangle {
+                                            visible: styleCard.modelData.id === "lens"
+                                            anchors.left: parent.left
+                                            anchors.bottom: parent.bottom
+                                            anchors.margins: sddmTabRoot.sc(6)
+                                            width: sddmTabRoot.sc(18); height: sddmTabRoot.sc(4)
+                                            radius: sddmTabRoot.sc(2)
+                                            color: "#ffffff"
+                                        }
+                                    }
 
                                     Text {
-                                        id: stLbl
-                                        anchors.centerIn: parent
-                                        text: modelData.label
+                                        Layout.fillWidth: true
+                                        text: styleCard.modelData.name
                                         font.family: ThemeBackend.fontFamily
-                                        font.pixelSize: sddmTabRoot.sc(10)
-                                        font.bold: act
-                                        color: act ? ThemeBackend.crust : ThemeBackend.text
+                                        font.pixelSize: sddmTabRoot.sc(11.5)
+                                        font.bold: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        color: styleCard.selected ? "#17171f" : ThemeBackend.text
                                     }
 
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: sddmTabRoot.setLoginStyle(modelData.id)
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: styleCard.modelData.desc
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(9)
+                                        horizontalAlignment: Text.AlignHCenter
+                                        color: styleCard.selected ? Qt.rgba(0.09, 0.09, 0.12, 0.62) : ThemeBackend.subtext0
+                                        elide: Text.ElideRight
                                     }
+                                }
+
+                                // Selected check badge (iRiS-style)
+                                Rectangle {
+                                    visible: styleCard.selected
+                                    anchors.top: parent.top
+                                    anchors.right: parent.right
+                                    anchors.margins: sddmTabRoot.sc(6)
+                                    width: sddmTabRoot.sc(16)
+                                    height: sddmTabRoot.sc(16)
+                                    radius: sddmTabRoot.sc(8)
+                                    color: ThemeBackend.mauve
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "✓"
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(10)
+                                        font.bold: true
+                                        color: ThemeBackend.crust
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: sddmTabRoot.setLoginStyle(styleCard.modelData.id)
                                 }
                             }
                         }
