@@ -50,6 +50,9 @@ Singleton {
 
     function _persistResume(): void {
         if (!root.currentVideoId) return
+        // While a startup resume is still pending the stream may not be loaded
+        // yet and currentPosition reads 0 — don't overwrite the saved position.
+        if (_resumeSeekTimer.running && _resumeSeekTimer._targetPosition > 3 && root.currentPosition < 3) return
         const resume = {
             videoId: root.currentVideoId,
             title: root.currentTitle,
@@ -93,13 +96,26 @@ Singleton {
 
     Timer {
         id: _resumeSeekTimer
-        interval: 1500
-        repeat: false
+        interval: 1000
+        repeat: true
         property real _targetPosition: 0
+        property int _tries: 0
         onTriggered: {
-            if (_resumeSeekTimer._targetPosition > 3) {
-                root.seek(_resumeSeekTimer._targetPosition)
+            _tries++
+            if (_targetPosition <= 3 || _tries > 60) {
+                stop()
+                return
             }
+            // Backup for the --start launch arg (the primary resume mechanism):
+            // seek over mpv IPC — the socket always belongs to the current mpv,
+            // unlike the MPRIS player object, which can be stale during startup
+            // player churn and report bogus positions. Stop once the polled
+            // position is on target.
+            if (root.currentDuration > 0 && _tries > 3 && Math.abs(root.currentPosition - _targetPosition) <= 3) {
+                stop()
+                return
+            }
+            root._sendIpc(["seek", _targetPosition, "absolute"])
         }
     }
 
@@ -160,6 +176,10 @@ Singleton {
     // One-shot seek (seconds) applied to the next mpv launch — used to resume the current
     // track in place after a quality change so playback doesn't jump back to the start.
     property real _resumeAtPosition: 0
+    // Video id the armed _resumeAtPosition belongs to (startup restore). Lets
+    // _playInternal keep the resume seek for its availability-gated replay of
+    // the same item instead of resetting it like a normal play.
+    property string _resumeForVideoId: ""
     function _reloadCurrentTrack(): void {
         if (root.currentVideoId === "" || !root.available || root._playUrl === "") return
         root._resumeAtPosition = Math.max(0, root.currentPosition)
@@ -439,7 +459,16 @@ Singleton {
                 } else {
                     root.play(item)
                 }
+                // _playInternal resets _resumeAtPosition to 0, so restore the saved
+                // position AFTER the play call (still before the 200ms play-delay
+                // timer spawns mpv): mpv then launches already at the saved spot
+                // via --start=+N. The old flow relied on a seek 1.5s later, which
+                // fired while yt-dlp was still resolving the stream and was lost,
+                // so the track restarted from the beginning.
+                root._resumeAtPosition = Math.max(0, r.position ?? 0)
+                root._resumeForVideoId = r.videoId
                 _resumeSeekTimer._targetPosition = r.position ?? 0
+                _resumeSeekTimer._tries = 0
                 _resumeSeekTimer.start()
             }
         }
@@ -697,7 +726,16 @@ Singleton {
         root.currentUrl = item.url || `https://www.youtube.com/watch?v=${item.videoId}`
         root.currentDuration = item.duration || 0
         root.currentPosition = 0
-        root._resumeAtPosition = 0   // normal play starts from the top
+        // Normal plays start from the top. Exception: a startup-restore arms
+        // _resumeAtPosition for its track, and the availability-gated replay of
+        // that same item lands here a moment later — keep the armed position so
+        // mpv launches at the saved spot via --start.
+        if (root._resumeForVideoId && item.videoId === root._resumeForVideoId) {
+            root._resumeForVideoId = ""
+        } else {
+            root._resumeAtPosition = 0
+            root._resumeForVideoId = ""
+        }
         root._playWithCookies = false
 
         root._playUrl = root.currentUrl
@@ -1838,6 +1876,8 @@ echo ""
                     Qt.callLater(() => root._playInternal(pendingItem))
                 } else {
                     root.loading = false
+                    root._resumeAtPosition = 0
+                    root._resumeForVideoId = ""
                     root.error = I18n.t("YT Music runtime unavailable. Install yt-dlp, mpv, socat and deno.")
                 }
             }
