@@ -64,7 +64,8 @@ GuideTab {
             "trayStyle": "default",
             "dockApps": [
                 { "name": "Kitty", "comment": "Fast, feature-rich, GPU based terminal", "desktop_id": "kitty.desktop", "icon": "kitty" },
-                { "name": "Files", "comment": "Access and organize files", "desktop_id": "ski.desktop", "icon": "ski" }
+                { "name": "Files", "comment": "Access and organize files", "desktop_id": "ski.desktop", "icon": "ski" },
+                { "name": "Mission Center", "comment": "Monitor system resources", "desktop_id": "io.missioncenter.MissionCenter.desktop", "icon": "io.missioncenter.MissionCenter" }
             ],
             "dockIconsOnly": false,
             "dockEnableScrolling": false,
