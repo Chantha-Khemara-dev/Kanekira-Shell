@@ -58,6 +58,22 @@ PanelWindow {
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - root.wGlass / 100)))
         : ThemeBackend.elementOpacity
 
+    // Per-widget corner radius (`wRadius` in customProps, px). Absent means
+    // "follow the theme", like wBlur/wGlass above.
+    readonly property real wCornerRadius: {
+        const raw = root.customProps ? root.customProps.wRadius : undefined
+        const v = Number(raw)
+        return raw === undefined || raw === null || raw === "" || isNaN(v)
+            ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v))
+    }
+
+    // Per-widget outline (`wOutline` 0/1). Absent keeps today's border.
+    readonly property bool outlineOn: {
+        const raw = root.customProps ? root.customProps.wOutline : undefined
+        return raw === undefined || raw === null || raw === ""
+            ? true : (raw === true || raw === 1 || raw === "1" || raw === "true")
+    }
+
     readonly property real auraMargin: 8
 
     readonly property bool isSelected: typeof DesktopMenuController !== "undefined"
@@ -247,7 +263,7 @@ PanelWindow {
         Rectangle {
             id: glassBg
             anchors.fill: parent
-            radius: ThemeBackend.borderRadius
+            radius: root.wCornerRadius
             color: "transparent"
             clip: true
             visible: root.glassBgVisible
@@ -289,7 +305,7 @@ PanelWindow {
             }
 
             // 3. Glass / hover border highlight
-            border.width: 1
+            border.width: root.outlineOn ? 1 : 0
             border.color: root.wGlassEnabled
                 ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (root.wGlass / 100) * 0.22))
                 : Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)

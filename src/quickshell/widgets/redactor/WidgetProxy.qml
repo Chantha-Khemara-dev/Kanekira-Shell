@@ -73,6 +73,18 @@ Item {
     readonly property real glassFillAlpha: widgetProxy.wGlass > 0
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - widgetProxy.wGlass / 100)))
         : ThemeBackend.elementOpacity
+    // Per-widget corners/outline (iRiS Look). Absent = theme radius / border on.
+    readonly property real wCornerRadius: {
+        const raw = (model && model.wRadius !== undefined) ? model.wRadius : undefined;
+        const v = Number(raw);
+        return raw === undefined || raw === null || raw === "" || isNaN(v)
+            ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v));
+    }
+    readonly property bool outlineOn: {
+        const raw = (model && model.wOutline !== undefined) ? model.wOutline : undefined;
+        return raw === undefined || raw === null || raw === ""
+            ? true : (raw === true || raw === 1 || raw === "1" || raw === "true");
+    }
 
     property alias preview: preview
     property string wType: model.wType || ""
@@ -474,7 +486,7 @@ Item {
         // While the widget is edited, its face sits on the frost/glass it will wear on the desktop
         Rectangle {
             anchors.fill: parent
-            radius: ThemeBackend.borderRadius
+            radius: widgetProxy.wCornerRadius
             color: "transparent"
             clip: true
             visible: widgetProxy.glassBgVisible
@@ -529,7 +541,7 @@ Item {
             }
 
             // 3. Glass / border highlight
-            border.width: 1
+            border.width: widgetProxy.outlineOn ? 1 : 0
             border.color: widgetProxy.wGlass > 0
                 ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (widgetProxy.wGlass / 100) * 0.22))
                 : Qt.alpha(ThemeBackend.mauve, 0.25)
