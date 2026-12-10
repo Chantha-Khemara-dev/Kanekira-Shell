@@ -297,8 +297,14 @@ ShellRoot {
                 // It must NOT bump on snapReady flips: the live grab sets
                 // snapReady on its first grab, which during preload still
                 // captures a black frame - that poisoned poster/backdrop.
-                readonly property string layerSnapshotPathA: wpCacheDir + "/layer_" + barWindow.screen.name + "_a.png"
-                readonly property string layerSnapshotPathB: wpCacheDir + "/layer_" + barWindow.screen.name + "_b.png"
+                // JPEG, not PNG: the live grab saves one of these every
+                // 100ms, and JPEG encode/decode is far cheaper than PNG -
+                // cheap enough to grab at /4 (480x270) instead of /8, which
+                // keeps the glass sharp. JPEG artifacts are invisible under
+                // the glass blur/refraction. (Posters stay PNG: the ffmpeg
+                // snapshot processes convert/copy to posterPath*.)
+                readonly property string layerSnapshotPathA: wpCacheDir + "/layer_" + barWindow.screen.name + "_a.jpg"
+                readonly property string layerSnapshotPathB: wpCacheDir + "/layer_" + barWindow.screen.name + "_b.jpg"
                 // Static per-layer posters (ffmpeg first frame, copied once
                 // per wallpaper change). The layer snapshots above are
                 // rewritten by every live grab - including a black first
@@ -340,9 +346,9 @@ ShellRoot {
                 Timer {
                     id: liveFrameGrabTimer
                     // 100ms: glass lagged ~a frame behind the 60fps video at
-                    // 200ms and read as "slow". The grab is /8 now (below),
-                    // so doubling the rate costs about the same encode time
-                    // as /6 @ 200ms did - no extra judder on the video.
+                    // 200ms and read as "slow". Frames are JPEG at /4 (see
+                    // layerSnapshotPath), so 100ms costs less encode time
+                    // than the old PNG /6 @ 200ms - no judder on the video.
                     interval: 100
                     repeat: true
                     // Also grab live frames when a per-widget Liquid Glass
@@ -352,11 +358,11 @@ ShellRoot {
                     onTriggered: {
                         if (barWindow.width <= 0 || barWindow.height <= 0) return;
                         // Small grab: glass is frosted/refracted anyway, and
-                        // a large grab + PNG save stalled the GUI thread
-                        // enough to judder the video itself. /8 @ 100ms
-                        // keeps the encode load where /6 @ 200ms was.
-                        const gw = Math.max(1, Math.round(barWindow.width / 8));
-                        const gh = Math.max(1, Math.round(barWindow.height / 8));
+                        // a large grab + save stalled the GUI thread enough
+                        // to judder the video itself. JPEG at /4 @ 100ms is
+                        // both sharper and cheaper than PNG /6 @ 200ms was.
+                        const gw = Math.max(1, Math.round(barWindow.width / 4));
+                        const gh = Math.max(1, Math.round(barWindow.height / 4));
                         if (barWindow.liveVideoPlayingA && (!barWindow._grabbingA || Date.now() - barWindow._grabStartA > 1000) && videoLoaderA.item) {
                             barWindow._grabbingA = true;
                             barWindow._grabStartA = Date.now();
@@ -525,7 +531,7 @@ ShellRoot {
                     property string targetPath: ""
                     command: [
                         "bash", "-c",
-                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null; cp -f \"$2\" \"$3\" 2>/dev/null || true",
+                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null; ffmpeg -y -hide_banner -loglevel error -i \"$2\" -frames:v 1 \"$3\" 2>/dev/null || cp -f \"$2\" \"$3\" 2>/dev/null || true",
                         "_",
                         targetPath,
                         barWindow.layerSnapshotPathA,
@@ -546,7 +552,7 @@ ShellRoot {
                     property string targetPath: ""
                     command: [
                         "bash", "-c",
-                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null; cp -f \"$2\" \"$3\" 2>/dev/null || true",
+                        "ffmpeg -y -hide_banner -loglevel error -ss 00:00:01 -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null || ffmpeg -y -hide_banner -loglevel error -i \"$1\" -frames:v 1 -q:v 2 \"$2\" 2>/dev/null; ffmpeg -y -hide_banner -loglevel error -i \"$2\" -frames:v 1 \"$3\" 2>/dev/null || cp -f \"$2\" \"$3\" 2>/dev/null || true",
                         "_",
                         targetPath,
                         barWindow.layerSnapshotPathB,
