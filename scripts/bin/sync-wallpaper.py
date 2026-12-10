@@ -25,6 +25,7 @@ Usage:
   sync-wallpaper.py --apply-sddm     copy current wallpaper to SDDM only
   sync-wallpaper.py --sddm-info      JSON status for the Settings SDDM tab
 """
+import getpass
 import glob
 import hashlib
 import json
@@ -687,6 +688,23 @@ def vendored_themes():
     return out
 
 
+def user_face():
+    """Avatar the real greeter would show (AccountsService icon, then ~/.face)."""
+    try:
+        user = getpass.getuser()
+    except Exception:
+        user = os.environ.get("USER", "")
+    cands = [
+        f"/var/lib/AccountsService/icons/{user}" if user else "",
+        os.path.join(HOME, ".face.icon"),
+        os.path.join(HOME, ".face"),
+    ]
+    for c in cands:
+        if c and os.path.isfile(c):
+            return c
+    return ""
+
+
 def sddm_info():
     installed = list_sddm_themes()
     current = sddm_current_theme()
@@ -711,6 +729,7 @@ def sddm_info():
         "desktopWallpaper": wp,
         "desktopStill": src,
         "sddmMatches": matches,
+        "userFace": user_face(),
         "syncEnabled": sddm_sync_enabled(),
         "themeBackgrounds": backgrounds,
         "themeConf": confs,

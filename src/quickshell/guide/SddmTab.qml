@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../"
@@ -19,6 +20,7 @@ GuideTab {
     property string selectedTheme: ""
     property string desktopWallpaper: ""
     property string desktopStill: ""
+    property string userFace: ""
     property string sddmBackground: ""
     property var themeBackgrounds: ({})
     property var themeConfMap: ({})
@@ -71,6 +73,40 @@ GuideTab {
     readonly property color themeAccent: {
         let h = activeThemeConf.primarycolor || activeThemeConf.irisaccent || activeThemeConf.accentcolor || "";
         return /^#[0-9a-fA-F]{6}$/.test(String(h)) ? String(h) : ThemeBackend.mauve;
+    }
+
+    // ── Real greeter layout, selected the same way ii-pixel's Main.qml does:
+    // appearance != "iris" → ClassicLogin; "iris" → irisStyles[irisLoginStyle]. ──
+    property string previewState: "clock" // classic: "clock" view → click → "login" view
+    readonly property string realStyle: {
+        let conf = activeThemeConf;
+        if (String(conf.appearance || "").toLowerCase() === "iris") {
+            let s = String(conf.irisloginstyle || "lens").toLowerCase();
+            return (s === "cover" || s === "frame" || s === "lens") ? s : "lens";
+        }
+        return "classic";
+    }
+    readonly property bool classicStyle: realStyle === "classic"
+    readonly property bool coverLikeStyle: realStyle === "cover" || realStyle === "lens"
+    readonly property bool frameLikeStyle: realStyle === "frame"
+    // Real greeter blurs the wallpaper behind the login view (classic) / always (lens).
+    readonly property bool greeterBlurActive: previewSourceMode === "sddm"
+        && (realStyle === "lens" || (classicStyle && previewState === "login"))
+    readonly property string clockFormat: {
+        let f = String(activeThemeConf.irisclockformat || "").toLowerCase();
+        if (f.indexOf("12") !== -1 || f === "hh:mm") return "hh:mm";
+        return classicStyle ? "hh:mm" : "HH:mm";
+    }
+    readonly property color themeOnSurface: isHexColor(activeThemeConf.onsurfacecolor)
+        ? activeThemeConf.onsurfacecolor : "#ffffff"
+    readonly property color themeOnSurfaceVariant: isHexColor(activeThemeConf.onsurfacevariantcolor)
+        ? activeThemeConf.onsurfacevariantcolor : ThemeBackend.subtext0
+    readonly property color themeSurfaceCol: isHexColor(activeThemeConf.surfacecontainercolor)
+        ? activeThemeConf.surfacecontainercolor
+        : (isHexColor(activeThemeConf.surfacecolor) ? activeThemeConf.surfacecolor : ThemeBackend.surface0)
+
+    function isHexColor(c) {
+        return /^#[0-9a-fA-F]{6}$/.test(String(c || ""));
     }
 
     // Static stand-in shown under/behind a video preview (and if QtMultimedia fails).
@@ -327,6 +363,7 @@ GuideTab {
                         sddmTabRoot.wpRev++;
                     }
                     if (d.desktopStill !== undefined) sddmTabRoot.desktopStill = d.desktopStill || "";
+                    if (d.userFace !== undefined) sddmTabRoot.userFace = d.userFace || "";
                     if (d.themeBackgrounds) sddmTabRoot.themeBackgrounds = d.themeBackgrounds;
                     if (d.themeConf) sddmTabRoot.themeConfMap = d.themeConf;
                     if (d.themeMeta) sddmTabRoot.themeMetaMap = d.themeMeta;
@@ -453,10 +490,21 @@ GuideTab {
                 border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
                 clip: true
 
+                // Frame style: theme mat behind the inset picture
+                Rectangle {
+                    anchors.fill: parent
+                    visible: sddmTabRoot.frameLikeStyle
+                    color: sddmTabRoot.themeSurfaceCol
+                }
+
                 // A. Static Image Wallpaper (also the still-frame fallback for video)
                 Image {
                     id: staticWpImg
                     anchors.fill: parent
+                    anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
+                    anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
+                    layer.enabled: sddmTabRoot.greeterBlurActive
+                    layer.effect: FastBlur { radius: sddmTabRoot.sc(14); transparentBorder: true }
                     visible: !sddmTabRoot.isGifPreview
                         && !(sddmTabRoot.isVideoPreview && videoHost.videoItem !== null && !videoHost.videoFailed)
                     source: {
@@ -477,6 +525,10 @@ GuideTab {
                 // B. Animated GIF Wallpaper
                 AnimatedImage {
                     anchors.fill: parent
+                    anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
+                    anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
+                    layer.enabled: sddmTabRoot.greeterBlurActive
+                    layer.effect: FastBlur { radius: sddmTabRoot.sc(14); transparentBorder: true }
                     visible: sddmTabRoot.isGifPreview
                     source: sddmTabRoot.isGifPreview ? sddmTabRoot.activePreviewUrl : ""
                     fillMode: Image.PreserveAspectCrop
@@ -488,6 +540,10 @@ GuideTab {
                 Item {
                     id: videoHost
                     anchors.fill: parent
+                    anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
+                    anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
+                    layer.enabled: sddmTabRoot.greeterBlurActive
+                    layer.effect: FastBlur { radius: sddmTabRoot.sc(14); transparentBorder: true }
                     visible: sddmTabRoot.isVideoPreview && videoItem !== null && !videoFailed
 
                     property var playerObj: null
@@ -521,14 +577,24 @@ GuideTab {
                                 videoItem = obj;
                                 playerObj = obj.player;
                                 if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) playerObj.play();
+                            } else {
+                                videoFailed = true;
                             }
-                        } catch (e) {}
+                        } catch (e) {
+                            videoFailed = true;
+                            console.warn("[SddmTab] video preview failed:", e);
+                            sddmTabRoot.statusIsError = true;
+                            sddmTabRoot.statusText = "Video preview unavailable (QtMultimedia) — showing still frame";
+                        }
                     }
 
                     Connections {
                         target: sddmTabRoot
                         function onActivePreviewUrlChanged() { videoHost.rebuildVideo(); }
                         function onIsVideoPreviewChanged() { videoHost.rebuildVideo(); }
+                        function onWpRevChanged() {
+                            if (sddmTabRoot.isVideoPreview) videoHost.rebuildVideo();
+                        }
                         function onVisibleChanged() {
                             if (!videoHost.playerObj) return;
                             if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) videoHost.playerObj.play();
@@ -542,6 +608,23 @@ GuideTab {
                     }
 
                     Component.onCompleted: rebuildVideo()
+                }
+
+                // Classic/lens greeter smoke wash over the blurred picture (login view)
+                Rectangle {
+                    anchors.fill: parent
+                    visible: sddmTabRoot.greeterBlurActive
+                    color: Qt.rgba(0, 0, 0, 0.38)
+                    z: 1
+                }
+
+                // Classic greeter: click the preview to go clock view ⇄ login view
+                MouseArea {
+                    anchors.fill: parent
+                    z: 2
+                    enabled: sddmTabRoot.classicStyle
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: sddmTabRoot.previewState = (sddmTabRoot.previewState === "clock" ? "login" : "clock")
                 }
 
                 // Soft readable vignette over wallpaper
@@ -700,19 +783,32 @@ GuideTab {
                     }
                 }
 
-                // ── Center Mock SDDM Greeter Screen ──
+                // ── Greeter mock, laid out like the real theme:
+                // classic = centered (clock view ⇄ login view on click),
+                // cover/lens = editorial column bottom-left, frame = bottom band. ──
                 ColumnLayout {
-                    anchors.centerIn: parent
+                    x: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
+                        ? sddmTabRoot.sc(18)
+                        : (parent.width - implicitWidth) / 2
+                    y: sddmTabRoot.coverLikeStyle
+                        ? (parent.height - implicitHeight - sddmTabRoot.sc(46))
+                        : sddmTabRoot.frameLikeStyle
+                            ? (parent.height - implicitHeight - sddmTabRoot.sc(52))
+                            : (parent.height - implicitHeight) / 2
                     spacing: sddmTabRoot.sc(7)
                     z: 3
 
-                    // Subtle dark backing pill behind clock for crisp contrast on bright wallpapers
+                    // Clock block (classic clock view has no backing pill, like the real theme)
                     Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: Math.max(clkTxt.implicitWidth, dateTxt.implicitWidth) + sddmTabRoot.sc(28)
+                        Layout.alignment: sddmTabRoot.coverLikeStyle ? Qt.AlignLeft : Qt.AlignHCenter
+                        visible: !sddmTabRoot.frameLikeStyle
+                            && (sddmTabRoot.coverLikeStyle || sddmTabRoot.previewState === "clock")
+                        implicitWidth: Math.max(clkTxt.implicitWidth, dateTxt.implicitWidth,
+                            hintTxt.visible ? hintTxt.implicitWidth : 0) + sddmTabRoot.sc(28)
                         implicitHeight: clkCol.implicitHeight + sddmTabRoot.sc(10)
                         radius: sddmTabRoot.sc(14)
-                        color: Qt.rgba(0.05, 0.05, 0.08, 0.42)
+                        color: (sddmTabRoot.classicStyle && sddmTabRoot.previewState === "clock")
+                            ? "transparent" : Qt.rgba(0.05, 0.05, 0.08, 0.42)
 
                         ColumnLayout {
                             id: clkCol
@@ -722,33 +818,47 @@ GuideTab {
                             Text {
                                 id: clkTxt
                                 Layout.alignment: Qt.AlignHCenter
-                                text: Qt.formatTime(sddmTabRoot.now, "HH:mm")
+                                text: Qt.formatTime(sddmTabRoot.now, sddmTabRoot.clockFormat)
                                 font.family: ThemeBackend.fontFamily
-                                font.pixelSize: sddmTabRoot.sc(32)
+                                font.pixelSize: sddmTabRoot.coverLikeStyle ? sddmTabRoot.sc(38)
+                                    : (sddmTabRoot.previewState === "clock" ? sddmTabRoot.sc(42) : sddmTabRoot.sc(32))
                                 font.bold: true
-                                color: "#ffffff"
+                                color: sddmTabRoot.themeOnSurface
                             }
 
                             Text {
                                 id: dateTxt
                                 Layout.alignment: Qt.AlignHCenter
-                                text: Qt.formatDate(sddmTabRoot.now, "dddd, dd MMMM")
+                                text: Qt.formatDate(sddmTabRoot.now, "dddd, d MMMM")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(9.5)
-                                color: Qt.rgba(1, 1, 1, 0.88)
+                                color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.88)
+                            }
+
+                            Text {
+                                id: hintTxt
+                                Layout.alignment: Qt.AlignHCenter
+                                visible: sddmTabRoot.classicStyle && sddmTabRoot.previewState === "clock"
+                                text: "Press any key or click to login"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(8.5)
+                                color: Qt.alpha(sddmTabRoot.themeOnSurfaceVariant, 0.95)
                             }
                         }
                     }
 
-                    // Frosted SDDM User & Password Box
+                    // SDDM User & Password Box in the theme's own surface colors
                     Rectangle {
-                        Layout.alignment: Qt.AlignHCenter
+                        Layout.alignment: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
+                            ? Qt.AlignLeft : Qt.AlignHCenter
+                        visible: sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle
+                            || sddmTabRoot.previewState === "login"
                         implicitWidth: sddmTabRoot.sc(224)
                         implicitHeight: sddmTabRoot.sc(76)
                         radius: sddmTabRoot.sc(14)
-                        color: Qt.rgba(0.07, 0.07, 0.10, 0.72)
+                        color: Qt.alpha(sddmTabRoot.themeSurfaceCol, 0.88)
                         border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.22)
+                        border.color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.25)
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -761,6 +871,7 @@ GuideTab {
 
                                 Rectangle {
                                     width: sddmTabRoot.sc(24); height: sddmTabRoot.sc(24); radius: sddmTabRoot.sc(12)
+                                    clip: true
                                     color: Qt.alpha(sddmTabRoot.themeAccent, 0.35)
                                     border.width: 1
                                     border.color: sddmTabRoot.themeAccent
@@ -771,6 +882,14 @@ GuideTab {
                                         font.pixelSize: sddmTabRoot.sc(12)
                                         color: "#ffffff"
                                     }
+                                    // Real avatar the greeter would show (AccountsService icon)
+                                    Image {
+                                        anchors.fill: parent
+                                        source: sddmTabRoot.userFace !== "" ? ("file://" + sddmTabRoot.userFace) : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        visible: status === Image.Ready
+                                    }
                                 }
 
                                 Text {
@@ -780,7 +899,7 @@ GuideTab {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: sddmTabRoot.sc(10.5)
                                     font.bold: true
-                                    color: "#ffffff"
+                                    color: sddmTabRoot.themeOnSurface
                                     elide: Text.ElideRight
                                 }
 
@@ -796,7 +915,7 @@ GuideTab {
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: sddmTabRoot.sc(8)
                                         font.bold: true
-                                        color: Qt.rgba(1, 1, 1, 0.82)
+                                        color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.82)
                                     }
                                 }
                             }
@@ -805,9 +924,9 @@ GuideTab {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: sddmTabRoot.sc(26)
                                 radius: sddmTabRoot.sc(8)
-                                color: Qt.rgba(1, 1, 1, 0.12)
+                                color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.12)
                                 border.width: 1
-                                border.color: sddmTabRoot.demoStep >= 9 ? ThemeBackend.green : Qt.rgba(1, 1, 1, 0.18)
+                                border.color: sddmTabRoot.demoStep >= 9 ? ThemeBackend.green : Qt.alpha(sddmTabRoot.themeOnSurface, 0.18)
 
                                 RowLayout {
                                     anchors.fill: parent
@@ -825,7 +944,9 @@ GuideTab {
                                         font.pixelSize: sddmTabRoot.sc(9.5)
                                         color: sddmTabRoot.demoStep >= 9
                                             ? ThemeBackend.green
-                                            : (dotCount === 0 ? Qt.rgba(1, 1, 1, 0.45) : "#ffffff")
+                                            : (dotCount === 0
+                                                ? Qt.alpha(sddmTabRoot.themeOnSurface, 0.45)
+                                                : sddmTabRoot.themeOnSurface)
                                         elide: Text.ElideRight
                                     }
 
@@ -1032,6 +1153,7 @@ GuideTab {
                             onClicked: sddmTabRoot.refreshInfo()
                             onValueChanged: function(index, value) {
                                 sddmTabRoot.selectedTheme = value;
+                                sddmTabRoot.previewState = "clock";
                                 sddmTabRoot.wpRev++;
                                 sddmTabRoot.statusIsError = false;
                                 sddmTabRoot.statusText = value === sddmTabRoot.currentTheme
