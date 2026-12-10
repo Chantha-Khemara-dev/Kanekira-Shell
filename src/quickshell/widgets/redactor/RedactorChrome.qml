@@ -63,6 +63,69 @@ Item {
         }
     }
 
+    // Off-screen sampler for "Quietest spot" (wallpaper pixels → calmest area).
+    Canvas {
+        id: quietCanvas
+        x: -1000; y: -1000
+        width: 72; height: 40
+        property string imageUrl: ""
+        onImageLoaded: {
+            quietFallbackTimer.stop();
+            try {
+                let W = 72, H = 40;
+                let ctx = getContext("2d");
+                ctx.drawImage(imageUrl, 0, 0, W, H);
+                let img = ctx.getImageData(0, 0, W, H);
+                let d = img.data;
+                if (!d || d.length < W * H * 4) throw new Error("no pixels");
+                let lum = new Array(W * H);
+                let lumSum = 0;
+                for (let i = 0; i < W * H; i++) {
+                    lum[i] = 0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2];
+                    lumSum += lum[i];
+                }
+                if (lumSum <= 0) throw new Error("blank sample");
+                // Integral image of edge energy, then slide a widget-sized window.
+                let integ = new Array((W + 1) * (H + 1)).fill(0);
+                for (let y = 0; y < H; y++) {
+                    for (let x = 0; x < W; x++) {
+                        let e = 0;
+                        if (x + 1 < W) e += Math.abs(lum[y * W + x] - lum[y * W + x + 1]);
+                        if (y + 1 < H) e += Math.abs(lum[y * W + x] - lum[(y + 1) * W + x]);
+                        let ii = (y + 1) * (W + 1) + (x + 1);
+                        integ[ii] = e + integ[y * (W + 1) + (x + 1)]
+                            + integ[(y + 1) * (W + 1) + x] - integ[y * (W + 1) + x];
+                    }
+                }
+                let tl = bottomChrome.dispTopLeft;
+                let cw = Math.max(4, Math.min(W, Math.round(tl.w / Math.max(1, bottomChrome.redactorMode.safeWidth) * W)));
+                let ch = Math.max(3, Math.min(H, Math.round(tl.h / Math.max(1, bottomChrome.redactorMode.safeHeight) * H)));
+                let best = Infinity, bx = 0, by = 0;
+                for (let yy = 0; yy + ch <= H; yy += 2) {
+                    for (let xx = 0; xx + cw <= W; xx += 2) {
+                        let ssum = integ[(yy + ch) * (W + 1) + (xx + cw)]
+                            - integ[yy * (W + 1) + (xx + cw)]
+                            - integ[(yy + ch) * (W + 1) + xx]
+                            + integ[yy * (W + 1) + xx];
+                        if (ssum < best) { best = ssum; bx = xx; by = yy; }
+                    }
+                }
+                bottomChrome.quietPending = false;
+                bottomChrome.moveWidgetCenterTo(
+                    (bx + cw / 2) / W * bottomChrome.redactorMode.safeWidth,
+                    (by + ch / 2) / H * bottomChrome.redactorMode.safeHeight);
+            } catch (e) {
+                bottomChrome.quietFallbackCenter();
+            }
+        }
+    }
+
+    Timer {
+        id: quietFallbackTimer
+        interval: 1200
+        onTriggered: bottomChrome.quietFallbackCenter()
+    }
+
     property Item glassBackdropItem: backdropItem
     z: 40
     scale: (redactorMode && redactorMode.stageScale > 0.1) ? (1.0 / redactorMode.stageScale) : 1.0
@@ -112,10 +175,120 @@ Item {
         widgetProxy.finalizeSync();
     }
 
+    function setLock(v) {
+        if (v === bottomChrome.isLocked) return;
+        redactorMode.setWidgetProperty("wLocked", v);
+        if (v) bottomChrome.sheetOpen = false;
+    }
+
     function toggleLock() {
-        let next = !bottomChrome.isLocked;
-        redactorMode.setWidgetProperty("wLocked", next);
-        if (next) bottomChrome.sheetOpen = false;
+        bottomChrome.setLock(!bottomChrome.isLocked);
+    }
+
+    // ── Arrange tab: position pad + placement modes (iRiS-style) ──
+    property string spotMode: "free" // "free" | "quiet"
+    property bool quietPending: false
+
+    readonly property var anchorNames: ["Top left", "Top center", "Top right",
+        "Left", "Center", "Right", "Bottom left", "Bottom center", "Bottom right"]
+
+    // Displayed (rotation-aware) top-left of the widget in safe-area coords.
+    readonly property var dispTopLeft: {
+        if (!widgetProxy.model) return ({ x: 0, y: 0 });
+        let rot90 = Math.abs(Math.round(widgetProxy.wRotation || 0)) % 180 !== 0;
+        let dw = rot90 ? widgetProxy.model.wHeight : widgetProxy.model.wWidth;
+        let dh = rot90 ? widgetProxy.model.wWidth : widgetProxy.model.wHeight;
+        return ({
+            x: widgetProxy.model.wX + (widgetProxy.model.wWidth - dw) / 2,
+            y: widgetProxy.model.wY + (widgetProxy.model.wHeight - dh) / 2,
+            w: dw, h: dh
+        });
+    }
+
+    readonly property int currentAnchor: {
+        if (spotMode === "quiet" || !widgetProxy.model) return -1;
+        let tl = dispTopLeft;
+        let m = s(12);
+        let xs = [m, Math.max(m, (redactorMode.safeWidth - tl.w) / 2),
+            Math.max(m, redactorMode.safeWidth - tl.w - m)];
+        let ys = [m, Math.max(m, (redactorMode.safeHeight - tl.h) / 2),
+            Math.max(m, redactorMode.safeHeight - tl.h - m)];
+        let thr = s(30);
+        for (let r = 0; r < 3; r++) {
+            for (let c = 0; c < 3; c++) {
+                if (Math.abs(tl.x - xs[c]) <= thr && Math.abs(tl.y - ys[r]) <= thr)
+                    return r * 3 + c;
+            }
+        }
+        return -1;
+    }
+
+    readonly property string positionLabel: spotMode === "quiet" ? "Quietest spot"
+        : (currentAnchor >= 0 ? anchorNames[currentAnchor] : "Free position")
+
+    function moveWidgetCenterTo(cx, cy) {
+        if (!widgetProxy.model) return;
+        let nw = widgetProxy.model.wWidth;
+        let nh = widgetProxy.model.wHeight;
+        let nx = Math.max(0, Math.min(Math.max(0, redactorMode.safeWidth - nw), cx - nw / 2));
+        let ny = Math.max(0, Math.min(Math.max(0, redactorMode.safeHeight - nh), cy - nh / 2));
+        if (redactorMode.gridEnabled && preview.item) {
+            let snapped = redactorMode.geometry.snapBoxToGrid(preview.item, nx, ny, nw, nh);
+            nx = snapped.x;
+            ny = snapped.y;
+        }
+        widgetProxy.model.wX = nx;
+        widgetProxy.model.wY = ny;
+        widgetProxy.finalizeSync();
+    }
+
+    // 3×3 pad: snap the widget to the matching screen position (iRiS-style).
+    function snapToPosition(col, row) {
+        if (!widgetProxy.model) return;
+        let tl = dispTopLeft;
+        let m = s(12);
+        let dx = col === 0 ? m
+            : col === 1 ? Math.max(m, (redactorMode.safeWidth - tl.w) / 2)
+            : Math.max(m, redactorMode.safeWidth - tl.w - m);
+        let dy = row === 0 ? m
+            : row === 1 ? Math.max(m, (redactorMode.safeHeight - tl.h) / 2)
+            : Math.max(m, redactorMode.safeHeight - tl.h - m);
+        spotMode = "free";
+        moveWidgetCenterTo(dx + tl.w / 2, dy + tl.h / 2);
+    }
+
+    // Quietest spot: sample the wallpaper (or its video still) on a coarse
+    // grid, find the calmest rectangle the size of the widget, move there.
+    // Falls back to screen center when sampling is unavailable.
+    function applyQuietestSpot() {
+        if (!widgetProxy.model) return;
+        spotMode = "quiet";
+        quietPending = true;
+        let p = "";
+        try {
+            p = Wallpaper.getWallpaperPath(redactorMode.redactorWindow.safeMonitorName) || "";
+        } catch (e) { p = ""; }
+        if (!p) {
+            try { p = Wallpaper.getWallpaperPath("") || ""; } catch (e) { p = ""; }
+        }
+        let img = p;
+        if (/\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(p)) {
+            let base = p.split("/").pop().replace(/\.[^.]+$/, "");
+            img = Quickshell.env("HOME") + "/Pictures/Wallpapers/video-stills/" + base + ".png";
+        }
+        quietCanvas.imageUrl = img.startsWith("file://") ? img : ("file://" + img);
+        quietFallbackTimer.restart();
+        if (img) quietCanvas.loadImage(quietCanvas.imageUrl);
+        else {
+            quietPending = false;
+            moveWidgetCenterTo(redactorMode.safeWidth / 2, redactorMode.safeHeight / 2);
+        }
+    }
+
+    function quietFallbackCenter() {
+        if (!quietPending) return;
+        quietPending = false;
+        moveWidgetCenterTo(redactorMode.safeWidth / 2, redactorMode.safeHeight / 2);
     }
 
     readonly property real limitY: (redactorMode.toolbar.opacity > 0.1 && !redactorMode.toolbarObscured) ? redactorMode.toolbar.y : redactorMode.safeHeight
@@ -1087,33 +1260,265 @@ Item {
                 }
             }
 
-            // ── TAB 2: Arrange ──
+            // ── TAB 2: Arrange (iRiS-style: Position pad + numbered rows) ──
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: s(8)
+                spacing: s(12)
                 visible: bottomChrome.sheetTab === 2
 
+                // Position header: section label left, where the widget sits right
+                RowLayout {
+                    Layout.fillWidth: true
+                    Text { text: "Position"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); color: ThemeBackend.text }
+                    Item { Layout.fillWidth: true }
+                    Text { text: bottomChrome.positionLabel; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                }
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: s(12)
+
+                    // 3×3 snap pad
+                    GridLayout {
+                        columns: 3
+                        columnSpacing: s(6)
+                        rowSpacing: s(6)
+                        Layout.preferredWidth: s(114)
+
+                        Repeater {
+                            model: [
+                                { c: 0, r: 0, g: "↖" }, { c: 1, r: 0, g: "↑" }, { c: 2, r: 0, g: "↗" },
+                                { c: 0, r: 1, g: "←" }, { c: 1, r: 1, g: "◎" }, { c: 2, r: 1, g: "→" },
+                                { c: 0, r: 2, g: "↙" }, { c: 1, r: 2, g: "↓" }, { c: 2, r: 2, g: "↘" }
+                            ]
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool here: bottomChrome.currentAnchor === modelData.r * 3 + modelData.c
+                                Layout.preferredWidth: bottomChrome.s(34)
+                                Layout.preferredHeight: bottomChrome.s(34)
+                                radius: bottomChrome.s(9)
+                                color: here ? ThemeBackend.text
+                                    : (padMa.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Qt.rgba(1, 1, 1, 0.07))
+                                Behavior on color { ColorAnimation { duration: 130 } }
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: modelData.g
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: bottomChrome.s(14)
+                                    font.bold: true
+                                    color: parent.here ? ThemeBackend.crust : ThemeBackend.text
+                                }
+                                MouseArea {
+                                    id: padMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: bottomChrome.snapToPosition(modelData.c, modelData.r)
+                                }
+                            }
+                        }
+                    }
+
+                    // Placement mode pills
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: s(8)
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: bottomChrome.s(32)
+                            radius: height / 2
+                            color: bottomChrome.spotMode === "free" ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.07)
+                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: bottomChrome.s(7)
+                                Text {
+                                    text: "↔"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: bottomChrome.s(12)
+                                    font.bold: true
+                                    color: bottomChrome.spotMode === "free" ? ThemeBackend.crust : ThemeBackend.subtext0
+                                }
+                                Text {
+                                    text: "Free position"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: bottomChrome.s(11)
+                                    font.bold: true
+                                    color: bottomChrome.spotMode === "free" ? ThemeBackend.crust : ThemeBackend.subtext0
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: bottomChrome.spotMode = "free"
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: bottomChrome.s(32)
+                            radius: height / 2
+                            color: bottomChrome.spotMode === "quiet" ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.07)
+                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: bottomChrome.s(7)
+                                Text {
+                                    text: "✦"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: bottomChrome.s(12)
+                                    color: bottomChrome.spotMode === "quiet" ? ThemeBackend.crust : ThemeBackend.subtext0
+                                }
+                                Text {
+                                    text: "Quietest spot"
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: bottomChrome.s(11)
+                                    font.bold: true
+                                    color: bottomChrome.spotMode === "quiet" ? ThemeBackend.crust : ThemeBackend.subtext0
+                                }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: bottomChrome.applyQuietestSpot()
+                            }
+                        }
+                    }
+                }
+
+                // 01 Lock position (OFF/ON segmented, iRiS-style)
                 RowLayout {
                     Layout.fillWidth: true; spacing: s(8)
                     Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Layer"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                    ClickButton {
-                        implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
-                        buttonIcon: "󰀾"; buttonText: "Bring to Front"; textFontSize: s(11)
-                        accentColor: Qt.rgba(1, 1, 1, 0.08); textColor: ThemeBackend.text
+                    Text { text: "Lock position"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    Rectangle {
+                        Layout.preferredWidth: bottomChrome.s(96)
+                        Layout.preferredHeight: bottomChrome.s(28)
+                        radius: height / 2
+                        color: Qt.rgba(1, 1, 1, 0.07)
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.margins: bottomChrome.s(3)
+                            spacing: bottomChrome.s(2)
+                            Repeater {
+                                model: [
+                                    { v: false, label: "OFF" },
+                                    { v: true, label: "ON" }
+                                ]
+                                Rectangle {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: height / 2
+                                    color: bottomChrome.isLocked === modelData.v ? ThemeBackend.text : "transparent"
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: bottomChrome.s(10)
+                                        font.bold: true
+                                        color: bottomChrome.isLocked === modelData.v ? ThemeBackend.crust : ThemeBackend.subtext0
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: bottomChrome.setLock(modelData.v)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 02 Bring to front
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: bottomChrome.s(28)
+                    color: "transparent"
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: s(8)
+                        Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Bring to front"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        Text {
+                            text: "󰀾"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(16)
+                            color: frontMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                        }
+                    }
+                    MouseArea {
+                        id: frontMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: widgetProxy.bringToFront()
                     }
                 }
 
+                // 03 Rotate (kept: widgets here rotate by 15° steps)
                 RowLayout {
                     Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "03"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
                     Text { text: "Rotate"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
                     ClickButton {
                         implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
                         buttonIcon: "󰑖"; buttonText: Math.round(widgetProxy.wRotation) + "°"; textFontSize: s(11)
                         accentColor: Qt.rgba(1, 1, 1, 0.08); textColor: ThemeBackend.text
                         onClicked: widgetProxy.rotateWidget()
+                    }
+                }
+
+                // 04 Reset widget
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: bottomChrome.s(28)
+                    color: "transparent"
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: s(8)
+                        Text { text: "04"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Reset widget"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        Text {
+                            text: "↺"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: s(15)
+                            font.bold: true
+                            color: resetMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                        }
+                    }
+                    MouseArea {
+                        id: resetMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: widgetProxy.resetWidgetSize()
+                    }
+                }
+
+                // 05 Remove from desktop (destructive, red like iRiS)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: bottomChrome.s(28)
+                    color: "transparent"
+                    RowLayout {
+                        anchors.fill: parent
+                        spacing: s(8)
+                        Text { text: "05"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.red }
+                        Text { text: "Remove from desktop"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.red; Layout.fillWidth: true }
+                        Text {
+                            text: "󰆴"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: s(16)
+                            color: ThemeBackend.red
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: redactorMode.removeWidget(widgetProxy.wId)
                     }
                 }
 
@@ -1127,18 +1532,6 @@ Item {
                     accentColor: Qt.rgba(1, 1, 1, 0.08)
                     textColor: ThemeBackend.text
                     onClicked: redactorMode.cloneWidget(widgetProxy.wId)
-                }
-
-                ClickButton {
-                    Layout.fillWidth: true
-                    implicitHeight: s(32)
-                    cornerRadius: s(10)
-                    buttonIcon: "󰆴"
-                    buttonText: "Remove Widget"
-                    textFontSize: s(11)
-                    accentColor: Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.22)
-                    textColor: ThemeBackend.red
-                    onClicked: redactorMode.removeWidget(widgetProxy.wId)
                 }
             }
         }
