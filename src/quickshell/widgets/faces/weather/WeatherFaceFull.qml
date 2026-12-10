@@ -28,6 +28,8 @@ Item {
     clip: true
 
     property bool previewMode: false
+    // Per-widget Corners from host (binding set by Widget/WidgetProxy); -1 = Auto.
+    property real widgetCornerRadius: -1
 
     property real minWidth: 340
     property real minHeight: 160
@@ -60,7 +62,7 @@ Item {
 
     property var hourlyList: []
 
-    property real cardRadius: ThemeBackend.clampedBorderRadius
+    property real cardRadius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius : ThemeBackend.clampedBorderRadius
     readonly property bool christmasRunning: Festive.decorations && root.visible
     readonly property real christmasU: Math.max(0.55, Math.min(root.width, root.height) / 170)
 

@@ -82,6 +82,15 @@ Item {
         return raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0
             ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v));
     }
+    readonly property bool cornerRadiusExplicit: {
+        const raw = (model && model.wRadius !== undefined) ? model.wRadius : undefined;
+        const v = Number(raw);
+        return raw !== undefined && raw !== null && raw !== "" && !isNaN(v) && v >= 0;
+    }
+    // Host → face binding (mirrors Widget.qml): -1 = Auto.
+    readonly property real widgetCornerRadius: widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius : -1
+    readonly property real outlineRadius: widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius
+        : ThemeBackend.clampedBorderRadius
     readonly property bool outlineOn: {
         const raw = (model && model.wOutline !== undefined) ? model.wOutline : undefined;
         return raw === undefined || raw === null || raw === ""
@@ -555,7 +564,8 @@ Item {
                 : Qt.alpha(ThemeBackend.mauve, 0.25)
         }
 
-        // Clip the face preview to the widget corners (same as desktop).
+        // Bounds-clip the preview. Rounded corners come from the
+        // host→face `widgetCornerRadius` binding (Rectangle clip is square-only).
         Rectangle {
             anchors.fill: parent
             radius: widgetProxy.wCornerRadius
@@ -591,6 +601,9 @@ Item {
                         }
                         if (item.path !== undefined) {
                             item.path = Qt.binding(() => imgResolver.resolved);
+                        }
+                        if (item.widgetCornerRadius !== undefined) {
+                            item.widgetCornerRadius = Qt.binding(() => widgetProxy.widgetCornerRadius);
                         }
                         if (item.source !== undefined && typeof item.source === "string") {
                             item.source = Qt.binding(() => imgResolver.resolved);
@@ -654,12 +667,12 @@ Item {
         // Outline above the preview (mirrors desktop Widget.qml).
         Rectangle {
             anchors.fill: parent
-            radius: widgetProxy.wCornerRadius
+            radius: widgetProxy.outlineRadius
             color: "transparent"
             border.width: widgetProxy.outlineOverlayVisible ? 1 : 0
             border.color: widgetProxy.wGlass > 0
-                ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (widgetProxy.wGlass / 100) * 0.22))
-                : Qt.alpha(ThemeBackend.mauve, 0.25)
+                ? Qt.rgba(1, 1, 1, Math.min(0.45, 0.18 + (widgetProxy.wGlass / 100) * 0.22))
+                : Qt.alpha(ThemeBackend.mauve, 0.42)
         }
 
         Item {

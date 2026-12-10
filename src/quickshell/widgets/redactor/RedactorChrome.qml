@@ -950,7 +950,7 @@ Item {
     Rectangle {
         id: settingsSheet
         visible: bottomChrome.sheetOpen && !bottomChrome.isLocked
-        width: s(310)
+        width: s(336)
         height: sheetCol.implicitHeight + s(28)
         radius: s(20)
         color: sheetGlass.active ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.94)
@@ -1404,7 +1404,7 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: bottomChrome.s(52)
+                                        Layout.preferredHeight: bottomChrome.s(56)
                                         radius: bottomChrome.s(9)
                                         clip: true
                                         // Faces are drawn for a dark plate, so the preview
@@ -1546,7 +1546,7 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: bottomChrome.s(42)
+                                        Layout.preferredHeight: bottomChrome.s(46)
                                         radius: bottomChrome.s(7)
                                         clip: true
                                         color: Qt.rgba(0.10, 0.10, 0.14, 1)

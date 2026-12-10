@@ -74,7 +74,10 @@ Item {
         return typeof scaleFunc === "function" ? scaleFunc(val) : (typeof Scaler !== "undefined" ? Scaler.s(val) : val);
     }
 
-    property real cardRadius: compact ? s(Math.max(0, ThemeBackend.clampedBorderRadius - 2)) : s(ThemeBackend.clampedBorderRadius)
+    // Per-widget Corners (host binding, -1 = Auto/theme radius).
+    property real cornerRadiusOverride: -1
+    property real cardRadius: root.cornerRadiusOverride >= 0 ? root.cornerRadiusOverride
+        : (compact ? s(Math.max(0, ThemeBackend.clampedBorderRadius - 2)) : s(ThemeBackend.clampedBorderRadius))
     property real contentMargins: compact ? s(10) : s(12)
     property real waveAmpMax: compact ? s(4) : s(5)
 

@@ -17,10 +17,13 @@ Item {
     property real minAspect: 0.6
     property real maxAspect: 3.0
     property bool isRound: false
+    // Per-widget Corners from host (binding set by Widget/WidgetProxy); -1 = Auto.
+    property real widgetCornerRadius: -1
 
     property bool compactMode: root.height < Scaler.s(100) || root.width < Scaler.s(140)
     readonly property bool christmasRunning: Festive.decorations && root.visible
-    readonly property real cardRadius: root.compactMode ? Scaler.s(Math.max(0, ThemeBackend.clampedBorderRadius - 2)) : Scaler.s(ThemeBackend.clampedBorderRadius)
+    readonly property real cardRadius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius
+        : (root.compactMode ? Scaler.s(Math.max(0, ThemeBackend.clampedBorderRadius - 2)) : Scaler.s(ThemeBackend.clampedBorderRadius))
     readonly property int decorSeed: root.metric === "ram" ? 131 : (root.metric === "temp" ? 163 : (root.metric === "disk" ? 197 : 101))
 
     SubscriptionGate {
@@ -84,6 +87,7 @@ Item {
 
     SystemUsageCard {
         anchors.fill: parent
+        cornerRadiusOverride: root.widgetCornerRadius
         blurred: true
         bgOpacity: ThemeBackend.elementOpacity
         value: root.animValue

@@ -68,6 +68,17 @@ PanelWindow {
         return raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0
             ? ThemeBackend.borderRadius : Math.max(0, Math.min(64, v))
     }
+    readonly property bool cornerRadiusExplicit: {
+        const raw = root.customProps ? root.customProps.wRadius : undefined
+        const v = Number(raw)
+        return raw !== undefined && raw !== null && raw !== "" && !isNaN(v) && v >= 0
+    }
+    // Host → face: faces that draw their own card bind `widgetCornerRadius`
+    // (set on load below) so Corners changes the face silhouette too, not
+    // just the plate behind it. -1 = Auto (face keeps its theme radius).
+    readonly property real widgetCornerRadius: root.cornerRadiusExplicit ? root.wCornerRadius : -1
+    readonly property real outlineRadius: root.cornerRadiusExplicit ? root.wCornerRadius
+        : ThemeBackend.clampedBorderRadius
 
     // Per-widget outline (`wOutline` 0/1). Absent keeps today's border.
     readonly property bool outlineOn: {
@@ -257,6 +268,7 @@ PanelWindow {
         // Glass override by walking ancestors, so surface it here on an Item.
         property bool isWidgetLiquidHost: true
         readonly property int liquidOverride: root.liquidOverride
+        readonly property real widgetCornerRadius: root.widgetCornerRadius
 
         // 🌟 Smooth Spring Animation on Hover
         property bool isHovered: widgetMenuArea.containsMouse
@@ -324,8 +336,8 @@ PanelWindow {
             }
         }
 
-        // Clip the face to the widget corners (faces draw their own cards;
-        // without this the Corners setting has no visible effect on them).
+        // Bounds-clip the face. Rounded corners come from the host→face
+        // `widgetCornerRadius` binding (a Rectangle clip is square-only).
         Rectangle {
             anchors.fill: parent
             radius: root.wCornerRadius
@@ -357,6 +369,9 @@ PanelWindow {
                         if (item.path !== undefined) {
                             item.path = Qt.binding(() => imgResolver.resolved);
                         }
+                        if (item.widgetCornerRadius !== undefined) {
+                            item.widgetCornerRadius = Qt.binding(() => root.widgetCornerRadius);
+                        }
                         if (item.source !== undefined && typeof item.source === "string") {
                             item.source = Qt.binding(() => imgResolver.resolved);
                         }
@@ -371,12 +386,12 @@ PanelWindow {
         // Outline above the face (same colors as the plate border).
         Rectangle {
             anchors.fill: parent
-            radius: root.wCornerRadius
+            radius: root.outlineRadius
             color: "transparent"
             border.width: root.outlineOverlayVisible ? 1 : 0
             border.color: root.wGlassEnabled
-                ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (root.wGlass / 100) * 0.22))
-                : Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.45 : 0.15)
+                ? Qt.rgba(1, 1, 1, Math.min(0.45, 0.18 + (root.wGlass / 100) * 0.22))
+                : Qt.alpha(ThemeBackend.mauve, contentContainer.isHovered ? 0.55 : 0.38)
             Behavior on border.color {
                 ColorAnimation { duration: 200 }
             }
