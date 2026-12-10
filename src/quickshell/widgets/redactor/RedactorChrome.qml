@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Effects
 import "../../"
 import ".."
 import "../../reusables"
@@ -27,7 +28,8 @@ Item {
         property color accentColor: ThemeBackend.text
         property color bgColor: Qt.rgba(1, 1, 1, 0.14)
         signal moved(real val)
-        implicitHeight: bottomChrome.s(24)
+        signal doubleClicked()
+        implicitHeight: bottomChrome.s(30)
 
         readonly property real norm: maxVal > minVal ? Math.max(0, Math.min(1, (value - minVal) / (maxVal - minVal))) : 0
 
@@ -45,6 +47,19 @@ Item {
             }
         }
 
+        // iRiS knob: big white circle riding the pill (slides smoothly).
+        Rectangle {
+            width: psRoot.height - bottomChrome.s(6)
+            height: width
+            radius: width / 2
+            y: (psRoot.height - height) / 2
+            x: bottomChrome.s(3) + psRoot.norm * Math.max(0, psRoot.width - width - bottomChrome.s(6))
+            color: ThemeBackend.text
+            border.width: 1
+            border.color: Qt.rgba(0, 0, 0, 0.18)
+            Behavior on x { NumberAnimation { duration: 90; easing.type: Easing.OutCubic } }
+        }
+
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -57,6 +72,7 @@ Item {
             // every 16ms, which slid the sheet — and this slider — under
             // the cursor, feeding back into the value and shaking.
             onPressed: mouse => { bottomChrome.sliderDragging = true; updateFromX(mouse.x); }
+            onDoubleClicked: psRoot.doubleClicked()
             onPositionChanged: mouse => { if (pressed) updateFromX(mouse.x); }
             onReleased: bottomChrome.sliderDragging = false
             onCanceled: bottomChrome.sliderDragging = false
@@ -87,8 +103,8 @@ Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: height / 2
-                    color: here ? ThemeBackend.text : "transparent"
-                    Behavior on color { ColorAnimation { duration: 130 } }
+                    color: here ? ThemeBackend.mauve : "transparent"
+                    Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     Text {
                         anchors.centerIn: parent
                         text: modelData.label
@@ -607,6 +623,74 @@ Item {
             if (vd && vd.id === widgetProxy.wVariant) return vd.label || vd.id;
         }
         return "";
+    }
+
+    // ── Look tab: Background plate modes (iRiS cards) ──
+    readonly property bool cornerAuto: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wRadius : undefined;
+        return raw === undefined || raw === null || raw === "";
+    }
+    function setCornerAuto() {
+        redactorMode.setWidgetProperty("wRadius", undefined);
+    }
+    readonly property bool hasBlurOverride: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wBlur : undefined;
+        return raw !== undefined && raw !== null && raw !== "";
+    }
+    readonly property bool hasGlassOverride: {
+        const raw = bottomChrome.currentRow ? bottomChrome.currentRow.wGlass : undefined;
+        return raw !== undefined && raw !== null && raw !== "";
+    }
+    // Derived plate mode for the Background cards ("" = custom mix, none selected).
+    readonly property string bgMode: {
+        if (!bottomChrome.hasBlurOverride && !bottomChrome.hasGlassOverride
+            && !bottomChrome.hasLiquidOverride) return "shared";
+        if (bottomChrome.liquidOn) return "glass";
+        if (bottomChrome.blurPercent > 0 && bottomChrome.glassPercent <= 0) return "solid";
+        if (bottomChrome.glassPercent > 0 && bottomChrome.blurPercent <= 0) return "tinted";
+        if (bottomChrome.blurPercent <= 0 && bottomChrome.glassPercent <= 0) return "none";
+        return "";
+    }
+    readonly property string bgModeLabel: {
+        switch (bottomChrome.bgMode) {
+        case "shared": return "Shared";
+        case "glass": return "Glass";
+        case "solid": return "Solid";
+        case "tinted": return "Tinted";
+        case "none": return "None";
+        default: return "Custom";
+        }
+    }
+    function applyBgMode(mode) {
+        if (mode === "shared") {
+            redactorMode.setWidgetProperty("wBlur", undefined);
+            redactorMode.setWidgetProperty("wGlass", undefined);
+            redactorMode.setWidgetProperty("wLiquid", undefined);
+        } else if (mode === "none") {
+            bottomChrome.setBlur(0);
+            bottomChrome.setGlass(0);
+            bottomChrome.setLiquid(false);
+        } else if (mode === "glass") {
+            bottomChrome.setLiquid(true);
+        } else if (mode === "solid") {
+            if (bottomChrome.blurPercent <= 0) bottomChrome.setBlur(bottomChrome.lastBlur);
+            bottomChrome.setLiquid(false);
+        } else if (mode === "tinted") {
+            if (bottomChrome.glassPercent <= 0) bottomChrome.setGlass(bottomChrome.lastGlass);
+            bottomChrome.setLiquid(false);
+        }
+    }
+    // Wallpaper still for the Background "Aa" thumbnails (video → its still frame).
+    readonly property string bgThumbSource: {
+        let p = "";
+        try { p = Wallpaper.getWallpaperPath(redactorMode.redactorWindow.safeMonitorName) || ""; } catch (e) { p = ""; }
+        if (!p) { try { p = Wallpaper.getWallpaperPath("") || ""; } catch (e) { p = ""; } }
+        if (!p) return "";
+        if (/\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(p)) {
+            let base = p.split("/").pop().replace(/\.[^.]+$/, "");
+            p = Quickshell.env("HOME") + "/Pictures/Wallpapers/video-stills/" + base + ".png";
+        }
+        return p.startsWith("file://") ? p : ("file://" + p);
     }
 
     Component {
@@ -1288,7 +1372,8 @@ Item {
 
                     GridLayout {
                         Layout.fillWidth: true
-                        columns: 2
+                        // iRiS: up to 4 design cards per row.
+                        columns: Math.max(1, Math.min(4, bottomChrome.variantsList.length))
                         columnSpacing: s(8)
                         rowSpacing: s(8)
 
@@ -1304,7 +1389,9 @@ Item {
                                 color: active ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.06)
                                 border.width: 1
                                 border.color: active ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.10)
-                                Behavior on color { ColorAnimation { duration: 130 } }
+                                scale: active ? 1.0 : 0.96
+                                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                                 ColumnLayout {
                                     id: designCol
@@ -1314,7 +1401,7 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: bottomChrome.s(48)
+                                        Layout.preferredHeight: bottomChrome.s(44)
                                         radius: bottomChrome.s(9)
                                         clip: true
                                         // Faces are drawn for a dark plate, so the preview
@@ -1407,73 +1494,241 @@ Item {
                     }
                 }
 
-                // iRiS range rows: number + name left, value right, slider full-width below.
-                // 01 Corners
+                // Background — plate mode cards (iRiS): wallpaper "Aa" thumbnails.
                 ColumnLayout {
-                    Layout.fillWidth: true; spacing: s(3)
+                    Layout.fillWidth: true
+                    spacing: s(8)
+
                     RowLayout {
-                        Layout.fillWidth: true; spacing: s(8)
-                        Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                        Text { text: "Corners"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                        Text { text: Math.round(bottomChrome.cornerVal) + "px"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                        Layout.fillWidth: true
+                        Text { text: "Background"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); color: ThemeBackend.text }
+                        Item { Layout.fillWidth: true }
+                        Text { text: bottomChrome.bgModeLabel; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
                     }
-                    PillSlider {
-                        Layout.fillWidth: true; minVal: 0; maxVal: 64; value: bottomChrome.cornerVal
-                        accentColor: ThemeBackend.text; bgColor: Qt.rgba(1, 1, 1, 0.14)
-                        onMoved: val => bottomChrome.setCorner(val)
+
+                    GridLayout {
+                        Layout.fillWidth: true
+                        columns: 5
+                        columnSpacing: s(7)
+                        rowSpacing: s(7)
+
+                        Repeater {
+                            model: [
+                                { mode: "none", label: "None" },
+                                { mode: "shared", label: "Shared" },
+                                { mode: "glass", label: "Glass" },
+                                { mode: "solid", label: "Solid" },
+                                { mode: "tinted", label: "Tinted" }
+                            ]
+                            delegate: Rectangle {
+                                id: bgCard
+                                required property var modelData
+                                readonly property bool active: bottomChrome.bgMode === modelData.mode
+                                Layout.fillWidth: true
+                                implicitHeight: bgCol.implicitHeight + bottomChrome.s(14)
+                                radius: bottomChrome.s(11)
+                                color: active ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.06)
+                                border.width: 1
+                                border.color: active ? ThemeBackend.text : Qt.rgba(1, 1, 1, 0.10)
+                                scale: active ? 1.0 : 0.96
+                                Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                                ColumnLayout {
+                                    id: bgCol
+                                    anchors.fill: parent
+                                    anchors.margins: bottomChrome.s(7)
+                                    spacing: bottomChrome.s(5)
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: bottomChrome.s(34)
+                                        radius: bottomChrome.s(7)
+                                        clip: true
+                                        color: Qt.rgba(0.10, 0.10, 0.14, 1)
+
+                                        Image {
+                                            anchors.fill: parent
+                                            source: bottomChrome.bgThumbSource
+                                            fillMode: Image.PreserveAspectCrop
+                                            asynchronous: true
+                                            cache: false
+                                            visible: status === Image.Ready
+                                            layer.enabled: bgCard.modelData.mode === "glass" || bgCard.modelData.mode === "solid"
+                                            layer.effect: MultiEffect {
+                                                blurEnabled: true
+                                                blurMax: 32
+                                                blur: bgCard.modelData.mode === "solid" ? 0.92 : 0.55
+                                            }
+                                        }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            visible: bgCard.modelData.mode === "none"
+                                            color: Qt.rgba(0, 0, 0, 0.55)
+                                        }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            visible: bgCard.modelData.mode === "solid"
+                                            color: Qt.rgba(0.05, 0.05, 0.08, 0.38)
+                                        }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            visible: bgCard.modelData.mode === "tinted"
+                                            color: Qt.alpha(ThemeBackend.mauve, 0.42)
+                                        }
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            visible: bgCard.modelData.mode === "glass"
+                                            color: Qt.rgba(1, 1, 1, 0.10)
+                                        }
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "Aa"
+                                            font.family: ThemeBackend.fontFamily
+                                            font.pixelSize: bottomChrome.s(13)
+                                            font.bold: true
+                                            color: bgCard.modelData.mode === "none" ? ThemeBackend.subtext0 : "#ffffff"
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        Layout.fillWidth: true
+                                        Layout.minimumWidth: 0
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: bottomChrome.s(10)
+                                        font.bold: true
+                                        color: bgCard.active ? ThemeBackend.crust : ThemeBackend.text
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: bottomChrome.applyBgMode(bgCard.modelData.mode)
+                                }
+                            }
+                        }
                     }
                 }
 
-                // 02 Opacity
-                ColumnLayout {
-                    Layout.fillWidth: true; spacing: s(3)
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: s(8)
-                        Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                        Text { text: "Opacity"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                        Text { text: Math.round(widgetProxy.wOpacity * 100) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
-                    }
-                    PillSlider {
-                        Layout.fillWidth: true; minVal: 0.1; maxVal: 1.0; value: widgetProxy.wOpacity
-                        accentColor: ThemeBackend.blue; bgColor: Qt.rgba(1, 1, 1, 0.14)
-                        onMoved: val => redactorMode.setWidgetProperty("wOpacity", val)
-                    }
-                }
-
-                // 03 Frost
-                ColumnLayout {
-                    Layout.fillWidth: true; spacing: s(3)
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: s(8)
-                        Text { text: "03"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                        Text { text: "Frost"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                        Text { text: Math.round(bottomChrome.blurPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
-                    }
-                    PillSlider {
-                        Layout.fillWidth: true; minVal: 0; maxVal: 100; value: bottomChrome.blurPercent
-                        accentColor: ThemeBackend.mauve; bgColor: Qt.rgba(1, 1, 1, 0.14)
-                        onMoved: val => bottomChrome.setBlur(val)
+                // iRiS range rows: number + name left, pill slider + value right on one line.
+                // 01 Corners — pill slider; value reads Auto (theme) until dragged, double-click resets to Auto
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8); Layout.preferredHeight: s(30)
+                    Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Corners"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    Item {
+                        Layout.preferredWidth: s(138); Layout.preferredHeight: s(30)
+                        PillSlider {
+                            id: cornerPill
+                            anchors.fill: parent
+                            minVal: 0; maxVal: 64; value: bottomChrome.cornerVal
+                            accentColor: ThemeBackend.text; bgColor: Qt.rgba(1, 1, 1, 0.10)
+                            onMoved: val => bottomChrome.setCorner(val)
+                            onDoubleClicked: bottomChrome.setCornerAuto()
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: s(11); anchors.verticalCenter: parent.verticalCenter
+                            text: bottomChrome.cornerAuto ? "Auto" : Math.round(bottomChrome.cornerVal) + "px"
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true
+                            color: cornerPill.norm > 0.8 ? ThemeBackend.crust : ThemeBackend.text
+                        }
                     }
                 }
 
-                // 04 Glass
-                ColumnLayout {
-                    Layout.fillWidth: true; spacing: s(3)
-                    RowLayout {
-                        Layout.fillWidth: true; spacing: s(8)
-                        Text { text: "04"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                        Text { text: "Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                        Text { text: Math.round(bottomChrome.glassPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
-                    }
-                    PillSlider {
-                        Layout.fillWidth: true; minVal: 0; maxVal: 100; value: bottomChrome.glassPercent
-                        accentColor: ThemeBackend.green; bgColor: Qt.rgba(1, 1, 1, 0.14)
-                        onMoved: val => bottomChrome.setGlass(val)
+                // 02 Opacity — pill slider with droplet glyph (iRiS Surface opacity pill)
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8); Layout.preferredHeight: s(30)
+                    Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Opacity"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    Item {
+                        Layout.preferredWidth: s(138); Layout.preferredHeight: s(30)
+                        PillSlider {
+                            id: opacityPill
+                            anchors.fill: parent
+                            minVal: 0.1; maxVal: 1.0; value: widgetProxy.wOpacity
+                            accentColor: ThemeBackend.blue; bgColor: Qt.rgba(1, 1, 1, 0.10)
+                            onMoved: val => redactorMode.setWidgetProperty("wOpacity", val)
+                        }
+                        Text {
+                            anchors.left: parent.left; anchors.leftMargin: s(10); anchors.verticalCenter: parent.verticalCenter
+                            text: "󰖌"
+                            font.family: ThemeBackend.iconFont; font.pixelSize: s(11)
+                            color: opacityPill.norm > 0.16 ? ThemeBackend.crust : ThemeBackend.blue
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: s(11); anchors.verticalCenter: parent.verticalCenter
+                            text: Math.round(widgetProxy.wOpacity * 100) + "%"
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true
+                            color: opacityPill.norm > 0.8 ? ThemeBackend.crust : ThemeBackend.text
+                        }
                     }
                 }
 
-                // iRiS switch rows: name left, pill switch right, whole row toggles.
-                // 05 Liquid Glass: this widget only, neighbours untouched
+                // 03 Outline — OFF/ON segmented (iRiS)
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8); Layout.preferredHeight: s(30)
+                    Text { text: "03"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Outline"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    SegToggle {
+                        value: bottomChrome.outlineOn
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Outline (this widget only)"
+                        onToggled: v => bottomChrome.setOutline(v)
+                    }
+                }
+
+                // 04 Frost — pill slider
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8); Layout.preferredHeight: s(30)
+                    Text { text: "04"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Frost"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    Item {
+                        Layout.preferredWidth: s(138); Layout.preferredHeight: s(30)
+                        PillSlider {
+                            id: frostPill
+                            anchors.fill: parent
+                            minVal: 0; maxVal: 100; value: bottomChrome.blurPercent
+                            accentColor: ThemeBackend.mauve; bgColor: Qt.rgba(1, 1, 1, 0.10)
+                            onMoved: val => bottomChrome.setBlur(val)
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: s(11); anchors.verticalCenter: parent.verticalCenter
+                            text: Math.round(bottomChrome.blurPercent) + "%"
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true
+                            color: frostPill.norm > 0.8 ? ThemeBackend.crust : ThemeBackend.text
+                        }
+                    }
+                }
+
+                // 05 Glass — pill slider
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8); Layout.preferredHeight: s(30)
+                    Text { text: "05"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    Item {
+                        Layout.preferredWidth: s(138); Layout.preferredHeight: s(30)
+                        PillSlider {
+                            id: glassPill
+                            anchors.fill: parent
+                            minVal: 0; maxVal: 100; value: bottomChrome.glassPercent
+                            accentColor: ThemeBackend.green; bgColor: Qt.rgba(1, 1, 1, 0.10)
+                            onMoved: val => bottomChrome.setGlass(val)
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: s(11); anchors.verticalCenter: parent.verticalCenter
+                            text: Math.round(bottomChrome.glassPercent) + "%"
+                            font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true
+                            color: glassPill.norm > 0.8 ? ThemeBackend.crust : ThemeBackend.text
+                        }
+                    }
+                }
+
+                // 06 Liquid Glass: this widget only, neighbours untouched
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: s(34)
@@ -1490,7 +1745,7 @@ Item {
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: s(4); anchors.rightMargin: s(4); spacing: s(8)
-                        Text { text: "05"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "06"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
                         Text { text: "Liquid Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
                         PillSwitch {
                             value: bottomChrome.liquidOn
@@ -1501,7 +1756,7 @@ Item {
                     }
                 }
 
-                // 06 Blur: frosted card for this widget only (no liquid)
+                // 07 Blur: frosted card for this widget only (no liquid)
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: s(34)
@@ -1518,41 +1773,13 @@ Item {
                     RowLayout {
                         anchors.fill: parent
                         anchors.leftMargin: s(4); anchors.rightMargin: s(4); spacing: s(8)
-                        Text { text: "06"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "07"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
                         Text { text: "Blur"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
                         PillSwitch {
                             value: bottomChrome.blurOn
                             Accessible.role: Accessible.Button
                             Accessible.name: "Blur (this widget only)"
                             onToggled: v => bottomChrome.setBlurOn(v)
-                        }
-                    }
-                }
-
-                // 07 Outline
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: s(34)
-                    radius: s(9)
-                    color: outMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
-                    Behavior on color { ColorAnimation { duration: 130 } }
-                    MouseArea {
-                        id: outMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: bottomChrome.setOutline(!bottomChrome.outlineOn)
-                    }
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: s(4); anchors.rightMargin: s(4); spacing: s(8)
-                        Text { text: "07"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                        Text { text: "Outline"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                        PillSwitch {
-                            value: bottomChrome.outlineOn
-                            Accessible.role: Accessible.Button
-                            Accessible.name: "Outline (this widget only)"
-                            onToggled: v => bottomChrome.setOutline(v)
                         }
                     }
                 }
