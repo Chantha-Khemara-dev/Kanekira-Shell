@@ -227,15 +227,15 @@ Item {
         let limitX = redactorMode.safeWidth;
         let limitY = redactorMode.safeHeight;
 
-        if (redactorMode.toolbar && redactorMode.toolbar.visible && redactorMode.toolbar.opacity > 0.1 && redactorMode.toolbar.y > centerY) {
-            limitY = redactorMode.toolbar.y;
-        }
-
-        let maxBW = Math.max(20, 2.0 * Math.min(centerX, limitX - centerX));
-        let maxBH = Math.max(20, 2.0 * Math.min(centerY, limitY - centerY));
-
-        let scaleX = (maxBW > 0 && unscaledBW > maxBW) ? (maxBW / unscaledBW) : 1.0;
-        let scaleY = (maxBH > 0 && unscaledBH > maxBH) ? (maxBH / unscaledBH) : 1.0;
+        // Only shrink when the rotated bounding box cannot fit the safe
+        // area at ANY position. Previously this used the distance from
+        // the widget center to the edges (plus the toolbar's window Y
+        // mixed into model coordinates), so rotating a wide widget near
+        // the bottom/toolbar destructively shrank it — rotating back
+        // never restored the size. The position clamp below already
+        // keeps the rotated box on screen by moving, not resizing.
+        let scaleX = (limitX > 0 && unscaledBW > limitX) ? (limitX / unscaledBW) : 1.0;
+        let scaleY = (limitY > 0 && unscaledBH > limitY) ? (limitY / unscaledBH) : 1.0;
         let scale = Math.min(scaleX, scaleY);
 
         let targetW = model.wWidth;

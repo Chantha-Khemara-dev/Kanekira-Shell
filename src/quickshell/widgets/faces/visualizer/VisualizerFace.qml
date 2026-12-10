@@ -41,10 +41,10 @@ Item {
         count: root.activeBars
         spacing: root.barSpacing
         maxLength: height * 0.96
-        minLength: Scaler.s(3)
+        minLength: Scaler.s(8)
         radiusRatio: 0.35
-        opacityBase: 0.3
-        opacityRange: 0.7
+        opacityBase: 0.5
+        opacityRange: 0.5
         edgeFade: true
         color: Festive.decorations ? Festive.red : ThemeBackend.mauve
     }

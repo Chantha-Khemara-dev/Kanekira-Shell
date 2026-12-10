@@ -108,6 +108,11 @@ QtObject {
         redactorMode.activeWidgetsModel.clear();
         for (let i = 0; i < target.length; i++) redactorMode.activeWidgetsModel.append(target[i]);
         redactorMode.updateToolbarObscured();
+        // Reuse initTimer only to clear isInitializing after the rebuild;
+        // it must not reset the history stack (that wiped undo after
+        // a single Ctrl+Z).
+        redactorMode.initTimer.resetHistoryOnTrigger = false;
+        redactorMode.initTimer.interval = 60;
         redactorMode.initTimer.restart();
     }
 }

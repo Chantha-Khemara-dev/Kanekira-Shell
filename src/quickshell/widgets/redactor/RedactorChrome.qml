@@ -233,9 +233,26 @@ Item {
         const v = Number(raw);
         return (raw === undefined || raw === null || raw === "" || isNaN(v)) ? 0 : Math.max(0, Math.min(100, v));
     }
-    property real lastBlur: 100
+    property real lastBlur: 70
     function setBlur(percent) {
-        redactorMode.setWidgetProperty("wBlur", Math.round(Math.max(0, Math.min(100, percent))));
+        const v = Math.round(Math.max(0, Math.min(100, percent)));
+        if (v > 0) bottomChrome.lastBlur = v;
+        redactorMode.setWidgetProperty("wBlur", v);
+    }
+    // Per-widget Blur card (frosted plate, no liquid refraction). The
+    // Frost slider sets the strength; this button toggles this widget
+    // only, like the Liquid Glass switch below. Turning Blur on also
+    // clears this widget's wLiquid so the result is a plain blur card.
+    readonly property bool blurOn: bottomChrome.blurPercent > 0
+    function toggleBlur() {
+        if (bottomChrome.blurOn) {
+            bottomChrome.lastBlur = bottomChrome.blurPercent;
+            bottomChrome.setBlur(0);
+        } else {
+            bottomChrome.setBlur(bottomChrome.lastBlur);
+            redactorMode.setWidgetProperty("wLiquid", 0);
+            bottomChrome.liquidAllTick++;
+        }
     }
 
     readonly property real glassPercent: {
@@ -259,6 +276,42 @@ Item {
     function toggleLiquid() {
         redactorMode.setWidgetProperty("wLiquid", bottomChrome.liquidOn ? 0 : 1);
     }
+    // Liquid Glass for ALL widgets (the wLiquid switch itself, not just
+    // the wGlass percent). applyGlassToAll previously only wrote wGlass,
+    // so with the global theme liquid off, "apply to all" visibly did
+    // nothing on widgets without their own wLiquid=1.
+    property int liquidAllTick: 0
+    function liquidEffective(row) {
+        const raw = row ? row.wLiquid : undefined;
+        if (raw !== undefined && raw !== null && raw !== "")
+            return raw === true || raw === 1 || raw === "1" || raw === "true";
+        return ThemeBackend.liquidGlass;
+    }
+    function liquidAllIsOn() {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model || model.count === 0) return false;
+        for (let i = 0; i < model.count; i++) {
+            if (!bottomChrome.liquidEffective(model.get(i))) return false;
+        }
+        return true;
+    }
+    readonly property bool liquidAllOn: {
+        bottomChrome.liquidAllTick;
+        return bottomChrome.liquidAllIsOn();
+    }
+    function setLiquidAll(on) {
+        const model = redactorMode.activeWidgetsModel;
+        if (!model || model.count === 0) return;
+        const ids = [];
+        for (let i = 0; i < model.count; i++) ids.push(String(model.get(i).wId));
+        for (let j = 0; j < ids.length; j++)
+            redactorMode.setWidgetProperty("wLiquid", on ? 1 : 0, ids[j]);
+        bottomChrome.liquidAllTick++;
+        redactorMode.commitHistory();
+    }
+    function toggleLiquidAll() {
+        bottomChrome.setLiquidAll(!bottomChrome.liquidAllIsOn());
+    }
     function applyGlassToAll(percent) {
         const model = redactorMode.activeWidgetsModel;
         if (!model) return;
@@ -267,8 +320,11 @@ Item {
         for (let i = 0; i < model.count; i++) {
             const id = String(model.get(i).wId);
             model.setProperty(i, "wGlass", v);
+            model.setProperty(i, "wLiquid", 1);
             WidgetSync.setProperty(mon, id, "wGlass", v);
+            WidgetSync.setProperty(mon, id, "wLiquid", 1);
         }
+        bottomChrome.liquidAllTick++;
         redactorMode.commitHistory();
     }
 
@@ -988,6 +1044,22 @@ Item {
                     }
                 }
 
+                // 05 Blur: frosted card for this widget only (no liquid)
+                RowLayout {
+                    Layout.fillWidth: true; spacing: s(8)
+                    Text { text: "05"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                    Text { text: "Blur"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                    ClickButton {
+                        implicitHeight: s(28); cornerRadius: s(14); horizontalPadding: s(12)
+                        buttonIcon: "󰖌"; buttonText: bottomChrome.blurOn ? "On" : "Off"; textFontSize: s(11)
+                        accentColor: bottomChrome.blurOn ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.22) : Qt.rgba(1, 1, 1, 0.08)
+                        textColor: bottomChrome.blurOn ? ThemeBackend.mauve : ThemeBackend.text
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Blur (this widget only)"
+                        onClicked: bottomChrome.toggleBlur()
+                    }
+                }
+
                 ClickButton {
                     Layout.fillWidth: true
                     implicitHeight: s(30)
@@ -998,6 +1070,20 @@ Item {
                     accentColor: Qt.rgba(1, 1, 1, 0.08)
                     textColor: ThemeBackend.text
                     onClicked: bottomChrome.applyGlassToAll(bottomChrome.glassPercent)
+                }
+
+                ClickButton {
+                    Layout.fillWidth: true
+                    implicitHeight: s(30)
+                    cornerRadius: s(10)
+                    buttonIcon: "󰖌"
+                    buttonText: bottomChrome.liquidAllOn ? "Liquid Glass: All Items — On" : "Liquid Glass: All Items — Off"
+                    textFontSize: s(11)
+                    accentColor: bottomChrome.liquidAllOn ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.22) : Qt.rgba(1, 1, 1, 0.08)
+                    textColor: bottomChrome.liquidAllOn ? ThemeBackend.blue : ThemeBackend.text
+                    Accessible.role: Accessible.Button
+                    Accessible.name: "Liquid Glass for all widgets"
+                    onClicked: bottomChrome.toggleLiquidAll()
                 }
             }
 

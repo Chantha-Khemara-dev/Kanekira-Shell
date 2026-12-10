@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
+import Qt.labs.folderlistmodel
+import Quickshell
+import Quickshell.Io
 import "../"
 import "../reusables"
 
@@ -26,6 +29,7 @@ Item {
     readonly property real nameGap: s(4)
     readonly property real nameHeight: s(14)
     readonly property real cardAreaHeight: root.pictureHeight + root.nameGap + root.nameHeight + s(4)
+    readonly property real styleRowHeight: root.cardAreaHeight + root.s(48)
     readonly property real tileGap: s(8)
     readonly property real controlHeight: s(28)
 
@@ -128,6 +132,109 @@ Item {
         }
     }
 
+    // ── Saved Styles: widgets + theme → <repo>/styles/<name>.json ──
+    // Pushing writes only the styles/ folder to the `mine` remote (main),
+    // so unapproved work-in-progress elsewhere in the tree is never pushed.
+    readonly property string stylesRepoRoot: {
+        let d = (typeof Caching !== "undefined" && Caching.serpantinumDir) ? String(Caching.serpantinumDir) : "";
+        if (d.endsWith("/src")) d = d.slice(0, -4);
+        return d !== "" ? d : ((Quickshell.env("HOME") || "") + "/.config/quickshell/serpantinum");
+    }
+    readonly property string stylesDir: root.stylesRepoRoot + "/styles"
+    property string styleName: ""
+    property string styleStatus: ""
+    property bool styleBusy: false
+    property string _stylePushOut: ""
+
+    function sanitizeStyleName(raw) {
+        return String(raw || "").replace(/[^a-zA-Z0-9_\- ]/g, "").replace(/\s+/g, " ").trim();
+    }
+
+    function refreshStylesModel() {
+        try { stylesModel.refresh(); } catch (e) {}
+    }
+
+    function saveStyle(rawName) {
+        let name = root.sanitizeStyleName(rawName !== undefined ? rawName : root.styleName);
+        if (!name) {
+            styleStatus = I18n.t("widgets.redactor.style_name_required", "Enter a style name first");
+            if (typeof styleNameInput !== "undefined" && styleNameInput.triggerShake)
+                styleNameInput.triggerShake();
+            return;
+        }
+        let widgets = [];
+        if (root.redactor && typeof root.redactor.currentStyleWidgets === "function")
+            widgets = root.redactor.currentStyleWidgets() || [];
+        let obj = {
+            name: name,
+            version: 1,
+            updatedAt: new Date().toISOString(),
+            monitor: (root.redactor && root.redactor.redactorWindow) ? (root.redactor.redactorWindow.safeMonitorName || "") : "",
+            theme: Config.getSetting("theme", {}),
+            widgets: widgets
+        };
+        Quickshell.execDetached(["mkdir", "-p", root.stylesDir]);
+        styleWriter.path = root.stylesDir + "/" + name + ".json";
+        styleWriter.setText(JSON.stringify(obj, null, 2) + "\n");
+        root.styleName = name;
+        root.styleStatus = I18n.t("widgets.redactor.style_saved", "Saved") + " \"" + name + "\" · " + widgets.length + " " + I18n.t("widgets.redactor.style_widgets", "widgets");
+        root.refreshStylesModel();
+    }
+
+    function applyStyleFile(fileName) {
+        if (!fileName) return;
+        Quickshell.execDetached(["mkdir", "-p", root.stylesDir]);
+        styleReader.path = root.stylesDir + "/" + fileName;
+        styleReader.reload();
+    }
+
+    function onStyleFileLoaded() {
+        let obj = null;
+        try { obj = JSON.parse(styleReader.text()); } catch (e) {}
+        if (!obj || typeof obj !== "object") {
+            root.styleStatus = I18n.t("widgets.redactor.style_load_failed", "Could not read that style file");
+            return;
+        }
+        if (obj.theme && typeof obj.theme === "object") {
+            let cur = Config.getSetting("theme", {}) || {};
+            Config.setSetting("theme", Object.assign({}, cur, obj.theme));
+        }
+        let widgets = Array.isArray(obj.widgets) ? obj.widgets : [];
+        if (root.redactor && typeof root.redactor.applyStyleWidgets === "function") {
+            root.redactor.applyStyleWidgets(widgets);
+        } else if (root.redactor && typeof root.redactor.loadLayoutFromText === "function") {
+            root.redactor.loadLayoutFromText(JSON.stringify(widgets));
+        }
+        if (obj.name) root.styleName = root.sanitizeStyleName(obj.name);
+        root.syncStyleProps();
+        root.styleStatus = I18n.t("widgets.redactor.style_applied", "Applied") + " \"" + (obj.name || "") + "\" · " + widgets.length + " " + I18n.t("widgets.redactor.style_widgets", "widgets");
+    }
+
+    function deleteStyleFile(fileName) {
+        if (!fileName) return;
+        let path = root.stylesDir + "/" + String(fileName).replace(/\//g, "_");
+        Quickshell.execDetached(["bash", "-c", "rm -f \"$1\"", "_", path]);
+        root.styleStatus = I18n.t("widgets.redactor.style_deleted", "Deleted") + " \"" + String(fileName).replace(/\.json$/i, "") + "\"";
+        root.refreshStylesModel();
+    }
+
+    function pushStylesToGitHub() {
+        if (root.styleBusy) return;
+        root.styleBusy = true;
+        root._stylePushOut = "";
+        root.styleStatus = I18n.t("widgets.redactor.style_pushing", "Pushing styles to GitHub (mine/main)…");
+        let script =
+            "exec 2>&1\n" +
+            "cd \"$1\" || exit 1\n" +
+            "git add -- styles || exit 1\n" +
+            "if git diff --cached --quiet -- styles; then echo NO_STYLE_CHANGES; exit 0; fi\n" +
+            "git commit -m \"style: save widget styles\" -- styles || exit 1\n" +
+            "git push mine main || exit 1\n" +
+            "echo PUSH_OK\n";
+        stylePushProc.command = ["bash", "-c", script, "_", root.stylesRepoRoot];
+        stylePushProc.running = true;
+    }
+
     function removeLatestOfType(widgetId) {
         if (!root.redactor || !root.redactor.activeWidgetsModel) return;
         let m = root.redactor.activeWidgetsModel;
@@ -226,7 +333,7 @@ Item {
     }
 
     readonly property real targetHeight: root.panelOpen
-        ? (root.pad * 2 + root.headHeight + root.headGap + root.cardAreaHeight)
+        ? (root.pad * 2 + root.headHeight + root.headGap + (root.isStyleTab ? root.styleRowHeight : root.cardAreaHeight))
         : (root.pad * 2 + root.headHeight)
 
     implicitWidth: {
@@ -935,14 +1042,14 @@ Item {
                 id: styleFlick
                 anchors.fill: parent
                 visible: root.isStyleTab
-                contentWidth: styleRow.implicitWidth
-                contentHeight: height
+                contentWidth: styleCol.implicitWidth
+                contentHeight: styleCol.implicitHeight
                 clip: true
                 interactive: contentWidth > width
                 flickableDirection: Flickable.HorizontalFlick
                 boundsBehavior: Flickable.StopAtBounds
 
-                onVisibleChanged: if (visible) root.syncStyleProps()
+                onVisibleChanged: if (visible) { root.syncStyleProps(); root.refreshStylesModel(); }
 
                 WheelHandler {
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -953,15 +1060,19 @@ Item {
                     }
                 }
 
+                Column {
+                    id: styleCol
+                    spacing: root.s(10)
+
                 Row {
                     id: styleRow
-                    height: styleFlick.height
+                    height: root.styleRowHeight
                     spacing: s(12)
 
                     // 1) Color Mode (Dark / Light)
                     Rectangle {
-                        height: root.cardAreaHeight
-                        width: s(200)
+                        height: root.styleRowHeight
+                        width: s(190)
                         radius: s(12)
                         color: Qt.rgba(1, 1, 1, 0.05)
                         border.width: 1
@@ -1012,8 +1123,8 @@ Item {
 
                     // 2) Corner Radius
                     Rectangle {
-                        height: root.cardAreaHeight
-                        width: s(270)
+                        height: root.styleRowHeight
+                        width: s(232)
                         radius: s(12)
                         color: Qt.rgba(1, 1, 1, 0.05)
                         border.width: 1
@@ -1071,8 +1182,8 @@ Item {
 
                     // 3) Element Opacity
                     Rectangle {
-                        height: root.cardAreaHeight
-                        width: s(250)
+                        height: root.styleRowHeight
+                        width: s(208)
                         radius: s(12)
                         color: Qt.rgba(1, 1, 1, 0.05)
                         border.width: 1
@@ -1121,8 +1232,8 @@ Item {
 
                     // 4) Background Blur / Liquid Glass
                     Rectangle {
-                        height: root.cardAreaHeight
-                        width: s(260)
+                        height: root.styleRowHeight
+                        width: s(272)
                         radius: s(12)
                         color: Qt.rgba(1, 1, 1, 0.05)
                         border.width: 1
@@ -1133,10 +1244,17 @@ Item {
                             width: parent.width - s(24)
                             spacing: s(10)
 
-                            Row {
+                            RowLayout {
+                                width: parent.width
                                 spacing: s(6)
-                                Text { text: "󰂵"; font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.peach; anchors.verticalCenter: parent.verticalCenter }
-                                Text { text: I18n.t("guide.theme.blur_background.title", "Glass & Blur"); font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; anchors.verticalCenter: parent.verticalCenter }
+                                Text { text: "󰂵"; font.family: ThemeBackend.iconFont; font.pixelSize: s(14); color: ThemeBackend.peach; Layout.alignment: Qt.AlignVCenter }
+                                Text {
+                                    text: I18n.t("guide.theme.blur_background.title", "Glass & Blur")
+                                    font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
                             }
 
                             Row {
@@ -1189,7 +1307,7 @@ Item {
 
                     // 5) Full Theme Settings Button
                     Rectangle {
-                        height: root.cardAreaHeight
+                        height: root.styleRowHeight
                         width: s(160)
                         radius: s(12)
                         color: fullStyleHover.containsMouse ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(1, 1, 1, 0.05)
@@ -1224,6 +1342,252 @@ Item {
                             onClicked: Quickshell.execDetached(["serpantinum", "settings"])
                         }
                     }
+
+                    // 6) Saved Styles — compact card in the empty space right of Theme & Presets
+                    Rectangle {
+                        height: root.styleRowHeight
+                        width: s(404)
+                        radius: s(12)
+                        color: Qt.rgba(1, 1, 1, 0.05)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.08)
+
+                        Column {
+                            anchors.fill: parent
+                            anchors.margins: s(10)
+                            spacing: s(6)
+
+                            RowLayout {
+                                width: parent.width
+                                height: s(22)
+                                spacing: s(6)
+
+                                Text { text: "󰈔"; font.family: ThemeBackend.iconFont; font.pixelSize: s(13); color: ThemeBackend.blue; Layout.alignment: Qt.AlignVCenter }
+                                Text {
+                                    text: I18n.t("widgets.redactor.saved_styles", "Saved styles")
+                                    font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+                                Text {
+                                    text: "(" + stylesModel.count + ")"
+                                    font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0
+                                    Layout.alignment: Qt.AlignVCenter
+                                }
+                                Item { Layout.fillWidth: true }
+
+                                Rectangle {
+                                    Layout.preferredWidth: s(140)
+                                    Layout.preferredHeight: s(22)
+                                    radius: s(7)
+                                    color: pushStyleHover.containsMouse && !root.styleBusy ? ThemeBackend.blue : Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, root.styleBusy ? 0.45 : 0.78)
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.10)
+                                    Layout.alignment: Qt.AlignVCenter
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: s(4)
+                                        Text { text: "󰶈"; font.family: ThemeBackend.iconFont; font.pixelSize: s(12); color: ThemeBackend.crust; anchors.verticalCenter: parent.verticalCenter }
+                                        Text {
+                                            text: root.styleBusy ? I18n.t("widgets.redactor.style_pushing_short", "Pushing…") : I18n.t("widgets.redactor.style_push_github", "Push to GitHub")
+                                            font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.crust
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: pushStyleHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: !root.styleBusy
+                                        onClicked: root.pushStylesToGitHub()
+                                    }
+                                }
+                            }
+
+                            RowLayout {
+                                width: parent.width
+                                height: s(30)
+                                spacing: s(6)
+
+                                Input {
+                                    id: styleNameInput
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: root.s(30)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    placeholderText: I18n.t("widgets.redactor.style_name_placeholder", "Style name…")
+                                    baseColor: Qt.rgba(1, 1, 1, 0.06)
+                                    borderColor: Qt.rgba(1, 1, 1, 0.08)
+                                    textColor: ThemeBackend.text
+                                    subTextColor: ThemeBackend.subtext0
+                                    accentColor: ThemeBackend.blue
+                                    fontPixelSize: root.s(12)
+                                    cornerRadius: root.s(8)
+                                    text: root.styleName
+                                    onTextEdited: (newText) => { root.styleName = newText; }
+                                    onAccepted: root.saveStyle(text)
+                                }
+
+                                Rectangle {
+                                    Layout.preferredWidth: s(134)
+                                    Layout.preferredHeight: s(30)
+                                    Layout.alignment: Qt.AlignVCenter
+                                    radius: s(7)
+                                    color: saveStyleHover.containsMouse ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.85)
+                                    border.width: 1
+                                    border.color: Qt.rgba(1, 1, 1, 0.10)
+
+                                    Row {
+                                        anchors.centerIn: parent
+                                        spacing: s(4)
+                                        Text { text: "󰈔"; font.family: ThemeBackend.iconFont; font.pixelSize: s(13); color: ThemeBackend.crust; anchors.verticalCenter: parent.verticalCenter }
+                                        Text {
+                                            text: I18n.t("widgets.redactor.style_save_update", "Save / Update")
+                                            font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.crust
+                                            anchors.verticalCenter: parent.verticalCenter
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: saveStyleHover
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.saveStyle(styleNameInput.text)
+                                    }
+                                }
+                            }
+
+                            Text {
+                                width: parent.width
+                                height: s(16)
+                                text: root.styleStatus
+                                font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.italic: true
+                                color: ThemeBackend.subtext0
+                                elide: Text.ElideRight
+                                verticalAlignment: Text.AlignVCenter
+                            }
+
+                            Flickable {
+                                width: parent.width
+                                height: s(26)
+                                contentWidth: chipsRow.implicitWidth
+                                contentHeight: height
+                                clip: true
+                                interactive: contentWidth > width
+                                flickableDirection: Flickable.HorizontalFlick
+                                boundsBehavior: Flickable.StopAtBounds
+
+                                WheelHandler {
+                                    acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                    onWheel: (event) => {
+                                        let delta = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y) ? event.angleDelta.x : event.angleDelta.y;
+                                        let maxScroll = Math.max(0, parent.contentWidth - parent.width);
+                                        parent.contentX = Math.max(0, Math.min(maxScroll, parent.contentX - delta));
+                                    }
+                                }
+
+                                Text {
+                                    visible: stylesModel.count === 0
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: I18n.t("widgets.redactor.style_empty_chips", "No styles yet — name + Save above · click chip = Apply · right-click = Edit")
+                                    font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.italic: true; color: ThemeBackend.subtext0
+                                }
+
+                                Row {
+                                    id: chipsRow
+                                    height: parent.height
+                                    spacing: s(6)
+
+                                    Repeater {
+                                        model: stylesModel
+
+                                        Rectangle {
+                                            id: styleChip
+                                            required property string fileName
+                                            readonly property string styleDisplayName: fileName.replace(/\.json$/i, "")
+                                            property bool confirmDelete: false
+
+                                            width: chipName.implicitWidth + s(34)
+                                            height: s(26)
+                                            radius: s(8)
+                                            color: styleChip.confirmDelete ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.85) : (chipApplyHover.containsMouse ? Qt.rgba(ThemeBackend.blue.r, ThemeBackend.blue.g, ThemeBackend.blue.b, 0.35) : Qt.rgba(1, 1, 1, 0.07))
+                                            border.width: 1
+                                            border.color: Qt.rgba(1, 1, 1, 0.09)
+
+                                            Timer {
+                                                id: chipDeleteTimer
+                                                interval: 2500
+                                                onTriggered: styleChip.confirmDelete = false
+                                            }
+
+                                            Text {
+                                                id: chipName
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: s(10)
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: styleChip.styleDisplayName
+                                                font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true
+                                                color: styleChip.confirmDelete ? ThemeBackend.crust : ThemeBackend.text
+                                            }
+
+                                            MouseArea {
+                                                id: chipApplyHover
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: s(20)
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                hoverEnabled: true
+                                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: (mouse) => {
+                                                    if (mouse.button === Qt.RightButton) {
+                                                        root.styleName = styleChip.styleDisplayName;
+                                                        styleNameInput.forceInputFocus();
+                                                        root.styleStatus = I18n.t("widgets.redactor.style_editing", "Editing") + " \"" + styleChip.styleDisplayName + "\" — " + I18n.t("widgets.redactor.style_press_save_update", "press Save / Update to overwrite it");
+                                                    } else {
+                                                        root.applyStyleFile(styleChip.fileName);
+                                                    }
+                                                }
+                                                onEntered: root.styleStatus = styleChip.styleDisplayName + ": " + I18n.t("widgets.redactor.style_click_apply", "click = Apply · right-click = Edit · × = Delete");
+                                            }
+
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: s(3)
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: s(18)
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: styleChip.confirmDelete ? "?" : "×"
+                                                font.family: ThemeBackend.fontFamily; font.pixelSize: s(13); font.bold: true
+                                                color: styleChip.confirmDelete ? ThemeBackend.crust : ThemeBackend.red
+                                            }
+
+                                            MouseArea {
+                                                anchors.right: parent.right
+                                                anchors.top: parent.top
+                                                anchors.bottom: parent.bottom
+                                                width: s(20)
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    if (styleChip.confirmDelete) {
+                                                        root.deleteStyleFile(styleChip.fileName);
+                                                    } else {
+                                                        styleChip.confirmDelete = true;
+                                                        chipDeleteTimer.restart();
+                                                        root.styleStatus = I18n.t("widgets.redactor.style_delete_confirm_hint", "Click × again to delete") + " \"" + styleChip.styleDisplayName + "\"";
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 }
             }
 
@@ -1435,6 +1799,52 @@ Item {
                         color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.liquidGlass ? 0.55 : (ThemeBackend.blurBackground ? ThemeBackend.elementOpacity : 0.90))
                     }
                     GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+
+            // ── Saved Styles plumbing: list styles/*.json, read/write, push to GitHub ──
+            FolderListModel {
+                id: stylesModel
+                folder: "file://" + root.stylesDir
+                nameFilters: ["*.json"]
+                showDirs: false
+                showFiles: true
+                showDotAndDotDot: false
+                showHidden: false
+                caseSensitive: false
+                sortField: FolderListModel.Name
+            }
+
+            FileView {
+                id: styleWriter
+                printErrors: false
+                preload: false
+            }
+
+            FileView {
+                id: styleReader
+                printErrors: false
+                onLoaded: root.onStyleFileLoaded()
+                onLoadFailed: root.styleStatus = I18n.t("widgets.redactor.style_load_failed", "Could not read that style file")
+            }
+
+            Process {
+                id: stylePushProc
+                running: false
+                stdout: StdioCollector {
+                    onStreamFinished: root._stylePushOut = this.text || ""
+                }
+                onExited: (exitCode) => {
+                    root.styleBusy = false;
+                    let out = root._stylePushOut || "";
+                    if (exitCode === 0 && out.indexOf("NO_STYLE_CHANGES") !== -1) {
+                        root.styleStatus = I18n.t("widgets.redactor.style_push_no_changes", "No style changes to push");
+                    } else if (exitCode === 0) {
+                        root.styleStatus = I18n.t("widgets.redactor.style_pushed", "Pushed styles to GitHub ✓ (mine/main)");
+                    } else {
+                        let tail = out.trim().split("\n").slice(-3).join(" · ");
+                        root.styleStatus = I18n.t("widgets.redactor.style_push_failed", "Push failed") + " (exit " + exitCode + ")" + (tail ? ": " + tail : "");
+                    }
                 }
             }
 

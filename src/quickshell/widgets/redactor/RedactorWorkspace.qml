@@ -574,6 +574,42 @@ Item {
         saveConfig();
     }
 
+    // ── Saved Styles (WidgetPicker Style tab) ──
+    // Snapshot of the live editor layout as plain JSON objects so a style
+    // file can store widgets + theme and be re-applied later.
+    function currentStyleWidgets() {
+        saveConfig();
+        let out = [];
+        for (let i = 0; i < activeWidgetsModel.count; i++) {
+            let row = activeWidgetsModel.get(i);
+            if (!row) continue;
+            let entry = {};
+            for (let key in row) {
+                entry[key] = row[key];
+            }
+            out.push(entry);
+        }
+        return out;
+    }
+
+    function applyStyleWidgets(widgetsList) {
+        let list = Array.isArray(widgetsList) ? widgetsList : [];
+        let mon = redactorWindow.safeMonitorName;
+        if (!mon) return;
+        // Force the next loadLayoutFromText() to rebuild even if the style
+        // JSON matches what was loaded last (dedup guard would skip it).
+        redactorMode._lastLayoutText = "__style_apply_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+        Quickshell.execDetached(["bash", "-c",
+            "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$1/layout.json\"",
+            "_", Caching.getStateDir("widgets/" + mon), JSON.stringify(list)]);
+        if (list.length > 0) {
+            WidgetSync.applyPreset(mon, list, true);
+        } else {
+            WidgetSync.clearWidgets(mon);
+            redactorMode.loadLayoutFromText("[]");
+        }
+    }
+
     function handleAdditionalAction(action, itemIndex, itemId, proxy, extraArg) {
         if (action === "fillScreen") {
             let item = (itemIndex >= 0 && itemIndex < activeWidgetsModel.count) ? activeWidgetsModel.get(itemIndex) : null;
@@ -925,10 +961,14 @@ Item {
                 id: workspaceArea
                 readonly property var owner: redactorMode
                 anchors.fill: parent
-                // Above the bar/dock previews (z:55) only while editing
-                // chrome is shown; otherwise the previews stay on top of
-                // the widgets like the real desktop stack.
-                z: redactorMode.anyEditorChromeVisible ? 60 : 0
+                // Always above the bar/dock previews (z:55) while editing.
+                // The conditional lift via anyEditorChromeVisible proved
+                // unreliable (its JS-loop binding did not re-evaluate when
+                // a settings sheet opened), leaving the sheet covered by
+                // the dock/bar previews at the card's top/bottom edges.
+                // Previews stay visible as backdrop context; widgets and
+                // editing chrome simply draw over them at overlaps.
+                z: 60
 
                 Loader {
                     anchors.fill: parent
@@ -1074,6 +1114,8 @@ Item {
         redactorMode.isReady = true;
         redactorMode._layoutDirty = false;
         redactorMode.updateToolbarObscured();
+        initTimer.resetHistoryOnTrigger = true;
+        initTimer.interval = 220;
         initTimer.restart();
         Qt.callLater(() => redactorMode.tryBeginEnter());
     }
@@ -1082,9 +1124,14 @@ Item {
         id: initTimer
         interval: 220
         repeat: false
+        // True only for a fresh layout load (start a new history stack).
+        // Undo/redo restores set this false: they reuse this timer just to
+        // clear isInitializing after the rebuild, and must NOT wipe the
+        // stack — resetting there made Ctrl+Z work exactly once.
+        property bool resetHistoryOnTrigger: true
         onTriggered: {
             redactorMode.isInitializing = false;
-            redactorMode.resetHistory();
+            if (resetHistoryOnTrigger) redactorMode.resetHistory();
         }
     }
 
