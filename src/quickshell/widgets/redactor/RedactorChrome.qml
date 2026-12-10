@@ -1282,16 +1282,54 @@ Item {
 
                                     Rectangle {
                                         Layout.fillWidth: true
-                                        Layout.preferredHeight: bottomChrome.s(40)
+                                        Layout.preferredHeight: bottomChrome.s(48)
                                         radius: bottomChrome.s(9)
-                                        color: designCard.active ? Qt.rgba(0, 0, 0, 0.08) : Qt.rgba(1, 1, 1, 0.07)
+                                        clip: true
+                                        // Faces are drawn for a dark plate, so the preview
+                                        // stays dark even on the selected (white) card.
+                                        color: Qt.rgba(0.07, 0.07, 0.10, 0.92)
+
+                                        // Fallback glyph (shown until/if the real face loads)
                                         Text {
                                             anchors.centerIn: parent
                                             text: modelData.icon ? String(modelData.icon) : String(modelData.label || modelData.id).charAt(0).toUpperCase()
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: bottomChrome.s(18)
                                             font.bold: true
-                                            color: designCard.active ? ThemeBackend.crust : ThemeBackend.text
+                                            color: ThemeBackend.text
+                                        }
+
+                                        // Real miniature of this design's face (iRiS-style).
+                                        Item {
+                                            id: miniStage
+                                            anchors.fill: parent
+                                            clip: true
+                                            readonly property var dSize: WidgetRegistry.defaultSize(widgetProxy.wType, designCard.modelData.id)
+                                            readonly property real fitScale: Math.min(
+                                                width / Math.max(1, dSize.w),
+                                                height / Math.max(1, dSize.h))
+                                            Loader {
+                                                asynchronous: true
+                                                visible: status === Loader.Ready && item !== null
+                                                width: miniStage.dSize.w
+                                                height: miniStage.dSize.h
+                                                x: (miniStage.width - width * miniStage.fitScale) / 2
+                                                y: (miniStage.height - height * miniStage.fitScale) / 2
+                                                transform: Scale {
+                                                    origin.x: 0; origin.y: 0
+                                                    xScale: miniStage.fitScale
+                                                    yScale: miniStage.fitScale
+                                                }
+                                                source: bottomChrome.sheetTab === 1
+                                                    ? WidgetRegistry.faceFile(widgetProxy.wType, designCard.modelData.id) : ""
+                                                onLoaded: {
+                                                    if (item) {
+                                                        try {
+                                                            if (item.previewMode !== undefined) item.previewMode = true;
+                                                        } catch (e) {}
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
 
@@ -1311,6 +1349,7 @@ Item {
 
                                 Rectangle {
                                     visible: designCard.active
+                                    z: 3
                                     anchors.top: parent.top
                                     anchors.right: parent.right
                                     anchors.margins: bottomChrome.s(6)
