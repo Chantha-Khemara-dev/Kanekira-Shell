@@ -264,6 +264,14 @@ GuideTab {
             + "else exit 127; fi",
             "sh", dir
         ];
+        // The greeter is a normal fullscreen window: it would open *behind*
+        // this top-layer settings popup and look like nothing happened.
+        // Hide Settings first (minimized, not closed) so it takes focus.
+        if (sddmTabRoot.rootObj && typeof sddmTabRoot.rootObj.minimize === "function") {
+            sddmTabRoot.rootObj.minimize();
+        } else if (sddmTabRoot.rootObj && typeof sddmTabRoot.rootObj.closePopup === "function") {
+            sddmTabRoot.rootObj.closePopup();
+        }
         testWindowProc.running = true;
         sddmTabRoot.statusIsError = false;
         sddmTabRoot.statusText = "Launching SDDM test window (" + t + ")…";
@@ -413,7 +421,7 @@ GuideTab {
         onExited: (code, status) => {
             if (code === 0) {
                 sddmTabRoot.statusIsError = false;
-                sddmTabRoot.statusText = "SDDM test window launched (" + targetTheme + ")";
+                sddmTabRoot.statusText = "SDDM test window closed (theme: " + targetTheme + ")";
             } else {
                 sddmTabRoot.statusIsError = true;
                 sddmTabRoot.statusText = code === 127
