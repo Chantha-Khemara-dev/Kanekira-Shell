@@ -283,6 +283,7 @@ PanelWindow {
         readonly property real widgetCornerRadius: root.widgetCornerRadius
         readonly property real widgetBlurOverride: root.widgetBlurOverride
         readonly property real widgetGlassOverride: root.widgetGlassOverride
+        readonly property bool outlineOn: root.outlineOn
 
         // 🌟 Smooth Spring Animation on Hover
         property bool isHovered: widgetMenuArea.containsMouse
