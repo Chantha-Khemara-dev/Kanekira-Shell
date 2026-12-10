@@ -7,7 +7,10 @@ Item {
     id: root
     property var widgetHost: null
     readonly property bool hostLiquidForced: widgetHost && widgetHost.liquidOverride === 1
-    Component.onCompleted: widgetHost = Nesting.findWidgetLiquidHost(root)
+    Component.onCompleted: {
+        widgetHost = Nesting.findWidgetLiquidHost(root);
+        uploadHistory();
+    }
     onParentChanged: widgetHost = Nesting.findWidgetLiquidHost(root)
 
     property var history: []
@@ -95,8 +98,6 @@ Item {
             root.shift = 0;
         }
     }
-
-    Component.onCompleted: uploadHistory()
 
     Rectangle {
         anchors.fill: parent
