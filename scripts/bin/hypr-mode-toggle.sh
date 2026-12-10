@@ -54,6 +54,12 @@ LOCK_FILE="/tmp/hypr-mode-switch.lock"
 
 mkdir -p "$CONFIG_DIR"
 
+# Non-Caelestia modes must not inherit Caelestia's private Qt prefix: a polluted
+# LD_LIBRARY_PATH/QML_IMPORT_PATH (e.g. when invoked from inside Caelestia) can
+# make Serpantinum/win11/iNiR load the wrong modules and open black. The
+# Caelestia branch below re-exports these explicitly before launching.
+unset LD_LIBRARY_PATH QML_IMPORT_PATH CAELESTIA_LIB_DIR
+
 is_win11_running() {
     pgrep -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1
 }
@@ -548,13 +554,27 @@ elif [[ "$TARGET_MODE" == "inir" || "$TARGET_MODE" == "iris" ]]; then
     if is_inir_running; then
         set_inir_family "$TARGET_FAMILY"
         "$QS_BIN" -p "$INIR_QML" ipc call panelFamily set "$TARGET_FAMILY" >/dev/null 2>&1 9>&- || true
-        sleep 0.6
+        # Hold the curtain until the new family actually stands up, otherwise
+        # the desktop briefly shows a bare/black backdrop while it swaps.
+        _fam_i=0
+        while (( _fam_i < 45 )); do
+            if [[ "$TARGET_FAMILY" == "iris" ]]; then
+                has_layer "quickshell:iris-chassis" && break
+            else
+                has_layer "quickshell:bar" && break
+            fi
+            sleep 0.1
+            _fam_i=$((_fam_i + 1))
+        done
+        sleep 0.35
     else
         set_inir_family "$TARGET_FAMILY"
 
         export MALLOC_ARENA_MAX="2"
         export QT_IMAGEIO_MAXALLOC="128"
-        setsid -f "$QS_BIN" -p "$INIR_QML" </dev/null >/tmp/hypr-inir.log 2>&1 9>&-
+        # Strip picker/parent RHI overrides so iNiR's own pragmas (threaded
+        # render loop, default backend) apply instead of opengl/basic.
+        setsid -f env -u QSG_RHI_BACKEND -u QSG_RENDER_LOOP "$QS_BIN" -p "$INIR_QML" </dev/null >/tmp/hypr-inir.log 2>&1 9>&-
 
         for _ in $(seq 1 35); do
             if has_layer "quickshell:iiBackdrop" || has_layer "quickshell:iiBackground" || has_layer "quickshell:wBackdrop" || niri msg layers 2>/dev/null | grep -q "quickshell:iris-"; then
@@ -567,11 +587,18 @@ elif [[ "$TARGET_MODE" == "inir" || "$TARGET_MODE" == "iris" ]]; then
 fi
 
 # 3. Fade out the transition curtain
-"$QS_BIN" -p "$TRANSITION_QML" ipc call transition finish >/dev/null 2>&1 9>&- || { [[ -n "$TRANSITION_PID" ]] && kill "$TRANSITION_PID" 2>/dev/null; } || true
-for _ in $(seq 1 16); do
-    [[ -n "$TRANSITION_PID" ]] && kill -0 "$TRANSITION_PID" 2>/dev/null || break
+"$QS_BIN" -p "$TRANSITION_QML" ipc call transition finish >/dev/null 2>&1 9>&- || true
+# The curtain must never outlive the switch (a stuck near-black overlay is the
+# "mode opens black" bug): if finish did not dismiss it promptly, kill it.
+for _ in $(seq 1 20); do
+    pgrep -f "[s]erpantinum/modes/transition/shell\.qml" >/dev/null 2>&1 || break
     sleep 0.05
 done
+if pgrep -f "[s]erpantinum/modes/transition/shell\.qml" >/dev/null 2>&1; then
+    pkill -TERM -f "[s]erpantinum/modes/transition/shell\.qml" >/dev/null 2>&1 || true
+    sleep 0.3
+    pkill -KILL -f "[s]erpantinum/modes/transition/shell\.qml" >/dev/null 2>&1 || true
+fi
 rm -f "$BG_SNAP" 2>/dev/null || true
 flock -u 9
 exec 9>&-

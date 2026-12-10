@@ -44,6 +44,10 @@ INIR_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/inir/shell.qml"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinumd")"
 
+# Keep non-Caelestia modes off Caelestia's private Qt prefix (wrong-module
+# pollution can make a shell open black). The Caelestia branch re-exports them.
+unset LD_LIBRARY_PATH QML_IMPORT_PATH CAELESTIA_LIB_DIR
+
 MODE="serpantinum"
 if [[ -f "$ACTIVE_MODE_FILE" ]]; then
     MODE="$(tr -d '[:space:]' < "$ACTIVE_MODE_FILE")"
@@ -106,7 +110,8 @@ except Exception:
 ' "$_fam" 2>/dev/null || true
     export MALLOC_ARENA_MAX="2"
     export QT_IMAGEIO_MAXALLOC="128"
-    exec "$QS_BIN" -p "$INIR_QML" >/tmp/hypr-inir.log 2>&1
+    # Let iNiR's own RHI pragmas apply (strip any parent opengl/basic override).
+    exec env -u QSG_RHI_BACKEND -u QSG_RENDER_LOOP "$QS_BIN" -p "$INIR_QML" >/tmp/hypr-inir.log 2>&1
 else
     pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 && exit 0
     export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"
