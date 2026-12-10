@@ -301,7 +301,9 @@ ShellRoot {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onEntered: root.selectedIndex = cardSlot.index
-                            onClicked: root.pickMode(cardSlot.modelData.id)
+                            // Pick on press, not release: a release that drifts
+                            // outside the card used to swallow the click entirely.
+                            onPressed: root.pickMode(cardSlot.modelData.id)
                         }
                     }
                 }

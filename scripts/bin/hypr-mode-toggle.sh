@@ -195,9 +195,9 @@ wait_for_shell_ready() {
         sleep 0.1
     done
     if is_video_wallpaper "$wp_path"; then
-        sleep 0.80
-    else
         sleep 0.40
+    else
+        sleep 0.25
     fi
 }
 

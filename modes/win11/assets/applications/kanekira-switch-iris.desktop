@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Switch to iRiS Shell
+Comment=Switch active desktop shell to iRiS Shell (Mode 5)
+Exec=/home/kanekira/.local/bin/hypr-mode-toggle.sh iris
+Icon=/home/kanekira/.config/quickshell/serpantinum/modes/mode-switcher/assets/iris-logo.svg
+Terminal=false
+Categories=System;Utility;
+Keywords=shell;mode;iris;switch;ui;

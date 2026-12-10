@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Switch to iNiR Shell
+Comment=Switch active desktop shell to iNiR Shell (Mode 4)
+Exec=/home/kanekira/.local/bin/hypr-mode-toggle.sh inir
+Icon=/home/kanekira/.config/quickshell/serpantinum/modes/mode-switcher/assets/inir-logo.svg
+Terminal=false
+Categories=System;Utility;
+Keywords=shell;mode;inir;switch;ui;

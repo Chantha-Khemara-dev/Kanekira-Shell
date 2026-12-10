@@ -2,7 +2,7 @@
 Type=Application
 Name=iNiR
 Comment=iNiR desktop shell session
-Exec=inir service restart
+Exec=/home/kanekira/.local/bin/hypr-mode-toggle.sh inir
 Icon=inir
 Terminal=false
 NoDisplay=true

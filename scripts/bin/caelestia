@@ -253,11 +253,27 @@ PYEOF
         exit 0
         ;;
     shell)
-        exec env \
-            QML_IMPORT_PATH="$CAELESTIA_PFX/qml:$CAELESTIA_PFX/lib/qt6/qml:$CAELESTIA_PFX/lib64/qt6/qml" \
-            LD_LIBRARY_PATH="$CAELESTIA_PFX/lib:$CAELESTIA_PFX/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-            CAELESTIA_LIB_DIR="$CAELESTIA_PFX/lib/caelestia" \
-            "$QS_BIN" -p "$(resolve_caelestia_qml)" ipc call "$@"
+        _cael_qml="$(resolve_caelestia_qml)"
+        _cael_env=(
+            QML_IMPORT_PATH="$CAELESTIA_PFX/qml:$CAELESTIA_PFX/lib/qt6/qml:$CAELESTIA_PFX/lib64/qt6/qml"
+            LD_LIBRARY_PATH="$CAELESTIA_PFX/lib:$CAELESTIA_PFX/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+            CAELESTIA_LIB_DIR="$CAELESTIA_PFX/lib/caelestia"
+        )
+        if ! "$QS_BIN" list 2>/dev/null | grep -Fq "$_cael_qml"; then
+            # No instance running: `caelestia shell` must start the shell, not
+            # fail with "No running instances" (IPC-only used to open nothing).
+            if [[ $# -eq 0 ]]; then
+                exec env "${_cael_env[@]}" "$QS_BIN" -p "$_cael_qml"
+            fi
+            setsid -f env "${_cael_env[@]}" "$QS_BIN" -p "$_cael_qml" </dev/null >/tmp/hypr-caelestia.log 2>&1 &
+            _i=0
+            while (( _i < 40 )); do
+                "$QS_BIN" list 2>/dev/null | grep -Fq "$_cael_qml" && break
+                sleep 0.25
+                _i=$((_i + 1))
+            done
+        fi
+        exec env "${_cael_env[@]}" "$QS_BIN" -p "$_cael_qml" ipc call "$@"
         ;;
     *)
         if [ -x "$CLI_BIN" ] && [ -n "$cmd" ]; then

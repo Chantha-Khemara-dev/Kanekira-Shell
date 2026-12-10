@@ -19,7 +19,7 @@ ShellRoot {
     readonly property bool isInir: targetMode === "inir"
     readonly property bool isIris: targetMode === "iris"
 
-    readonly property color snapBg0: "#11131a"
+    readonly property color snapBg0: "#2a3040"
     readonly property color snapAccent: isWin11 ? "#60cdff" : isCaelestia ? "#b4befe" : isInir ? "#a6e3a1" : isIris ? "#89dceb" : "#cba6f7"
 
     readonly property string iconSource: isWin11
