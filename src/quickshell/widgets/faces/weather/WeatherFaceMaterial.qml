@@ -14,6 +14,18 @@ Item {
 
     property var _wHost: null
     readonly property bool hostLiquidForced: _wHost && _wHost.liquidOverride === 1
+    // Look tab plate/Corners overrides from host (Background cards).
+    readonly property real widgetCornerRadius: (_wHost && _wHost.widgetCornerRadius !== undefined && _wHost.widgetCornerRadius !== null) ? Number(_wHost.widgetCornerRadius) : -1
+    readonly property real hostBlur: (_wHost && _wHost.widgetBlurOverride !== undefined && _wHost.widgetBlurOverride !== null) ? Number(_wHost.widgetBlurOverride) : -1
+    readonly property real hostGlass: (_wHost && _wHost.widgetGlassOverride !== undefined && _wHost.widgetGlassOverride !== null) ? Number(_wHost.widgetGlassOverride) : -1
+    readonly property bool plateNone: root.hostBlur === 0 && root.hostGlass === 0 && root._wHost && root._wHost.liquidOverride === 0
+    readonly property color effPlateColor: (root.hostGlass > 0 && !(root.hostBlur > 0)) ? ThemeBackend.mauve : ThemeBackend.surface0
+    readonly property real effPlateAlpha: {
+        let a = ThemeBackend.elementOpacity * root.surfaceOpacity;
+        if (root.hostGlass > 0) a = Math.max(0.10, Math.min(a, 0.58) * (1 - (root.hostGlass / 100) * 0.55));
+        else if (root.hostBlur > 0) a = a * (1 - (root.hostBlur / 100) * 0.45);
+        return a;
+    }
     function _resolveWidgetHost() {
         var a = root.parent;
         var d = 0;
@@ -48,7 +60,7 @@ Item {
     readonly property var todayData: root.weatherData && Array.isArray(root.weatherData.forecast) && root.weatherData.forecast.length > 0 ? root.weatherData.forecast[0] : null
     readonly property color accentColor: ThemeBackend.mauve
     readonly property real chipRadius: Math.min(root.u(12), Math.max(root.u(5), ThemeBackend.borderRadius))
-    readonly property real cardRadius: ThemeBackend.borderRadius
+    readonly property real cardRadius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius : ThemeBackend.borderRadius
 
     readonly property string place: {
         if (root.previewMode) return "";
@@ -154,7 +166,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.hostLiquidForced ? "transparent" : Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity * root.surfaceOpacity)
+        color: root.hostLiquidForced || root.plateNone ? "transparent" : Qt.alpha(root.effPlateColor, root.effPlateAlpha)
         radius: root.cardRadius
 
         WallpaperBlur {
