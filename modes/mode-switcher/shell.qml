@@ -15,6 +15,8 @@ ShellRoot {
     readonly property string homeDir: Quickshell.env("HOME")
 
     property string currentMode: Quickshell.env("HYPR_CURRENT_MODE") || "serpantinum"
+    readonly property bool availKnown: (Quickshell.env("HYPR_AVAILABLE_MODES") || "") !== ""
+    readonly property var availableModes: availKnown ? Quickshell.env("HYPR_AVAILABLE_MODES").split(",") : []
     property int selectedIndex: modeIndex(currentMode)
     property bool _open: false
     property bool _closing: false
@@ -80,13 +82,17 @@ ShellRoot {
 
     function pickMode(modeId) {
         if (_closing) return
+        if (root.availKnown && root.availableModes.indexOf(modeId) < 0) return
         if (modeId === root.currentMode) {
             closeAndQuit()
             return
         }
         _closing = true
         _open = false
-        Quickshell.execDetached([homeDir + "/.local/bin/hypr-mode-toggle.sh", modeId])
+        // Resolve from this config's location, not ~/.local/bin: manual/zip
+        // installs may not have the symlink, which made every pick a no-op.
+        const togglePath = Quickshell.shellPath("../../scripts/bin/hypr-mode-toggle.sh")
+        Quickshell.execDetached([togglePath, modeId])
         switchQuitTimer.restart()
     }
 
@@ -213,6 +219,7 @@ ShellRoot {
                         readonly property bool isSelected: root.selectedIndex === index
                         readonly property bool isActive: root.currentMode === modelData.id
                         readonly property bool isHovered: cardMouse.containsMouse
+                        readonly property bool isAvailable: !root.availKnown || root.availableModes.indexOf(modelData.id) >= 0
                         readonly property bool highlighted: isSelected || isHovered
 
                         width: 132
@@ -226,6 +233,8 @@ ShellRoot {
                         Column {
                             anchors.centerIn: parent
                             spacing: 12
+                            opacity: cardSlot.isAvailable ? 1.0 : 0.30
+                            Behavior on opacity { NumberAnimation { duration: 160 } }
 
                             Item {
                                 anchors.horizontalCenter: parent.horizontalCenter

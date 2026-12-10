@@ -10,3 +10,4 @@ GuideInspectorPane 1.0 GuideInspectorPane.qml
 HyprlandTab 1.0 HyprlandTab.qml
 SidebarTab 1.0 SidebarTab.qml
 OrbitTab 1.0 OrbitTab.qml
+SddmTab 1.0 SddmTab.qml

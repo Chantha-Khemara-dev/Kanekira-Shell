@@ -46,11 +46,43 @@ SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinu
 
 # Keep non-Caelestia modes off Caelestia's private Qt prefix (wrong-module
 # pollution can make a shell open black). The Caelestia branch re-exports them.
-unset LD_LIBRARY_PATH QML_IMPORT_PATH CAELESTIA_LIB_DIR
+unset LD_LIBRARY_PATH QML_IMPORT_PATH CAELESTIA_LIB_DIR QSG_RHI_BACKEND QSG_RENDER_LOOP
 
 MODE="serpantinum"
 if [[ -f "$ACTIVE_MODE_FILE" ]]; then
     MODE="$(tr -d '[:space:]' < "$ACTIVE_MODE_FILE")"
+fi
+
+# Fall back to Serpantinum when the saved mode cannot launch on this machine
+# (missing Caelestia prefix / iNiR install / QML): logging into a nonexistent
+# shell config is a permanent black screen with no way back.
+_orig_mode="$MODE"
+case "$MODE" in
+    win11)
+        [[ -f "$WIN11_QML" ]] || MODE="serpantinum"
+        ;;
+    caelestia)
+        if [[ ! -f "$CAELESTIA_QML" ]] || { [[ "$CAELESTIA_QML" == "$SHELL_ROOT/modes/caelestia/shell.qml" ]] && [[ ! -d "$CAELESTIA_PFX/lib/caelestia" ]]; }; then
+            MODE="serpantinum"
+        fi
+        ;;
+    inir|iris)
+        [[ -f "$INIR_QML" ]] || MODE="serpantinum"
+        ;;
+    serpantinum|"")
+        MODE="serpantinum"
+        ;;
+    *)
+        MODE="serpantinum"
+        ;;
+esac
+if [[ "$MODE" != "$_orig_mode" && -f "$ACTIVE_MODE_FILE" ]]; then
+    printf '%s\n' "$MODE" > "$ACTIVE_MODE_FILE" 2>/dev/null || true
+fi
+
+# Realtime single-wallpaper sync across every shell + SDDM (single instance).
+if ! pgrep -f "[s]ync-wallpaper.py --watch" >/dev/null 2>&1; then
+    setsid -f python3 "$SHELL_ROOT/scripts/bin/sync-wallpaper.py" --watch </dev/null >>/tmp/sync-wallpaper.log 2>&1
 fi
 
 if [[ "$MODE" == "win11" ]]; then

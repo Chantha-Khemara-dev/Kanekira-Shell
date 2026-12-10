@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+echo "[toggle] $(date '+%H:%M:%S') args=[$*] HOME=${HOME:-} PPID=$PPID" >>/tmp/hypr-mode-toggle-debug.log 2>/dev/null || true
 # Unified 3-Mode UI Switcher for Hyprland / Niri
 # Mode 1: Serpantinum UI  ($SHELL_ROOT/src/quickshell/Shell.qml)
 # Mode 2: Windows 11 UI   ($SHELL_ROOT/modes/win11/shell.qml)
@@ -58,7 +59,30 @@ mkdir -p "$CONFIG_DIR"
 # LD_LIBRARY_PATH/QML_IMPORT_PATH (e.g. when invoked from inside Caelestia) can
 # make Serpantinum/win11/iNiR load the wrong modules and open black. The
 # Caelestia branch below re-exports these explicitly before launching.
-unset LD_LIBRARY_PATH QML_IMPORT_PATH CAELESTIA_LIB_DIR
+unset LD_LIBRARY_PATH QML_IMPORT_PATH CAELESTIA_LIB_DIR QSG_RHI_BACKEND QSG_RENDER_LOOP
+
+# A mode is only offered/entered when its shell actually exists on this
+# machine. Caelestia additionally needs the caelestia-niri prefix modules
+# (Caelestia.Config import) when using the vendored run/ shell; iNiR/iRiS
+# need the separate illogical-impulse install. Without these checks the
+# switcher killed the working shell, launched a nonexistent config, and
+# left a bare black desktop ("opens black" on other laptops).
+target_available() {
+    case "$1" in
+        normal) [[ -f "$SHELL_ROOT/src/quickshell/Shell.qml" ]] ;;
+        win11) [[ -f "$WIN11_QML" ]] ;;
+        caelestia)
+            [[ -f "$CAELESTIA_QML" ]] || return 1
+            if [[ "$CAELESTIA_QML" == "$SHELL_ROOT/modes/caelestia/shell.qml" ]]; then
+                [[ -d "$CAELESTIA_PFX/lib/caelestia" ]]
+            else
+                return 0
+            fi
+            ;;
+        inir|iris) [[ -f "$INIR_QML" ]] ;;
+        *) return 1 ;;
+    esac
+}
 
 is_win11_running() {
     pgrep -f "[s]erpantinum/modes/win11/shell\.qml" >/dev/null 2>&1
@@ -133,7 +157,11 @@ if [[ "${1:-}" == "" || "${1:-}" == "picker" || "${1:-}" == "--picker" ]]; then
     export CUDA_VISIBLE_DEVICES=""
     export QSG_RHI_BACKEND="${QSG_RHI_BACKEND:-opengl}"
     export QSG_RENDER_LOOP="basic"
-    HYPR_CURRENT_MODE="$CUR_MODE" setsid -f "$QS_BIN" -p "$PICKER_QML" </dev/null >/tmp/hypr-mode-switcher.log 2>&1
+    _avail="serpantinum"
+    target_available win11 && _avail="${_avail},win11"
+    target_available caelestia && _avail="${_avail},caelestia"
+    if target_available inir; then _avail="${_avail},inir,iris"; fi
+    HYPR_CURRENT_MODE="$CUR_MODE" HYPR_AVAILABLE_MODES="$_avail" setsid -f "$QS_BIN" -p "$PICKER_QML" </dev/null >/tmp/hypr-mode-switcher.log 2>&1
     exit 0
 fi
 
@@ -337,6 +365,21 @@ if [[ "$(count_running_shells)" -eq 1 ]]; then
         exit 0
     fi
 fi
+
+# Preflight: never tear down the working shell for a target that cannot
+# launch on this machine (missing Caelestia prefix / iNiR install / QML).
+if ! target_available "$TARGET_MODE"; then
+    echo "[toggle] $(date '+%H:%M:%S') ABORT unavailable target=$TARGET_MODE (keeping $CURRENT_MODE)" >>/tmp/hypr-mode-toggle-debug.log 2>/dev/null || true
+    exit 0
+fi
+
+# Keep the single-wallpaper realtime sync alive and settle every store
+# (incl. SDDM) on the newest wallpaper before swapping shells.
+# 9>&- is essential: the watcher must not inherit the switch lock fd.
+if ! pgrep -f "[s]ync-wallpaper.py --watch" >/dev/null 2>&1; then
+    setsid -f python3 "$SHELL_ROOT/scripts/bin/sync-wallpaper.py" --watch </dev/null >>/tmp/sync-wallpaper.log 2>&1 9>&-
+fi
+python3 "$SHELL_ROOT/scripts/bin/sync-wallpaper.py" --resolve-apply >/dev/null 2>&1 9>&- || true
 
 # 1. Snapshot and show transition curtain
 BG_SNAP="/tmp/hypr-transition-bg.png"
@@ -584,6 +627,25 @@ elif [[ "$TARGET_MODE" == "inir" || "$TARGET_MODE" == "iris" ]]; then
             sleep 0.1
         done
     fi
+fi
+
+# Verify the target actually stayed up. If it died during launch (broken
+# imports, missing modules, crash), restore Serpantinum instead of leaving
+# the bare black desktop behind the curtain.
+_target_up=1
+case "$TARGET_MODE" in
+    normal) is_serpantinum_running || _target_up=0 ;;
+    win11) is_win11_running || _target_up=0 ;;
+    caelestia) is_caelestia_running || _target_up=0 ;;
+    inir|iris) is_inir_running || _target_up=0 ;;
+esac
+if [[ "$_target_up" -eq 0 && "$TARGET_MODE" != "normal" ]]; then
+    echo "[toggle] $(date '+%H:%M:%S') REVERT target=$TARGET_MODE died at launch, restoring serpantinum" >>/tmp/hypr-mode-toggle-debug.log 2>/dev/null || true
+    echo "serpantinum" > "$ACTIVE_MODE_FILE"
+    export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"
+    export QT_STYLE_OVERRIDE="${QT_STYLE_OVERRIDE:-Darkly}"
+    setsid -f "$SERPANTINUMD_BIN" </dev/null >/tmp/serpantinum.log 2>&1 9>&-
+    wait_for_shell_ready "wallpaper-bg" "quickshell" ""
 fi
 
 # 3. Fade out the transition curtain

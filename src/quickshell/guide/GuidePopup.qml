@@ -734,6 +734,7 @@ Item {
         { id: "Shortcuts", key: "shortcuts", name: "Shortcuts", icon: "󰌌", file: "ShortcutsTab.qml" },
         { id: "Wellbeing", key: "wellbeing", name: "Wellbeing", icon: "󰄉", file: "wellbeing/DigitalWellbeingTab.qml" },
         { id: "Idle", key: "idle", name: "Idle", icon: "󰒲", file: "IdleTab.qml" },
+        { id: "Sddm", key: "sddm", name: "SDDM", icon: "󰌾", file: "SddmTab.qml" },
         { id: "About", key: "about", name: "About", icon: "󰋽", separatorBefore: true, file: "AboutTab.qml" }
     ]
 
