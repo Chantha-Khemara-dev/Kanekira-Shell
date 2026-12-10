@@ -306,9 +306,9 @@ GuideTab {
             "/usr/local/bin/sync-wallpaper.py"
         ]
         stdout: StdioCollector {
-            onStreamFinished: text => {
+            onStreamFinished: {
                 try {
-                    let d = JSON.parse(text.trim());
+                    let d = JSON.parse((this.text || "").trim());
                     if (Array.isArray(d.themes)) sddmTabRoot.infoThemes = d.themes;
                     if (d.currentTheme !== undefined) sddmTabRoot.currentTheme = d.currentTheme;
                     if (!sddmTabRoot.selectedTheme) {
