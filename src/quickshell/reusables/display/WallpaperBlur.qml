@@ -227,7 +227,12 @@ Item {
     readonly property string oldSource: (!root.useSharedProvider && !root.useSharedBlur && root.active && root.needsOldLayer) ? layerSource(incomingSlot === 0 ? 1 : 0) : ""
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
-    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / (liquid ? 2 : 4))), Math.max(1, Math.round(screenHeight / (liquid ? 2 : 4))))
+    // Live standalone surfaces (desktop widget hosts) sample the engine's
+    // /4 JPEG grab (480x270): rendering their layers at screen/2 upscaled
+    // that 4x for zero extra detail. Match the grab resolution instead -
+    // same pixels on screen, a quarter of the layer fragment/decode cost.
+    readonly property real texDiv: (root.liveVideo && root.standalone) ? 4 : (liquid ? 2 : 4)
+    readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / texDiv)), Math.max(1, Math.round(screenHeight / texDiv)))
 
     visible: active
     clip: false
@@ -359,11 +364,28 @@ Item {
         onTriggered: root.trackingGeometry = false
     }
 
+    // Consecutive frames where geometry did not change while tracking.
+    // Live pokes arrive every grab (~100ms); without this, every surface
+    // ran mapFromItem + a `frame++` repaint tick at vsync through each
+    // 40ms settle window even though nothing had moved.
+    property int _geoStableFrames: 0
+
     FrameAnimation {
         running: root.active && (root.trackingGeometry || root.transitioning)
         onTriggered: {
-            if (root.refreshGeometry()) trackSettle.restart();
-            if (root.consumers > 0) root.frame++;
+            if (root.refreshGeometry()) {
+                root._geoStableFrames = 0;
+                trackSettle.restart();
+                // frame++ only signals shared-blur children to re-check
+                // their crop; with unchanged geometry they would too.
+                if (root.consumers > 0) root.frame++;
+            } else if (!root.transitioning) {
+                if (++root._geoStableFrames >= 2) {
+                    root._geoStableFrames = 0;
+                    root.trackingGeometry = false;
+                    trackSettle.stop();
+                }
+            }
         }
     }
 

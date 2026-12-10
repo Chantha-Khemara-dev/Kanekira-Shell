@@ -381,7 +381,7 @@ ShellRoot {
                                         barWindow.snapReadyA = true;
                                         barWindow.snapRevA++;
                                     }
-                                    if (++barWindow._grabTickCount >= 10) {
+                                    if (++barWindow._grabTickCount >= 100) {
                                         barWindow._grabTickCount = 0;
                                         gc();
                                     }
@@ -401,7 +401,7 @@ ShellRoot {
                                         barWindow.snapReadyB = true;
                                         barWindow.snapRevB++;
                                     }
-                                    if (++barWindow._grabTickCount >= 10) {
+                                    if (++barWindow._grabTickCount >= 100) {
                                         barWindow._grabTickCount = 0;
                                         gc();
                                     }
