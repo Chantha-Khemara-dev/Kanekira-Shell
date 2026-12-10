@@ -504,7 +504,7 @@ GuideTab {
                     anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
                     anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
                     layer.enabled: sddmTabRoot.greeterBlurActive
-                    layer.effect: FastBlur { radius: sddmTabRoot.sc(14); transparentBorder: true }
+                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
                     visible: !sddmTabRoot.isGifPreview
                         && !(sddmTabRoot.isVideoPreview && videoHost.videoItem !== null && !videoHost.videoFailed)
                     source: {
@@ -528,7 +528,7 @@ GuideTab {
                     anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
                     anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
                     layer.enabled: sddmTabRoot.greeterBlurActive
-                    layer.effect: FastBlur { radius: sddmTabRoot.sc(14); transparentBorder: true }
+                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
                     visible: sddmTabRoot.isGifPreview
                     source: sddmTabRoot.isGifPreview ? sddmTabRoot.activePreviewUrl : ""
                     fillMode: Image.PreserveAspectCrop
@@ -543,49 +543,65 @@ GuideTab {
                     anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
                     anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
                     layer.enabled: sddmTabRoot.greeterBlurActive
-                    layer.effect: FastBlur { radius: sddmTabRoot.sc(14); transparentBorder: true }
+                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
                     visible: sddmTabRoot.isVideoPreview && videoItem !== null && !videoFailed
 
                     property var playerObj: null
                     property var videoItem: null
                     property bool videoFailed: false
 
+                    Loader {
+                        id: videoLoader
+                        anchors.fill: parent
+                        source: sddmTabRoot.isVideoPreview ? "SddmVideoPreview.qml" : ""
+
+                        onSourceChanged: {
+                            if (!source) {
+                                videoHost.videoItem = null;
+                                videoHost.playerObj = null;
+                            }
+                        }
+                        onStatusChanged: {
+                            if (status === Loader.Error) {
+                                videoHost.videoFailed = true;
+                                console.warn("[SddmTab] video preview failed to load");
+                                sddmTabRoot.statusIsError = true;
+                                sddmTabRoot.statusText = "Video preview unavailable (QtMultimedia) — showing still frame";
+                            }
+                        }
+                        onLoaded: {
+                            videoHost.videoItem = item;
+                            videoHost.playerObj = item.player;
+                            videoHost.videoFailed = !!item.failed;
+                            item.sourceUrl = sddmTabRoot.activePreviewUrl;
+                            if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) item.player.play();
+                            if (sddmTabRoot.statusText.indexOf("Video preview unavailable") !== -1) {
+                                sddmTabRoot.statusText = "";
+                                sddmTabRoot.statusIsError = false;
+                            }
+                        }
+                    }
+
                     Connections {
-                        target: videoHost.playerObj
+                        target: videoHost.videoItem
                         ignoreUnknownSignals: true
-                        function onErrorOccurred() {
-                            videoHost.videoFailed = true;
-                            sddmTabRoot.refreshInfo(); // fetch desktopStill for the fallback
+                        function onFailedChanged() {
+                            if (videoHost.videoItem && videoHost.videoItem.failed) {
+                                videoHost.videoFailed = true;
+                                sddmTabRoot.refreshInfo(); // fetch desktopStill for the fallback
+                                sddmTabRoot.statusIsError = true;
+                                sddmTabRoot.statusText = "Video preview unavailable — showing still frame";
+                            }
                         }
                     }
 
                     function rebuildVideo() {
-                        if (videoItem) { videoItem.destroy(); videoItem = null; }
-                        if (playerObj) { playerObj.stop(); playerObj.destroy(); playerObj = null; }
-                        videoFailed = false;
-
-                        if (!sddmTabRoot.isVideoPreview || sddmTabRoot.activePreviewUrl === "") return;
-
-                        try {
-                            let qmlStr = 'import QtQuick; import QtMultimedia; Item { '
-                                + 'property alias player: mp; '
-                                + 'MediaPlayer { id: mp; source: "' + sddmTabRoot.activePreviewUrl.replace(/["\\]/g, '\\$&') + '"; loops: MediaPlayer.Infinite; audioOutput: AudioOutput { muted: true }; videoOutput: vo } '
-                                + 'VideoOutput { id: vo; anchors.fill: parent; fillMode: VideoOutput.PreserveAspectCrop } '
-                                + '}';
-                            let obj = Qt.createQmlObject(qmlStr, videoHost, "SddmVideoPreview");
-                            if (obj && obj.player) {
-                                videoItem = obj;
-                                playerObj = obj.player;
-                                if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) playerObj.play();
-                            } else {
-                                videoFailed = true;
-                            }
-                        } catch (e) {
-                            videoFailed = true;
-                            console.warn("[SddmTab] video preview failed:", e);
-                            sddmTabRoot.statusIsError = true;
-                            sddmTabRoot.statusText = "Video preview unavailable (QtMultimedia) — showing still frame";
-                        }
+                        let it = videoLoader.item;
+                        if (!it) return;
+                        let u = sddmTabRoot.activePreviewUrl;
+                        if (it.sourceUrl !== u) it.sourceUrl = u;
+                        videoHost.videoFailed = !!it.failed;
+                        if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) it.player.play();
                     }
 
                     Connections {
