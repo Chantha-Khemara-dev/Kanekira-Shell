@@ -107,6 +107,38 @@ Item {
         }
     }
 
+    // iRiS-style pill switch (Look tab rows): whole row toggles, knob slides.
+    component PillSwitch: Item {
+        id: swRoot
+        property bool value: false
+        signal toggled(bool v)
+        implicitWidth: bottomChrome.s(46)
+        implicitHeight: bottomChrome.s(26)
+        Rectangle {
+            anchors.fill: parent
+            radius: height / 2
+            color: swRoot.value ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.14)
+            border.width: 1
+            border.color: swRoot.value ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.16)
+            Behavior on color { ColorAnimation { duration: 160 } }
+            Rectangle {
+                width: parent.height - bottomChrome.s(5)
+                height: width
+                radius: width / 2
+                y: (parent.height - height) / 2
+                x: swRoot.value ? parent.width - width - bottomChrome.s(3) : bottomChrome.s(3)
+                color: swRoot.value ? ThemeBackend.crust : ThemeBackend.text
+                Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 160 } }
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: swRoot.toggled(!swRoot.value)
+        }
+    }
+
     // Off-screen sampler for "Quietest spot" (wallpaper pixels → calmest area).
     Canvas {
         id: quietCanvas
@@ -1375,94 +1407,153 @@ Item {
                     }
                 }
 
+                // iRiS range rows: number + name left, value right, slider full-width below.
                 // 01 Corners
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Corners"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: s(3)
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: s(8)
+                        Text { text: "01"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Corners"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        Text { text: Math.round(bottomChrome.cornerVal) + "px"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                    }
                     PillSlider {
-                        Layout.preferredWidth: s(120); minVal: 0; maxVal: 64; value: bottomChrome.cornerVal
+                        Layout.fillWidth: true; minVal: 0; maxVal: 64; value: bottomChrome.cornerVal
                         accentColor: ThemeBackend.text; bgColor: Qt.rgba(1, 1, 1, 0.14)
                         onMoved: val => bottomChrome.setCorner(val)
                     }
-                    Text { text: Math.round(bottomChrome.cornerVal); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
                 }
 
                 // 02 Opacity
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Opacity"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: s(3)
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: s(8)
+                        Text { text: "02"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Opacity"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        Text { text: Math.round(widgetProxy.wOpacity * 100) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                    }
                     PillSlider {
-                        Layout.preferredWidth: s(120); minVal: 0.1; maxVal: 1.0; value: widgetProxy.wOpacity
+                        Layout.fillWidth: true; minVal: 0.1; maxVal: 1.0; value: widgetProxy.wOpacity
                         accentColor: ThemeBackend.blue; bgColor: Qt.rgba(1, 1, 1, 0.14)
                         onMoved: val => redactorMode.setWidgetProperty("wOpacity", val)
                     }
-                    Text { text: Math.round(widgetProxy.wOpacity * 100) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
                 }
 
                 // 03 Frost
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "03"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Frost"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: s(3)
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: s(8)
+                        Text { text: "03"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Frost"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        Text { text: Math.round(bottomChrome.blurPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                    }
                     PillSlider {
-                        Layout.preferredWidth: s(120); minVal: 0; maxVal: 100; value: bottomChrome.blurPercent
+                        Layout.fillWidth: true; minVal: 0; maxVal: 100; value: bottomChrome.blurPercent
                         accentColor: ThemeBackend.mauve; bgColor: Qt.rgba(1, 1, 1, 0.14)
                         onMoved: val => bottomChrome.setBlur(val)
                     }
-                    Text { text: Math.round(bottomChrome.blurPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
                 }
 
                 // 04 Glass
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "04"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: s(3)
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: s(8)
+                        Text { text: "04"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        Text { text: Math.round(bottomChrome.glassPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
+                    }
                     PillSlider {
-                        Layout.preferredWidth: s(120); minVal: 0; maxVal: 100; value: bottomChrome.glassPercent
+                        Layout.fillWidth: true; minVal: 0; maxVal: 100; value: bottomChrome.glassPercent
                         accentColor: ThemeBackend.green; bgColor: Qt.rgba(1, 1, 1, 0.14)
                         onMoved: val => bottomChrome.setGlass(val)
                     }
-                    Text { text: Math.round(bottomChrome.glassPercent) + "%"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true; color: ThemeBackend.text }
                 }
 
+                // iRiS switch rows: name left, pill switch right, whole row toggles.
                 // 05 Liquid Glass: this widget only, neighbours untouched
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "05"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Liquid Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                    SegToggle {
-                        value: bottomChrome.liquidOn
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Liquid Glass (this widget only)"
-                        onToggled: v => bottomChrome.setLiquid(v)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: s(34)
+                    radius: s(9)
+                    color: liqMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 130 } }
+                    MouseArea {
+                        id: liqMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bottomChrome.setLiquid(!bottomChrome.liquidOn)
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: s(4); anchors.rightMargin: s(4); spacing: s(8)
+                        Text { text: "05"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Liquid Glass"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        PillSwitch {
+                            value: bottomChrome.liquidOn
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Liquid Glass (this widget only)"
+                            onToggled: v => bottomChrome.setLiquid(v)
+                        }
                     }
                 }
 
                 // 06 Blur: frosted card for this widget only (no liquid)
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "06"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Blur"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                    SegToggle {
-                        value: bottomChrome.blurOn
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Blur (this widget only)"
-                        onToggled: v => bottomChrome.setBlurOn(v)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: s(34)
+                    radius: s(9)
+                    color: blurMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 130 } }
+                    MouseArea {
+                        id: blurMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bottomChrome.setBlurOn(!bottomChrome.blurOn)
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: s(4); anchors.rightMargin: s(4); spacing: s(8)
+                        Text { text: "06"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Blur"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        PillSwitch {
+                            value: bottomChrome.blurOn
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Blur (this widget only)"
+                            onToggled: v => bottomChrome.setBlurOn(v)
+                        }
                     }
                 }
 
                 // 07 Outline
-                RowLayout {
-                    Layout.fillWidth: true; spacing: s(8)
-                    Text { text: "07"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
-                    Text { text: "Outline"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
-                    SegToggle {
-                        value: bottomChrome.outlineOn
-                        Accessible.role: Accessible.Button
-                        Accessible.name: "Outline (this widget only)"
-                        onToggled: v => bottomChrome.setOutline(v)
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: s(34)
+                    radius: s(9)
+                    color: outMa.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    Behavior on color { ColorAnimation { duration: 130 } }
+                    MouseArea {
+                        id: outMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: bottomChrome.setOutline(!bottomChrome.outlineOn)
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: s(4); anchors.rightMargin: s(4); spacing: s(8)
+                        Text { text: "07"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); color: ThemeBackend.subtext0 }
+                        Text { text: "Outline"; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true; color: ThemeBackend.text; Layout.fillWidth: true }
+                        PillSwitch {
+                            value: bottomChrome.outlineOn
+                            Accessible.role: Accessible.Button
+                            Accessible.name: "Outline (this widget only)"
+                            onToggled: v => bottomChrome.setOutline(v)
+                        }
                     }
                 }
 
