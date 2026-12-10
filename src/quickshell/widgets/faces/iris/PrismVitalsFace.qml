@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../../reusables"
 import "../../../"
 
 PrismCardBase {
@@ -9,6 +10,11 @@ PrismCardBase {
     maxWidth: 500
     maxHeight: 280
 
+    SubscriptionGate {
+        target: SysData
+        wanted: root.visible && !root.previewMode
+    }
+
     RowLayout {
         anchors.fill: parent
         anchors.margins: Scaler.s(16)
@@ -16,9 +22,9 @@ PrismCardBase {
 
         Repeater {
             model: [
-                { icon: "󰍛", label: "CPU", val: (typeof SystemInfo !== "undefined" ? Math.round(SystemInfo.cpuUsage || 0) : 0) + "%", col: ThemeBackend.blue },
-                { icon: "󰘚", label: "RAM", val: (typeof SystemInfo !== "undefined" ? Math.round(SystemInfo.memPercent || 0) : 0) + "%", col: ThemeBackend.mauve },
-                { icon: "󰔏", label: "Temp", val: (typeof SystemInfo !== "undefined" ? Math.round(SystemInfo.cpuTemp || 0) : 0) + "°C", col: ThemeBackend.peach }
+                { icon: "󰍛", label: "CPU", val: root.previewMode ? "32%" : (typeof SysData !== "undefined" ? Math.round(SysData.cpu || 0) + "%" : "0%"), col: ThemeBackend.blue },
+                { icon: "󰘚", label: "RAM", val: root.previewMode ? "54%" : (typeof SysData !== "undefined" ? Math.round(SysData.ramPercent || 0) : "0%"), col: ThemeBackend.mauve },
+                { icon: "󰔏", label: "Temp", val: root.previewMode ? "48°C" : (typeof SysData !== "undefined" ? Math.round(SysData.temp || 0) + "°C" : "0°C"), col: ThemeBackend.peach }
             ]
             delegate: ColumnLayout {
                 required property var modelData

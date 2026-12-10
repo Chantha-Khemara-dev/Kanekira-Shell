@@ -17,7 +17,8 @@ PrismCardBase {
         RowLayout {
             Layout.fillWidth: true
             Text {
-                text: (typeof Weather !== "undefined" && Weather.locationName) ? Weather.locationName : "Weather"
+                text: (typeof Location !== "undefined" && Location.city) ? Location.city
+                    : ((typeof Weather !== "undefined" && Weather.data && Weather.data.city) ? Weather.data.city : "Weather")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: Scaler.s(12)
                 font.weight: Font.Bold
@@ -29,14 +30,14 @@ PrismCardBase {
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: Scaler.s(20)
                 color: ThemeBackend.peach
-                text: (typeof Weather !== "undefined" && Weather.icon) ? Weather.icon : "󰖕"
+                text: (typeof Weather !== "undefined" && Weather.currentIcon) ? Weather.currentIcon : "󰖕"
             }
         }
 
         Item { Layout.fillHeight: true }
 
         Text {
-            text: (typeof Weather !== "undefined" && Weather.temp !== undefined) ? (Math.round(Weather.temp) + "°") : "--°"
+            text: (typeof Weather !== "undefined" && Weather.currentTemp) ? (Math.round(parseFloat(Weather.currentTemp)) + "°") : "--°"
             font.family: ThemeBackend.fontFamily
             font.pixelSize: Scaler.s(36)
             font.weight: Font.Bold
@@ -44,7 +45,7 @@ PrismCardBase {
         }
 
         Text {
-            text: (typeof Weather !== "undefined" && Weather.condition) ? Weather.condition : "Clear"
+            text: (typeof Weather !== "undefined" && Weather.data && Weather.data.desc) ? Weather.data.desc : "Clear"
             font.family: ThemeBackend.fontFamily
             font.pixelSize: Scaler.s(12)
             color: ThemeBackend.subtext0
