@@ -1,0 +1,15 @@
+{
+  "name": "style 1",
+  "version": 1,
+  "updatedAt": "2026-12-10T04:04:14.111Z",
+  "monitor": "eDP-1",
+  "theme": {
+    "blurBackground": false,
+    "fontFamily": "Comic Mono Normal",
+    "elementOpacity": 100,
+    "blurStyle": "liquid",
+    "borderRadius": 8,
+    "mode": "dark"
+  },
+  "widgets": []
+}

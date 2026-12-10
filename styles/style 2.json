@@ -1,0 +1,123 @@
+{
+  "name": "style 2",
+  "version": 1,
+  "updatedAt": "2026-12-10T04:02:01.476Z",
+  "monitor": "eDP-1",
+  "theme": {
+    "blurBackground": false,
+    "fontFamily": "Comic Mono Normal",
+    "elementOpacity": 100,
+    "blurStyle": "liquid",
+    "borderRadius": 8,
+    "mode": "dark"
+  },
+  "widgets": [
+    {
+      "objectName": "",
+      "wHeight": 170,
+      "wId": "w_restore_time",
+      "wImagePath": "",
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "time",
+      "wVariant": "digital",
+      "wWidth": 500,
+      "wX": 710,
+      "wY": 690
+    },
+    {
+      "objectName": "",
+      "wHeight": 56,
+      "wId": "w_restore_sysall",
+      "wImagePath": "",
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "sysall",
+      "wVariant": "compact",
+      "wWidth": 440,
+      "wX": 745,
+      "wY": 875
+    },
+    {
+      "objectName": "",
+      "wHeight": 60,
+      "wId": "w_restore_visualizer",
+      "wImagePath": "",
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "visualizer",
+      "wVariant": "bars",
+      "wWidth": 405,
+      "wX": 15,
+      "wY": 830
+    },
+    {
+      "objectName": "",
+      "wHeight": 165,
+      "wId": "w_restore_image",
+      "wImagePath": "/home/kanekira/.face",
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "image",
+      "wVariant": "rect",
+      "wWidth": 122,
+      "wX": 15,
+      "wY": 895
+    },
+    {
+      "objectName": "",
+      "wHeight": 160,
+      "wId": "w_restore_user",
+      "wImagePath": "",
+      "wLiquid": 1,
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "user",
+      "wVariant": "default",
+      "wWidth": 266,
+      "wX": 150,
+      "wY": 895
+    },
+    {
+      "objectName": "",
+      "wHeight": 280,
+      "wId": "w_restore_uptime",
+      "wImagePath": "",
+      "wLiquid": 1,
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "uptime",
+      "wVariant": "default",
+      "wWidth": 280,
+      "wX": 1475,
+      "wY": 470
+    },
+    {
+      "objectName": "",
+      "wHeight": 260,
+      "wId": "w_restore_weather",
+      "wImagePath": "",
+      "wLiquid": 1,
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "weather",
+      "wVariant": "material",
+      "wWidth": 400,
+      "wX": 1498,
+      "wY": 790
+    },
+    {
+      "objectName": "",
+      "wHeight": 130,
+      "wId": "w_restore_cpu",
+      "wImagePath": "",
+      "wOpacity": 1,
+      "wRotation": 0,
+      "wType": "cpu",
+      "wVariant": "default",
+      "wWidth": 200,
+      "wX": 1705,
+      "wY": 100
+    }
+  ]
+}
