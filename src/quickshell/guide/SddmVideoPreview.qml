@@ -9,6 +9,7 @@ Item {
     property string sourceUrl: ""
     property alias player: mp
     property bool failed: false
+    property bool autoPlay: true
 
     MediaPlayer {
         id: mp
@@ -18,9 +19,16 @@ Item {
         videoOutput: vo
         onSourceChanged: root.failed = false
         onErrorOccurred: root.failed = true
+        onMediaStatusChanged: {
+            if ((mediaStatus === MediaPlayer.LoadedMedia
+                    || mediaStatus === MediaPlayer.BufferedMedia) && root.autoPlay) {
+                mp.play();
+            }
+        }
     }
 
     VideoOutput {
+        id: vo
         anchors.fill: parent
         fillMode: VideoOutput.PreserveAspectCrop
     }

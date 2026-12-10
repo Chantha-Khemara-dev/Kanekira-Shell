@@ -573,6 +573,7 @@ GuideTab {
                             videoHost.videoItem = item;
                             videoHost.playerObj = item.player;
                             videoHost.videoFailed = !!item.failed;
+                            item.autoPlay = sddmTabRoot.demoPlaying;
                             item.sourceUrl = sddmTabRoot.activePreviewUrl;
                             if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) item.player.play();
                             if (sddmTabRoot.statusText.indexOf("Video preview unavailable") !== -1) {
@@ -599,6 +600,7 @@ GuideTab {
                         let it = videoLoader.item;
                         if (!it) return;
                         let u = sddmTabRoot.activePreviewUrl;
+                        it.autoPlay = sddmTabRoot.demoPlaying;
                         if (it.sourceUrl !== u) it.sourceUrl = u;
                         videoHost.videoFailed = !!it.failed;
                         if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) it.player.play();
@@ -612,11 +614,13 @@ GuideTab {
                             if (sddmTabRoot.isVideoPreview) videoHost.rebuildVideo();
                         }
                         function onVisibleChanged() {
+                            if (videoHost.videoItem) videoHost.videoItem.autoPlay = sddmTabRoot.demoPlaying;
                             if (!videoHost.playerObj) return;
                             if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) videoHost.playerObj.play();
                             else videoHost.playerObj.pause();
                         }
                         function onDemoPlayingChanged() {
+                            if (videoHost.videoItem) videoHost.videoItem.autoPlay = sddmTabRoot.demoPlaying;
                             if (!videoHost.playerObj) return;
                             if (sddmTabRoot.demoPlaying && sddmTabRoot.visible) videoHost.playerObj.play();
                             else videoHost.playerObj.pause();
