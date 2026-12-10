@@ -527,7 +527,9 @@ Item {
     }
     property real lastGlass: 35
     function setGlass(percent) {
-        redactorMode.setWidgetProperty("wGlass", Math.round(Math.max(0, Math.min(100, percent))));
+        const v = Math.round(Math.max(0, Math.min(100, percent)));
+        if (v > 0) bottomChrome.lastGlass = v;
+        redactorMode.setWidgetProperty("wGlass", v);
     }
     // Per-widget Liquid Glass (0/1 in the model row). Absent = follow the
     // global theme. The button writes the opposite of the effective state,
@@ -677,9 +679,11 @@ Item {
             bottomChrome.setLiquid(true);
         } else if (mode === "solid") {
             if (bottomChrome.blurPercent <= 0) bottomChrome.setBlur(bottomChrome.lastBlur);
+            bottomChrome.setGlass(0);
             bottomChrome.setLiquid(false);
         } else if (mode === "tinted") {
             if (bottomChrome.glassPercent <= 0) bottomChrome.setGlass(bottomChrome.lastGlass);
+            bottomChrome.setBlur(0);
             bottomChrome.setLiquid(false);
         }
     }

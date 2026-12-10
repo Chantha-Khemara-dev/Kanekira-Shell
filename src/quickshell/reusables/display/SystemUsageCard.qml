@@ -8,6 +8,21 @@ Item {
     id: root
     property var widgetHost: null
     readonly property bool hostLiquidForced: widgetHost && widgetHost.liquidOverride === 1
+    // Background-card plate overrides from the widget host (-1 = Shared).
+    readonly property real hostBlur: (root.widgetHost && root.widgetHost.widgetBlurOverride !== undefined && root.widgetHost.widgetBlurOverride !== null)
+        ? Number(root.widgetHost.widgetBlurOverride) : -1
+    readonly property real hostGlass: (root.widgetHost && root.widgetHost.widgetGlassOverride !== undefined && root.widgetHost.widgetGlassOverride !== null)
+        ? Number(root.widgetHost.widgetGlassOverride) : -1
+    readonly property bool plateNone: root.hostBlur === 0 && root.hostGlass === 0
+        && root.widgetHost && root.widgetHost.liquidOverride === 0
+    readonly property real effBlur: root.hostBlur >= 0 ? root.hostBlur : (root.blurred ? 100 : 0)
+    readonly property color effBaseColor: (root.hostGlass > 0 && !(root.hostBlur > 0)) ? ThemeBackend.mauve : root.colorBase
+    readonly property real effBgAlpha: {
+        let a = root.bgOpacity;
+        if (root.hostGlass > 0) a = Math.max(0.10, Math.min(a, 0.58) * (1 - (root.hostGlass / 100) * 0.55));
+        else if (root.hostBlur > 0) a = Math.min(a, 0.55);
+        return a;
+    }
     Component.onCompleted: widgetHost = Nesting.findWidgetLiquidHost(root)
     onParentChanged: widgetHost = Nesting.findWidgetLiquidHost(root)
 
@@ -125,14 +140,14 @@ Item {
         anchors.bottomMargin: -root.s(2)
         radius: root.cardRadius
         color: root.shadowColor
-        visible: root.hasShadow && !root.hostLiquidForced
+        visible: root.hasShadow && !root.hostLiquidForced && !root.plateNone
     }
 
     Rectangle {
         anchors.fill: parent
         radius: root.cardRadius
-        visible: !root.hostLiquidForced
-        color: cardGlass.active ? "transparent" : Qt.alpha(root.colorBase, root.bgOpacity)
+        visible: !root.hostLiquidForced && !root.plateNone
+        color: cardGlass.active ? "transparent" : Qt.alpha(root.effBaseColor, root.effBgAlpha)
 
         GlassFill {
             id: cardGlass
@@ -146,9 +161,10 @@ Item {
         Loader {
             z: -1
             anchors.fill: parent
-            active: root.blurred
+            active: root.effBlur > 0
             sourceComponent: WallpaperBlur {
                 radius: root.cardRadius
+                blurStrength: root.effBlur / 100
                 standalone: true
             }
         }

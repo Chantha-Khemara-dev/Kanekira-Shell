@@ -79,6 +79,18 @@ PanelWindow {
     readonly property real widgetCornerRadius: root.cornerRadiusExplicit ? root.wCornerRadius : -1
     readonly property real outlineRadius: root.cornerRadiusExplicit ? root.wCornerRadius
         : ThemeBackend.clampedBorderRadius
+    // Host → face plate overrides (Background cards): -1 = Shared (no override,
+    // face keeps its own card), otherwise the slider value (0 = off).
+    readonly property real widgetBlurOverride: {
+        const raw = root.customProps ? root.customProps.wBlur : undefined
+        const v = Number(raw)
+        return (raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0) ? -1 : Math.max(0, Math.min(100, v))
+    }
+    readonly property real widgetGlassOverride: {
+        const raw = root.customProps ? root.customProps.wGlass : undefined
+        const v = Number(raw)
+        return (raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0) ? -1 : Math.max(0, Math.min(100, v))
+    }
 
     // Per-widget outline (`wOutline` 0/1). Absent keeps today's border.
     readonly property bool outlineOn: {
@@ -269,6 +281,8 @@ PanelWindow {
         property bool isWidgetLiquidHost: true
         readonly property int liquidOverride: root.liquidOverride
         readonly property real widgetCornerRadius: root.widgetCornerRadius
+        readonly property real widgetBlurOverride: root.widgetBlurOverride
+        readonly property real widgetGlassOverride: root.widgetGlassOverride
 
         // 🌟 Smooth Spring Animation on Hover
         property bool isHovered: widgetMenuArea.containsMouse

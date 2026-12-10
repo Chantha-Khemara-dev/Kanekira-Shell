@@ -91,6 +91,17 @@ Item {
     readonly property real widgetCornerRadius: widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius : -1
     readonly property real outlineRadius: widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius
         : ThemeBackend.clampedBorderRadius
+    // Host → face plate overrides (Background cards): -1 = Shared.
+    readonly property real widgetBlurOverride: {
+        const raw = (model && model.wBlur !== undefined) ? model.wBlur : undefined;
+        const v = Number(raw);
+        return (raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0) ? -1 : Math.max(0, Math.min(100, v));
+    }
+    readonly property real widgetGlassOverride: {
+        const raw = (model && model.wGlass !== undefined) ? model.wGlass : undefined;
+        const v = Number(raw);
+        return (raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0) ? -1 : Math.max(0, Math.min(100, v));
+    }
     readonly property bool outlineOn: {
         const raw = (model && model.wOutline !== undefined) ? model.wOutline : undefined;
         return raw === undefined || raw === null || raw === ""
