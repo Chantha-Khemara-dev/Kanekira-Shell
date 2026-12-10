@@ -484,6 +484,46 @@ def write_theme_conf_user(tdir, updates):
     return write_text_fallback(path, "\n".join(lines) + "\n")
 
 
+PIXEL_STYLES = ("classic", "cover", "frame", "lens")
+
+
+def theme_supported_styles(name):
+    """Login looks a theme itself offers (ii-pixel: classic + iris cover/frame/lens)."""
+    tdir = theme_dir(name)
+    if not tdir:
+        return []
+    if "appearance" in theme_conf_values(tdir):
+        return list(PIXEL_STYLES)
+    try:
+        with open(os.path.join(tdir, "Main.qml"), errors="ignore") as f:
+            main = f.read()
+    except Exception:
+        return []
+    if "irisStyles" in main or "LoginLens" in main:
+        return list(PIXEL_STYLES)
+    return []
+
+
+def set_sddm_style(theme, style):
+    """Write appearance/irisLoginStyle to the theme's theme.conf.user (SDDM merges it over theme.conf)."""
+    style = (style or "").strip().lower()
+    if style not in PIXEL_STYLES:
+        return False
+    tdir = theme_dir(theme)
+    if not tdir or style not in theme_supported_styles(theme):
+        log(f"WARN SDDM style {style} not supported by theme {theme}")
+        return False
+    updates = {"appearance": "classic" if style == "classic" else "iris"}
+    if style != "classic":
+        updates["irisLoginStyle"] = style
+    if not write_theme_conf_user(tdir, updates):
+        log(f"WARN could not write SDDM style to {tdir}/theme.conf.user")
+        return False
+    ensure_readable(os.path.join(tdir, "theme.conf.user"))
+    log(f"SDDM style theme={theme} style={style} ok=True")
+    return True
+
+
 def sddm_source(wp):
     """Media to hand SDDM: a still frame for video/gif, else the image itself."""
     if wp and is_video(wp):
@@ -717,10 +757,12 @@ def sddm_info():
     backgrounds = {}
     confs = {}
     metas = {}
+    styles = {}
     for name in installed:
         backgrounds[name] = theme_background(name)
         confs[name] = theme_conf_summary(name)
         metas[name] = theme_metadata(name)
+        styles[name] = theme_supported_styles(name)
     return {
         "themes": sorted(installed),
         "themeDirs": installed,
@@ -734,6 +776,7 @@ def sddm_info():
         "themeBackgrounds": backgrounds,
         "themeConf": confs,
         "themeMeta": metas,
+        "themeStyles": styles,
     }
 
 
@@ -742,6 +785,11 @@ def main():
     if "--sddm-info" in args:
         print(json.dumps(sddm_info()))
         return 0
+    if "--sddm-style" in args:
+        i = args.index("--sddm-style")
+        if i + 2 < len(args):
+            return 0 if set_sddm_style(args[i + 1], args[i + 2]) else 1
+        return 2
     if "--apply-sddm" in args:
         theme = None
         if "--theme" in args:

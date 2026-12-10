@@ -26,6 +26,10 @@ GuideTab {
     property var themeConfMap: ({})
     property var themeMetaMap: ({})
     property var themeDirsMap: ({})
+    property var themeStylesMap: ({})
+    // Instant preview of a style picked in the UI, before the backend confirms.
+    property string styleOverride: ""
+    property string styleOverrideTheme: ""
     property bool sddmMatches: false
     property string statusText: ""
     property bool statusIsError: false
@@ -78,7 +82,12 @@ GuideTab {
     // ── Real greeter layout, selected the same way ii-pixel's Main.qml does:
     // appearance != "iris" → ClassicLogin; "iris" → irisStyles[irisLoginStyle]. ──
     property string previewState: "clock" // classic: "clock" view → click → "login" view
-    readonly property string realStyle: {
+    readonly property var activeThemeStyles: themeStylesMap[activeThemeName] || []
+    readonly property bool themeHasStyles: activeThemeStyles.length > 0
+    // Effective login look: UI override first, else the theme's real config
+    // (theme.conf merged with theme.conf.user by the backend).
+    readonly property string currentStyle: {
+        if (styleOverride !== "" && styleOverrideTheme === activeThemeName) return styleOverride;
         let conf = activeThemeConf;
         if (String(conf.appearance || "").toLowerCase() === "iris") {
             let s = String(conf.irisloginstyle || "lens").toLowerCase();
@@ -86,6 +95,7 @@ GuideTab {
         }
         return "classic";
     }
+    readonly property string realStyle: currentStyle
     readonly property bool classicStyle: realStyle === "classic"
     readonly property bool coverLikeStyle: realStyle === "cover" || realStyle === "lens"
     readonly property bool frameLikeStyle: realStyle === "frame"
@@ -277,6 +287,34 @@ GuideTab {
         sddmTabRoot.statusText = "Launching SDDM test window (" + t + ")…";
     }
 
+    // iNiR/niri-style login look picker: preview switches instantly, then the
+    // choice is written into the theme (theme.conf.user) via the backend.
+    function setLoginStyle(style) {
+        let t = sddmTabRoot.activeThemeName;
+        if (!t || !style || styleProc.running) return;
+        sddmTabRoot.styleOverride = style;
+        sddmTabRoot.styleOverrideTheme = t;
+        if (style === "classic") sddmTabRoot.previewState = "clock";
+        styleProc.targetTheme = t;
+        styleProc.targetStyle = style;
+        styleProc.command = [
+            "sh", "-c",
+            "t=\"$1\"; s=\"$2\"; shift 2; for p in \"$@\"; do [ -f \"$p\" ] && exec python3 \"$p\" --sddm-style \"$t\" \"$s\"; done; exit 1",
+            "sh", t, style,
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.shellRel1,
+            sddmTabRoot.shellRel2,
+            sddmTabRoot.shellRel3,
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py",
+            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper.py",
+            "/usr/local/bin/sync-wallpaper.py"
+        ];
+        styleProc.running = true;
+        sddmTabRoot.statusIsError = false;
+        sddmTabRoot.statusText = "Applying login style " + style + " to " + t + "…";
+    }
+
     function runApplyWallpaper() {
         if (applySddmProc.running) return;
         applySddmProc.command = [
@@ -376,6 +414,7 @@ GuideTab {
                     if (d.themeConf) sddmTabRoot.themeConfMap = d.themeConf;
                     if (d.themeMeta) sddmTabRoot.themeMetaMap = d.themeMeta;
                     if (d.themeDirs) sddmTabRoot.themeDirsMap = d.themeDirs;
+                    if (d.themeStyles) sddmTabRoot.themeStylesMap = d.themeStyles;
                     sddmTabRoot.sddmMatches = !!d.sddmMatches;
                     sddmTabRoot.syncThemeDropdown();
                 } catch (e) {
@@ -428,6 +467,30 @@ GuideTab {
                     ? "sddm-greeter not found on this system"
                     : "SDDM test window failed to start (theme: " + targetTheme + ")";
             }
+        }
+    }
+
+    Process {
+        id: styleProc
+        property string targetTheme: ""
+        property string targetStyle: ""
+        onExited: (code, status) => {
+            if (code === 0) {
+                sddmTabRoot.statusIsError = false;
+                sddmTabRoot.statusText = targetTheme === sddmTabRoot.currentTheme
+                    ? "Login style applied: " + targetStyle + " — applies at next login (Test Window shows it now)"
+                    : "Login style saved to theme " + targetTheme + " (" + targetStyle + ") — press Apply theme to use it at login";
+            } else {
+                sddmTabRoot.statusIsError = true;
+                sddmTabRoot.statusText = "Could not apply login style (theme does not support it or not writable)";
+                if (sddmTabRoot.styleOverrideTheme === targetTheme
+                        && sddmTabRoot.styleOverride === targetStyle) {
+                    sddmTabRoot.styleOverride = "";
+                    sddmTabRoot.styleOverrideTheme = "";
+                }
+            }
+            sddmTabRoot.wpRev++;
+            sddmTabRoot.refreshInfo();
         }
     }
 
@@ -1181,12 +1244,81 @@ GuideTab {
                             onClicked: sddmTabRoot.refreshInfo()
                             onValueChanged: function(index, value) {
                                 sddmTabRoot.selectedTheme = value;
+                                sddmTabRoot.styleOverride = "";
+                                sddmTabRoot.styleOverrideTheme = "";
                                 sddmTabRoot.previewState = "clock";
                                 sddmTabRoot.wpRev++;
                                 sddmTabRoot.statusIsError = false;
                                 sddmTabRoot.statusText = value === sddmTabRoot.currentTheme
                                     ? "Previewing current login theme (" + value + ")"
                                     : "Previewing theme " + value + " — press Apply theme (pkexec) to use it";
+                            }
+                        }
+                    }
+                }
+
+                // Login look (only themes that offer several, e.g. ii-pixel in
+                // niri/iNiR: classic + iris cover/frame/lens). Hidden otherwise.
+                SettingsRow {
+                    rootObj: sddmTabRoot.rootObj
+                    hiddenByConfig: !sddmTabRoot.themeHasStyles
+                    icon: "󰏗"
+                    title: I18n.t("guide.sddm.style.title", "Login style")
+                    description: {
+                        switch (sddmTabRoot.currentStyle) {
+                        case "cover": return "iRiS Cover — picture sharp, clock in a corner";
+                        case "frame": return "iRiS Frame — picture hung in a mat";
+                        case "lens": return "iRiS Lens — time cut out of the picture";
+                        default: return "Classic — clock first, click to login";
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                        implicitWidth: styleRow.implicitWidth + sddmTabRoot.sc(6)
+                        implicitHeight: sddmTabRoot.sc(32)
+                        radius: ThemeBackend.borderRadius
+                        color: ThemeBackend.surface0
+                        border.width: 1
+                        border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
+
+                        Row {
+                            id: styleRow
+                            anchors.centerIn: parent
+                            spacing: sddmTabRoot.sc(2)
+
+                            Repeater {
+                                model: [
+                                    { id: "classic", label: "Classic" },
+                                    { id: "cover", label: "Cover" },
+                                    { id: "frame", label: "Frame" },
+                                    { id: "lens", label: "Lens" }
+                                ]
+                                Rectangle {
+                                    required property var modelData
+                                    readonly property bool act: sddmTabRoot.currentStyle === modelData.id
+                                    height: sddmTabRoot.sc(26)
+                                    width: stLbl.implicitWidth + sddmTabRoot.sc(16)
+                                    radius: ThemeBackend.borderRadius
+                                    color: act ? ThemeBackend.mauve : "transparent"
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+
+                                    Text {
+                                        id: stLbl
+                                        anchors.centerIn: parent
+                                        text: modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(10)
+                                        font.bold: act
+                                        color: act ? ThemeBackend.crust : ThemeBackend.text
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: sddmTabRoot.setLoginStyle(modelData.id)
+                                    }
+                                }
                             }
                         }
                     }
