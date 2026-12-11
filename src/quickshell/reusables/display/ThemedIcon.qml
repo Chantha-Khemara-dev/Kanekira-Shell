@@ -27,6 +27,16 @@ Image {
     // "internet-web-browser" instead) still show pack-native icons
     // instead of identical system lookalikes on every tile.
     property var fallbackNames: []
+    // Picker previews probe several packs at once; the trimmed candidate
+    // list (only layouts real packs ship) cuts failed file probes roughly
+    // in half versus the full layout list.
+    property bool trimmedCandidates: false
+    // Delay the first load (ms). Mass-instantiated previews (icon-theme
+    // grid) stagger their probes instead of flooding the image loader on
+    // the frame the tab opens.
+    property bool loadDelayed: false
+    property int loadDelayMs: 0
+    property bool _activated: !loadDelayed
     readonly property bool isReady: source !== "" && status === Image.Ready && !_exhausted
     readonly property bool isFailed: _exhausted
 
@@ -51,7 +61,7 @@ Image {
             }
             return ["image://icon/" + base];
         }
-        const cands = ThemeBackend.themedIconCandidatesFor(theme, base);
+        const cands = ThemeBackend.themedIconCandidatesFor(theme, base, root.trimmedCandidates);
         // Pack-internal fallbacks (generic equivalents like
         // "internet-web-browser" for "firefox") before the system look.
         const fbs = root.fallbackNames || [];
@@ -107,7 +117,16 @@ Image {
                   Math.min(256, Math.max(16, Math.ceil(root.height * 2))))
         : Qt.size(0, 0)
 
-    source: _exhausted ? "" : (_idx < _cands.length ? _cands[_idx] : "")
+    Timer {
+        running: root.loadDelayed && !root._activated
+        interval: Math.max(0, root.loadDelayMs)
+        repeat: false
+        onTriggered: root._activated = true
+    }
+
+    onLoadDelayedChanged: if (!loadDelayed) _activated = true
+
+    source: (!_activated || _exhausted) ? "" : (_idx < _cands.length ? _cands[_idx] : "")
 
     onStatusChanged: {
         if (status === Image.Error) {

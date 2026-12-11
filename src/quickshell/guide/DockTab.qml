@@ -10,6 +10,9 @@ import "../reusables/guide"
 GuideTab {
     id: dockTabRoot
     deferredStages: 4
+    // Spread the below-fold loader stages out; 16ms bursts all four on
+    // nearly the same frame as the (heavier) sections above them.
+    deferredInterval: 48
 
     property var defaultDockSettings: ({
         "enabled": true,
@@ -137,10 +140,15 @@ GuideTab {
         return (labels && labels[name]) ? labels[name] : name;
     }
 
-    readonly property var availableIconThemes: {
-        // Depend on both folder models having scanned.
-        void userIconThemesModel.count;
-        void sysIconThemesModel.count;
+    // Cached, rebuilt only once per scan (on FolderListModel Ready) and only
+    // assigned when the name list actually changes. Binding this Repeater
+    // straight to model counts rebuilt every tile (57 preview icons) on
+    // each intermediate count update from the two scans — the main tab-open
+    // freeze.
+    property var availableIconThemes: []
+    property string _iconThemesSig: ""
+
+    function rebuildIconThemes() {
         const known = {};
         for (let i = 0; i < dockTabRoot.knownIconThemes.length; i++) known[dockTabRoot.knownIconThemes[i]] = true;
         const seen = {};
@@ -157,7 +165,32 @@ GuideTab {
         };
         scan(userIconThemesModel);
         scan(sysIconThemesModel);
-        return out;
+        const sig = out.map(function (t) { return t.name; }).join(",");
+        if (sig === dockTabRoot._iconThemesSig && dockTabRoot.availableIconThemes.length > 0) return;
+        dockTabRoot._iconThemesSig = sig;
+        dockTabRoot.availableIconThemes = out;
+    }
+
+    Connections {
+        target: userIconThemesModel
+        ignoreUnknownSignals: true
+        // 2 = FolderListModel.Ready
+        function onStatusChanged() { if (userIconThemesModel.status === 2) dockTabRoot.rebuildIconThemes(); }
+    }
+
+    Connections {
+        target: sysIconThemesModel
+        ignoreUnknownSignals: true
+        function onStatusChanged() { if (sysIconThemesModel.status === 2) dockTabRoot.rebuildIconThemes(); }
+    }
+
+    // Fallback if a scan never reports Ready (empty folder, enum drift):
+    // build whatever is listed once after opening, previews are staggered.
+    Timer {
+        id: iconThemesFallbackTimer
+        interval: 800
+        repeat: false
+        onTriggered: if (dockTabRoot.availableIconThemes.length <= 1) dockTabRoot.rebuildIconThemes()
     }
 
     function updateIconTheme(name) {
@@ -244,6 +277,7 @@ GuideTab {
     onVisibleChanged: {
         if (visible) {
             syncSettings();
+            iconThemesFallbackTimer.restart();
         } else {
             if (posDropdown.isOpen) posDropdown.closePopup();
         }
@@ -267,7 +301,10 @@ GuideTab {
 
     FolderListModel {
         id: userIconThemesModel
+        // Scan only while this tab is the current one; preloaded/background
+        // instances must not churn scans (and grid rebuilds) invisibly.
         folder: {
+            if (!dockTabRoot.visible) return "";
             let home = (typeof Quickshell !== "undefined" && Quickshell.env) ? (Quickshell.env("HOME") || "") : "";
             return home ? ("file://" + home + "/.local/share/icons") : "";
         }
@@ -278,7 +315,7 @@ GuideTab {
 
     FolderListModel {
         id: sysIconThemesModel
-        folder: "file:///usr/share/icons"
+        folder: dockTabRoot.visible ? "file:///usr/share/icons" : ""
         showDirs: true
         showFiles: false
         sortField: FolderListModel.Name
@@ -633,6 +670,10 @@ GuideTab {
                                                 smooth: true
                                                 mipmap: true
                                                 iconName: modelData.icon || ""
+                                                // Spread the pinned-app probes over the
+                                                // first frames instead of one burst.
+                                                loadDelayed: true
+                                                loadDelayMs: Math.min(300, index * 18)
                                                 visible: appCardIcon.isReady
                                             }
 
@@ -1012,6 +1053,7 @@ GuideTab {
                             delegate: Rectangle {
                                 id: themeTile
                                 required property var modelData
+                                required property int index
 
                                 readonly property bool isSelected: dockTabRoot.currentIconTheme === modelData.name
                                 readonly property bool tileHovered: themeTileHover.hovered
@@ -1053,6 +1095,7 @@ GuideTab {
 
                                             ThemedIcon {
                                                 required property var modelData
+                                                required property int index
                                                 Layout.preferredWidth: dockTabRoot.rootObj.s(28)
                                                 Layout.preferredHeight: dockTabRoot.rootObj.s(28)
                                                 fillMode: Image.PreserveAspectFit
@@ -1063,6 +1106,13 @@ GuideTab {
                                                 fallbackNames: modelData.fb
                                                 themeOverride: themeTile.modelData.name
                                                 forceSystem: themeTile.modelData.name === ""
+                                                // ~19 tiles x 3 previews: stagger probes
+                                                // (35ms per tile) and use the trimmed
+                                                // candidate list so opening the tab does
+                                                // not flood the loader with failed opens.
+                                                trimmedCandidates: true
+                                                loadDelayed: true
+                                                loadDelayMs: Math.min(700, themeTile.index * 35 + index * 12)
                                                 visible: isReady
                                             }
                                         }
