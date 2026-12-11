@@ -234,6 +234,7 @@ Item {
         var n = String(name).replace(/ /g, "%20");
         var subs = [
             "scalable/apps/" + n + ".svg",
+            "apps/scalable/" + n + ".svg", "apps/scalable/" + n + ".png",
             "apps/" + n + ".svg", "apps/" + n + ".png",
             "48x48/apps/" + n + ".svg", "48x48/apps/" + n + ".png",
             "256x256/apps/" + n + ".svg", "256x256/apps/" + n + ".png",
