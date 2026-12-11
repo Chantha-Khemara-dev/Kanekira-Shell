@@ -24,7 +24,7 @@ Rectangle {
             : "file://" + MprisController.artUrl)
         : ""
     readonly property color musicAccent: player && player.identity && String(player.identity).toLowerCase().indexOf("spotify") !== -1
-        ? "#1DB954" : ThemeBackend.mauve
+        ? "#1DB954" : (panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve)
 
     function formatTime(sec) {
         sec = Math.floor(sec || 0);
@@ -41,9 +41,18 @@ Rectangle {
     visible: cardExpanded
     clip: true
     radius: panel.cardRadius
-    color: mediaGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.72)
-    border.width: 1
-    border.color: Qt.alpha(ThemeBackend.text, 0.12)
+    color: panel.isBrutal ? ThemeBackend.brutalCreamAlt : (mediaGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.72))
+    border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+    border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.text, 0.12)
+    layer.enabled: panel.isBrutal
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: ThemeBackend.brutalInk
+        shadowOpacity: 1.0
+        shadowBlur: 0.0
+        shadowVerticalOffset: panel.s(3)
+        shadowHorizontalOffset: panel.s(3)
+    }
     opacity: cardExpanded ? panel.introSliders : 0.0
 
     transform: Translate {
@@ -87,9 +96,9 @@ Rectangle {
         radius: mediaCard.radius
         clip: true
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.surface1, 0.18) }
-            GradientStop { position: 0.45; color: Qt.alpha(ThemeBackend.base, 0.42) }
-            GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.72) }
+            GradientStop { position: 0.0; color: panel.isBrutal ? Qt.alpha("#ffffff", 0.55) : Qt.alpha(ThemeBackend.surface1, 0.18) }
+            GradientStop { position: 0.45; color: panel.isBrutal ? Qt.alpha(ThemeBackend.brutalCream, 0.65) : Qt.alpha(ThemeBackend.base, 0.42) }
+            GradientStop { position: 1.0; color: panel.isBrutal ? Qt.alpha(ThemeBackend.brutalCreamAlt, 0.85) : Qt.alpha(ThemeBackend.crust, 0.72) }
         }
     }
 
@@ -115,10 +124,10 @@ Rectangle {
                     Layout.preferredHeight: mediaCard.bentoMode ? panel.s(54) : panel.s(74)
                     Layout.alignment: Qt.AlignVCenter
                     radius: mediaCard.bentoMode ? panel.s(12) : panel.cardRadius
-                    color: ThemeBackend.surface1
+                    color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
                     clip: true
-                    border.width: panel.s(1)
-                    border.color: Qt.alpha(mediaCard.musicAccent, 0.6)
+                    border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : panel.s(1)
+                    border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(mediaCard.musicAccent, 0.6)
 
                     Text {
                         anchors.centerIn: parent
@@ -170,7 +179,7 @@ Rectangle {
                         MarqueeText {
                             Layout.fillWidth: true
                             text: mediaCard.isMediaActive ? (MprisController.trackTitle || "Unknown Track") : "Nothing Playing"
-                            color: ThemeBackend.text
+                            color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: panel.s(11)
@@ -184,9 +193,9 @@ Rectangle {
                             implicitWidth: sourceLabel.implicitWidth + panel.s(12)
                             implicitHeight: sourceLabel.implicitHeight + panel.s(4)
                             radius: height / 2
-                            color: Qt.alpha(mediaCard.musicAccent, 0.14)
-                            border.width: 1
-                            border.color: Qt.alpha(mediaCard.musicAccent, 0.28)
+                            color: panel.isBrutal ? "#ffffff" : Qt.alpha(mediaCard.musicAccent, 0.14)
+                            border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 1
+                            border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(mediaCard.musicAccent, 0.28)
 
                             Text {
                                 id: sourceLabel
@@ -195,7 +204,7 @@ Rectangle {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: panel.s(8)
                                 font.weight: Font.DemiBold
-                                color: mediaCard.musicAccent
+                                color: panel.isBrutal ? ThemeBackend.brutalInk : mediaCard.musicAccent
                                 elide: Text.ElideRight
                                 maximumLineCount: 1
                             }
@@ -208,7 +217,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Medium
                         font.pixelSize: panel.s(9)
-                        color: ThemeBackend.subtext0
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         elide: Text.ElideRight
                     }
                 }
@@ -232,7 +241,7 @@ Rectangle {
                         MarqueeText {
                             Layout.fillWidth: true
                             text: mediaCard.isMediaActive ? (MprisController.trackTitle || "Unknown Track") : "Nothing Playing"
-                            color: ThemeBackend.text
+                            color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: panel.s(12)
@@ -246,7 +255,7 @@ Rectangle {
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Medium
                             font.pixelSize: panel.s(9)
-                            color: ThemeBackend.subtext0
+                            color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                             elide: Text.ElideRight
                             visible: text !== ""
                         }
@@ -257,7 +266,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: panel.s(8)
                         font.weight: Font.DemiBold
-                        color: ThemeBackend.overlay1
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay1
                         Layout.alignment: Qt.AlignRight | Qt.AlignTop
                         visible: text !== ""
                     }
@@ -279,7 +288,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: panel.s(8)
-                        color: ThemeBackend.subtext0
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         Layout.alignment: Qt.AlignVCenter
                     }
 
@@ -328,7 +337,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: panel.s(8)
-                        color: ThemeBackend.subtext0
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         Layout.alignment: Qt.AlignVCenter
                     }
                 }
@@ -345,7 +354,7 @@ Rectangle {
                         buttonIcon: "󰒮"
                         iconFontSize: panel.s(12)
                         accentColor: ThemeBackend.surface1
-                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
+                        textColor: panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
                         onClicked: {
                             MprisController.previousForPlayer(player);
                         }
@@ -372,7 +381,7 @@ Rectangle {
                         buttonIcon: "󰒭"
                         iconFontSize: panel.s(12)
                         accentColor: ThemeBackend.surface1
-                        textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
+                        textColor: panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
                         onClicked: {
                             MprisController.nextForPlayer(player);
                         }

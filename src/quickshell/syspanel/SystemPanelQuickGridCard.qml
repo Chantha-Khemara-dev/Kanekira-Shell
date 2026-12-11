@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import "../"
 import "../reusables"
@@ -29,9 +30,18 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: card.panel.boxRadius
-        color: cardGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
-        border.width: card.panel.editMode ? 1 : 0
-        border.color: card.panel.editMode ? ThemeBackend.blue : "transparent"
+        color: card.panel.isBrutal ? ThemeBackend.brutalCreamAlt : (cardGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06)))
+        border.width: card.panel.isBrutal ? ThemeBackend.brutalBorderWidth : (card.panel.editMode ? 1 : 0)
+        border.color: card.panel.isBrutal ? ThemeBackend.brutalInk : (card.panel.editMode ? ThemeBackend.blue : "transparent")
+        layer.enabled: card.panel.isBrutal
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: ThemeBackend.brutalInk
+            shadowOpacity: 1.0
+            shadowBlur: 0.0
+            shadowVerticalOffset: card.panel.s(3)
+            shadowHorizontalOffset: card.panel.s(3)
+        }
 
         GlassFill {
             id: cardGlass
@@ -69,8 +79,8 @@ Item {
                 radius: height / 2
                 z: isDragSource ? 100 : (qaMa.containsMouse ? 50 : 1)
                 opacity: isHiddenItem ? 0.35 : (isDragSource ? 0.85 : 1.0)
-                border.width: (isSelectedForSwap || isDragTarget) ? 2 : (card.panel.editMode ? 1 : 0)
-                border.color: (isSelectedForSwap || isDragTarget) ? ThemeBackend.text : (card.panel.editMode ? Qt.alpha(ThemeBackend.blue, 0.45) : "transparent")
+                border.width: card.panel.isBrutal ? ThemeBackend.brutalBorderWidth : ((isSelectedForSwap || isDragTarget) ? 2 : (card.panel.editMode ? 1 : 0))
+                border.color: card.panel.isBrutal ? ThemeBackend.brutalInk : ((isSelectedForSwap || isDragTarget) ? ThemeBackend.text : (card.panel.editMode ? Qt.alpha(ThemeBackend.blue, 0.45) : "transparent"))
 
                 property real dragX: 0
                 property real dragY: 0
@@ -90,9 +100,11 @@ Item {
                     NumberAnimation { target: qaBtn; property: "togglePulse"; to: 0.0; duration: 480; easing.type: Easing.OutCubic }
                 }
 
-                color: qaGlass.active ? "transparent"
-                    : (isActive ? meta.accent
-                    : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : (ThemeBackend.isLight ? ThemeBackend.base : Qt.darker(ThemeBackend.surface0, 1.04))))
+                color: card.panel.isBrutal
+                    ? (isActive ? meta.accent : (qaMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff"))
+                    : (qaGlass.active ? "transparent"
+                        : (isActive ? meta.accent
+                        : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : (ThemeBackend.isLight ? ThemeBackend.base : Qt.darker(ThemeBackend.surface0, 1.04)))))
 
                 GlassFill {
                     id: qaGlass
@@ -141,8 +153,10 @@ Item {
                     anchors.centerIn: parent
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: card.panel.s(16)
-                    color: (qaBtn.isActive && !qaGlass.active) ? ThemeBackend.onColor(qaBtn.meta.accent)
-                        : ((qaBtn.isActive || qaMa.containsMouse) ? ThemeBackend.text : ThemeBackend.subtext1)
+                    color: card.panel.isBrutal
+                        ? (qaBtn.isActive ? ThemeBackend.onColor(qaBtn.meta.accent) : (qaMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub))
+                        : ((qaBtn.isActive && !qaGlass.active) ? ThemeBackend.onColor(qaBtn.meta.accent)
+                            : ((qaBtn.isActive || qaMa.containsMouse) ? ThemeBackend.text : ThemeBackend.subtext1))
                     text: qaBtn.meta.icon
                     Behavior on color {
                         enabled: card.panel.visible
@@ -158,9 +172,9 @@ Item {
                     width: Math.min(innerGrid.width, tipText.implicitWidth + card.panel.s(12))
                     height: tipText.implicitHeight + card.panel.s(6)
                     radius: card.panel.s(6)
-                    color: ThemeBackend.crust
-                    border.width: 1
-                    border.color: ThemeBackend.surface2
+                    color: card.panel.isBrutal ? ThemeBackend.brutalYellow : ThemeBackend.crust
+                    border.width: card.panel.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                    border.color: card.panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.surface2
                     z: 50
 
                     Text {
@@ -172,7 +186,7 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Medium
                         font.pixelSize: card.panel.s(9)
-                        color: ThemeBackend.text
+                        color: card.panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     }
                 }
 

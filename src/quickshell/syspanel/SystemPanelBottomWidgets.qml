@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -139,9 +140,20 @@ Rectangle {
     Layout.maximumHeight: expanded ? panel.s(268) : panel.s(42)
     clip: true
     radius: panel.boxRadius
-    color: bottomGlass.active
+    color: panel.isBrutal ? ThemeBackend.brutalCreamAlt : (bottomGlass.active
         ? "transparent"
-        : Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.08), Math.max(0.88, ThemeBackend.elementOpacity))
+        : Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.08), Math.max(0.88, ThemeBackend.elementOpacity)))
+    border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+    border.color: ThemeBackend.brutalInk
+    layer.enabled: panel.isBrutal
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: ThemeBackend.brutalInk
+        shadowOpacity: 1.0
+        shadowBlur: 0.0
+        shadowVerticalOffset: panel.s(3)
+        shadowHorizontalOffset: panel.s(3)
+    }
     opacity: panel.introCore
     transform: Translate {
         x: (panel.isLeftAnchored ? -panel.rowSlideDistance : panel.rowSlideDistance) * (1.0 - panel.introCore)
@@ -177,9 +189,9 @@ Rectangle {
                 cornerRadius: panel.s(14)
                 buttonIcon: "󰅃"
                 iconFontSize: panel.s(16)
-                accentColor: ThemeBackend.surface1
+                accentColor: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
                 bgOpacity: 0.0
-                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
+                textColor: panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
                 onClicked: bottomBox.expanded = true
             }
 
@@ -198,14 +210,14 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Medium
                         font.pixelSize: panel.s(12)
-                        color: ThemeBackend.text
+                        color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     }
 
                     Text {
                         text: "•"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: panel.s(12)
-                        color: ThemeBackend.overlay1
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay1
                     }
 
                     Text {
@@ -213,7 +225,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Medium
                         font.pixelSize: panel.s(12)
-                        color: ThemeBackend.subtext1
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext1
                     }
                 }
             }
@@ -224,7 +236,9 @@ Rectangle {
                 Layout.preferredHeight: panel.s(26)
                 Layout.preferredWidth: batPillRow.implicitWidth + panel.s(14)
                 radius: height / 2
-                color: batPillMa.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1
+                color: panel.isBrutal ? (batPillMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (batPillMa.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1)
+                border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 0
+                border.color: ThemeBackend.brutalInk
 
                 RowLayout {
                     id: batPillRow
@@ -243,7 +257,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: panel.s(10)
-                        color: ThemeBackend.text
+                        color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     }
                 }
 
@@ -278,9 +292,9 @@ Rectangle {
                 cornerRadius: panel.s(14)
                 buttonIcon: "󰅀"
                 iconFontSize: panel.s(16)
-                accentColor: ThemeBackend.surface1
+                accentColor: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
                 bgOpacity: 0.0
-                textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0
+                textColor: panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
                 onClicked: bottomBox.expanded = false
             }
 
@@ -298,7 +312,9 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: panel.s(28)
                     radius: height / 2
-                    color: isSel ? ThemeBackend.blue : (tabMa.containsMouse ? ThemeBackend.surface1 : "transparent")
+                    color: panel.isBrutal ? (isSel ? ThemeBackend.brutalPurple : (tabMa.containsMouse ? "#ffffff" : "transparent")) : (isSel ? ThemeBackend.blue : (tabMa.containsMouse ? ThemeBackend.surface1 : "transparent"))
+                    border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
 
                     RowLayout {
                         anchors.centerIn: parent
@@ -308,7 +324,7 @@ Rectangle {
                             text: modelData.icon
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: panel.s(13)
-                            color: isSel ? ThemeBackend.crust : ThemeBackend.subtext0
+                            color: panel.isBrutal ? (isSel ? "#ffffff" : ThemeBackend.brutalInkSub) : (isSel ? ThemeBackend.crust : ThemeBackend.subtext0)
                         }
 
                         Text {
@@ -316,7 +332,7 @@ Rectangle {
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: panel.s(10)
-                            color: isSel ? ThemeBackend.crust : ThemeBackend.text
+                            color: panel.isBrutal ? (isSel ? "#ffffff" : ThemeBackend.brutalInk) : (isSel ? ThemeBackend.crust : ThemeBackend.text)
                         }
                     }
 
@@ -349,8 +365,8 @@ Rectangle {
                         cornerRadius: panel.s(8)
                         buttonIcon: "󰅁"
                         iconFontSize: panel.s(14)
-                        accentColor: ThemeBackend.surface1
-                        textColor: ThemeBackend.text
+                        accentColor: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        textColor: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                         onClicked: {
                             if (bottomBox.calMonth === 0) { bottomBox.calMonth = 11; bottomBox.calYear--; }
                             else bottomBox.calMonth--;
@@ -364,7 +380,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: panel.s(12)
-                        color: ThemeBackend.text
+                        color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     }
 
                     IconButton {
@@ -372,8 +388,8 @@ Rectangle {
                         cornerRadius: panel.s(8)
                         buttonIcon: "󰅂"
                         iconFontSize: panel.s(14)
-                        accentColor: ThemeBackend.surface1
-                        textColor: ThemeBackend.text
+                        accentColor: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        textColor: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                         onClicked: {
                             if (bottomBox.calMonth === 11) { bottomBox.calMonth = 0; bottomBox.calYear++; }
                             else bottomBox.calMonth++;
@@ -396,7 +412,7 @@ Rectangle {
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: panel.s(9)
-                            color: ThemeBackend.subtext0
+                            color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         }
                     }
 
@@ -407,7 +423,9 @@ Rectangle {
                             Layout.fillWidth: true
                             Layout.preferredHeight: panel.s(22)
                             radius: panel.s(6)
-                            color: modelData.isToday ? ThemeBackend.blue : "transparent"
+                            color: modelData.isToday ? (panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue) : "transparent"
+                            border.width: panel.isBrutal && modelData.isToday ? Math.max(1.5, panel.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
 
                             Text {
                                 anchors.centerIn: parent
@@ -416,7 +434,7 @@ Rectangle {
                                 font.weight: modelData.isToday ? Font.Black : Font.Medium
                                 font.pixelSize: panel.s(10)
                                 color: modelData.isToday ? ThemeBackend.crust
-                                    : (modelData.currentMonth ? ThemeBackend.text : ThemeBackend.overlay0)
+                                    : (panel.isBrutal ? (modelData.currentMonth ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (modelData.currentMonth ? ThemeBackend.text : ThemeBackend.overlay0))
                             }
                         }
                     }
@@ -435,9 +453,9 @@ Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: panel.s(30)
                         radius: panel.s(8)
-                        color: ThemeBackend.surface1
-                        border.width: todoInput.activeFocus ? 1 : 0
-                        border.color: ThemeBackend.blue
+                        color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : (todoInput.activeFocus ? 1 : 0)
+                        border.color: panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue
 
                         TextInput {
                             id: todoInput
@@ -447,7 +465,7 @@ Rectangle {
                             verticalAlignment: TextInput.AlignVCenter
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: panel.s(11)
-                            color: ThemeBackend.text
+                            color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             clip: true
                             onAccepted: {
                                 bottomBox.addTodo(text);
@@ -460,7 +478,7 @@ Rectangle {
                                 text: "Add a task and press Enter..."
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: panel.s(11)
-                                color: ThemeBackend.overlay0
+                                color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0
                                 visible: !todoInput.text && !todoInput.activeFocus
                             }
                         }
@@ -471,7 +489,7 @@ Rectangle {
                         cornerRadius: panel.s(8)
                         buttonIcon: "󰐕"
                         iconFontSize: panel.s(15)
-                        accentColor: ThemeBackend.blue
+                        accentColor: panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue
                         textColor: ThemeBackend.crust
                         onClicked: {
                             bottomBox.addTodo(todoInput.text);
@@ -494,7 +512,7 @@ Rectangle {
                         text: "No tasks yet"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: panel.s(11)
-                        color: ThemeBackend.overlay0
+                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0
                     }
 
                     delegate: Rectangle {
@@ -503,7 +521,9 @@ Rectangle {
                         width: ListView.view.width
                         height: panel.s(30)
                         radius: panel.s(8)
-                        color: ThemeBackend.surface1
+                        color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
 
                         RowLayout {
                             anchors.fill: parent
@@ -515,7 +535,7 @@ Rectangle {
                                 text: modelData.done ? "󰱒" : "󰄱"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: panel.s(15)
-                                color: modelData.done ? ThemeBackend.blue : ThemeBackend.subtext0
+                                color: modelData.done ? (panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue) : (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
 
                                 MouseArea {
                                     anchors.fill: parent
@@ -530,7 +550,7 @@ Rectangle {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: panel.s(11)
                                 font.strikeout: modelData.done
-                                color: modelData.done ? ThemeBackend.overlay0 : ThemeBackend.text
+                                color: modelData.done ? (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0) : (panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
                                 elide: Text.ElideRight
 
                                 MouseArea {
@@ -546,7 +566,7 @@ Rectangle {
                                 buttonIcon: "󰅖"
                                 iconFontSize: panel.s(12)
                                 accentColor: "transparent"
-                                textColor: ThemeBackend.overlay1
+                                textColor: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay1
                                 onClicked: bottomBox.removeTodo(index)
                             }
                         }
@@ -564,7 +584,9 @@ Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: panel.s(66)
                     radius: panel.cardRadius
-                    color: ThemeBackend.surface1
+                    color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                    border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
                     clip: true
 
                     property real fillLevel: panel.animCapacity / 100
@@ -631,8 +653,8 @@ Rectangle {
                     // Base unfilled contrast layer
                     BatteryInfoRow {
                         anchors.fill: parent
-                        labelColor: ThemeBackend.text
-                        subColor: ThemeBackend.subtext0
+                        labelColor: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                        subColor: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     }
 
                     // Clipped dark-text layer over filled wave
@@ -678,8 +700,8 @@ Rectangle {
                             fontPixelSize: panel.s(17)
                             options: PowerProfiles.hasPerformanceProfile ? ["󰌪", "󰗑", "󰓅"] : ["󰌪", "󰗑"]
                             accentColor: panel.profileColor
-                            baseColor: ThemeBackend.surface1
-                            textColor: ThemeBackend.text
+                            baseColor: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            textColor: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             activeTextColor: ThemeBackend.crust
                             currentIndex: {
                                 if (PowerProfiles.hasPerformanceProfile) {
@@ -722,12 +744,14 @@ Rectangle {
                     property string statIcon: ""
                     property string statLabel: ""
                     property string statValue: ""
-                    property color statColor: ThemeBackend.blue
+                    property color statColor: panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue
 
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: panel.cardRadius
-                    color: ThemeBackend.surface1
+                    color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                    border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
 
                     RowLayout {
                         anchors.fill: parent
@@ -749,7 +773,7 @@ Rectangle {
                                 text: statLabel
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: panel.s(10)
-                                color: ThemeBackend.subtext0
+                                color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                             }
 
                             Text {
@@ -757,7 +781,7 @@ Rectangle {
                                 font.family: ThemeBackend.fontFamily
                                 font.weight: Font.Bold
                                 font.pixelSize: panel.s(14)
-                                color: ThemeBackend.text
+                                color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             }
                         }
                     }
@@ -767,13 +791,13 @@ Rectangle {
                     statIcon: "󰍛"
                     statLabel: "CPU Usage"
                     statValue: SysData.cpu + "%"
-                    statColor: ThemeBackend.blue
+                    statColor: panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue
                 }
                 StatBox {
                     statIcon: "󰘚"
                     statLabel: "Memory"
                     statValue: SysData.ramPercent + "% (" + SysData.ramGb.toFixed(1) + " GB)"
-                    statColor: ThemeBackend.mauve
+                    statColor: panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.mauve
                 }
                 StatBox {
                     statIcon: "󰔏"

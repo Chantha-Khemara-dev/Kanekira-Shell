@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
@@ -53,6 +54,7 @@ PanelWindow {
     readonly property bool onRight: cfg.position === "right"
     readonly property real panelWidth: s(Math.max(360, Math.min(1600, Number(cfg.width) || 440)))
     readonly property bool closeOnOutside: cfg.closeOnOutside !== false
+    readonly property bool isBrutal: ThemeBackend.brutalUi
 
     // Keep the panel clear of the bar whichever edge it lives on. The sidebar
     // used to always reserve a top margin (as if the bar were on top) and sit
@@ -422,9 +424,21 @@ PanelWindow {
         bottomLeftRadius: radius
         topRightRadius: radius
         bottomRightRadius: radius
-        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
-        border.width: 0 // no hard line along the edge
+        color: root.isBrutal ? ThemeBackend.brutalCream : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity)))
+        border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0 // no hard line along the edge (standard)
+        border.color: ThemeBackend.brutalInk
         clip: true
+
+        // Neo-brutal hard offset shadow (brutal only)
+        layer.enabled: root.isBrutal
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: ThemeBackend.brutalInk
+            shadowOpacity: 1.0
+            shadowBlur: 0.0
+            shadowVerticalOffset: root.s(4)
+            shadowHorizontalOffset: root.s(4)
+        }
 
         opacity: Math.max(0.0, Math.min(1.0, root.introContent))
         scale: root.panelScale
@@ -477,9 +491,11 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.s(46)
                 radius: panel.boxRadius
-                color: tabBarGlass.active ? "transparent" : (Festive.decorations
+                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : (tabBarGlass.active ? "transparent" : (Festive.decorations
                     ? ThemeBackend.faded(Qt.tint(Qt.darker(ThemeBackend.surface0, 1.06), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.10)))
-                    : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06)))
+                    : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))))
+                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
                 clip: true
                 opacity: root.introTabBar
                 transform: Translate {
@@ -532,10 +548,12 @@ PanelWindow {
                                 width: active ? (tabInner.implicitWidth + root.s(20)) : root.s(34)
                                 radius: root.s(17)
                                 color: active
-                                    ? (Festive.decorations ? Festive.green : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.92))
-                                    : (tabMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7) : "transparent")
-                                border.width: active ? 1 : 0
-                                border.color: active && Festive.decorations ? Qt.lighter(Festive.gold, 1.1) : Qt.rgba(1, 1, 1, 0.1)
+                                    ? (Festive.decorations ? Festive.green : (root.isBrutal ? ThemeBackend.brutalYellow : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.92)))
+                                    : (root.isBrutal
+                                        ? (tabMa.containsMouse ? "#ffffff" : "transparent")
+                                        : (tabMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7) : "transparent"))
+                                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : (active ? 1 : 0)
+                                border.color: root.isBrutal ? ThemeBackend.brutalInk : (active && Festive.decorations ? Qt.lighter(Festive.gold, 1.1) : Qt.rgba(1, 1, 1, 0.1))
 
                                 Loader {
                                     anchors.fill: parent
@@ -571,7 +589,7 @@ PanelWindow {
                                             text: tabBtn.modelData.icon
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: root.s(15)
-                                            color: (tabBtn.active && Festive.decorations) ? Festive.cream : (tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0))
+                                            color: (tabBtn.active && Festive.decorations) ? Festive.cream : (root.isBrutal ? (tabBtn.active || tabMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)))
                                             horizontalAlignment: Text.AlignHCenter
                                             verticalAlignment: Text.AlignVCenter
                                         }
@@ -582,8 +600,8 @@ PanelWindow {
                                         text: tabBtn.modelData.label
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: root.s(12)
-                                        font.weight: Font.DemiBold
-                                        color: (tabBtn.active && Festive.decorations) ? Festive.cream : ThemeBackend.text
+                                        font.weight: root.isBrutal ? Font.Black : Font.DemiBold
+                                        color: (tabBtn.active && Festive.decorations) ? Festive.cream : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
                                         height: parent.height
                                         verticalAlignment: Text.AlignVCenter
                                     }
@@ -622,10 +640,12 @@ PanelWindow {
                             radius: root.s(15)
                             anchors.verticalCenter: parent.verticalCenter
                             color: root.editingSidebarTabs
-                                ? ThemeBackend.mauve
-                                : (editTabsMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.8) : "transparent")
-                            border.width: 1
-                            border.color: root.editingSidebarTabs ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+                                ? (root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve)
+                                : (root.isBrutal
+                                    ? (editTabsMa.containsMouse ? "#ffffff" : "transparent")
+                                    : (editTabsMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.8) : "transparent"))
+                            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                            border.color: root.isBrutal ? ThemeBackend.brutalInk : (root.editingSidebarTabs ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08))
 
                             Text {
                                 anchors.centerIn: parent
@@ -633,7 +653,7 @@ PanelWindow {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(13)
                                 font.bold: true
-                                color: root.editingSidebarTabs ? ThemeBackend.crust : ThemeBackend.subtext0
+                                color: root.editingSidebarTabs ? (root.isBrutal ? "#ffffff" : ThemeBackend.crust) : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0)
                             }
 
                             MouseArea {
@@ -659,9 +679,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: editTabsCol.implicitHeight + root.s(16)
                 radius: panel.boxRadius
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
-                border.width: 1
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
+                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
+                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.45)
 
                 ColumnLayout {
                     id: editTabsCol
@@ -685,8 +705,10 @@ PanelWindow {
                             implicitWidth: showAllTxt.implicitWidth + root.s(10)
                             implicitHeight: root.s(20)
                             radius: root.s(6)
-                            color: ThemeBackend.surface1
-                            Text { id: showAllTxt; anchors.centerIn: parent; text: "Show All"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: ThemeBackend.mauve }
+                            color: root.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
+                            Text { id: showAllTxt; anchors.centerIn: parent; text: "Show All"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.resetAllSidebarTabs() }
                         }
                     }
@@ -704,10 +726,10 @@ PanelWindow {
                                 implicitHeight: root.s(26)
                                 radius: root.s(8)
                                 color: enabledTab
-                                    ? Qt.alpha(ThemeBackend.mauve, 0.22)
-                                    : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55)
-                                border.width: 1
-                                border.color: enabledTab ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.rgba(1, 1, 1, 0.08)
+                                    ? (root.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.mauve, 0.22))
+                                    : (root.isBrutal ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55))
+                                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                                border.color: root.isBrutal ? ThemeBackend.brutalInk : (enabledTab ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.rgba(1, 1, 1, 0.08))
 
                                 Row {
                                     id: chipInRow
@@ -750,9 +772,11 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: panel.boxRadius
-                color: contentGlass.active ? "transparent" : (Festive.decorations
+                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : (contentGlass.active ? "transparent" : (Festive.decorations
                     ? ThemeBackend.faded(Qt.tint(Qt.darker(ThemeBackend.surface0, 1.06), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.08)))
-                    : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06)))
+                    : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))))
+                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
                 clip: true
                 opacity: root.introContentCard
                 transform: Translate {
@@ -795,9 +819,9 @@ PanelWindow {
             implicitWidth: tipText.implicitWidth + root.s(16)
             implicitHeight: root.s(24)
             radius: root.s(8)
-            color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.96)
-            border.width: 1
-            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.35)
+            color: root.isBrutal ? ThemeBackend.brutalYellow : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.96)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.35)
             opacity: visible ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 120 } }
             Text {
@@ -807,7 +831,7 @@ PanelWindow {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: root.s(10)
                 font.bold: true
-                color: ThemeBackend.text
+                color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
             }
         }
 

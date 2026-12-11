@@ -57,8 +57,19 @@ Rectangle {
     Layout.preferredHeight: bannerHeight + footerHeight
     Layout.maximumHeight: bannerHeight + footerHeight
     radius: panel.boxRadius
-    color: headerGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
+    color: panel.isBrutal ? ThemeBackend.brutalCreamAlt : (headerGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06)))
+    border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+    border.color: ThemeBackend.brutalInk
     clip: true
+    layer.enabled: panel.isBrutal
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: ThemeBackend.brutalInk
+        shadowOpacity: 1.0
+        shadowBlur: 0.0
+        shadowVerticalOffset: panel.s(3)
+        shadowHorizontalOffset: panel.s(3)
+    }
     opacity: panel.introTop
     transform: Translate {
         x: (panel.isLeftAnchored ? -panel.rowSlideDistance : panel.rowSlideDistance) * (1.0 - panel.introTop)
@@ -158,7 +169,7 @@ Rectangle {
                 font.family: ThemeBackend.fontFamily
                 font.weight: Font.Bold
                 font.pixelSize: panel.s(14)
-                color: ThemeBackend.text
+                color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                 elide: Text.ElideRight
             }
 
@@ -170,7 +181,7 @@ Rectangle {
                     text: "󰣇"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: panel.s(11)
-                    color: ThemeBackend.blue
+                    color: panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue
                 }
 
                 Text {
@@ -180,7 +191,7 @@ Rectangle {
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Medium
                     font.pixelSize: panel.s(10)
-                    color: ThemeBackend.subtext0
+                    color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     elide: Text.ElideRight
                 }
             }
@@ -202,7 +213,7 @@ Rectangle {
                 iconFontSize: panel.s(14)
                 accentColor: panel.editMode ? ThemeBackend.blue : ThemeBackend.surface1
                 bgOpacity: panel.editMode ? 0.3 : 0.0
-                textColor: panel.editMode ? ThemeBackend.blue : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
+                textColor: panel.editMode ? ThemeBackend.blue : (isHoveredOrHighlighted ? ThemeBackend.text : (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0))
                 onClicked: panel.editMode = !panel.editMode
                 onRightClicked: panel.switchAppWidget("wallpaper", "")
             }
@@ -240,7 +251,7 @@ Rectangle {
                 iconFontSize: panel.s(14)
                 accentColor: panel.showMediaCard ? ThemeBackend.blue : ThemeBackend.surface1
                 bgOpacity: panel.showMediaCard ? 0.25 : 0.0
-                textColor: panel.showMediaCard ? ThemeBackend.blue : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0)
+                textColor: panel.showMediaCard ? ThemeBackend.blue : (isHoveredOrHighlighted ? ThemeBackend.text : (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0))
                 onClicked: panel.openDialog("more")
                 onRightClicked: panel.showMediaCard = !panel.showMediaCard
             }
@@ -255,9 +266,9 @@ Rectangle {
         width: card.avatarSize
         height: card.avatarSize
         radius: width / 2
-        color: ThemeBackend.surface0
+        color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface0
         border.width: panel.s(2)
-        border.color: ThemeBackend.blue
+        border.color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.blue
 
         Rectangle {
             id: avatarMask
@@ -293,7 +304,7 @@ Rectangle {
                 text: "󰀄"
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: panel.s(22)
-                color: ThemeBackend.blue
+                color: panel.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.blue
                 visible: avatarImg.status !== Image.Ready
             }
         }

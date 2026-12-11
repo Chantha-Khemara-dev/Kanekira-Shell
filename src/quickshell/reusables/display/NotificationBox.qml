@@ -149,6 +149,8 @@ Item {
         anchors.fill: parent
         radius: root.cornerRadius
         color: bgGlass.active ? "transparent" : root.baseColor
+        border.width: ThemeBackend.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
         clip: true
 
         GlassFill {
@@ -197,7 +199,7 @@ Item {
                 font.family: ThemeBackend.fontFamily
                 font.weight: Font.Bold
                 font.pixelSize: root.s(12)
-                color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.subtext0
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.subtext0)
             }
 
             Item { Layout.fillWidth: true }
@@ -212,8 +214,8 @@ Item {
                 textFontSize: root.s(11)
                 buttonIcon: "󰅖"
                 iconFontSize: root.s(14)
-                accentColor: ThemeBackend.surface1
-                textColor: ThemeBackend.text
+                accentColor: ThemeBackend.brutalUi ? "#ffffff" : ThemeBackend.surface1
+                textColor: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                 visible: NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0
                 enabled: !root.isClearingNotifs
 
@@ -232,8 +234,8 @@ Item {
                 textFontSize: root.s(11)
                 buttonIcon: root.dndEnabled ? "󰂛" : "󰂚"
                 iconFontSize: root.s(14)
-                accentColor: root.dndEnabled ? ThemeBackend.blue : ThemeBackend.surface1
-                textColor: root.dndEnabled ? ThemeBackend.crust : ThemeBackend.text
+                accentColor: root.dndEnabled ? (ThemeBackend.brutalUi ? ThemeBackend.brutalPurple : ThemeBackend.blue) : (ThemeBackend.brutalUi ? "#ffffff" : ThemeBackend.surface1)
+                textColor: root.dndEnabled ? ThemeBackend.crust : (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text)
 
                 onTriggered: root.toggleDnd()
             }
@@ -276,7 +278,7 @@ Item {
                         text: "󰂚"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: root.s(40)
-                        color: ThemeBackend.surface2
+                        color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.surface2
                     }
                 }
 
@@ -286,7 +288,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.weight: Font.Medium
                     font.pixelSize: root.s(12)
-                    color: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.overlay0
+                    color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.overlay0)
                 }
             }
 
@@ -303,7 +305,7 @@ Item {
                     active: notifList.moving || notifList.movingVertically
                     width: root.s(4)
                     policy: ScrollBar.AsNeeded
-                    contentItem: Rectangle { implicitWidth: root.s(4); radius: root.s(2); color: ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.text, 0.45) : ThemeBackend.surface2 }
+                    contentItem: Rectangle { implicitWidth: root.s(4); radius: root.s(2); color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.text, 0.45) : ThemeBackend.surface2) }
                 }
 
                 add: Transition {
@@ -1103,8 +1105,8 @@ Item {
                 cornerRadius: root.s(15)
                 buttonIcon: root.dndEnabled ? "󰂛" : "󰂚"
                 iconFontSize: root.s(15)
-                accentColor: root.dndEnabled ? ThemeBackend.blue : "transparent"
-                textColor: root.dndEnabled ? ThemeBackend.crust : ThemeBackend.subtext0
+                accentColor: root.dndEnabled ? (ThemeBackend.brutalUi ? ThemeBackend.brutalPurple : ThemeBackend.blue) : "transparent"
+                textColor: root.dndEnabled ? ThemeBackend.crust : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
                 onClicked: root.toggleDnd()
             }
 
@@ -1117,7 +1119,7 @@ Item {
                 font.family: ThemeBackend.fontFamily
                 font.weight: Font.Medium
                 font.pixelSize: root.s(12)
-                color: ThemeBackend.subtext0
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
             }
 
             IconButton {
@@ -1129,8 +1131,8 @@ Item {
                 iconFontSize: root.s(15)
                 accentColor: "transparent"
                 textColor: (NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0)
-                    ? ThemeBackend.text
-                    : ThemeBackend.overlay0
+                    ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text)
+                    : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0)
                 enabled: !root.isClearingNotifs && NotificationManager.groupedHistory && NotificationManager.groupedHistory.count > 0
                 opacity: enabled ? 1.0 : 0.4
                 onClicked: root.animateClear()

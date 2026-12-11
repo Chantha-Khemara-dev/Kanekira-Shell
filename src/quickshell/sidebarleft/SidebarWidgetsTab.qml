@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../"
@@ -45,7 +46,12 @@ Flickable {
     readonly property color colGold:  "#f9e2af"
     readonly property color colBlue:  "#89b4fa"
 
+    readonly property bool isBrutal: ThemeBackend.brutalUi
+
     function surfaceFill(level) {
+        if (root.isBrutal) {
+            return level === 2 ? "#ffffff" : ThemeBackend.brutalCream;
+        }
         if (ThemeBackend.liquidGlass) {
             return Qt.alpha(ThemeBackend.surface0, level === 2 ? 0.42 : (level === 1 ? 0.28 : 0.18));
         }
@@ -220,11 +226,22 @@ Flickable {
             visible: root.showClockWeather
             implicitHeight: heroCol.implicitHeight + root.s(26)
             radius: root.s(16)
-            border.width: 1
-            border.color: Qt.alpha(ThemeBackend.mauve, 0.22)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.22)
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.14 : 0.16) }
-                GradientStop { position: 1.0; color: root.surfaceFill(1) }
+                GradientStop { position: 0.0; color: root.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.14 : 0.16) }
+                GradientStop { position: 1.0; color: root.isBrutal ? ThemeBackend.brutalCream : root.surfaceFill(1) }
+            }
+
+            // Neo-brutal hard offset shadow (brutal only)
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
             }
 
             ColumnLayout {
@@ -250,7 +267,7 @@ Flickable {
                             font.pixelSize: root.s(8.5)
                             font.bold: true
                             font.letterSpacing: 1.2
-                            color: ThemeBackend.mauve
+                            color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve
                         }
 
                         RowLayout {
@@ -259,8 +276,8 @@ Flickable {
                                 text: Qt.formatTime(root.now, "h:mm")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(36)
-                                font.weight: Font.Bold
-                                color: ThemeBackend.text
+                                font.weight: root.isBrutal ? Font.Black : Font.Bold
+                                color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             }
                             ColumnLayout {
                                 Layout.alignment: Qt.AlignBottom
@@ -271,13 +288,13 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(9.5)
                                     font.bold: true
-                                    color: ThemeBackend.mauve
+                                    color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve
                                 }
                                 Text {
                                     text: Qt.formatTime(root.now, "ss")
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(9)
-                                    color: ThemeBackend.subtext0
+                                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                 }
                             }
                         }
@@ -286,7 +303,7 @@ Flickable {
                             text: Qt.formatDate(root.now, "ddd, dd MMM")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(11)
-                            color: ThemeBackend.subtext0
+                            color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         }
                     }
 
@@ -298,7 +315,9 @@ Flickable {
                         implicitWidth: wCol.implicitWidth + root.s(20)
                         implicitHeight: wCol.implicitHeight + root.s(16)
                         radius: root.s(12)
-                        color: wTap.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05)
+                        color: root.isBrutal ? (wTap.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (wTap.containsMouse ? Qt.rgba(1, 1, 1, 0.09) : Qt.rgba(1, 1, 1, 0.05))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         Behavior on color { ColorAnimation { duration: 130 } }
 
                         ColumnLayout {
@@ -320,7 +339,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(18)
                                     font.bold: true
-                                    color: ThemeBackend.text
+                                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                                 }
                             }
 
@@ -330,7 +349,7 @@ Flickable {
                                 text: (typeof Weather !== "undefined" && Weather.data && Weather.data.desc) ? Weather.data.desc : "Weather"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(9.5)
-                                color: ThemeBackend.subtext0
+                                color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                 elide: Text.ElideRight
                             }
 
@@ -377,21 +396,25 @@ Flickable {
                         text: root.volPct === 0 ? "󰖁" : (root.volPct < 50 ? "󰖀" : "󰕾")
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: root.s(13)
-                        color: root.volPct === 0 ? root.colRed : ThemeBackend.mauve
+                        color: root.volPct === 0 ? root.colRed : (root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve)
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
-                        height: root.s(5)
-                        radius: root.s(3)
-                        color: Qt.rgba(1, 1, 1, 0.08)
+                        height: root.isBrutal ? root.s(9) : root.s(5)
+                        radius: root.isBrutal ? root.s(5) : root.s(3)
+                        color: root.isBrutal ? "#ffffff" : Qt.rgba(1, 1, 1, 0.08)
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         clip: true
 
                         Rectangle {
                             height: parent.height
                             width: Math.round(parent.width * Math.min(1, Math.max(0, root.volPct / 100)))
                             radius: parent.radius
-                            color: root.volPct === 0 ? root.colRed : ThemeBackend.mauve
+                            color: root.volPct === 0 ? root.colRed : (root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve)
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
                             Behavior on width { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                         }
                     }
@@ -401,7 +424,7 @@ Flickable {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(9.5)
                         font.bold: true
-                        color: ThemeBackend.subtext1
+                        color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext1
                         Layout.preferredWidth: root.s(28)
                         horizontalAlignment: Text.AlignRight
                     }
@@ -410,7 +433,9 @@ Flickable {
                         width: root.s(26)
                         height: root.s(26)
                         radius: root.s(8)
-                        color: setMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(1, 1, 1, 0.06)
+                        color: root.isBrutal ? (setMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (setMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(1, 1, 1, 0.06))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Text {
@@ -418,7 +443,7 @@ Flickable {
                             text: "󰒓"
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: root.s(13)
-                            color: setMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1
+                            color: root.isBrutal ? ThemeBackend.brutalInk : (setMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1)
                         }
                         MouseArea {
                             id: setMa
@@ -444,6 +469,17 @@ Flickable {
             implicitHeight: weekCol.implicitHeight + root.s(18)
             radius: root.s(14)
             color: root.surfaceFill(1)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+            border.color: ThemeBackend.brutalInk
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
+            }
 
             ColumnLayout {
                 id: weekCol
@@ -462,7 +498,7 @@ Flickable {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(11)
                         font.bold: true
-                        color: ThemeBackend.text
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     }
 
                     Rectangle {
@@ -470,7 +506,9 @@ Flickable {
                         implicitWidth: todTxt.implicitWidth + root.s(10)
                         implicitHeight: root.s(18)
                         radius: root.s(9)
-                        color: Qt.alpha(ThemeBackend.mauve, 0.22)
+                        color: root.isBrutal ? ThemeBackend.brutalPurple : Qt.alpha(ThemeBackend.mauve, 0.22)
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         Text {
                             id: todTxt
                             anchors.centerIn: parent
@@ -478,7 +516,7 @@ Flickable {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(8.5)
                             font.bold: true
-                            color: ThemeBackend.mauve
+                            color: root.isBrutal ? "#ffffff" : ThemeBackend.mauve
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -491,14 +529,18 @@ Flickable {
 
                     Rectangle {
                         width: root.s(22); height: root.s(22); radius: root.s(11)
-                        color: prevWMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-                        Text { anchors.centerIn: parent; text: "‹"; font.pixelSize: root.s(15); color: ThemeBackend.subtext1 }
+                        color: root.isBrutal ? (prevWMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (prevWMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent")
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { anchors.centerIn: parent; text: "‹"; font.pixelSize: root.s(15); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1 }
                         MouseArea { id: prevWMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.weekOffset-- }
                     }
                     Rectangle {
                         width: root.s(22); height: root.s(22); radius: root.s(11)
-                        color: nextWMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent"
-                        Text { anchors.centerIn: parent; text: "›"; font.pixelSize: root.s(15); color: ThemeBackend.subtext1 }
+                        color: root.isBrutal ? (nextWMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (nextWMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : "transparent")
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { anchors.centerIn: parent; text: "›"; font.pixelSize: root.s(15); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1 }
                         MouseArea { id: nextWMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.weekOffset++ }
                     }
                 }
@@ -515,8 +557,12 @@ Flickable {
                             Layout.preferredHeight: root.s(46)
                             radius: root.s(11)
                             color: modelData.isToday
-                                ? ThemeBackend.mauve
-                                : (dayHov.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent")
+                                ? (root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve)
+                                : (root.isBrutal
+                                    ? (dayHov.containsMouse ? "#ffffff" : "transparent")
+                                    : (dayHov.containsMouse ? Qt.rgba(1, 1, 1, 0.06) : "transparent"))
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
                             Behavior on color { ColorAnimation { duration: 130 } }
 
                             ColumnLayout {
@@ -528,7 +574,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(9)
                                     font.bold: modelData.isToday
-                                    color: modelData.isToday ? ThemeBackend.crust : ThemeBackend.subtext0
+                                    color: modelData.isToday ? ThemeBackend.crust : (root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
                                 }
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
@@ -536,7 +582,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(13)
                                     font.bold: modelData.isToday
-                                    color: modelData.isToday ? ThemeBackend.crust : ThemeBackend.text
+                                    color: modelData.isToday ? ThemeBackend.crust : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
                                 }
                             }
 
@@ -574,7 +620,7 @@ Flickable {
                     font.pixelSize: root.s(9)
                     font.bold: true
                     font.letterSpacing: 1.0
-                    color: ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                 }
                 Item { Layout.fillWidth: true }
                 Text {
@@ -603,6 +649,17 @@ Flickable {
                 implicitHeight: coinListCol.implicitHeight + root.s(8)
                 radius: root.s(14)
                 color: root.surfaceFill(1)
+                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
+                layer.enabled: root.isBrutal
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: ThemeBackend.brutalInk
+                    shadowOpacity: 1.0
+                    shadowBlur: 0.0
+                    shadowVerticalOffset: root.s(3)
+                    shadowHorizontalOffset: root.s(3)
+                }
 
                 ColumnLayout {
                     id: coinListCol
@@ -641,14 +698,16 @@ Flickable {
                                     implicitWidth: root.s(40)
                                     implicitHeight: root.s(24)
                                     radius: root.s(7)
-                                    color: Qt.alpha(coinCard.symCol, 0.16)
+                                    color: root.isBrutal ? coinCard.symCol : Qt.alpha(coinCard.symCol, 0.16)
+                                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                    border.color: ThemeBackend.brutalInk
                                     Text {
                                         anchors.centerIn: parent
                                         text: coinCard.modelData.symbol
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: root.s(9.5)
                                         font.bold: true
-                                        color: coinCard.symCol
+                                        color: root.isBrutal ? ThemeBackend.brutalInk : coinCard.symCol
                                     }
                                 }
 
@@ -659,7 +718,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(12.5)
                                     font.bold: true
-                                    color: ThemeBackend.text
+                                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                                 }
 
                                 Item { Layout.fillWidth: true }
@@ -669,7 +728,7 @@ Flickable {
                                     width: root.s(58)
                                     height: root.s(22)
                                     property var pts: coinCard.modelData.spark || []
-                                    property color lineCol: coinCard.chCol
+                                    property color lineCol: root.isBrutal ? (coinCard.up ? "#2e9e4f" : "#e0483e") : coinCard.chCol
                                     onPtsChanged: requestPaint()
                                     onPaint: {
                                         let ctx = getContext("2d");
@@ -706,14 +765,16 @@ Flickable {
                                     implicitWidth: root.s(50)
                                     implicitHeight: root.s(22)
                                     radius: root.s(7)
-                                    color: Qt.alpha(coinCard.chCol, 0.16)
+                                    color: root.isBrutal ? coinCard.chCol : Qt.alpha(coinCard.chCol, 0.16)
+                                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                    border.color: ThemeBackend.brutalInk
                                     Text {
                                         anchors.centerIn: parent
                                         text: (coinCard.up ? "+" : "-") + Math.abs(coinCard.modelData.change).toFixed(1) + "%"
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: root.s(9.5)
                                         font.bold: true
-                                        color: coinCard.chCol
+                                        color: root.isBrutal ? ThemeBackend.brutalInk : coinCard.chCol
                                     }
                                 }
                             }
@@ -742,7 +803,7 @@ Flickable {
                     font.pixelSize: root.s(9)
                     font.bold: true
                     font.letterSpacing: 1.0
-                    color: ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                 }
             }
 
@@ -761,11 +822,22 @@ Flickable {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.s(70)
                         radius: root.s(13)
-                        color: modelData.local
-                            ? Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.18 : 0.16)
-                            : root.surfaceFill(1)
-                        border.width: modelData.local ? 1 : 0
-                        border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
+                        color: root.isBrutal
+                            ? (modelData.local ? ThemeBackend.brutalYellow : "#ffffff")
+                            : (modelData.local
+                                ? Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.18 : 0.16)
+                                : root.surfaceFill(1))
+                        border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : (modelData.local ? 1 : 0)
+                        border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.45)
+                        layer.enabled: root.isBrutal
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: ThemeBackend.brutalInk
+                            shadowOpacity: 1.0
+                            shadowBlur: 0.0
+                            shadowVerticalOffset: root.s(2)
+                            shadowHorizontalOffset: root.s(2)
+                        }
 
                         ColumnLayout {
                             anchors.fill: parent
@@ -789,7 +861,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(10.5)
                                     font.bold: true
-                                    color: ThemeBackend.text
+                                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                                     elide: Text.ElideRight
                                 }
 
@@ -798,7 +870,9 @@ Flickable {
                                     implicitWidth: locTxt.implicitWidth + root.s(8)
                                     implicitHeight: root.s(15)
                                     radius: root.s(5)
-                                    color: ThemeBackend.mauve
+                                    color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve
+                                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                    border.color: ThemeBackend.brutalInk
                                     Text {
                                         id: locTxt
                                         anchors.centerIn: parent
@@ -806,7 +880,7 @@ Flickable {
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: root.s(7)
                                         font.bold: true
-                                        color: ThemeBackend.crust
+                                        color: root.isBrutal ? "#ffffff" : ThemeBackend.crust
                                     }
                                 }
                             }
@@ -816,7 +890,7 @@ Flickable {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(18)
                                 font.bold: true
-                                color: ThemeBackend.text
+                                color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             }
 
                             Text {
@@ -824,7 +898,7 @@ Flickable {
                                 text: ct.sub
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(8.5)
-                                color: ThemeBackend.subtext0
+                                color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                 elide: Text.ElideRight
                             }
                         }
@@ -847,14 +921,14 @@ Flickable {
                 Layout.rightMargin: root.s(2)
                 spacing: root.s(6)
 
-                Text { text: "󰸉"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11.5); color: ThemeBackend.mauve }
+                Text { text: "󰸉"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11.5); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
                 Text {
                     text: "WALLPAPERS"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(9)
                     font.bold: true
                     font.letterSpacing: 1.0
-                    color: ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                 }
                 Item { Layout.fillWidth: true }
 
@@ -862,11 +936,13 @@ Flickable {
                     implicitWidth: shufRow.implicitWidth + root.s(12)
                     implicitHeight: root.s(22)
                     radius: root.s(11)
-                    color: shufMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : root.surfaceFill(1)
+                    color: root.isBrutal ? (shufMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (shufMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : root.surfaceFill(1))
+                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
                     RowLayout {
                         id: shufRow; anchors.centerIn: parent; spacing: root.s(4)
-                        Text { text: "󰒝"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: shufMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1 }
-                        Text { text: "Shuffle"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); font.bold: true; color: shufMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1 }
+                        Text { text: "󰒝"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? ThemeBackend.brutalInk : (shufMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1) }
+                        Text { text: "Shuffle"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); font.bold: true; color: root.isBrutal ? ThemeBackend.brutalInk : (shufMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.subtext1) }
                     }
                     MouseArea {
                         id: shufMa
@@ -879,13 +955,15 @@ Flickable {
 
                 Rectangle {
                     width: root.s(22); height: root.s(22); radius: root.s(11)
-                    color: galMa.containsMouse ? Qt.alpha(root.colBlue, 0.22) : root.surfaceFill(1)
+                    color: root.isBrutal ? (galMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff") : (galMa.containsMouse ? Qt.alpha(root.colBlue, 0.22) : root.surfaceFill(1))
+                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
                     Text {
                         anchors.centerIn: parent
                         text: "󰊓"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: root.s(10.5)
-                        color: galMa.containsMouse ? root.colBlue : ThemeBackend.subtext1
+                        color: root.isBrutal ? ThemeBackend.brutalInk : (galMa.containsMouse ? root.colBlue : ThemeBackend.subtext1)
                     }
                     MouseArea {
                         id: galMa
@@ -927,8 +1005,8 @@ Flickable {
                             radius: root.s(11)
                             color: root.surfaceFill(1)
                             clip: true
-                            border.width: wpItemMa.containsMouse ? 2 : 0
-                            border.color: ThemeBackend.mauve
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.8)) : (wpItemMa.containsMouse ? 2 : 0)
+                            border.color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve
 
                             Image {
                                 id: wpImg
@@ -972,8 +1050,17 @@ Flickable {
             implicitHeight: root.s(106)
             radius: root.s(14)
             color: root.surfaceFill(1)
-            border.width: quickNoteEdit.activeFocus ? 1 : 0
-            border.color: Qt.alpha(ThemeBackend.mauve, 0.55)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : (quickNoteEdit.activeFocus ? 1 : 0)
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.55)
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -983,14 +1070,14 @@ Flickable {
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: root.s(6)
-                    Text { text: "󰎞"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11); color: ThemeBackend.mauve }
+                    Text { text: "󰎞"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(11); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
                     Text {
                         text: "QUICK NOTE"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(9)
                         font.bold: true
                         font.letterSpacing: 1.0
-                        color: ThemeBackend.subtext0
+                        color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     }
                     Item { Layout.fillWidth: true }
                     Text {
@@ -1009,7 +1096,7 @@ Flickable {
                         id: quickNoteEdit
                         placeholderText: "Type a quick note…"
                         placeholderTextColor: ThemeBackend.overlay0
-                        color: ThemeBackend.text
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(12)
                         selectionColor: Qt.alpha(ThemeBackend.mauve, 0.35)

@@ -447,28 +447,28 @@ Item {
                     active: view.panel.wifiRadioEnabled,
                     icon: view.panel.wifiRadioEnabled ? "󰤨" : "󰤮",
                     tip: "Wi-Fi" + (view.panel.wifiRadioEnabled ? " · R-Click: Networks" : " (Off)"),
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "bluetooth":
                 return {
                     active: view.panel.btRadioEnabled,
                     icon: view.panel.btRadioEnabled ? "󰂯" : "󰂲",
                     tip: "Bluetooth" + (view.panel.btRadioEnabled ? " · R-Click: Devices" : " (Off)"),
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "audio":
                 return {
                     active: !view.panel.sysMuted,
                     icon: !view.panel.sysMuted ? "󰕾" : "󰖁",
                     tip: "Audio · R-Click: Output",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "mic":
                 return {
                     active: !view.panel.sysMicMuted,
                     icon: !view.panel.sysMicMuted ? "󰍬" : "󰍭",
                     tip: "Mic · R-Click: Input",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "powerProfile":
                 return {
@@ -476,28 +476,28 @@ Item {
                     icon: view.panel.powerProfile === "performance" ? "󰈸"
                         : (view.panel.powerProfile === "power-saver" ? "󰌪" : "󰗑"),
                     tip: "Profile: " + view.panel.powerProfile,
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "easyEffects":
                 return {
                     active: view.easyEffectsActive,
                     icon: "󰺢",
                     tip: "EasyEffects · R-Click: GUI",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "screenSnip":
                 return {
                     active: false,
                     icon: "󰆞",
                     tip: "Screenshot · R-Click: Full",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "nightLight":
                 return {
                     active: nightLightState.isActive,
                     icon: "󰖔",
                     tip: "Night Light · R-Click: Temp",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "warp":
                 return {
@@ -506,42 +506,42 @@ Item {
                     tip: view.warpDaemonRunning
                         ? ("WARP: " + (view.warpConnected ? "Connected" : "Off"))
                         : "WARP (warp-svc stopped)",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "coffee":
                 return {
                     active: coffeeState.isActive,
                     icon: "󰅶",
                     tip: coffeeState.isActive ? ("Caffeine (" + coffeeState.remainingTimeString + ") · R-Click: +1h") : "Caffeine (Keep Awake)",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "airplane":
                 return {
                     active: !view.panel.wifiRadioEnabled && !view.panel.btRadioEnabled,
                     icon: "󰀝",
                     tip: (!view.panel.wifiRadioEnabled && !view.panel.btRadioEnabled) ? "Airplane Mode (On)" : "Airplane Mode",
-                    accent: ThemeBackend.red
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalCoral : ThemeBackend.red
                 };
             case "media":
                 return {
                     active: view.panel.showMediaCard || MprisController.isPlaying,
                     icon: "󰎈",
                     tip: "Media Player · R-Click: Equalizer",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "colorPicker":
                 return {
                     active: false,
                     icon: "󰏘",
                     tip: "Color Picker · R-Click: Clipboard",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "gameMode":
                 return {
                     active: view.gameModeActive,
                     icon: "󰊗",
                     tip: "Game Mode" + (view.gameModeActive ? " (On)" : ""),
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "darkMode": {
                 let t = Config.getSetting("theme", { "mode": "dark" });
@@ -550,7 +550,7 @@ Item {
                     active: isDark,
                     icon: "󰔎",
                     tip: isDark ? "Theme: Dark" : "Theme: Light",
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             }
             case "hotspot":
@@ -558,10 +558,10 @@ Item {
                     active: view.hotspotActive,
                     icon: "󰀃",
                     tip: "Hotspot" + (view.hotspotActive ? " (Active)" : ""),
-                    accent: ThemeBackend.blue
+                    accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             default:
-                return { active: false, icon: "", tip: "", accent: ThemeBackend.blue };
+                return { active: false, icon: "", tip: "", accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue };
         }
     }
 

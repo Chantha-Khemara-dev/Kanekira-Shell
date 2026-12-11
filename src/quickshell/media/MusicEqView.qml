@@ -16,6 +16,7 @@ Item {
     Behavior on dynamicDim { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
     readonly property bool lightningActive: root.eqLightningFade < 0.999
+    readonly property bool isBrutal: ThemeBackend.brutalUi
     readonly property var catColors: [
         root.eqAccentColor,
         ThemeBackend.pink || "#f5c2e7",
@@ -151,9 +152,11 @@ Item {
                                     implicitWidth: root.s(12)
                                     implicitHeight: root.s(130)
                                     width: root.s(12); height: eqSlider.availableHeight
-                                    radius: ThemeBackend.borderRadius
+                                    radius: eqView.isBrutal ? root.s(8) : ThemeBackend.borderRadius
+                                    border.width: eqView.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                    border.color: ThemeBackend.brutalInk
 
-                                    color: trackGlass.active ? "transparent" : Qt.rgba((ThemeBackend.surface0 ? ThemeBackend.surface0.r : 0.2), (ThemeBackend.surface0 ? ThemeBackend.surface0.g : 0.2), (ThemeBackend.surface0 ? ThemeBackend.surface0.b : 0.3), 0.7 * ThemeBackend.elementOpacity)
+                                    color: eqView.isBrutal ? ThemeBackend.brutalCreamAlt : (trackGlass.active ? "transparent" : Qt.rgba((ThemeBackend.surface0 ? ThemeBackend.surface0.r : 0.2), (ThemeBackend.surface0 ? ThemeBackend.surface0.g : 0.2), (ThemeBackend.surface0 ? ThemeBackend.surface0.b : 0.3), 0.7 * ThemeBackend.elementOpacity))
 
                                     GlassFill {
                                         id: trackGlass
@@ -167,10 +170,11 @@ Item {
                                     layer.effect: MultiEffect {
                                         id: trackEffect
                                         shadowEnabled: true
-                                        shadowColor: "#000000"
-                                        shadowOpacity: 0.9
-                                        shadowBlur: 0.5
-                                        shadowVerticalOffset: 1
+                                        shadowColor: eqView.isBrutal ? ThemeBackend.brutalInk : "#000000"
+                                        shadowOpacity: eqView.isBrutal ? 1.0 : 0.9
+                                        shadowBlur: eqView.isBrutal ? 0.0 : 0.5
+                                        shadowVerticalOffset: eqView.isBrutal ? root.s(2) : 1
+                                        shadowHorizontalOffset: eqView.isBrutal ? root.s(2) : 0
                                     }
 
                                     Loader {
@@ -229,6 +233,16 @@ Item {
                                             anchors.fill: parent
                                             color: eqFillGlass.active ? "transparent" : (root ? root.eqAccentColor : ThemeBackend.mauve)
 
+                                            // Brutal ink outline on the filled portion
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: eqView.isBrutal ? root.s(8) : 0
+                                                color: "transparent"
+                                                border.width: eqView.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                                border.color: ThemeBackend.brutalInk
+                                                visible: eqView.isBrutal
+                                            }
+
                                             Rectangle {
                                                 anchors.fill: parent
                                                 visible: sliderDelegate.flashFade > 0.001
@@ -269,6 +283,17 @@ Item {
                                             }
                                         }
                                     }
+
+                                    // 0 dB center tick (brutal only)
+                                    Rectangle {
+                                        visible: eqView.isBrutal
+                                        anchors.centerIn: parent
+                                        width: parent.width + root.s(4)
+                                        height: Math.max(1.5, root.s(2))
+                                        radius: height / 2
+                                        color: ThemeBackend.brutalInkSub
+                                        opacity: 0.5
+                                    }
                                 }
 
                                 handle: Rectangle {
@@ -279,12 +304,27 @@ Item {
                                     implicitHeight: root.s(16)
                                     width: root.s(16); height: root.s(16)
                                     radius: root.s(8)
+                                    border.width: eqView.isBrutal ? Math.max(1.5, root.s(2)) : 0
+                                    border.color: ThemeBackend.brutalInk
+
+                                    // Neo-brutal hard shadow (brutal only)
+                                    layer.enabled: eqView.isBrutal
+                                    layer.effect: MultiEffect {
+                                        shadowEnabled: true
+                                        shadowColor: ThemeBackend.brutalInk
+                                        shadowOpacity: 1.0
+                                        shadowBlur: 0.0
+                                        shadowVerticalOffset: root.s(2)
+                                        shadowHorizontalOffset: root.s(2)
+                                    }
 
                                     property color handleColor: ThemeBackend.text || "#cdd6f4"
                                     property color handleHoverColor: Qt.lighter(root.eqAccentColor, 1.15)
                                     property color handleDragColor: Qt.lighter(root.eqAccentColor, 1.30)
 
-                                    color: eqHandleGlass.active ? "transparent" : (eqSlider.pressed ? handleDragColor : (eqSlider.hovered ? handleHoverColor : handleColor))
+                                    color: eqView.isBrutal
+                                        ? (eqSlider.pressed ? root.eqAccentColor : (eqSlider.hovered ? ThemeBackend.brutalYellow : "#ffffff"))
+                                        : (eqHandleGlass.active ? "transparent" : (eqSlider.pressed ? handleDragColor : (eqSlider.hovered ? handleHoverColor : handleColor)))
 
                                     GlassFill {
                                         id: eqHandleGlass
@@ -363,7 +403,7 @@ Item {
                             }
                             Text {
                                 text: modelData.lbl
-                                color: ThemeBackend.subtext0 || "#a6adc8"
+                                color: eqView.isBrutal ? ThemeBackend.brutalInkSub : (ThemeBackend.subtext0 || "#a6adc8")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(9.5)
                                 font.bold: true

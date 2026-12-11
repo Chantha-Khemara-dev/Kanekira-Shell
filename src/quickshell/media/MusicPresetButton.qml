@@ -17,7 +17,7 @@ ClickButton {
     horizontalPadding: 0
     property bool isActivePreset: root.eqData && root.eqData.preset === name
     accentColor: isActivePreset
-        ? (Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7"))
+        ? (Festive.decorations ? Festive.green : (ThemeBackend.brutalUi ? ThemeBackend.brutalPurple : (ThemeBackend.mauve || "#cba6f7")))
         : (ThemeBackend.surface0 || "#313244")
     textColor: isActivePreset
         ? (Festive.decorations ? Festive.cream : (ThemeBackend.base || "#1e1e2e"))

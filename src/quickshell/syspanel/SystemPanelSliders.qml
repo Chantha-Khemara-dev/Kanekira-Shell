@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import "../"
@@ -25,7 +26,18 @@ Rectangle {
     Layout.preferredHeight: slidersCol.implicitHeight + panel.s(20)
     Layout.maximumHeight: slidersCol.implicitHeight + panel.s(20)
     radius: panel.boxRadius
-    color: slidersGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.04))
+    color: panel.isBrutal ? ThemeBackend.brutalCreamAlt : (slidersGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.04)))
+    border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+    border.color: ThemeBackend.brutalInk
+    layer.enabled: panel.isBrutal
+    layer.effect: MultiEffect {
+        shadowEnabled: true
+        shadowColor: ThemeBackend.brutalInk
+        shadowOpacity: 1.0
+        shadowBlur: 0.0
+        shadowVerticalOffset: panel.s(3)
+        shadowHorizontalOffset: panel.s(3)
+    }
     opacity: panel.introSliders
     transform: Translate { x: (panel.isLeftAnchored ? -panel.rowSlideDistance : panel.rowSlideDistance) * (1.0 - panel.introSliders) }
 
@@ -91,7 +103,7 @@ Rectangle {
             iconFontSize: slidersBox.panel.s(15)
             acceptedButtons: row.allowRightClick ? (Qt.LeftButton | Qt.RightButton) : Qt.LeftButton
             accentColor: ThemeBackend.surface1
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : (row.muted ? ThemeBackend.overlay0 : row.baseAccent)
+            textColor: slidersBox.panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : (row.muted ? ThemeBackend.brutalInkSub : row.baseAccent)) : (isHoveredOrHighlighted ? ThemeBackend.text : (row.muted ? ThemeBackend.overlay0 : row.baseAccent))
             onClicked: row.iconClicked()
             onRightClicked: row.iconRightClicked()
         }
@@ -126,7 +138,7 @@ Rectangle {
                 showValueBubble: true
                 valueFormatter: function(v) { return Math.round(v); }
                 value: row.externalValue
-                backgroundColor: Festive.decorations ? Qt.darker(Festive.red, 1.75) : ThemeBackend.surface1
+                backgroundColor: Festive.decorations ? Qt.darker(Festive.red, 1.75) : (slidersBox.panel.isBrutal ? "#ffffff" : ThemeBackend.surface1)
                 readonly property color activeCol: Festive.decorations
                     ? (row.muted ? row.festiveMutedAccent : row.festiveAccent)
                     : (row.muted ? ThemeBackend.surface2 : row.baseAccent)
@@ -140,7 +152,7 @@ Rectangle {
                 handleColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(row.baseAccent, 1.15))
                 handleHoverColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(row.baseAccent, 1.5))
                 handleDragColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.text : ThemeBackend.stepSurface(row.baseAccent, 1.45))
-                handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
+                handleBorderColor: slidersBox.panel.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(0, 0, 0, 0.2)
 
                 onDragStarted: {
                     syncDelay.stop();

@@ -102,9 +102,10 @@ Item {
 
     readonly property real boxRadius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(14)) : root.s(14), root.s(20))
     readonly property real cardRadius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(12)) : root.s(12), root.s(16))
+    readonly property bool isBrutal: ThemeBackend.brutalUi
 
-    readonly property color briColor: Qt.lighter(ThemeBackend.mauve, 1.1)
-    readonly property color volColor: ThemeBackend.blue
+    readonly property color briColor: root.isBrutal ? ThemeBackend.brutalPurple : Qt.lighter(ThemeBackend.mauve, 1.1)
+    readonly property color volColor: root.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
     readonly property color profileColor: Qt.lighter(ThemeBackend.blue, 1.45)
 
     readonly property int batCapacity: UPower.displayDevice.ready ? Math.round(UPower.displayDevice.percentage * 100) : 0
@@ -457,7 +458,7 @@ Item {
     Rectangle {
         id: sidebarPanel
         anchors.fill: parent
-        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
+        color: root.isBrutal ? ThemeBackend.brutalCream : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity)))
         radius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(18)) : root.s(18), root.s(28))
         // The panel floats with an edge gap, so round every corner.
         topLeftRadius: radius
@@ -465,6 +466,20 @@ Item {
         topRightRadius: radius
         bottomRightRadius: radius
         clip: true
+        border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
+
+        // Neo-brutal hard offset shadow (brutal only)
+        layer.enabled: root.isBrutal
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: ThemeBackend.brutalInk
+            shadowOpacity: 1.0
+            shadowBlur: 0.0
+            shadowVerticalOffset: root.s(4)
+            shadowHorizontalOffset: root.s(4)
+        }
+
         opacity: Math.max(0.0, Math.min(1.0, root.introContent))
         scale: root.panelScale
         transformOrigin: root.isLeftAnchored ? Item.Left : Item.Right
@@ -592,7 +607,7 @@ Item {
                     Layout.minimumHeight: root.s(100)
                     cornerRadius: root.boxRadius
                     cardRadius: root.cardRadius
-                    baseColor: ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
+                    baseColor: root.isBrutal ? ThemeBackend.brutalCreamAlt : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
                     rootContext: root
                     footerLayout: true
                     contentMargins: root.s(10)
