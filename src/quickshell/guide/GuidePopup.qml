@@ -17,6 +17,13 @@ Item {
 
     readonly property bool isGuidePopup: true
     property var hostWindow: null
+    // SettingsWindow (FloatingWindow) sets this: Liquid Glass is popup-only,
+    // so in window mode every glass surface inside takes its flat fallback
+    // instead. Descendants inherit glassLiquidOverride (0 = glass off, same
+    // ancestor-inheritance pattern as glassScreen/glassSpace); a surface
+    // with its own explicit liquidOverride (e.g. widget previews) keeps it.
+    property bool asWindow: false
+    readonly property int glassLiquidOverride: asWindow ? 0 : -1
     readonly property bool compact: width < s(780)
     property bool inspectorOpen: true
     readonly property bool showInspector: !compact && inspectorOpen && width >= s(960)

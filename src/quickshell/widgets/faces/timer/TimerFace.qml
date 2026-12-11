@@ -15,6 +15,8 @@ Item {
     property real minAspect: 0.8
     property real maxAspect: 2.2
     property bool isRound: false
+    // Bare face: host draws the theme plate when Background = Shared.
+    readonly property bool wantsSharedPlate: true
 
     property bool previewMode: false
     property bool armed: false

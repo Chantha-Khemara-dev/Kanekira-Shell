@@ -6,6 +6,66 @@ import "../"
 QtObject {
     id: registry
 
+    // Neo-Brutalism (Soft Brutal) shared design tokens
+    readonly property var brutalTheme: ({
+        borderWidth: 2,
+        borderColor: "#18181b",
+        shadowColor: "#18181b",
+        shadowOffsetX: 3,
+        shadowOffsetY: 3,
+        radius: 8,
+        pillRadius: 999,
+        surface: "#fdf6ee",
+        surfaceAlt: "#ffffff",
+        text: "#18181b",
+        mutedText: "#4b4b55",
+        colors: {
+            primary: "#ff6b6b",
+            secondary: "#a370f7",
+            accent: "#4ecdc4",
+            yellow: "#fee440",
+            peach: "#f4b998",
+            blue: "#7da6e8",
+            pink: "#f5989d",
+            cream: "#fdf6ee"
+        },
+        moduleColors: {
+            "left": "#f4b998",
+            "workspaces": "#7da6e8",
+            "focus": "#fdf6ee",
+            "media": "#f5989d",
+            "tray": "#fdf6ee",
+            "timedate": "#fee440",
+            "weather": "#4ecdc4",
+            "sysmon": "#a370f7",
+            "kb": "#fdf6ee",
+            "wifi": "#7da6e8",
+            "bt": "#a370f7",
+            "vol": "#f4b998",
+            "mic": "#ff6b6b",
+            "bri": "#fee440",
+            "bat": "#4ecdc4"
+        }
+    })
+
+    readonly property var brutalDescriptions: ({
+        "left": "Sticker-book action buttons with thick outlines and hard shadows",
+        "workspaces": "Sticker-book number keys with bold borders and hard shadows",
+        "focus": "Framed window title capsule with solid offset shadow",
+        "media": "Retro card media player with thick border and hard shadow",
+        "tray": "Sticker-style tray icons inside a bold framed container",
+        "timedate": "High-contrast clock badge with thick outline and drop shadow",
+        "weather": "Soft pastel weather chip with solid black shadow",
+        "sysmon": "Chunky framed system meters with bold outlines",
+        "kb": "Tactile keycap-style layout badge with hard shadow",
+        "wifi": "Bold outlined network pill with pastel accent",
+        "bt": "Framed Bluetooth badge with solid offset shadow",
+        "vol": "Chunky volume button with thick border and press effect",
+        "mic": "Bold outlined microphone pill with hard shadow",
+        "bri": "High-contrast brightness button with solid shadow",
+        "bat": "Sticker-style battery bar with thick outline and shadow"
+    })
+
     function normalizeId(id) {
         if (!id) return "";
         let s = String(id).toLowerCase().trim();
@@ -106,6 +166,13 @@ QtObject {
                     desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.christmas_2", "Wrapped gifts that open on the active workspace") : "Wrapped gifts that open on the active workspace",
                     icon: "󰜝",
                     face: "faces/workspaces/ChristmasGiftsFace.qml"
+                },
+                "brutal": {
+                    id: "brutal",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.name.brutal", "Neo-Brutal") : "Neo-Brutal",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.workspaces.style.brutal", "Sticker-book number keys with bold borders and hard shadows") : "Sticker-book number keys with bold borders and hard shadows",
+                    icon: "󰘸",
+                    face: "faces/workspaces/BrutalFace.qml"
                 }
             }
         },
@@ -239,14 +306,31 @@ QtObject {
                     desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.timedate.style.christmas", "Festive holiday clock") : "Festive holiday clock",
                     icon: "󰃰",
                     face: "faces/timedate/ChristmasFace.qml"
+                },
+                "brutal": {
+                    id: "brutal",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.timedate.style.name.brutal", "Neo-Brutal") : "Neo-Brutal",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.timedate.style.brutal", "Segmented clock and date badge with bold border and hard shadow") : "Segmented clock and date badge with bold border and hard shadow",
+                    icon: "󰘸",
+                    face: "faces/timedate/BrutalFace.qml"
                 }
             }
         },
-        "info": {
+"info": {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.info", "Info") : "Info",
             icon: "󰋼",
             defaultVariant: "default",
-            face: "faces/info/InfoFace.qml"
+            styleKey: "infoStyle",
+            face: "faces/info/InfoFace.qml",
+            variants: {
+                "default": {
+                    id: "default",
+                    name: typeof I18n !== "undefined" ? I18n.t("guide.bar.info.style.name.default", "Default") : "Default",
+                    desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.info.style.default", "Clean recording and timer indicators") : "Clean recording and timer indicators",
+                    icon: "󰋼",
+                    face: "faces/info/InfoFace.qml"
+                }
+            }
         },
         "weather": {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.weather", "Weather") : "Weather",
@@ -492,7 +576,7 @@ QtObject {
                 }
             }
         },
-        "bat": {
+"bat": {
             name: typeof I18n !== "undefined" ? I18n.t("guide.bar.modules.battery", "Battery") : "Battery",
             icon: "󰁹",
             defaultVariant: "classic",
@@ -528,6 +612,34 @@ QtObject {
                     icon: "󰂄",
                     face: "faces/bat/BatFace.qml"
                 },
+                "pill": {
+                    id: "pill",
+                    name: "Solid Pill",
+                    desc: "Full accent capsule that adapts to battery status",
+                    icon: "󰁹",
+                    face: "faces/bat/BatFace.qml"
+                },
+                "outline": {
+                    id: "outline",
+                    name: "Outline",
+                    desc: "Crisp bordered battery badge without wave fill",
+                    icon: "󰁹",
+                    face: "faces/bat/BatFace.qml"
+                },
+                "brutal-cartridge": {
+                    id: "brutal-cartridge",
+                    name: "Brutal Cartridge",
+                    desc: "4-cell retro cartridge meter with thick outline and hard shadow",
+                    icon: "󰂄",
+                    face: "faces/bat/BatFace.qml"
+                },
+                "brutal-volt": {
+                    id: "brutal-volt",
+                    name: "Brutal Volt",
+                    desc: "High-contrast sticker badge with tactile keycap press",
+                    icon: "󱐋",
+                    face: "faces/bat/BatFace.qml"
+                },
                 "christmas": {
                     id: "christmas",
                     name: typeof I18n !== "undefined" ? I18n.t("guide.bar.bat.style.name.christmas", "Christmas") : "Christmas",
@@ -536,7 +648,7 @@ QtObject {
                     face: "faces/bat/BatFace.qml"
                 }
             }
-        }
+        },
     })
 
     function defaultAccent(moduleId) {
@@ -546,24 +658,29 @@ QtObject {
 
     function getModuleVariant(moduleId) {
         let norm = normalizeId(moduleId);
-        let bs = (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar : {};
-
-        if (norm === "workspaces") return bs.workspacesStyle || "pills";
-        if (norm === "timedate") return bs.timeStyle || "classic";
-        if (norm === "left") return bs.menuStyle || "button";
-        if (norm === "media") return bs.mediaStyle || "default";
-        if (norm === "tray") return bs.trayStyle || "default";
-        if (norm === "weather") return bs.weatherStyle || "default";
-        if (norm === "sysmon") return bs.sysmonStyle || "default";
-        if (norm === "wifi") return bs.wifiStyle || "button";
-        if (norm === "bt") return bs.btStyle || "button";
-        if (norm === "vol") return bs.volStyle || "button";
-        if (norm === "bri") return bs.briStyle || "button";
-        if (norm === "kb") return bs.kbStyle || "button";
-        if (norm === "bat") return bs.batStyle || "classic";
-
         let t = types[norm];
-        return t ? (t.defaultVariant || "default") : "default";
+        if (!t) return "default";
+
+        let bs = (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar)
+            ? Config.rawSettings.bar
+            : {};
+
+        if (t.styleKey && bs[t.styleKey]) {
+            return bs[t.styleKey];
+        }
+        return t.defaultVariant || "default";
+    }
+
+    function isBrutal(moduleId, variant) {
+        let vKey = (variant !== undefined && variant !== null && variant !== "")
+            ? variant
+            : getModuleVariant(moduleId);
+        return vKey === "brutal";
+    }
+
+    function brutalAccentColor(moduleId) {
+        let norm = normalizeId(moduleId);
+        return brutalTheme.moduleColors[norm] || brutalTheme.colors.cream;
     }
 
     function faceFile(moduleId, variant) {
@@ -601,6 +718,7 @@ QtObject {
         let t = types[norm];
         if (!t || !t.variants) return [];
         let variants = Object.keys(t.variants).map(k => Object.assign({ id: k }, t.variants[k]));
+
         if (t.styleKey && !t.variants.ocean) {
             variants.push({
                 id: "ocean",
@@ -610,6 +728,18 @@ QtObject {
                 face: t.face
             });
         }
+
+        if (t.styleKey && !t.variants.brutal) {
+            let brutalDesc = brutalDescriptions[norm] || "Bold outlines, hard offset shadows, and soft pastel colors";
+            variants.push({
+                id: "brutal",
+                name: typeof I18n !== "undefined" ? I18n.t("guide.bar.style.name.brutal", "Neo-Brutal") : "Neo-Brutal",
+                desc: typeof I18n !== "undefined" ? I18n.t("guide.bar.style.brutal", brutalDesc) : brutalDesc,
+                icon: "󰘸",
+                face: t.face
+            });
+        }
+
         return variants;
     }
 

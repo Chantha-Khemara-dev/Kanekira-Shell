@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls
 import QtQuick.Effects
@@ -14,6 +15,12 @@ GuideTab {
         return (rootObj && typeof rootObj.s === "function") ? rootObj.s(val) : val;
     }
 
+    // High-contrast semantic colors on dark themes
+    readonly property color colOk:   "#a6e3a1"
+    readonly property color colWarn: "#f9e2af"
+    readonly property color colErr:  "#f38ba8"
+    readonly property color colVid:  "#89b4fa"
+
     property bool currentSync: true
     property var infoThemes: []
     property string currentTheme: ""
@@ -27,7 +34,6 @@ GuideTab {
     property var themeMetaMap: ({})
     property var themeDirsMap: ({})
     property var themeStylesMap: ({})
-    // Instant preview of a style picked in the UI, before the backend confirms.
     property string styleOverride: ""
     property string styleOverrideTheme: ""
     property bool sddmMatches: false
@@ -36,10 +42,20 @@ GuideTab {
 
     // Live preview state
     property string previewSourceMode: "desktop" // "desktop" | "sddm"
+    property bool previewFitFull: false          // false = Fill, true = Full Fit
+    property bool showGreeterOverlay: true
     property bool demoPlaying: true
     property int demoStep: 0
     property int wpRev: 0
     property date now: new Date()
+
+    // True monitor aspect ratio (height / width, e.g. 1080/1920 = 0.5625)
+    readonly property real monitorAspect: {
+        if (Screen.width > 0 && Screen.height > 0) {
+            return Math.max(0.50, Math.min(0.65, Screen.height / Screen.width));
+        }
+        return 0.5625;
+    }
 
     readonly property string sessionLabel: {
         let s = Quickshell.env("XDG_CURRENT_DESKTOP") || Quickshell.env("XDG_SESSION_DESKTOP")
@@ -79,13 +95,10 @@ GuideTab {
         return /^#[0-9a-fA-F]{6}$/.test(String(h)) ? String(h) : ThemeBackend.mauve;
     }
 
-    // ── Real greeter layout, selected the same way ii-pixel's Main.qml does:
-    // appearance != "iris" → ClassicLogin; "iris" → irisStyles[irisLoginStyle]. ──
-    property string previewState: "clock" // classic: "clock" view → click → "login" view
+    property string previewState: "clock"
     readonly property var activeThemeStyles: themeStylesMap[activeThemeName] || []
     readonly property bool themeHasStyles: activeThemeStyles.length > 0
-    // Effective login look: UI override first, else the theme's real config
-    // (theme.conf merged with theme.conf.user by the backend).
+
     readonly property string currentStyle: {
         if (styleOverride !== "" && styleOverrideTheme === activeThemeName) return styleOverride;
         let conf = activeThemeConf;
@@ -99,8 +112,8 @@ GuideTab {
     readonly property bool classicStyle: realStyle === "classic"
     readonly property bool coverLikeStyle: realStyle === "cover" || realStyle === "lens"
     readonly property bool frameLikeStyle: realStyle === "frame"
-    // Real greeter blurs the wallpaper behind the login view (classic) / always (lens).
-    readonly property bool greeterBlurActive: previewSourceMode === "sddm"
+    readonly property bool greeterBlurActive: showGreeterOverlay
+        && previewSourceMode === "sddm"
         && (realStyle === "lens" || (classicStyle && previewState === "login"))
     readonly property string clockFormat: {
         let f = String(activeThemeConf.irisclockformat || "").toLowerCase();
@@ -110,7 +123,7 @@ GuideTab {
     readonly property color themeOnSurface: isHexColor(activeThemeConf.onsurfacecolor)
         ? activeThemeConf.onsurfacecolor : "#ffffff"
     readonly property color themeOnSurfaceVariant: isHexColor(activeThemeConf.onsurfacevariantcolor)
-        ? activeThemeConf.onsurfacevariantcolor : ThemeBackend.subtext0
+        ? activeThemeConf.onsurfacevariantcolor : "#cdd6f4"
     readonly property color themeSurfaceCol: isHexColor(activeThemeConf.surfacecontainercolor)
         ? activeThemeConf.surfacecontainercolor
         : (isHexColor(activeThemeConf.surfacecolor) ? activeThemeConf.surfacecolor : ThemeBackend.surface0)
@@ -119,7 +132,6 @@ GuideTab {
         return /^#[0-9a-fA-F]{6}$/.test(String(c || ""));
     }
 
-    // Static stand-in shown under/behind a video preview (and if QtMultimedia fails).
     readonly property string stillPreviewPath: {
         if (!isVideoPreview) return activePreviewPath;
         if (previewSourceMode === "desktop") return desktopStill || "";
@@ -153,6 +165,11 @@ GuideTab {
 
     readonly property string pyResolverScript:
         "import os, sys, json, glob, subprocess\n" +
+        "def unq(v):\n" +
+        "    v = v.strip()\n" +
+        "    if len(v) >= 2 and ((v[0] == '\"' and v[-1] == '\"') or (v[0] == chr(39) and v[-1] == chr(39))):\n" +
+        "        return v[1:-1]\n" +
+        "    return v\n" +
         "candidates = [p for p in sys.argv[1:] if p]\n" +
         "for p in candidates:\n" +
         "    if os.path.isfile(p):\n" +
@@ -185,7 +202,7 @@ GuideTab {
         "                    if s.startswith('['):\n" +
         "                        in_theme = (s.lower() == '[theme]')\n" +
         "                    elif in_theme and s.lower().startswith('current='):\n" +
-        "                        cur_theme = s.split('=', 1)[1].strip().strip('\"\\'')\n" +
+        "                        cur_theme = unq(s.split('=', 1)[1])\n" +
         "        except Exception:\n" +
         "            pass\n" +
         "if cur_theme and cur_theme not in themes:\n" +
@@ -201,7 +218,7 @@ GuideTab {
         "                    for line in f:\n" +
         "                        s = line.strip()\n" +
         "                        if s.lower().startswith('background='):\n" +
-        "                            val = s.split('=', 1)[1].strip().strip('\"\\'')\n" +
+        "                            val = unq(s.split('=', 1)[1])\n" +
         "                            if val:\n" +
         "                                sddm_bg = val if os.path.isabs(val) else os.path.join(tdir, val)\n" +
         "                                break\n" +
@@ -227,7 +244,7 @@ GuideTab {
         "    if v and os.path.exists(v):\n" +
         "        desk_wp = os.path.realpath(v)\n" +
         "        break\n" +
-        "matches = bool(desk_wp and sddm_bg and os.path.realpath(desk_wp) == os.path.realpath(sddm_bg))\n" +
+        "matches = bool(desk_wp and sddm_bg and os.path.exists(sddm_bg) and os.path.realpath(desk_wp) == os.path.realpath(sddm_bg))\n" +
         "print(json.dumps({'themes': themes, 'currentTheme': cur_theme, 'desktopWallpaper': desk_wp, 'sddmBackground': sddm_bg, 'sddmMatches': matches}))\n"
 
     function syncSettings() {
@@ -257,8 +274,6 @@ GuideTab {
         }
     }
 
-    // Dropdown.currentIndex is a plain property (assigning breaks any binding),
-    // so sync it imperatively whenever theme info (re)loads.
     function syncThemeDropdown() {
         if (typeof themeDropdown === "undefined" || !themeDropdown) return;
         let want = sddmTabRoot.selectedTheme || sddmTabRoot.currentTheme;
@@ -282,9 +297,6 @@ GuideTab {
             + "else exit 127; fi",
             "sh", dir
         ];
-        // The greeter is a normal fullscreen window: it would open *behind*
-        // this top-layer settings popup and look like nothing happened.
-        // Hide Settings first (minimized, not closed) so it takes focus.
         if (sddmTabRoot.rootObj && typeof sddmTabRoot.rootObj.minimize === "function") {
             sddmTabRoot.rootObj.minimize();
         } else if (sddmTabRoot.rootObj && typeof sddmTabRoot.rootObj.closePopup === "function") {
@@ -295,8 +307,6 @@ GuideTab {
         sddmTabRoot.statusText = "Launching SDDM test window (" + t + ")…";
     }
 
-    // iNiR/niri-style login look picker: preview switches instantly, then the
-    // choice is written into the theme (theme.conf.user) via the backend.
     function setLoginStyle(style) {
         let t = sddmTabRoot.activeThemeName;
         if (!t || !style || styleProc.running) return;
@@ -547,45 +557,39 @@ GuideTab {
         anchors.fill: parent
         anchors.margins: sddmTabRoot.sc(10)
         contentWidth: width
-        contentHeight: settingsCol.implicitHeight + sddmTabRoot.sc(20)
+        contentHeight: settingsCol.implicitHeight + sddmTabRoot.sc(24)
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
         ColumnLayout {
             id: settingsCol
             width: parent.width
-            spacing: sddmTabRoot.sc(10)
+            spacing: sddmTabRoot.sc(12)
 
             // ══════════════════════════════════════════════
-            // 1. LIVE SDDM GREETER & REAL-TIME WALLPAPER PREVIEW
+            // 1. TRUE 16:9 LIVE SDDM & VIDEO WALLPAPER SHOWCASE
             // ══════════════════════════════════════════════
             Rectangle {
                 id: previewCard
                 Layout.fillWidth: true
-                Layout.preferredHeight: Math.max(sddmTabRoot.sc(228), Math.min(sddmTabRoot.sc(296), width * 0.46))
+                Layout.preferredHeight: Math.max(
+                    sddmTabRoot.sc(260),
+                    Math.min(sddmTabRoot.sc(460), Math.round(width * sddmTabRoot.monitorAspect))
+                )
                 radius: sddmTabRoot.sc(16)
-                color: ThemeBackend.crust
+                color: "#0b0d12"
                 border.width: 1
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
+                border.color: Qt.alpha(ThemeBackend.mauve, 0.42)
                 clip: true
 
-                // Frame style: theme mat behind the inset picture
-                Rectangle {
-                    anchors.fill: parent
-                    visible: sddmTabRoot.frameLikeStyle
-                    color: sddmTabRoot.themeSurfaceCol
-                }
+                // True 16:9 check: when maximized/ultrawide, keep inner monitor exact 16:9 so video never crops top/bottom
+                readonly property real targetWOverH: 1.0 / sddmTabRoot.monitorAspect
+                readonly property bool isPillarboxed: (width / Math.max(1, height)) > (targetWOverH + 0.06)
 
-                // A. Static Image Wallpaper (also the still-frame fallback for video)
+                // Ambient blurred backdrop filling side wings in maximized/Full-Fit mode
                 Image {
-                    id: staticWpImg
                     anchors.fill: parent
-                    anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
-                    anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
-                    layer.enabled: sddmTabRoot.greeterBlurActive
-                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
-                    visible: !sddmTabRoot.isGifPreview
-                        && !(sddmTabRoot.isVideoPreview && videoHost.videoItem !== null && !videoHost.videoFailed)
+                    visible: (previewCard.isPillarboxed || sddmTabRoot.previewFitFull) && status === Image.Ready
                     source: {
                         let p = sddmTabRoot.isVideoPreview ? sddmTabRoot.stillPreviewPath : sddmTabRoot.activePreviewPath;
                         if (!p) return "";
@@ -595,162 +599,430 @@ GuideTab {
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     cache: false
-                    scale: sddmTabRoot.demoPlaying && !sddmTabRoot.isVideoPreview
-                        ? (1.0 + Math.sin(sddmTabRoot.demoStep * 0.5) * 0.015)
-                        : 1.0
-                    Behavior on scale { NumberAnimation { duration: 650; easing.type: Easing.InOutSine } }
+                    opacity: 0.36
+                    layer.enabled: true
+                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 48; blur: 0.92 }
                 }
 
-                // B. Animated GIF Wallpaper
-                AnimatedImage {
-                    anchors.fill: parent
-                    anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
-                    anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
-                    layer.enabled: sddmTabRoot.greeterBlurActive
-                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
-                    visible: sddmTabRoot.isGifPreview
-                    source: sddmTabRoot.isGifPreview ? sddmTabRoot.activePreviewUrl : ""
-                    fillMode: Image.PreserveAspectCrop
-                    playing: sddmTabRoot.visible && sddmTabRoot.demoPlaying
-                    cache: false
-                }
-
-                // C. Real-Time Video Wallpaper Player (QtMultimedia)
-                Item {
-                    id: videoHost
-                    anchors.fill: parent
-                    anchors.margins: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(14) : 0
-                    anchors.bottomMargin: sddmTabRoot.frameLikeStyle ? sddmTabRoot.sc(58) : 0
-                    layer.enabled: sddmTabRoot.greeterBlurActive
-                    layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
-                    visible: sddmTabRoot.isVideoPreview && videoItem !== null && !videoFailed
-
-                    property var playerObj: null
-                    property var videoItem: null
-                    property bool videoFailed: false
-
-                    Loader {
-                        id: videoLoader
-                        anchors.fill: parent
-                        source: sddmTabRoot.isVideoPreview ? "SddmVideoPreview.qml" : ""
-
-                        onSourceChanged: {
-                            if (!source) {
-                                videoHost.videoItem = null;
-                                videoHost.playerObj = null;
-                            }
-                        }
-                        onStatusChanged: {
-                            if (status === Loader.Error) {
-                                videoHost.videoFailed = true;
-                                console.warn("[SddmTab] video preview failed to load");
-                                sddmTabRoot.statusIsError = true;
-                                sddmTabRoot.statusText = "Video preview unavailable (QtMultimedia) — showing still frame";
-                            }
-                        }
-                        onLoaded: {
-                            videoHost.videoItem = item;
-                            videoHost.playerObj = item.player;
-                            videoHost.videoFailed = !!item.failed;
-                            item.autoPlay = sddmTabRoot.demoPlaying;
-                            item.sourceUrl = sddmTabRoot.activePreviewUrl;
-                            if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) item.player.play();
-                            if (sddmTabRoot.statusText.indexOf("Video preview unavailable") !== -1) {
-                                sddmTabRoot.statusText = "";
-                                sddmTabRoot.statusIsError = false;
-                            }
-                        }
-                    }
-
-                    Connections {
-                        target: videoHost.videoItem
-                        ignoreUnknownSignals: true
-                        function onFailedChanged() {
-                            if (videoHost.videoItem && videoHost.videoItem.failed) {
-                                videoHost.videoFailed = true;
-                                sddmTabRoot.refreshInfo(); // fetch desktopStill for the fallback
-                                sddmTabRoot.statusIsError = true;
-                                sddmTabRoot.statusText = "Video preview unavailable — showing still frame";
-                            }
-                        }
-                    }
-
-                    function rebuildVideo() {
-                        let it = videoLoader.item;
-                        if (!it) return;
-                        let u = sddmTabRoot.activePreviewUrl;
-                        it.autoPlay = sddmTabRoot.demoPlaying;
-                        if (it.sourceUrl !== u) it.sourceUrl = u;
-                        videoHost.videoFailed = !!it.failed;
-                        if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) it.player.play();
-                    }
-
-                    Connections {
-                        target: sddmTabRoot
-                        function onActivePreviewUrlChanged() { videoHost.rebuildVideo(); }
-                        function onIsVideoPreviewChanged() { videoHost.rebuildVideo(); }
-                        function onWpRevChanged() {
-                            if (sddmTabRoot.isVideoPreview) videoHost.rebuildVideo();
-                        }
-                        function onVisibleChanged() {
-                            if (videoHost.videoItem) videoHost.videoItem.autoPlay = sddmTabRoot.demoPlaying;
-                            if (!videoHost.playerObj) return;
-                            if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) videoHost.playerObj.play();
-                            else videoHost.playerObj.pause();
-                        }
-                        function onDemoPlayingChanged() {
-                            if (videoHost.videoItem) videoHost.videoItem.autoPlay = sddmTabRoot.demoPlaying;
-                            if (!videoHost.playerObj) return;
-                            if (sddmTabRoot.demoPlaying && sddmTabRoot.visible) videoHost.playerObj.play();
-                            else videoHost.playerObj.pause();
-                        }
-                    }
-
-                    Component.onCompleted: rebuildVideo()
-                }
-
-                // Classic/lens greeter smoke wash over the blurred picture (login view)
+                // Soft dark tint over ambient wings
                 Rectangle {
                     anchors.fill: parent
-                    visible: sddmTabRoot.greeterBlurActive
-                    color: Qt.rgba(0, 0, 0, 0.38)
-                    z: 1
-                }
-
-                // Classic greeter: click the preview to go clock view ⇄ login view
-                MouseArea {
-                    anchors.fill: parent
-                    z: 2
-                    enabled: sddmTabRoot.classicStyle
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: sddmTabRoot.previewState = (sddmTabRoot.previewState === "clock" ? "login" : "clock")
-                }
-
-                // Soft readable vignette over wallpaper
-                Rectangle {
-                    anchors.fill: parent
+                    visible: previewCard.isPillarboxed
                     gradient: Gradient {
-                        GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.36) }
-                        GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.22) }
-                        GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.68) }
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: Qt.rgba(0.04, 0.05, 0.08, 0.65) }
+                        GradientStop { position: 0.5; color: Qt.rgba(0.04, 0.05, 0.08, 0.20) }
+                        GradientStop { position: 1.0; color: Qt.rgba(0.04, 0.05, 0.08, 0.65) }
                     }
                 }
 
-                // ── Top Controls Overlay ──
+                // ── Exact 16:9 Monitor Viewport (never crops character head in wide windows!) ──
+                Rectangle {
+                    id: monitorFrame
+                    anchors.centerIn: parent
+                    height: previewCard.isPillarboxed
+                        ? Math.max(sddmTabRoot.sc(180), previewCard.height - sddmTabRoot.sc(22))
+                        : previewCard.height
+                    width: previewCard.isPillarboxed
+                        ? Math.min(previewCard.width - sddmTabRoot.sc(24), Math.round(height * previewCard.targetWOverH))
+                        : previewCard.width
+                    radius: previewCard.isPillarboxed ? sddmTabRoot.sc(12) : previewCard.radius
+                    color: "#0b0d12"
+                    border.width: previewCard.isPillarboxed ? 1 : 0
+                    border.color: Qt.rgba(1, 1, 1, 0.18)
+                    clip: true
+                    z: 2
+
+                    // Frame style mat background
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: sddmTabRoot.frameLikeStyle && sddmTabRoot.showGreeterOverlay
+                        color: sddmTabRoot.themeSurfaceCol
+                    }
+
+                    // Media Stage (Image / GIF / Video)
+                    Item {
+                        id: mediaStage
+                        anchors.fill: parent
+                        anchors.margins: (sddmTabRoot.frameLikeStyle && sddmTabRoot.showGreeterOverlay) ? sddmTabRoot.sc(12) : 0
+                        anchors.bottomMargin: (sddmTabRoot.frameLikeStyle && sddmTabRoot.showGreeterOverlay) ? sddmTabRoot.sc(60) : 0
+                        layer.enabled: sddmTabRoot.greeterBlurActive
+                        layer.effect: MultiEffect { blurEnabled: true; blurMax: 32; blur: 0.8 }
+
+                        // A. Static Image / Video Still Fallback
+                        Image {
+                            id: staticWpImg
+                            anchors.fill: parent
+                            visible: status === Image.Ready
+                                && !sddmTabRoot.isGifPreview
+                                && !(sddmTabRoot.isVideoPreview && videoHost.videoItem !== null && !videoHost.videoFailed)
+                            source: {
+                                let p = sddmTabRoot.isVideoPreview ? sddmTabRoot.stillPreviewPath : sddmTabRoot.activePreviewPath;
+                                if (!p) return "";
+                                let u = String(p).startsWith("file://") ? String(p) : ("file://" + p);
+                                return u + "?v=" + sddmTabRoot.wpRev;
+                            }
+                            fillMode: sddmTabRoot.previewFitFull ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+                            asynchronous: true
+                            cache: false
+                        }
+
+                        // B. Animated GIF Wallpaper
+                        AnimatedImage {
+                            anchors.fill: parent
+                            visible: sddmTabRoot.isGifPreview
+                            source: sddmTabRoot.isGifPreview ? sddmTabRoot.activePreviewUrl : ""
+                            fillMode: sddmTabRoot.previewFitFull ? AnimatedImage.PreserveAspectFit : AnimatedImage.PreserveAspectCrop
+                            playing: sddmTabRoot.visible && sddmTabRoot.demoPlaying
+                            cache: false
+                        }
+
+                        // C. Real-Time Video Wallpaper Player
+                        Item {
+                            id: videoHost
+                            anchors.fill: parent
+                            visible: sddmTabRoot.isVideoPreview && videoItem !== null && !videoFailed
+
+                            property var playerObj: null
+                            property var videoItem: null
+                            property bool videoFailed: false
+
+                            Loader {
+                                id: videoLoader
+                                anchors.fill: parent
+                                source: sddmTabRoot.isVideoPreview ? "SddmVideoPreview.qml" : ""
+
+                                onSourceChanged: {
+                                    if (!source) {
+                                        videoHost.videoItem = null;
+                                        videoHost.playerObj = null;
+                                    }
+                                }
+                                onStatusChanged: {
+                                    if (status === Loader.Error) {
+                                        videoHost.videoFailed = true;
+                                        sddmTabRoot.statusIsError = true;
+                                        sddmTabRoot.statusText = "Video preview unavailable (QtMultimedia) — showing still frame";
+                                    }
+                                }
+                                onLoaded: {
+                                    videoHost.videoItem = item;
+                                    videoHost.playerObj = item.player;
+                                    videoHost.videoFailed = !!item.failed;
+                                    item.autoPlay = sddmTabRoot.demoPlaying;
+                                    videoHost.applyFillModeToVideo();
+                                    item.sourceUrl = sddmTabRoot.activePreviewUrl;
+                                    if (sddmTabRoot.visible && sddmTabRoot.demoPlaying && item.player) {
+                                        item.player.play();
+                                    }
+                                    if (sddmTabRoot.statusText.indexOf("Video preview unavailable") !== -1) {
+                                        sddmTabRoot.statusText = "";
+                                        sddmTabRoot.statusIsError = false;
+                                    }
+                                }
+                            }
+
+                            function applyFillModeToVideo() {
+                                let it = videoLoader.item;
+                                if (!it) return;
+                                let mode = sddmTabRoot.previewFitFull ? 1 : 2;
+                                try {
+                                    if ("fillMode" in it) it.fillMode = mode;
+                                    if (it.videoOutput && "fillMode" in it.videoOutput) it.videoOutput.fillMode = mode;
+                                    let kids = it.children || [];
+                                    for (let i = 0; i < kids.length; i++) {
+                                        if (kids[i] && "fillMode" in kids[i]) kids[i].fillMode = mode;
+                                    }
+                                } catch (e) {}
+                            }
+
+                            Connections {
+                                target: videoHost.videoItem
+                                ignoreUnknownSignals: true
+                                function onFailedChanged() {
+                                    if (videoHost.videoItem && videoHost.videoItem.failed) {
+                                        videoHost.videoFailed = true;
+                                        sddmTabRoot.refreshInfo();
+                                        sddmTabRoot.statusIsError = true;
+                                        sddmTabRoot.statusText = "Video preview unavailable — showing still frame";
+                                    }
+                                }
+                            }
+
+                            function rebuildVideo(forceReload) {
+                                let it = videoLoader.item;
+                                if (!it) return;
+                                let u = sddmTabRoot.activePreviewUrl;
+                                it.autoPlay = sddmTabRoot.demoPlaying;
+                                applyFillModeToVideo();
+                                if (forceReload && it.sourceUrl === u && u !== "") {
+                                    it.sourceUrl = "";
+                                }
+                                if (it.sourceUrl !== u) it.sourceUrl = u;
+                                videoHost.videoFailed = !!it.failed;
+                                if (sddmTabRoot.visible && sddmTabRoot.demoPlaying && it.player) {
+                                    it.player.play();
+                                }
+                            }
+
+                            Connections {
+                                target: sddmTabRoot
+                                function onActivePreviewUrlChanged() { videoHost.rebuildVideo(false); }
+                                function onIsVideoPreviewChanged() { videoHost.rebuildVideo(false); }
+                                function onPreviewFitFullChanged() { videoHost.applyFillModeToVideo(); }
+                                function onWpRevChanged() {
+                                    if (sddmTabRoot.isVideoPreview) videoHost.rebuildVideo(true);
+                                }
+                                function onVisibleChanged() {
+                                    if (videoHost.videoItem) videoHost.videoItem.autoPlay = sddmTabRoot.demoPlaying;
+                                    if (!videoHost.playerObj) return;
+                                    if (sddmTabRoot.visible && sddmTabRoot.demoPlaying) videoHost.playerObj.play();
+                                    else videoHost.playerObj.pause();
+                                }
+                                function onDemoPlayingChanged() {
+                                    if (videoHost.videoItem) videoHost.videoItem.autoPlay = sddmTabRoot.demoPlaying;
+                                    if (!videoHost.playerObj) return;
+                                    if (sddmTabRoot.demoPlaying && sddmTabRoot.visible) videoHost.playerObj.play();
+                                    else videoHost.playerObj.pause();
+                                }
+                            }
+
+                            Component.onCompleted: rebuildVideo(false)
+                        }
+                    }
+
+                    // Classic/lens greeter smoke wash when blurred
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: sddmTabRoot.greeterBlurActive
+                        color: Qt.rgba(0, 0, 0, 0.36)
+                        z: 1
+                    }
+
+                    // Subtle scrim inside monitor when HUD overlays it in narrow mode
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !previewCard.isPillarboxed
+                        z: 1
+                        gradient: Gradient {
+                            GradientStop { position: 0.0;  color: Qt.rgba(0, 0, 0, 0.45) }
+                            GradientStop { position: 0.16; color: Qt.rgba(0, 0, 0, 0.0) }
+                            GradientStop { position: 0.82; color: Qt.rgba(0, 0, 0, 0.0) }
+                            GradientStop { position: 1.0;  color: Qt.rgba(0, 0, 0, 0.56) }
+                        }
+                    }
+
+                    // ── Greeter Stage inside the exact 16:9 Monitor ──
+                    Item {
+                        id: greeterStage
+                        visible: sddmTabRoot.showGreeterOverlay
+                        anchors.fill: parent
+                        anchors.leftMargin: sddmTabRoot.sc(16)
+                        anchors.rightMargin: sddmTabRoot.sc(16)
+                        anchors.topMargin: previewCard.isPillarboxed ? sddmTabRoot.sc(14) : sddmTabRoot.sc(42)
+                        anchors.bottomMargin: previewCard.isPillarboxed ? sddmTabRoot.sc(14) : sddmTabRoot.sc(42)
+                        z: 3
+
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: sddmTabRoot.classicStyle
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sddmTabRoot.previewState = (sddmTabRoot.previewState === "clock" ? "login" : "clock")
+                        }
+
+                        ColumnLayout {
+                            x: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
+                                ? 0
+                                : Math.round((parent.width - implicitWidth) / 2)
+                            y: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
+                                ? Math.max(0, parent.height - implicitHeight)
+                                : Math.round((parent.height - implicitHeight) / 2)
+                            spacing: sddmTabRoot.sc(7)
+
+                            // Clock Pill
+                            Rectangle {
+                                Layout.alignment: sddmTabRoot.coverLikeStyle ? Qt.AlignLeft : Qt.AlignHCenter
+                                visible: !sddmTabRoot.frameLikeStyle
+                                    && (sddmTabRoot.coverLikeStyle || sddmTabRoot.previewState === "clock")
+                                implicitWidth: clkCol.implicitWidth + sddmTabRoot.sc(26)
+                                implicitHeight: clkCol.implicitHeight + sddmTabRoot.sc(12)
+                                radius: sddmTabRoot.sc(14)
+                                color: sddmTabRoot.realStyle === "lens"
+                                    ? Qt.rgba(0.06, 0.07, 0.11, 0.58)
+                                    : Qt.rgba(0.05, 0.06, 0.09, 0.42)
+                                border.width: sddmTabRoot.realStyle === "lens" ? 1 : 0
+                                border.color: Qt.rgba(1, 1, 1, 0.16)
+
+                                ColumnLayout {
+                                    id: clkCol
+                                    anchors.centerIn: parent
+                                    spacing: sddmTabRoot.sc(1)
+
+                                    Text {
+                                        Layout.alignment: sddmTabRoot.coverLikeStyle ? Qt.AlignLeft : Qt.AlignHCenter
+                                        text: Qt.formatTime(sddmTabRoot.now, sddmTabRoot.clockFormat)
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.coverLikeStyle ? sddmTabRoot.sc(34)
+                                            : (sddmTabRoot.previewState === "clock" ? sddmTabRoot.sc(40) : sddmTabRoot.sc(30))
+                                        font.bold: true
+                                        color: sddmTabRoot.themeOnSurface
+                                    }
+
+                                    Text {
+                                        Layout.alignment: sddmTabRoot.coverLikeStyle ? Qt.AlignLeft : Qt.AlignHCenter
+                                        text: Qt.formatDate(sddmTabRoot.now, "dddd, d MMMM")
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(9.5)
+                                        color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.90)
+                                    }
+
+                                    Text {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        visible: sddmTabRoot.classicStyle && sddmTabRoot.previewState === "clock"
+                                        text: "Click preview to toggle login box"
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: sddmTabRoot.sc(8.5)
+                                        color: Qt.alpha(sddmTabRoot.themeOnSurfaceVariant, 0.95)
+                                    }
+                                }
+                            }
+
+                            // SDDM User & Password Card
+                            Rectangle {
+                                Layout.alignment: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
+                                    ? Qt.AlignLeft : Qt.AlignHCenter
+                                visible: sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle
+                                    || sddmTabRoot.previewState === "login"
+                                implicitWidth: sddmTabRoot.sc(230)
+                                implicitHeight: sddmTabRoot.sc(76)
+                                radius: sddmTabRoot.sc(14)
+                                color: Qt.alpha(sddmTabRoot.themeSurfaceCol, 0.86)
+                                border.width: 1
+                                border.color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.22)
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: sddmTabRoot.sc(9)
+                                    spacing: sddmTabRoot.sc(7)
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        spacing: sddmTabRoot.sc(7)
+
+                                        Rectangle {
+                                            width: sddmTabRoot.sc(24); height: sddmTabRoot.sc(24); radius: sddmTabRoot.sc(12)
+                                            clip: true
+                                            color: Qt.alpha(sddmTabRoot.themeAccent, 0.35)
+                                            border.width: 1
+                                            border.color: sddmTabRoot.themeAccent
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "󰀄"
+                                                font.family: ThemeBackend.iconFont
+                                                font.pixelSize: sddmTabRoot.sc(12)
+                                                color: "#ffffff"
+                                            }
+                                            Image {
+                                                anchors.fill: parent
+                                                source: sddmTabRoot.userFace !== "" ? ("file://" + sddmTabRoot.userFace) : ""
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                visible: status === Image.Ready
+                                            }
+                                        }
+
+                                        Text {
+                                            Layout.fillWidth: true
+                                            Layout.minimumWidth: 0
+                                            text: Quickshell.env("USER") || "user"
+                                            font.family: ThemeBackend.fontFamily
+                                            font.pixelSize: sddmTabRoot.sc(10.5)
+                                            font.bold: true
+                                            color: sddmTabRoot.themeOnSurface
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: sesTxt.implicitWidth + sddmTabRoot.sc(12)
+                                            implicitHeight: sddmTabRoot.sc(18)
+                                            radius: sddmTabRoot.sc(6)
+                                            color: Qt.rgba(1, 1, 1, 0.14)
+                                            Text {
+                                                id: sesTxt
+                                                anchors.centerIn: parent
+                                                text: sddmTabRoot.sessionLabel
+                                                font.family: ThemeBackend.fontFamily
+                                                font.pixelSize: sddmTabRoot.sc(8.5)
+                                                font.bold: true
+                                                color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.92)
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.preferredHeight: sddmTabRoot.sc(26)
+                                        radius: sddmTabRoot.sc(8)
+                                        color: Qt.rgba(0, 0, 0, 0.28)
+                                        border.width: 1
+                                        border.color: sddmTabRoot.demoStep >= 9 ? sddmTabRoot.colOk : Qt.rgba(1, 1, 1, 0.16)
+
+                                        RowLayout {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: sddmTabRoot.sc(9)
+                                            anchors.rightMargin: sddmTabRoot.sc(4)
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                Layout.minimumWidth: 0
+                                                readonly property int dotCount: Math.min(8, sddmTabRoot.demoStep)
+                                                text: sddmTabRoot.demoStep >= 9
+                                                    ? "Unlocking session…"
+                                                    : (dotCount === 0 ? "Password…" : "•".repeat(dotCount))
+                                                font.family: ThemeBackend.fontFamily
+                                                font.pixelSize: sddmTabRoot.sc(9.5)
+                                                color: sddmTabRoot.demoStep >= 9
+                                                    ? sddmTabRoot.colOk
+                                                    : (dotCount === 0
+                                                        ? Qt.alpha(sddmTabRoot.themeOnSurface, 0.5)
+                                                        : sddmTabRoot.themeOnSurface)
+                                                elide: Text.ElideRight
+                                            }
+
+                                            Rectangle {
+                                                width: sddmTabRoot.sc(18); height: sddmTabRoot.sc(18); radius: sddmTabRoot.sc(5)
+                                                color: sddmTabRoot.demoStep >= 9 ? sddmTabRoot.colOk : sddmTabRoot.themeAccent
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: sddmTabRoot.demoStep >= 9 ? "󰄬" : "󰅂"
+                                                    font.family: ThemeBackend.iconFont
+                                                    font.pixelSize: sddmTabRoot.sc(10)
+                                                    color: ThemeBackend.crust
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── Top HUD Bar (floats cleanly at outer card corners) ──
                 RowLayout {
+                    id: topHudBar
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
                     anchors.margins: sddmTabRoot.sc(10)
                     spacing: sddmTabRoot.sc(6)
-                    z: 4
+                    z: 5
 
-                    // Source Segmented Toggle (Desktop Live vs SDDM Current)
                     Rectangle {
                         implicitWidth: srcRow.implicitWidth + sddmTabRoot.sc(6)
                         implicitHeight: sddmTabRoot.sc(26)
                         radius: sddmTabRoot.sc(13)
-                        color: Qt.rgba(0, 0, 0, 0.62)
+                        color: Qt.rgba(0.06, 0.07, 0.10, 0.78)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.16)
 
@@ -793,12 +1065,11 @@ GuideTab {
                         }
                     }
 
-                    // Live / Video Badge
                     Rectangle {
                         implicitWidth: liveTagRow.implicitWidth + sddmTabRoot.sc(12)
-                        implicitHeight: sddmTabRoot.sc(24)
-                        radius: sddmTabRoot.sc(12)
-                        color: Qt.rgba(0, 0, 0, 0.58)
+                        implicitHeight: sddmTabRoot.sc(26)
+                        radius: sddmTabRoot.sc(13)
+                        color: Qt.rgba(0.06, 0.07, 0.10, 0.78)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.14)
 
@@ -808,10 +1079,10 @@ GuideTab {
                             spacing: sddmTabRoot.sc(5)
                             Rectangle {
                                 width: sddmTabRoot.sc(6); height: sddmTabRoot.sc(6); radius: sddmTabRoot.sc(3)
-                                color: sddmTabRoot.isVideoPreview ? ThemeBackend.blue : ThemeBackend.green
+                                color: sddmTabRoot.isVideoPreview ? sddmTabRoot.colVid : sddmTabRoot.colOk
                             }
                             Text {
-                                text: sddmTabRoot.isVideoPreview ? "VIDEO WP" : "LIVE PREVIEW"
+                                text: sddmTabRoot.isVideoPreview ? "VIDEO WP" : (sddmTabRoot.isGifPreview ? "GIF WP" : "LIVE")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(8)
                                 font.bold: true
@@ -823,10 +1094,70 @@ GuideTab {
 
                     Item { Layout.fillWidth: true }
 
-                    // Play / Pause Button
                     Rectangle {
                         width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26); radius: sddmTabRoot.sc(13)
-                        color: playMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0, 0, 0, 0.62)
+                        color: !sddmTabRoot.showGreeterOverlay
+                            ? ThemeBackend.mauve
+                            : (eyeMa.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.06, 0.07, 0.10, 0.78))
+                        border.width: 1
+                        border.color: !sddmTabRoot.showGreeterOverlay ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18)
+                        Text {
+                            anchors.centerIn: parent
+                            text: sddmTabRoot.showGreeterOverlay ? "󰈈" : "󰈉"
+                            font.family: ThemeBackend.iconFont
+                            font.pixelSize: sddmTabRoot.sc(12)
+                            color: !sddmTabRoot.showGreeterOverlay ? ThemeBackend.crust : "#ffffff"
+                        }
+                        MouseArea {
+                            id: eyeMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sddmTabRoot.showGreeterOverlay = !sddmTabRoot.showGreeterOverlay
+                        }
+                    }
+
+                    Rectangle {
+                        implicitWidth: fitRow.implicitWidth + sddmTabRoot.sc(12)
+                        implicitHeight: sddmTabRoot.sc(26)
+                        radius: sddmTabRoot.sc(13)
+                        color: sddmTabRoot.previewFitFull
+                            ? ThemeBackend.mauve
+                            : (fitMa.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.06, 0.07, 0.10, 0.78))
+                        border.width: 1
+                        border.color: sddmTabRoot.previewFitFull ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18)
+
+                        RowLayout {
+                            id: fitRow
+                            anchors.centerIn: parent
+                            spacing: sddmTabRoot.sc(4)
+                            Text {
+                                text: sddmTabRoot.previewFitFull ? "󰁌" : "󰊓"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: sddmTabRoot.sc(11)
+                                color: sddmTabRoot.previewFitFull ? ThemeBackend.crust : "#ffffff"
+                            }
+                            Text {
+                                text: sddmTabRoot.previewFitFull ? "Full Fit" : "Fill"
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(8.5)
+                                font.bold: true
+                                color: sddmTabRoot.previewFitFull ? ThemeBackend.crust : "#ffffff"
+                            }
+                        }
+
+                        MouseArea {
+                            id: fitMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sddmTabRoot.previewFitFull = !sddmTabRoot.previewFitFull
+                        }
+                    }
+
+                    Rectangle {
+                        width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26); radius: sddmTabRoot.sc(13)
+                        color: playMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0.06, 0.07, 0.10, 0.78)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.18)
                         Text {
@@ -845,12 +1176,11 @@ GuideTab {
                         }
                     }
 
-                    // Launch Real SDDM Test Window
                     Rectangle {
                         implicitWidth: testBtnRow.implicitWidth + sddmTabRoot.sc(14)
                         implicitHeight: sddmTabRoot.sc(26)
                         radius: sddmTabRoot.sc(13)
-                        color: testMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0, 0, 0, 0.62)
+                        color: testMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0.06, 0.07, 0.10, 0.78)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.18)
 
@@ -882,214 +1212,61 @@ GuideTab {
                     }
                 }
 
-                // ── Greeter mock, laid out like the real theme:
-                // classic = centered (clock view ⇄ login view on click),
-                // cover/lens = editorial column bottom-left, frame = bottom band. ──
-                ColumnLayout {
-                    x: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
-                        ? sddmTabRoot.sc(18)
-                        : (parent.width - implicitWidth) / 2
-                    y: sddmTabRoot.coverLikeStyle
-                        ? (parent.height - implicitHeight - sddmTabRoot.sc(46))
-                        : sddmTabRoot.frameLikeStyle
-                            ? (parent.height - implicitHeight - sddmTabRoot.sc(52))
-                            : (parent.height - implicitHeight) / 2
-                    spacing: sddmTabRoot.sc(7)
-                    z: 3
-
-                    // Clock block (classic clock view has no backing pill, like the real theme)
-                    Rectangle {
-                        Layout.alignment: sddmTabRoot.coverLikeStyle ? Qt.AlignLeft : Qt.AlignHCenter
-                        visible: !sddmTabRoot.frameLikeStyle
-                            && (sddmTabRoot.coverLikeStyle || sddmTabRoot.previewState === "clock")
-                        implicitWidth: Math.max(clkTxt.implicitWidth, dateTxt.implicitWidth,
-                            hintTxt.visible ? hintTxt.implicitWidth : 0) + sddmTabRoot.sc(28)
-                        implicitHeight: clkCol.implicitHeight + sddmTabRoot.sc(10)
-                        radius: sddmTabRoot.sc(14)
-                        color: (sddmTabRoot.classicStyle && sddmTabRoot.previewState === "clock")
-                            ? "transparent" : Qt.rgba(0.05, 0.05, 0.08, 0.42)
-
-                        ColumnLayout {
-                            id: clkCol
-                            anchors.centerIn: parent
-                            spacing: 0
-
-                            Text {
-                                id: clkTxt
-                                Layout.alignment: Qt.AlignHCenter
-                                text: Qt.formatTime(sddmTabRoot.now, sddmTabRoot.clockFormat)
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: sddmTabRoot.coverLikeStyle ? sddmTabRoot.sc(38)
-                                    : (sddmTabRoot.previewState === "clock" ? sddmTabRoot.sc(42) : sddmTabRoot.sc(32))
-                                font.bold: true
-                                color: sddmTabRoot.themeOnSurface
-                            }
-
-                            Text {
-                                id: dateTxt
-                                Layout.alignment: Qt.AlignHCenter
-                                text: Qt.formatDate(sddmTabRoot.now, "dddd, d MMMM")
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: sddmTabRoot.sc(9.5)
-                                color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.88)
-                            }
-
-                            Text {
-                                id: hintTxt
-                                Layout.alignment: Qt.AlignHCenter
-                                visible: sddmTabRoot.classicStyle && sddmTabRoot.previewState === "clock"
-                                text: "Press any key or click to login"
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: sddmTabRoot.sc(8.5)
-                                color: Qt.alpha(sddmTabRoot.themeOnSurfaceVariant, 0.95)
-                            }
-                        }
-                    }
-
-                    // SDDM User & Password Box in the theme's own surface colors
-                    Rectangle {
-                        Layout.alignment: (sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle)
-                            ? Qt.AlignLeft : Qt.AlignHCenter
-                        visible: sddmTabRoot.coverLikeStyle || sddmTabRoot.frameLikeStyle
-                            || sddmTabRoot.previewState === "login"
-                        implicitWidth: sddmTabRoot.sc(224)
-                        implicitHeight: sddmTabRoot.sc(76)
-                        radius: sddmTabRoot.sc(14)
-                        color: Qt.alpha(sddmTabRoot.themeSurfaceCol, 0.88)
-                        border.width: 1
-                        border.color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.25)
-
-                        ColumnLayout {
-                            anchors.fill: parent
-                            anchors.margins: sddmTabRoot.sc(9)
-                            spacing: sddmTabRoot.sc(7)
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: sddmTabRoot.sc(7)
-
-                                Rectangle {
-                                    width: sddmTabRoot.sc(24); height: sddmTabRoot.sc(24); radius: sddmTabRoot.sc(12)
-                                    clip: true
-                                    color: Qt.alpha(sddmTabRoot.themeAccent, 0.35)
-                                    border.width: 1
-                                    border.color: sddmTabRoot.themeAccent
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "󰀄"
-                                        font.family: ThemeBackend.iconFont
-                                        font.pixelSize: sddmTabRoot.sc(12)
-                                        color: "#ffffff"
-                                    }
-                                    // Real avatar the greeter would show (AccountsService icon)
-                                    Image {
-                                        anchors.fill: parent
-                                        source: sddmTabRoot.userFace !== "" ? ("file://" + sddmTabRoot.userFace) : ""
-                                        fillMode: Image.PreserveAspectCrop
-                                        asynchronous: true
-                                        visible: status === Image.Ready
-                                    }
-                                }
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    Layout.minimumWidth: 0
-                                    text: Quickshell.env("USER") || "user"
-                                    font.family: ThemeBackend.fontFamily
-                                    font.pixelSize: sddmTabRoot.sc(10.5)
-                                    font.bold: true
-                                    color: sddmTabRoot.themeOnSurface
-                                    elide: Text.ElideRight
-                                }
-
-                                Rectangle {
-                                    implicitWidth: sesTxt.implicitWidth + sddmTabRoot.sc(10)
-                                    implicitHeight: sddmTabRoot.sc(17)
-                                    radius: sddmTabRoot.sc(6)
-                                    color: Qt.rgba(1, 1, 1, 0.1)
-                                    Text {
-                                        id: sesTxt
-                                        anchors.centerIn: parent
-                                        text: sddmTabRoot.sessionLabel
-                                        font.family: ThemeBackend.fontFamily
-                                        font.pixelSize: sddmTabRoot.sc(8)
-                                        font.bold: true
-                                        color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.82)
-                                    }
-                                }
-                            }
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: sddmTabRoot.sc(26)
-                                radius: sddmTabRoot.sc(8)
-                                color: Qt.alpha(sddmTabRoot.themeOnSurface, 0.12)
-                                border.width: 1
-                                border.color: sddmTabRoot.demoStep >= 9 ? ThemeBackend.green : Qt.alpha(sddmTabRoot.themeOnSurface, 0.18)
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: sddmTabRoot.sc(8)
-                                    anchors.rightMargin: sddmTabRoot.sc(4)
-
-                                    Text {
-                                        Layout.fillWidth: true
-                                        Layout.minimumWidth: 0
-                                        readonly property int dotCount: Math.min(8, sddmTabRoot.demoStep)
-                                        text: sddmTabRoot.demoStep >= 9
-                                            ? "Unlocking session…"
-                                            : (dotCount === 0 ? "Password…" : "•".repeat(dotCount))
-                                        font.family: ThemeBackend.fontFamily
-                                        font.pixelSize: sddmTabRoot.sc(9.5)
-                                        color: sddmTabRoot.demoStep >= 9
-                                            ? ThemeBackend.green
-                                            : (dotCount === 0
-                                                ? Qt.alpha(sddmTabRoot.themeOnSurface, 0.45)
-                                                : sddmTabRoot.themeOnSurface)
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Rectangle {
-                                        width: sddmTabRoot.sc(18); height: sddmTabRoot.sc(18); radius: sddmTabRoot.sc(5)
-                                        color: sddmTabRoot.demoStep >= 9 ? ThemeBackend.green : sddmTabRoot.themeAccent
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: sddmTabRoot.demoStep >= 9 ? "󰄬" : "󰅂"
-                                            font.family: ThemeBackend.iconFont
-                                            font.pixelSize: sddmTabRoot.sc(10)
-                                            color: ThemeBackend.crust
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // ── Bottom Metadata & Sync Status Strip (Layout.minimumWidth: 0 prevents clipping) ──
+                // ── Bottom HUD Bar (compact left filename + right theme & sync pills) ──
                 RowLayout {
+                    id: bottomHudBar
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     anchors.margins: sddmTabRoot.sc(10)
-                    spacing: sddmTabRoot.sc(8)
-                    z: 4
-
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 0
-                        text: "󰸉  " + sddmTabRoot.basenameOf(sddmTabRoot.activePreviewPath)
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: sddmTabRoot.sc(9.5)
-                        color: Qt.rgba(1, 1, 1, 0.9)
-                        elide: Text.ElideRight
-                    }
+                    spacing: sddmTabRoot.sc(6)
+                    z: 5
 
                     Rectangle {
-                        implicitWidth: thPill.implicitWidth + sddmTabRoot.sc(12)
-                        implicitHeight: sddmTabRoot.sc(20)
-                        radius: sddmTabRoot.sc(6)
-                        color: Qt.rgba(0, 0, 0, 0.62)
+                        readonly property real maxFnW: Math.max(sddmTabRoot.sc(120), previewCard.width * 0.36)
+                        Layout.maximumWidth: maxFnW
+                        implicitWidth: Math.min(maxFnW, fnIcon.implicitWidth + fnText.implicitWidth + sddmTabRoot.sc(22))
+                        implicitHeight: sddmTabRoot.sc(24)
+                        radius: sddmTabRoot.sc(8)
+                        color: Qt.rgba(0.06, 0.07, 0.10, 0.80)
+                        border.width: 1
+                        border.color: Qt.rgba(1, 1, 1, 0.15)
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: sddmTabRoot.sc(8)
+                            anchors.rightMargin: sddmTabRoot.sc(8)
+                            spacing: sddmTabRoot.sc(5)
+
+                            Text {
+                                id: fnIcon
+                                text: sddmTabRoot.isVideoPreview ? "󰕧" : "󰸉"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: sddmTabRoot.sc(11)
+                                color: sddmTabRoot.isVideoPreview ? sddmTabRoot.colVid : ThemeBackend.mauve
+                            }
+
+                            Text {
+                                id: fnText
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                text: sddmTabRoot.basenameOf(sddmTabRoot.activePreviewPath)
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: sddmTabRoot.sc(9)
+                                font.bold: true
+                                color: "#ffffff"
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        implicitWidth: thPill.implicitWidth + sddmTabRoot.sc(16)
+                        implicitHeight: sddmTabRoot.sc(24)
+                        radius: sddmTabRoot.sc(8)
+                        color: Qt.rgba(0.06, 0.07, 0.10, 0.80)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.16)
                         Text {
@@ -1105,14 +1282,15 @@ GuideTab {
                     }
 
                     Rectangle {
-                        implicitWidth: syncPillRow.implicitWidth + sddmTabRoot.sc(12)
-                        implicitHeight: sddmTabRoot.sc(20)
-                        radius: sddmTabRoot.sc(6)
+                        readonly property color badgeCol: sddmTabRoot.sddmMatches ? sddmTabRoot.colOk : sddmTabRoot.colWarn
+                        implicitWidth: syncPillRow.implicitWidth + sddmTabRoot.sc(14)
+                        implicitHeight: sddmTabRoot.sc(24)
+                        radius: sddmTabRoot.sc(8)
                         color: sddmTabRoot.sddmMatches
-                            ? Qt.rgba(0.10, 0.28, 0.16, 0.85)
-                            : Qt.rgba(0.30, 0.22, 0.08, 0.85)
+                            ? Qt.rgba(0.08, 0.22, 0.13, 0.90)
+                            : Qt.rgba(0.24, 0.17, 0.06, 0.90)
                         border.width: 1
-                        border.color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow
+                        border.color: Qt.alpha(badgeCol, 0.78)
 
                         RowLayout {
                             id: syncPillRow
@@ -1121,15 +1299,15 @@ GuideTab {
                             Text {
                                 text: sddmTabRoot.sddmMatches ? "󰄬" : "󰀦"
                                 font.family: ThemeBackend.iconFont
-                                font.pixelSize: sddmTabRoot.sc(9.5)
-                                color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow
+                                font.pixelSize: sddmTabRoot.sc(10)
+                                color: parent.parent.badgeCol
                             }
                             Text {
                                 text: sddmTabRoot.sddmMatches ? "Synced" : "Differs"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(8.5)
                                 font.bold: true
-                                color: sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow
+                                color: parent.parent.badgeCol
                             }
                         }
                     }
@@ -1168,9 +1346,10 @@ GuideTab {
 
                 SettingsRow {
                     rootObj: sddmTabRoot.rootObj
-                    icon: "󰸉"
+                    icon: sddmTabRoot.isVideoPreview ? "󰕧" : "󰸉"
                     title: I18n.t("guide.sddm.desktop.title", "Desktop wallpaper")
                     description: sddmTabRoot.wpBasename()
+                        + (sddmTabRoot.isVideoPreview ? "  •  Video" : (sddmTabRoot.isGifPreview ? "  •  Animated GIF" : ""))
 
                     ClickButton {
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -1189,10 +1368,10 @@ GuideTab {
             }
 
             // ══════════════════════════════════════════════
-            // 3. LOGIN THEME SELECTOR & APPLY
+            // 3. LOGIN THEME SELECTOR & STYLE
             // ══════════════════════════════════════════════
             SettingsBlob {
-                z: 5
+                z: 10
 
                 SettingsRow {
                     rootObj: sddmTabRoot.rootObj
@@ -1208,16 +1387,16 @@ GuideTab {
                             width: sddmTabRoot.sc(32)
                             height: sddmTabRoot.sc(32)
                             radius: ThemeBackend.borderRadius
-                            color: refThMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
+                            color: refThMa.containsMouse ? ThemeBackend.surface1 : Qt.alpha(ThemeBackend.surface0, 0.9)
                             border.width: 1
-                            border.color: Qt.alpha(ThemeBackend.surface2, 0.6)
+                            border.color: Qt.rgba(1, 1, 1, 0.14)
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰑐"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: sddmTabRoot.sc(13)
-                                color: ThemeBackend.subtext1
+                                color: refThMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.text
                             }
 
                             MouseArea {
@@ -1245,7 +1424,7 @@ GuideTab {
                             baseColor: ThemeBackend.surface0
                             hoverColor: ThemeBackend.surface1
                             dropdownColor: ThemeBackend.surface0
-                            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                            borderColor: Qt.rgba(1, 1, 1, 0.14)
                             textColor: ThemeBackend.text
                             activeTextColor: ThemeBackend.crust
                             fontPixelSize: sddmTabRoot.sc(11)
@@ -1494,26 +1673,27 @@ GuideTab {
             }
 
             // ══════════════════════════════════════════════
-            // 4. STATUS & FEEDBACK BANNER
+            // 4. STATUS & QUICK SYNC BANNER
             // ══════════════════════════════════════════════
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: statusBannerRow.implicitHeight + sddmTabRoot.sc(16)
+                implicitHeight: Math.max(sddmTabRoot.sc(42), statusBannerRow.implicitHeight + sddmTabRoot.sc(16))
                 radius: sddmTabRoot.sc(12)
                 readonly property color stCol: sddmTabRoot.statusText !== ""
-                    ? (sddmTabRoot.statusIsError ? ThemeBackend.red : ThemeBackend.mauve)
-                    : (sddmTabRoot.sddmMatches ? ThemeBackend.green : ThemeBackend.yellow)
+                    ? (sddmTabRoot.statusIsError ? sddmTabRoot.colErr : ThemeBackend.mauve)
+                    : (sddmTabRoot.sddmMatches ? sddmTabRoot.colOk : sddmTabRoot.colWarn)
                 color: Qt.alpha(stCol, 0.14)
                 border.width: 1
-                border.color: Qt.alpha(stCol, 0.35)
+                border.color: Qt.alpha(stCol, 0.45)
 
                 RowLayout {
                     id: statusBannerRow
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    anchors.margins: sddmTabRoot.sc(12)
-                    spacing: sddmTabRoot.sc(8)
+                    anchors.leftMargin: sddmTabRoot.sc(12)
+                    anchors.rightMargin: sddmTabRoot.sc(10)
+                    spacing: sddmTabRoot.sc(9)
 
                     Text {
                         text: sddmTabRoot.statusText !== ""
@@ -1536,6 +1716,36 @@ GuideTab {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: sddmTabRoot.sc(11)
                         wrapMode: Text.WordWrap
+                    }
+
+                    // Quick action pill right on the banner when login screen differs
+                    Rectangle {
+                        visible: !sddmTabRoot.sddmMatches && sddmTabRoot.statusText === ""
+                        implicitWidth: qSyncTxt.implicitWidth + sddmTabRoot.sc(16)
+                        implicitHeight: sddmTabRoot.sc(24)
+                        radius: sddmTabRoot.sc(7)
+                        color: qSyncMa.containsMouse ? sddmTabRoot.colWarn : Qt.alpha(sddmTabRoot.colWarn, 0.22)
+                        border.width: 1
+                        border.color: Qt.alpha(sddmTabRoot.colWarn, 0.65)
+                        Behavior on color { ColorAnimation { duration: 120 } }
+
+                        Text {
+                            id: qSyncTxt
+                            anchors.centerIn: parent
+                            text: "Sync now"
+                            font.family: ThemeBackend.fontFamily
+                            font.pixelSize: sddmTabRoot.sc(9.5)
+                            font.bold: true
+                            color: qSyncMa.containsMouse ? ThemeBackend.crust : sddmTabRoot.colWarn
+                        }
+
+                        MouseArea {
+                            id: qSyncMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: sddmTabRoot.runApplyWallpaper()
+                        }
                     }
                 }
             }

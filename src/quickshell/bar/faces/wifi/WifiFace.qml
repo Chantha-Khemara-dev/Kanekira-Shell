@@ -17,11 +17,14 @@ BarPillFaceBase {
     readonly property color moduleAccent: themeAccent("wifi")
 
     property string wifiStyle: String(readSetting("wifiStyle", "wifi.style", "button"))
+    readonly property bool isBrutalStyle: wifiStyle === "brutal"
     property bool showIcon: Boolean(readSetting("wifiShowIcon", "wifi.showIcon", true))
     property bool showName: Boolean(readSetting("wifiShowName", "wifi.showName", true))
 
     pillStyle: wifiStyle
-    pillSourceComponent: root.isVertical ? sideButtonComponent : topButtonComponent
+    pillSourceComponent: isBrutalStyle
+        ? (root.isVertical ? sideBrutalComponent : topBrutalComponent)
+        : (root.isVertical ? sideButtonComponent : topButtonComponent)
 
     readonly property bool isDesktop: !SystemInfo.hasBatSupply
     property string ethStatus: "Ethernet"
@@ -344,12 +347,225 @@ BarPillFaceBase {
                     u: root.s(1)
                     compact: root.isCompact
                     hovered: wifiSide.isHoveredOrHighlighted
-                    active: root.isActive
+                    active: wifiSide.isActive
                     running: root.isFaceVisible
                     mirrored: I18n.rtl
                     seed: 11
                     bulbColor: Festive.blue
                 }
+            }
+        }
+    }
+
+    // Neo-Brutalism style (Top / Horizontal Bar)
+    Component {
+        id: topBrutalComponent
+
+        Item {
+            id: brutalWifiPill
+            property bool initAnimTrigger: root.showLayout
+            property bool isActive: root.isActive
+            readonly property bool isHoveredOrHighlighted: brutalMouse.containsMouse
+
+            readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
+            readonly property real liftSpace: 1
+            readonly property real borderSize: Math.max(1.6, s(2))
+            readonly property real cornerRadius: s(root.isCompact ? 6 : 7)
+            readonly property real hPad: s(root.isCompact ? 8 : 10)
+            readonly property real maxTotalWidth: s(root.isCompact ? 156 : 164)
+            readonly property real extraSpace: shadowOffset + liftSpace
+
+            readonly property color inkColor: "#141417"
+            readonly property color baseFill: isActive ? root.moduleAccent : "#fdf6ee"
+            readonly property color plateFill: brutalMouse.containsMouse ? Qt.lighter(baseFill, 1.05) : baseFill
+            readonly property color fgColor: isActive ? ThemeBackend.onColor(baseFill) : inkColor
+
+            TextMetrics {
+                id: brutalIconMetrics
+                font.family: ThemeBackend.iconFont
+                font.pixelSize: s(root.isCompact ? 13 : 14)
+                text: root.showIcon ? root.effectiveIcon : ""
+            }
+
+            TextMetrics {
+                id: brutalNameMetrics
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                font.weight: Font.Black
+                text: root.showName ? root.effectiveName : ""
+            }
+
+            readonly property real iconW: root.showIcon ? Math.ceil(brutalIconMetrics.advanceWidth) : 0
+            readonly property real textW: root.showName ? Math.ceil(brutalNameMetrics.advanceWidth) : 0
+            readonly property real contentGap: (root.showIcon && root.showName) ? s(6) : 0
+            readonly property real rawPlateW: (root.showIcon || root.showName)
+                ? (hPad * 2 + iconW + contentGap + textW)
+                : 0
+            readonly property real clampedPlateW: Math.min(maxTotalWidth - extraSpace, rawPlateW)
+
+            height: s(root.isCompact ? 28 : 30)
+            implicitHeight: height
+            implicitWidth: clampedPlateW > 0 ? (clampedPlateW + extraSpace) : 0
+            width: implicitWidth
+            Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: brutalMouse.pressed
+                ? (liftSpace + shadowOffset)
+                : (brutalMouse.containsMouse ? 0 : liftSpace)
+
+            opacity: initAnimTrigger ? 1.0 : 0.0
+            transform: Translate {
+                y: brutalWifiPill.initAnimTrigger ? 0 : s(15)
+                Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutQuint } }
+            }
+            Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+
+            // Hard drop shadow (គ្មាន Blur)
+            Rectangle {
+                visible: brutalWifiPill.plateW > 0
+                x: brutalWifiPill.liftSpace + brutalWifiPill.shadowOffset
+                y: brutalWifiPill.liftSpace + brutalWifiPill.shadowOffset
+                width: brutalWifiPill.plateW
+                height: brutalWifiPill.plateH
+                radius: brutalWifiPill.cornerRadius
+                color: brutalWifiPill.inkColor
+            }
+
+            // Main Neo-Brutal button plate
+            Rectangle {
+                id: brutalPlate
+                visible: brutalWifiPill.plateW > 0
+                x: brutalWifiPill.plateShift
+                y: brutalWifiPill.plateShift
+                width: brutalWifiPill.plateW
+                height: brutalWifiPill.plateH
+                radius: brutalWifiPill.cornerRadius
+                color: brutalWifiPill.plateFill
+                border.width: brutalWifiPill.borderSize
+                border.color: brutalWifiPill.inkColor
+
+                Behavior on x { NumberAnimation { duration: brutalMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: brutalWifiPill.hPad
+                    anchors.rightMargin: brutalWifiPill.hPad
+                    spacing: brutalWifiPill.contentGap
+
+                    Text {
+                        visible: root.showIcon
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.effectiveIcon
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(root.isCompact ? 13 : 14)
+                        color: brutalWifiPill.fgColor
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                    }
+
+                    Text {
+                        visible: root.showName
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.effectiveName
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                        font.weight: Font.Black
+                        elide: Text.ElideRight
+                        color: brutalWifiPill.fgColor
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                    }
+                }
+            }
+
+            MouseArea {
+                id: brutalMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.togglePanel("network", "wifi")
+            }
+        }
+    }
+
+    // Neo-Brutalism style (Side / Vertical Bar)
+    Component {
+        id: sideBrutalComponent
+
+        Item {
+            id: brutalWifiSide
+            property bool isActive: root.isActive
+            readonly property bool isHoveredOrHighlighted: brutalSideMouse.containsMouse
+
+            readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
+            readonly property real liftSpace: 1
+            readonly property real borderSize: Math.max(1.6, s(2))
+            readonly property real cornerRadius: s(root.isCompact ? 6 : 7)
+            readonly property real extraSpace: shadowOffset + liftSpace
+
+            readonly property color inkColor: "#141417"
+            readonly property color baseFill: isActive ? root.moduleAccent : "#fdf6ee"
+            readonly property color plateFill: brutalSideMouse.containsMouse ? Qt.lighter(baseFill, 1.05) : baseFill
+            readonly property color fgColor: isActive ? ThemeBackend.onColor(baseFill) : inkColor
+
+            width: s(root.isCompact ? 28 : 30)
+            height: (root.showIcon || root.showName) ? s(root.isCompact ? 28 : 30) : 0
+            implicitWidth: width
+            implicitHeight: height
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: brutalSideMouse.pressed
+                ? (liftSpace + shadowOffset)
+                : (brutalSideMouse.containsMouse ? 0 : liftSpace)
+
+            Rectangle {
+                visible: brutalWifiSide.plateH > 0
+                x: brutalWifiSide.liftSpace + brutalWifiSide.shadowOffset
+                y: brutalWifiSide.liftSpace + brutalWifiSide.shadowOffset
+                width: brutalWifiSide.plateW
+                height: brutalWifiSide.plateH
+                radius: brutalWifiSide.cornerRadius
+                color: brutalWifiSide.inkColor
+            }
+
+            Rectangle {
+                visible: brutalWifiSide.plateH > 0
+                x: brutalWifiSide.plateShift
+                y: brutalWifiSide.plateShift
+                width: brutalWifiSide.plateW
+                height: brutalWifiSide.plateH
+                radius: brutalWifiSide.cornerRadius
+                color: brutalWifiSide.plateFill
+                border.width: brutalWifiSide.borderSize
+                border.color: brutalWifiSide.inkColor
+
+                Behavior on x { NumberAnimation { duration: brutalSideMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalSideMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.showIcon
+                        ? root.effectiveIcon
+                        : (root.effectiveName.length > 3 ? root.effectiveName.substring(0, 3) : root.effectiveName)
+                    font.family: root.showIcon ? ThemeBackend.iconFont : ThemeBackend.fontFamily
+                    font.pixelSize: root.showIcon ? s(root.isCompact ? 13 : 14) : s(root.isCompact ? 8.5 : 9.5)
+                    font.weight: root.showIcon ? Font.Normal : Font.Black
+                    color: brutalWifiSide.fgColor
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                }
+            }
+
+            MouseArea {
+                id: brutalSideMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.togglePanel("network", "wifi")
             }
         }
     }

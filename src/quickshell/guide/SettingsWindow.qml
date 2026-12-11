@@ -145,6 +145,8 @@ FloatingWindow {
         id: guidePopup
         anchors.fill: parent
         hostWindow: settingsWin
+        // Window mode: no Liquid Glass (popup-only, see GuidePopup).
+        asWindow: true
         visible: settingsWin.visible
     }
 }

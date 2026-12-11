@@ -58,6 +58,7 @@ BarFaceBase {
 
     function faceSourceFor(style) {
         if (style === "prism") return Qt.resolvedUrl("PrismFace.qml");
+        if (style === "brutal") return Qt.resolvedUrl("BrutalFace.qml");
         return Qt.resolvedUrl("DefaultFace.qml");
     }
 

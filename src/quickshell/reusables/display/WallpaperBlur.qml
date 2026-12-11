@@ -39,9 +39,11 @@ Item {
     property Item field: null
     property real bezelSize: Math.max(5, Math.min(26, Math.min(width, height) * 0.36))
 
-    // Own override wins; otherwise follow global theme. (Do NOT inherit the
-    // host's liquid here - that made faces paint a second liquid card.)
-    readonly property bool liquid: liquidOverride >= 0 ? liquidOverride === 1 : ThemeBackend.liquidGlass
+    // Own override wins; otherwise follow global theme unless an ancestor
+    // forced glass off (inheritedGlassOff, Settings window mode). (Do NOT
+    // inherit the host's liquid here - that made faces paint a second
+    // liquid card.)
+    readonly property bool liquid: liquidOverride >= 0 ? liquidOverride === 1 : (!inheritedGlassOff && ThemeBackend.liquidGlass)
     readonly property real blurPad: liquid ? 0 : 64 * Math.max(1, blurStrength)
     readonly property bool isGlassBackdrop: true
     readonly property Item texture: sceneLoader.item ? sceneLoader.item.texture : null
@@ -59,6 +61,7 @@ Item {
     Component.onCompleted: {
         widgetHost = Nesting.findWidgetLiquidHost(root);
         inheritedOwner = findInheritedOwner();
+        glassOverrideOwner = findGlassOverrideOwner();
         coordOwner = findCoordOwner();
         sharedProvider = findSharedProvider();
         parentBlur = findParentBlur();
@@ -88,12 +91,35 @@ Item {
     property rect sharedCropRect: Qt.rect(0, 0, 1, 1)
     readonly property var inheritedScreen: inheritedOwner ? inheritedOwner.glassScreen : null
     readonly property Item inheritedSpace: (inheritedOwner && inheritedOwner.glassSpace) ? inheritedOwner.glassSpace : null
+    // Snapshot owners can pin their glass to the still wallpaper instead of
+    // the engine's live frames (the redactor stage does this). Default stays
+    // live for lock/notifications.
+    readonly property bool inheritedLiveSnapshot: inheritedOwner ? (inheritedOwner.glassLiveSnapshot !== undefined ? inheritedOwner.glassLiveSnapshot === true : true) : true
+
+    // Ancestor forcing glass off (Settings window mode: Liquid Glass is
+    // popup-only, see GuidePopup.glassLiquidOverride). Followed only when
+    // this surface has no explicit liquidOverride of its own, so content
+    // like widget previews keeps its own glass setting.
+    property Item glassOverrideOwner: null
+    readonly property int inheritedGlassLiquidOverride: glassOverrideOwner ? glassOverrideOwner.glassLiquidOverride : -1
+    readonly property bool inheritedGlassOff: liquidOverride < 0 && inheritedGlassLiquidOverride === 0
 
     function findInheritedOwner() {
         let e = root.parent;
         let d = 0;
         while (e && d < 64) {
             if (e.glassScreen !== undefined) return e;
+            e = e.parent;
+            d++;
+        }
+        return null;
+    }
+
+    function findGlassOverrideOwner() {
+        let e = root.parent;
+        let d = 0;
+        while (e && d < 96) {
+            if (e.glassLiquidOverride !== undefined) return e;
             e = e.parent;
             d++;
         }
@@ -140,6 +166,12 @@ Item {
         let d = 0;
         while (e && d < 64) {
             if (e.glassScrollY !== undefined) return e;
+            // A Flickable (or ListView/GridView) ancestor: scrolling moves
+            // this surface in its window without changing its own x/y, so
+            // geometry must refresh on scroll or the sampled wallpaper
+            // stays anchored to the old rect and streaks behind the
+            // moving surface.
+            if (e.flickableDirection !== undefined && e.contentY !== undefined) return e;
             e = e.parent;
             d++;
         }
@@ -149,6 +181,7 @@ Item {
     onParentChanged: {
         widgetHost = Nesting.findWidgetLiquidHost(root);
         inheritedOwner = findInheritedOwner();
+        glassOverrideOwner = findGlassOverrideOwner();
         coordOwner = findCoordOwner();
         sharedProvider = findSharedProvider();
         parentBlur = findParentBlur();
@@ -161,9 +194,16 @@ Item {
     readonly property var hostScreen: effectiveScreenOverride ? effectiveScreenOverride : (hostWindow ? hostWindow.screen : null)
     readonly property string screenName: hostScreen && hostScreen.name ? hostScreen.name : ""
     readonly property bool parentVisible: parent ? parent.visible : true
-    readonly property bool active: completed && surfaceEnabled && parentVisible && (alwaysOn || liquidOverride === 1 || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    readonly property bool active: completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
+    // Snapshot surfaces (redactor stage, lock screen, notifications) used to
+    // sample the static current_wallpaper PNG, which never changes while a
+    // video plays - their liquid glass froze on one frame. The engine still
+    // publishes live layer JPGs for that screen; files are safe to read from
+    // another window, so snapshot surfaces can follow them in realtime too.
+    readonly property var snapshotEngine: (snapshotMode && root.inheritedLiveSnapshot) ? (screenName !== "" ? (Wallpaper.engines[screenName] || null) : null) : null
+    readonly property bool snapshotLiveVideo: snapshotEngine ? (snapshotEngine.activeLayer === 0 ? snapshotEngine.isVideoA === true : snapshotEngine.isVideoB === true) : false
     readonly property bool useSharedBlur: !root.liquid && root.tint === 0 && root.field === null && root.maskItem === null && !root.snapshotMode && root.parentBlur !== null && root.parentBlur.active && !root.parentBlur.liquid && root.parentBlur.tint === 0 && root.parentBlur.blurStrength === root.blurStrength && root.parentBlur.blurTexture !== null
     readonly property bool useSharedProvider: !root.useSharedBlur && sharedProvider !== null && sharedProvider.live && !snapshotMode && sharedProvider.screenName === screenName && sharedProvider.newLayer !== null
 
@@ -178,19 +218,39 @@ Item {
     readonly property string snapshotPath: snapshotDir + (screenName !== "" ? "/current_wallpaper_" + screenName + ".png" : "/current_wallpaper.png")
     readonly property string snapshotUrl: "file://" + snapshotPath + "?rev=" + revision
 
-    function layerSource(slot) {
-        if (!root.active) return "";
-        if (!root.engine) return slot === 0 ? root.snapshotUrl : "";
-        const e = root.engine;
+    function engineLayerSource(e, slot) {
         if (slot === 0) {
-            if (e.isVideoA) return e.snapReadyA ? "file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA : "";
+            if (e.isVideoA) {
+                if (!e.snapReadyA) return "";
+                return e.layerFrameUrlA !== "" ? e.layerFrameUrlA : ("file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA);
+            }
             return e.pathA !== "" ? "file://" + e.pathA : "";
         }
-        if (e.isVideoB) return e.snapReadyB ? "file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB : "";
+        if (e.isVideoB) {
+            if (!e.snapReadyB) return "";
+            return e.layerFrameUrlB !== "" ? e.layerFrameUrlB : ("file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB);
+        }
         return e.pathB !== "" ? "file://" + e.pathB : "";
     }
 
-    readonly property int incomingSlot: engine ? engine.activeLayer : 0
+    function layerSource(slot) {
+        if (!root.active) return "";
+        if (!root.engine) {
+            // Snapshot surfaces prefer the engine's live layer snapshots
+            // when they exist, falling back to the static PNG.
+            if (root.snapshotEngine) {
+                const live = root.engineLayerSource(root.snapshotEngine, slot);
+                if (live !== "") return live;
+            }
+            // Static PNG fallback for either slot: during a wallpaper change
+            // the incoming live layer may not have a frame yet, and a blank
+            // source would blank the glass until the next grab.
+            return root.snapshotUrl;
+        }
+        return root.engineLayerSource(root.engine, slot);
+    }
+
+    readonly property int incomingSlot: engine ? engine.activeLayer : (snapshotEngine ? snapshotEngine.activeLayer : 0)
     // True while the engine's active layer is a playing video wallpaper.
     // The engine grabs fresh frames into the layer snapshot (bumping
     // snapRev); surfaces must repaint then or the glass stays frozen on
@@ -199,7 +259,10 @@ Item {
 
     property bool _liveRegistered: false
     function syncLiveRegistration() {
-        const want = root.active && root.liquid && !root.snapshotMode && root.liveVideo;
+        // Snapshot surfaces (redactor) count too: while the redactor stage is
+        // up, its live glass must keep the engine's grab timer running even
+        // if every desktop widget window is hidden behind the overlay.
+        const want = root.active && root.liquid && (root.snapshotMode ? root.snapshotLiveVideo : root.liveVideo);
         if (want === root._liveRegistered) return;
         root._liveRegistered = want;
         ThemeBackend.liveLiquidSurfaces = Math.max(0, ThemeBackend.liveLiquidSurfaces + (want ? 1 : -1));
@@ -220,7 +283,7 @@ Item {
         id: liveResyncTimer
         interval: 1000
         repeat: true
-        running: root.active && root.liquid && !root.snapshotMode
+        running: root.active && root.liquid
         onTriggered: root.resyncLiveRegistration()
     }
     readonly property string newSource: (!root.useSharedProvider && !root.useSharedBlur && root.active) ? layerSource(incomingSlot) : ""
@@ -230,8 +293,12 @@ Item {
     // Live standalone surfaces (desktop widget hosts) sample the engine's
     // /4 JPEG grab (480x270): rendering their layers at screen/2 upscaled
     // that 4x for zero extra detail. Match the grab resolution instead -
-    // same pixels on screen, a quarter of the layer fragment/decode cost.
-    readonly property real texDiv: (root.liveVideo && root.standalone) ? 4 : (liquid ? 2 : 4)
+    // same pixels on screen, a fraction of the layer fragment/decode cost.
+    // Snapshot surfaces (redactor) should decode the live frame at its real
+    // grab size (engine.grabDivisor): requesting a larger texture upscales
+    // every frame and gives the stage and glass different pixmap-cache keys,
+    // which showed as extra softness/jitter inside the card.
+    readonly property real texDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (liquid ? 2 : 4))
     readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / texDiv)), Math.max(1, Math.round(screenHeight / texDiv)))
 
     visible: active
@@ -242,7 +309,7 @@ Item {
     function refreshTexture() {
         // New live-video frame sampled: repaint for a beat so the glass
         // refraction/texture picks it up instead of freezing.
-        if (root.liveVideo) root.pokeTrack();
+        if (root.liveVideo || root.snapshotLiveVideo) root.pokeTrack();
         if (root.liquid) {
             if (root.consumers > 0 && root.texture) root.texture.scheduleUpdate();
         } else if (root.active) {
@@ -273,6 +340,8 @@ Item {
     onLiquidChanged: { syncLiveRegistration(); refreshTexture(); }
     onLiveVideoChanged: syncLiveRegistration()
     onEngineChanged: syncLiveRegistration()
+    onSnapshotEngineChanged: syncLiveRegistration()
+    onSnapshotLiveVideoChanged: syncLiveRegistration()
     onTintChanged: refreshTexture()
     onBlurStrengthChanged: refreshTexture()
 
@@ -404,6 +473,8 @@ Item {
             trackSettle.stop();
         }
     }
+    // (active registration is handled here; do not add a second
+    // onActiveChanged handler - QML ignores one of them.)
 
     Connections {
         target: root.hostWindow
@@ -425,10 +496,22 @@ Item {
         function onFrameChanged() { root.refreshGeometry(); }
     }
 
+    // Live layer snapshots on snapshot surfaces (redactor): repaint as the
+    // engine publishes each new video frame.
+    Connections {
+        target: root.snapshotEngine
+        ignoreUnknownSignals: true
+        function onSnapRevAChanged() { root.refreshTexture(); }
+        function onSnapRevBChanged() { root.refreshTexture(); }
+        function onActiveLayerChanged() { root.refreshTexture(); }
+    }
+
     Connections {
         target: root.active ? root.scrollOwner : null
         ignoreUnknownSignals: true
         function onGlassScrollYChanged() { root.refreshGeometry(); }
+        function onContentYChanged() { root.refreshGeometry(); }
+        function onContentXChanged() { root.refreshGeometry(); }
     }
 
     FileView {
@@ -753,8 +836,8 @@ Item {
                                 bottomLeftRadius: root.bottomLeftRadius
                                 bottomRightRadius: root.bottomRightRadius
                                 tintColor: ThemeBackend.base
-                                tintAmount: Math.max(root.tint, 0.12) * (1 - 0.5 * root.nest)
-                                frost: Math.max(0.5, root.blurStrength * 2.5) * 1.08 * (1 - 0.5 * root.nest)
+                                tintAmount: Math.max(root.tint, 0.08) * (1 - 0.5 * root.nest)
+                                frost: Math.max(0.35, root.blurStrength * 1.1) * 1.08 * (1 - 0.5 * root.nest)
                                 rim: root.rim * (1 - 0.35 * root.nest)
                                 nest: root.nest
                                 bezel: root.bezelSize

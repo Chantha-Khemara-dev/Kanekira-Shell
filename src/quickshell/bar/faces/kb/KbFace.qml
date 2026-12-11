@@ -15,12 +15,15 @@ BarPillFaceBase {
     id: root
 
     property string kbStyle: String(readSetting("kbStyle", "kb.style", "button"))
+    readonly property bool isBrutalStyle: kbStyle === "brutal"
     property bool showIcon: Boolean(readSetting("kbShowIcon", "kb.showIcon", true))
 
     pillStyle: kbStyle
     revealDelay: 100
     textSpacingVertical: s(isCompact ? 5 : 6)
-    pillSourceComponent: root.isVertical ? sideButtonComponent : topButtonComponent
+    pillSourceComponent: isBrutalStyle
+        ? (root.isVertical ? sideBrutalComponent : topBrutalComponent)
+        : (root.isVertical ? sideButtonComponent : topButtonComponent)
 
     readonly property bool lockLook: activeTarget ? activeTarget.lockLook === true : false
     readonly property string kbLayout: KeyboardLayout.layout
@@ -159,6 +162,245 @@ BarPillFaceBase {
                     seed: 41
                     bulbColor: Festive.red
                 }
+            }
+        }
+    }
+
+    // Neo-Brutalism tactile keycap style (Top / Horizontal Bar)
+    Component {
+        id: topBrutalComponent
+
+        Item {
+            id: brutalKbPill
+            property bool initAnimTrigger: root.isPreview
+            readonly property bool isHoveredOrHighlighted: brutalKbMouse.containsMouse
+
+            readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
+            readonly property real liftSpace: 1
+            readonly property real borderSize: Math.max(1.6, s(2))
+            readonly property real cornerRadius: s(root.lockLook ? 8 : (root.isCompact ? 5.5 : 6.5))
+            readonly property real hPad: s(root.isCompact ? 7 : 9)
+            readonly property real contentGap: root.showIcon ? s(5) : 0
+            readonly property real extraSpace: shadowOffset + liftSpace
+            readonly property real maxTotalWidth: s(root.isCompact ? 96 : 104)
+            readonly property real minTotalWidth: s(root.isCompact ? (root.showIcon ? 48 : 32) : (root.showIcon ? 52 : 36))
+
+            readonly property color inkColor: "#141417"
+            readonly property color keycapFill: brutalKbMouse.containsMouse ? "#ffe97d" : "#fff8f0"
+            readonly property color bevelFill: brutalKbMouse.containsMouse ? "#ebd04d" : "#e5d8c8"
+
+            TextMetrics {
+                id: kbIconMetrics
+                font.family: ThemeBackend.iconFont
+                font.pixelSize: s(root.isCompact ? 13 : 14)
+                text: root.showIcon ? "󰌌" : ""
+            }
+
+            TextMetrics {
+                id: kbTextMetrics
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                font.weight: Font.Black
+                text: root.kbLayout
+            }
+
+            readonly property real rawW: hPad * 2
+                + (root.showIcon ? Math.ceil(kbIconMetrics.advanceWidth) : 0)
+                + contentGap
+                + Math.ceil(kbTextMetrics.advanceWidth)
+                + extraSpace
+
+            height: s(root.lockLook ? 36 : (root.isCompact ? 28 : 30))
+            implicitHeight: height
+            implicitWidth: Math.max(minTotalWidth, Math.min(maxTotalWidth, rawW))
+            width: implicitWidth
+
+            Behavior on width {
+                enabled: barWindow && barWindow.startupCascadeFinished
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: brutalKbMouse.pressed
+                ? (liftSpace + shadowOffset)
+                : (brutalKbMouse.containsMouse ? 0 : liftSpace)
+
+            Timer {
+                running: !root.isPreview && (!module || module.moduleActive) && root.showLayout && !brutalKbPill.initAnimTrigger
+                interval: 70
+                onTriggered: brutalKbPill.initAnimTrigger = true
+            }
+
+            opacity: initAnimTrigger ? 1.0 : 0.0
+            transform: Translate {
+                y: brutalKbPill.initAnimTrigger ? 0 : s(15)
+                Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutQuint } }
+            }
+            Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+
+            // Hard drop shadow (គ្មាន Blur)
+            Rectangle {
+                x: brutalKbPill.liftSpace + brutalKbPill.shadowOffset
+                y: brutalKbPill.liftSpace + brutalKbPill.shadowOffset
+                width: brutalKbPill.plateW
+                height: brutalKbPill.plateH
+                radius: brutalKbPill.cornerRadius
+                color: brutalKbPill.inkColor
+            }
+
+            // Keycap plate
+            Rectangle {
+                x: brutalKbPill.plateShift
+                y: brutalKbPill.plateShift
+                width: brutalKbPill.plateW
+                height: brutalKbPill.plateH
+                radius: brutalKbPill.cornerRadius
+                color: brutalKbPill.keycapFill
+                border.width: brutalKbPill.borderSize
+                border.color: brutalKbPill.inkColor
+
+                Behavior on x { NumberAnimation { duration: brutalKbMouse.pressed ? 50 : 90; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalKbMouse.pressed ? 50 : 90; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                // Subtle flat keycap bottom bevel
+                Rectangle {
+                    visible: !brutalKbMouse.pressed
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: brutalKbPill.borderSize + 2
+                    anchors.rightMargin: brutalKbPill.borderSize + 2
+                    anchors.bottomMargin: brutalKbPill.borderSize
+                    height: 2
+                    radius: 1
+                    color: brutalKbPill.bevelFill
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: brutalKbMouse.pressed ? 0 : -0.5
+                    width: Math.min(implicitWidth, parent.width - brutalKbPill.hPad * 2)
+                    spacing: brutalKbPill.contentGap
+
+                    Text {
+                        visible: root.showIcon
+                        Layout.alignment: Qt.AlignVCenter
+                        text: "󰌌"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(root.isCompact ? 13 : 14)
+                        color: brutalKbPill.inkColor
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        Layout.fillWidth: true
+                        horizontalAlignment: root.showIcon ? Text.AlignLeft : Text.AlignHCenter
+                        elide: Text.ElideRight
+                        text: root.kbLayout
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                        font.weight: Font.Black
+                        color: brutalKbPill.inkColor
+                    }
+                }
+            }
+
+            MouseArea {
+                id: brutalKbMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.switchLayout()
+            }
+        }
+    }
+
+    // Neo-Brutalism tactile keycap style (Side / Vertical Bar)
+    Component {
+        id: sideBrutalComponent
+
+        Item {
+            id: brutalKbSide
+            readonly property bool isHoveredOrHighlighted: brutalSideMouse.containsMouse
+
+            readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
+            readonly property real liftSpace: 1
+            readonly property real borderSize: Math.max(1.6, s(2))
+            readonly property real cornerRadius: s(root.isCompact ? 5.5 : 6.5)
+            readonly property real extraSpace: shadowOffset + liftSpace
+
+            readonly property color inkColor: "#141417"
+            readonly property color keycapFill: brutalSideMouse.containsMouse ? "#ffe97d" : "#fff8f0"
+            readonly property color bevelFill: brutalSideMouse.containsMouse ? "#ebd04d" : "#e5d8c8"
+
+            width: s(root.isCompact ? 28 : 30)
+            height: s(root.isCompact ? 28 : 30)
+            implicitWidth: width
+            implicitHeight: height
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: brutalSideMouse.pressed
+                ? (liftSpace + shadowOffset)
+                : (brutalSideMouse.containsMouse ? 0 : liftSpace)
+
+            Rectangle {
+                x: brutalKbSide.liftSpace + brutalKbSide.shadowOffset
+                y: brutalKbSide.liftSpace + brutalKbSide.shadowOffset
+                width: brutalKbSide.plateW
+                height: brutalKbSide.plateH
+                radius: brutalKbSide.cornerRadius
+                color: brutalKbSide.inkColor
+            }
+
+            Rectangle {
+                x: brutalKbSide.plateShift
+                y: brutalKbSide.plateShift
+                width: brutalKbSide.plateW
+                height: brutalKbSide.plateH
+                radius: brutalKbSide.cornerRadius
+                color: brutalKbSide.keycapFill
+                border.width: brutalKbSide.borderSize
+                border.color: brutalKbSide.inkColor
+
+                Behavior on x { NumberAnimation { duration: brutalSideMouse.pressed ? 50 : 90; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalSideMouse.pressed ? 50 : 90; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                Rectangle {
+                    visible: !brutalSideMouse.pressed
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: brutalKbSide.borderSize + 2
+                    anchors.rightMargin: brutalKbSide.borderSize + 2
+                    anchors.bottomMargin: brutalKbSide.borderSize
+                    height: 2
+                    radius: 1
+                    color: brutalKbSide.bevelFill
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: brutalSideMouse.pressed ? 0 : -0.5
+                    text: root.kbLayout
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: s(root.isCompact ? 10 : 11)
+                    font.weight: Font.Black
+                    color: brutalKbSide.inkColor
+                }
+            }
+
+            MouseArea {
+                id: brutalSideMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.switchLayout()
             }
         }
     }

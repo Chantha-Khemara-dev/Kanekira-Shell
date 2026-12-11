@@ -1,4 +1,6 @@
 import QtQuick
+import QtQuick.Shapes
+import QtQuick.Effects
 import "../../"
 import ".."
 import "../../reusables"
@@ -22,9 +24,6 @@ Item {
 
     property int currentZ: index
     z: (widgetProxy.isSelected ? 50000 : 0) + currentZ
-    // Exposed for the workspace stacking fix: while a widget is selected
-    // or its settings sheet is open, the editing chrome (pill/handles/
-    // sheet) must render above the stage bar/dock previews.
     readonly property bool sheetOpen: bottomChrome.sheetOpen
     opacity: (redactorMode.selectedId === "" || widgetProxy.isSelected) ? 1.0 : 0.6
     Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -47,9 +46,9 @@ Item {
         WidgetSync.bringToFront(redactorMode.redactorWindow.safeMonitorName, String(widgetProxy.wId));
     }
 
-    property real selectionGap: s(8)
+    // ចន្លោះកងជុំវិញ Widget ឱ្យជិតស្អាតដូច iRiS
+    property real selectionGap: s(5)
 
-    // Frost behind the face while it is edited: the same amount the widget will wear on the desktop.
     readonly property real wBlur: {
         const raw = (model && model.wBlur !== undefined) ? model.wBlur : undefined;
         const v = Number(raw);
@@ -61,9 +60,7 @@ Item {
         const v = Number(raw);
         return raw === undefined || raw === null || raw === "" || isNaN(v) ? 0 : Math.max(0, Math.min(100, v));
     }
-    // Per-widget Liquid Glass (0/1 in the model row; absent = follow theme).
     readonly property var wLiquidRaw: (model && model.wLiquid !== undefined) ? model.wLiquid : undefined
-    // -1 = cleared override ("shared", follows theme): ListModel cannot unset a role.
     readonly property bool hasLiquidOverride: widgetProxy.wLiquidRaw !== undefined && widgetProxy.wLiquidRaw !== null && widgetProxy.wLiquidRaw !== ""
         && widgetProxy.wLiquidRaw !== -1 && widgetProxy.wLiquidRaw !== "-1"
     readonly property bool liquidEnabled: widgetProxy.hasLiquidOverride
@@ -71,11 +68,12 @@ Item {
         : ThemeBackend.liquidGlass
     readonly property int liquidOverride: widgetProxy.hasLiquidOverride ? (widgetProxy.liquidEnabled ? 1 : 0) : -1
     readonly property bool liquidForcedOn: widgetProxy.hasLiquidOverride && widgetProxy.liquidEnabled
-    readonly property bool glassBgVisible: widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0 || widgetProxy.liquidForcedOn
+    readonly property bool sharedPlateOn: widgetProxy.widgetBlurOverride < 0 && widgetProxy.widgetGlassOverride < 0
+        && widgetProxy.liquidOverride < 0 && !!preview.item && preview.item.wantsSharedPlate === true
+    readonly property bool glassBgVisible: widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0 || widgetProxy.liquidForcedOn || widgetProxy.sharedPlateOn
     readonly property real glassFillAlpha: widgetProxy.wGlass > 0
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - widgetProxy.wGlass / 100)))
         : ThemeBackend.elementOpacity
-    // Per-widget corners/outline (iRiS Look). Absent = theme radius / border on.
     readonly property real wCornerRadius: {
         const raw = (model && model.wRadius !== undefined) ? model.wRadius : undefined;
         const v = Number(raw);
@@ -87,11 +85,9 @@ Item {
         const v = Number(raw);
         return raw !== undefined && raw !== null && raw !== "" && !isNaN(v) && v >= 0;
     }
-    // Host → face binding (mirrors Widget.qml): -1 = Auto.
     readonly property real widgetCornerRadius: widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius : -1
     readonly property real outlineRadius: widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius
         : ThemeBackend.clampedBorderRadius
-    // Host → face plate overrides (Background cards): -1 = Shared.
     readonly property real widgetBlurOverride: {
         const raw = (model && model.wBlur !== undefined) ? model.wBlur : undefined;
         const v = Number(raw);
@@ -267,13 +263,6 @@ Item {
         let limitX = redactorMode.safeWidth;
         let limitY = redactorMode.safeHeight;
 
-        // Only shrink when the rotated bounding box cannot fit the safe
-        // area at ANY position. Previously this used the distance from
-        // the widget center to the edges (plus the toolbar's window Y
-        // mixed into model coordinates), so rotating a wide widget near
-        // the bottom/toolbar destructively shrank it — rotating back
-        // never restored the size. The position clamp below already
-        // keeps the rotated box on screen by moving, not resizing.
         let scaleX = (limitX > 0 && unscaledBW > limitX) ? (limitX / unscaledBW) : 1.0;
         let scaleY = (limitY > 0 && unscaledBH > limitY) ? (limitY / unscaledBH) : 1.0;
         let scale = Math.min(scaleX, scaleY);
@@ -511,7 +500,6 @@ Item {
             intervalMs: (Number(model.randomInterval) > 0 ? Number(model.randomInterval) : (model.wProps && Number(model.wProps.randomInterval) > 0 ? Number(model.wProps.randomInterval) : 300)) * 1000
         }
 
-        // While the widget is edited, its face sits on the frost/glass it will wear on the desktop
         Rectangle {
             anchors.fill: parent
             radius: widgetProxy.wCornerRadius
@@ -519,7 +507,6 @@ Item {
             clip: true
             visible: widgetProxy.glassBgVisible
 
-            // 1. Wallpaper Blur layer (active and blurring strictly when wBlur > 0)
             WallpaperBlur {
                 id: proxyBlur
                 anchors.fill: parent
@@ -534,145 +521,140 @@ Item {
                 standalone: true
             }
 
-            // While editing, the proxy moves (drag) and the stage zooms/scales:
-            // neither changes this blur's own x/y, so its geometry tracking
-            // would never re-fire and the captured wallpaper stayed stale
-            // until the desktop window recaptured the scene after Done.
-            // Keep poking geometry tracking at frame rate while glass shows;
-            // refreshGeometry() is sig-cached, so this is cheap when still.
+            WallpaperBlur {
+                id: proxySharedBlur
+                anchors.fill: parent
+                radius: parent.radius
+                visible: widgetProxy.sharedPlateOn
+            }
+
             Timer {
                 interval: 16
                 repeat: true
                 running: widgetProxy.glassBgVisible
-                onTriggered: proxyBlur.pokeTrack()
+                onTriggered: { proxyBlur.pokeTrack(); if (widgetProxy.sharedPlateOn) proxySharedBlur.pokeTrack(); }
             }
 
-            // 2. Tinted Glass / Frosted Surface layer (independent of theme opacity)
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: {
                     if (!widgetProxy.glassBgVisible) return "transparent";
+                    if (widgetProxy.sharedPlateOn) return Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity);
                     let c = ThemeBackend.base;
                     if (widgetProxy.wGlass > 0) {
-                        // Glass mode: transparency scales with wGlass
-                        let alpha = Math.max(0.06, 0.52 * (1.0 - (widgetProxy.wGlass / 100) * 0.85));
+                        let alpha = Math.max(0.16, 0.55 * (1.0 - (widgetProxy.wGlass / 100) * 0.8));
                         return Qt.rgba(c.r, c.g, c.b, alpha);
                     } else if (widgetProxy.liquidForcedOn && widgetProxy.wBlur <= 0) {
-                        // Liquid only: let the liquid scene show through
-                        return Qt.rgba(c.r, c.g, c.b, 0.10);
+                        return Qt.rgba(c.r, c.g, c.b, 0.25);
                     } else {
-                        // Blur only: solid frosted container tint
                         return Qt.rgba(c.r, c.g, c.b, 0.55);
                     }
                 }
             }
 
-            // 3. Glass / border highlight (overlay above preview owns it when visible)
             border.width: widgetProxy.outlineOn && !widgetProxy.outlineOverlayVisible ? 1 : 0
             border.color: widgetProxy.wGlass > 0
                 ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (widgetProxy.wGlass / 100) * 0.22))
                 : Qt.alpha(ThemeBackend.mauve, 0.25)
         }
 
-        // Bounds-clip the preview. Rounded corners come from the
-        // host→face `widgetCornerRadius` binding (Rectangle clip is square-only).
         Rectangle {
             anchors.fill: parent
             radius: widgetProxy.wCornerRadius
             color: "transparent"
             clip: true
 
-        Loader {
-            id: preview
-            asynchronous: true
-            enabled: false
-            property string widgetId: String(widgetProxy.wId)
-            property string wImagePath: imgResolver.resolved
-            property string imagePath: imgResolver.resolved
-            property string path: imgResolver.resolved
-            anchors.fill: parent
-            opacity: widgetProxy.isSelected ? Math.max(0.35, widgetProxy.wOpacity) : widgetProxy.wOpacity
-            source: WidgetRegistry.faceFile(widgetProxy.wType, widgetProxy.wVariant)
-            onLoaded: {
-                if (item) {
-                    try {
-                        item.visible = Qt.binding(() => redactorMode.redactorWindow.visible);
-                        if (item.previewMode !== undefined) {
-                            item.previewMode = true;
-                        }
-                        if (item.widgetId !== undefined) {
-                            item.widgetId = Qt.binding(() => preview.widgetId);
-                        }
-                        if (item.imagePath !== undefined) {
-                            item.imagePath = Qt.binding(() => imgResolver.resolved);
-                        }
-                        if (item.wImagePath !== undefined) {
-                            item.wImagePath = Qt.binding(() => imgResolver.resolved);
-                        }
-                        if (item.path !== undefined) {
-                            item.path = Qt.binding(() => imgResolver.resolved);
-                        }
-                        if (item.widgetCornerRadius !== undefined) {
-                            item.widgetCornerRadius = Qt.binding(() => widgetProxy.widgetCornerRadius);
-                        }
-                        if (item.source !== undefined && typeof item.source === "string") {
-                            item.source = Qt.binding(() => imgResolver.resolved);
-                        }
-                    } catch (e) {}
+            Loader {
+                id: preview
+                asynchronous: true
+                enabled: false
+                property string widgetId: String(widgetProxy.wId)
+                property string wImagePath: imgResolver.resolved
+                property string imagePath: imgResolver.resolved
+                property string path: imgResolver.resolved
+                anchors.fill: parent
+                opacity: widgetProxy.isSelected ? Math.max(0.35, widgetProxy.wOpacity) : widgetProxy.wOpacity
+                source: WidgetRegistry.faceFile(widgetProxy.wType, widgetProxy.wVariant)
+                onLoaded: {
+                    if (item) {
+                        try {
+                            item.visible = Qt.binding(() => redactorMode.redactorWindow.visible);
+                            if (item.previewMode !== undefined) {
+                                item.previewMode = true;
+                            }
+                            if (item.widgetId !== undefined) {
+                                item.widgetId = Qt.binding(() => preview.widgetId);
+                            }
+                            if (item.imagePath !== undefined) {
+                                item.imagePath = Qt.binding(() => imgResolver.resolved);
+                            }
+                            if (item.wImagePath !== undefined) {
+                                item.wImagePath = Qt.binding(() => imgResolver.resolved);
+                            }
+                            if (item.path !== undefined) {
+                                item.path = Qt.binding(() => imgResolver.resolved);
+                            }
+                            if (item.widgetCornerRadius !== undefined) {
+                                item.widgetCornerRadius = Qt.binding(() => widgetProxy.widgetCornerRadius);
+                            }
+                            if (item.source !== undefined && typeof item.source === "string") {
+                                item.source = Qt.binding(() => imgResolver.resolved);
+                            }
+                        } catch (e) {}
 
-                    let activeModel = redactorMode.activeWidgetsModel;
-                    let row = (activeModel && widgetProxy.wIndex >= 0 && widgetProxy.wIndex < activeModel.count) ? activeModel.get(widgetProxy.wIndex) : null;
-                    if (row) {
-                        let standardKeys = WidgetRegistry.standardKeys || [
-                            "wType", "wVariant", "wX", "wY", "wWidth", "wHeight",
-                            "wOpacity", "wRotation", "wImagePath", "wId"
-                        ];
-                        let ignoredProps = [
-                            "objectName", "destroyed", "deleteLater", "parent", "data",
-                            "resources", "children", "visible", "enabled", "x", "y", "z",
-                            "width", "height", "opacity", "rotation", "scale"
-                        ];
-                        for (let k in row) {
-                            if (!k || typeof k !== "string") continue;
-                            if (k.endsWith("Changed") || k.startsWith("on") || typeof row[k] === "function" || row[k] === undefined) continue;
-                            if (ignoredProps.includes(k) || standardKeys.includes(k)) continue;
-                            try {
-                                if (item[k] !== undefined && item[k] !== row[k]) {
-                                    item[k] = row[k];
-                                }
-                            } catch (e) {}
+                        let activeModel = redactorMode.activeWidgetsModel;
+                        let row = (activeModel && widgetProxy.wIndex >= 0 && widgetProxy.wIndex < activeModel.count) ? activeModel.get(widgetProxy.wIndex) : null;
+                        if (row) {
+                            let standardKeys = WidgetRegistry.standardKeys || [
+                                "wType", "wVariant", "wX", "wY", "wWidth", "wHeight",
+                                "wOpacity", "wRotation", "wImagePath", "wId"
+                            ];
+                            let ignoredProps = [
+                                "objectName", "destroyed", "deleteLater", "parent", "data",
+                                "resources", "children", "visible", "enabled", "x", "y", "z",
+                                "width", "height", "opacity", "rotation", "scale"
+                            ];
+                            for (let k in row) {
+                                if (!k || typeof k !== "string") continue;
+                                if (k.endsWith("Changed") || k.startsWith("on") || typeof row[k] === "function" || row[k] === undefined) continue;
+                                if (ignoredProps.includes(k) || standardKeys.includes(k)) continue;
+                                try {
+                                    if (item[k] !== undefined && item[k] !== row[k]) {
+                                        item[k] = row[k];
+                                    }
+                                } catch (e) {}
+                            }
+                        }
+                        let res = redactorMode.gridEnabled
+                            ? redactorMode.geometry.snapBoxToGrid(item, model.wX, model.wY, model.wWidth, model.wHeight)
+                            : redactorMode.geometry.clampResize(item, model.wWidth, model.wHeight, 0, 0, true);
+
+                        let changed = false;
+                        if (res.x !== undefined && (model.wX !== res.x || model.wY !== res.y)) {
+                            model.wX = res.x;
+                            model.wY = res.y;
+                            changed = true;
+                        }
+                        if (res.w !== model.wWidth || res.h !== model.wHeight) {
+                            model.wWidth = res.w;
+                            model.wHeight = res.h;
+                            changed = true;
+                        }
+                        if (changed && !redactorMode.isInitializing) {
+                            widgetProxy.triggerSync();
                         }
                     }
-                    let res = redactorMode.gridEnabled
-                        ? redactorMode.geometry.snapBoxToGrid(item, model.wX, model.wY, model.wWidth, model.wHeight)
-                        : redactorMode.geometry.clampResize(item, model.wWidth, model.wHeight, 0, 0, true);
-
-                    let changed = false;
-                    if (res.x !== undefined && (model.wX !== res.x || model.wY !== res.y)) {
-                        model.wX = res.x;
-                        model.wY = res.y;
-                        changed = true;
-                    }
-                    if (res.w !== model.wWidth || res.h !== model.wHeight) {
-                        model.wWidth = res.w;
-                        model.wHeight = res.h;
-                        changed = true;
-                    }
-                    if (changed && !redactorMode.isInitializing) {
-                        widgetProxy.triggerSync();
+                    if (typeof redactorMode.tryBeginEnter === "function") {
+                        redactorMode.tryBeginEnter();
                     }
                 }
-                if (typeof redactorMode.tryBeginEnter === "function") {
-                    redactorMode.tryBeginEnter();
+                onStatusChanged: {
+                    if (status === Loader.Error && typeof redactorMode.tryBeginEnter === "function") {
+                        redactorMode.tryBeginEnter();
+                    }
                 }
             }
-            onStatusChanged: {
-                if (status === Loader.Error && typeof redactorMode.tryBeginEnter === "function") {
-                    redactorMode.tryBeginEnter();
-                }
-            }
-        }
         }
 
         // Outline above the preview (mirrors desktop Widget.qml).
@@ -686,23 +668,77 @@ Item {
                 : Qt.alpha(ThemeBackend.mauve, 0.42)
         }
 
+        // ── iRiS-Style Selection Ring + Glow + Curved Bottom-Right Resize Arc ──
         Item {
             id: selectionUI
             z: 30
             anchors.fill: parent
             anchors.margins: -widgetProxy.selectionGap
-            // Dim while the settings sheet covers part of the widget, so
-            // the outline does not draw across/behind the sheet.
-            opacity: widgetProxy.isSelected ? (bottomChrome.sheetOpen ? 0.25 : 1.0) : 0.0
-            visible: opacity > 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            opacity: widgetProxy.isSelected ? 1.0 : 0.0
+            visible: opacity > 0.001
+            Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             property bool isAspectLocked: preview.item && preview.item.minAspect !== undefined && preview.item.maxAspect !== undefined && preview.item.minAspect === preview.item.maxAspect && preview.item.minAspect > 0
             readonly property bool isRotated90: Math.abs(Math.round(widgetProxy.wRotation || 0)) % 180 !== 0
+            readonly property color ringColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.peach) ? ThemeBackend.peach : "#f5a97f"
+            readonly property real ringRadius: Math.min(Math.min(width, height) / 2, widgetProxy.outlineRadius + widgetProxy.selectionGap)
 
-            SelectionOutline {
+            // 1. Soft Outer Glow
+            Rectangle {
                 anchors.fill: parent
-                running: widgetProxy.isSelected && selectionUI.opacity > 0.001
+                radius: selectionUI.ringRadius
+                color: "transparent"
+                border.width: s(4)
+                border.color: Qt.alpha(selectionUI.ringColor, 0.35)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: 0.7
+                    blurMax: 16
+                }
+            }
+
+            // 2. Main Crisp Concentric Border
+            Rectangle {
+                anchors.fill: parent
+                radius: selectionUI.ringRadius
+                color: "transparent"
+                border.width: s(2)
+                border.color: selectionUI.ringColor
+            }
+
+            // 3. Bottom-Right Curved Resize Arc (iRiS signature corner handle)
+            Shape {
+                id: resizeArc
+                visible: !widgetProxy.isLocked
+                readonly property real arcOffset: s(5)
+                readonly property real arcRadius: selectionUI.ringRadius + arcOffset
+                readonly property real pad: s(8)
+                width: arcRadius + pad + s(4)
+                height: arcRadius + pad + s(4)
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: -pad
+                anchors.bottomMargin: -pad
+                antialiasing: true
+                layer.enabled: true
+                layer.samples: 4
+
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: selectionUI.ringColor
+                    strokeWidth: s(2.4)
+                    capStyle: ShapePath.RoundCap
+
+                    PathAngleArc {
+                        centerX: resizeArc.width - resizeArc.pad - selectionUI.ringRadius
+                        centerY: resizeArc.height - resizeArc.pad - selectionUI.ringRadius
+                        radiusX: resizeArc.arcRadius
+                        radiusY: resizeArc.arcRadius
+                        startAngle: 5
+                        sweepAngle: 80
+                    }
+                }
             }
 
             RedactorResizeHandle {

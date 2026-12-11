@@ -352,7 +352,9 @@ PanelWindow {
                 anchors.top: parent.top
                 spacing: desktopMenuWindow.s(2)
 
+                // ================= DESKTOP MODE (Top Icon Bar) =================
                 RowLayout {
+                    visible: !desktopMenuWindow.isWidgetMode
                     anchors.left: parent.left
                     anchors.right: parent.right
                     spacing: 0
@@ -364,7 +366,7 @@ PanelWindow {
 
                     Rectangle {
                         id: iconButtonsBox
-                        Layout.preferredWidth: desktopMenuWindow.isWidgetMode ? (iconRow.implicitWidth + desktopMenuWindow.s(8)) : desktopMenuWindow.menuWidth
+                        Layout.preferredWidth: desktopMenuWindow.menuWidth
                         Layout.preferredHeight: iconRow.implicitHeight + desktopMenuWindow.s(8)
                         color: desktopMenuWindow.popupSectionColor
                         radius: desktopMenuWindow.cornerRadius
@@ -384,111 +386,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             spacing: desktopMenuWindow.s(4)
 
-                            // Open Redactor (this widget selected).
                             IconButton {
-                                visible: desktopMenuWindow.isWidgetMode
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
-                                size: height
-                                cornerRadius: desktopMenuWindow.s(8)
-                                accentColor: desktopMenuWindow.primaryButtonColor
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: desktopMenuWindow.primaryTextColor
-                                buttonIcon: "󰏫"
-                                iconFontSize: desktopMenuWindow.s(16)
-                                onClicked: {
-                                    desktopMenuWindow.openRedactor(DesktopMenuController.targetWidgetId);
-                                }
-                            }
-
-                            // Direct-drag grip: press and pull to move the widget
-                            // on the desktop without opening the redactor;
-                            // WidgetSync persists the new position to the layout.
-                            // The menu stays open during the drag (and the widget
-                            // keeps its selection aura), then closes on release.
-                            Item {
-                                id: dragHandle
-                                visible: desktopMenuWindow.isWidgetMode
-                                width: desktopMenuWindow.s(46)
-                                height: desktopMenuWindow.s(36)
-
-                                Rectangle {
-                                    anchors.fill: parent
-                                    radius: desktopMenuWindow.s(8)
-                                    color: dragMa.pressed ? Qt.darker(desktopMenuWindow.primaryButtonColor, 1.12)
-                                        : (dragMa.containsMouse ? ThemeBackend.stepSurface(desktopMenuWindow.primaryButtonColor, 1.12) : desktopMenuWindow.primaryButtonColor)
-                                    opacity: ThemeBackend.elementOpacity
-                                    Behavior on color { ColorAnimation { duration: 150 } }
-                                }
-
-                                // Grip dots: affordance that this spot is grabbable
-                                Item {
-                                    width: desktopMenuWindow.s(15)
-                                    height: desktopMenuWindow.s(21)
-                                    anchors.centerIn: parent
-
-                                    Repeater {
-                                        model: 6
-                                        Rectangle {
-                                            width: desktopMenuWindow.s(3.5)
-                                            height: desktopMenuWindow.s(3.5)
-                                            radius: width / 2
-                                            color: desktopMenuWindow.primaryTextColor
-                                            x: (index % 2) * desktopMenuWindow.s(7.5)
-                                            y: Math.floor(index / 2) * desktopMenuWindow.s(7.5)
-                                        }
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: dragMa
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
-
-                                    property real startPointerX: 0
-                                    property real startPointerY: 0
-                                    property real startWidgetX: 0
-                                    property real startWidgetY: 0
-
-                                    function endDrag() {
-                                        DesktopMenuController.draggingWidgetId = "";
-                                        DesktopMenuController.hide();
-                                    }
-
-                                    onPressed: (mouse) => {
-                                        let wId = DesktopMenuController.targetWidgetId;
-                                        if (!wId) return;
-                                        let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
-                                        startPointerX = p.x;
-                                        startPointerY = p.y;
-                                        startWidgetX = DesktopMenuController.targetWidgetX;
-                                        startWidgetY = DesktopMenuController.targetWidgetY;
-                                        DesktopMenuController.draggingWidgetId = String(wId);
-                                        mouse.accepted = true;
-                                    }
-
-                                    onPositionChanged: (mouse) => {
-                                        if (!pressed) return;
-                                        let wId = DesktopMenuController.targetWidgetId;
-                                        if (!wId || typeof WidgetSync === "undefined") return;
-                                        let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
-                                        let maxX = Math.max(0, desktopMenuWindow.width - DesktopMenuController.targetWidgetW);
-                                        let maxY = Math.max(0, desktopMenuWindow.height - DesktopMenuController.targetWidgetH);
-                                        let nx = Math.round(Math.max(0, Math.min(maxX, startWidgetX + (p.x - startPointerX))));
-                                        let ny = Math.round(Math.max(0, Math.min(maxY, startWidgetY + (p.y - startPointerY))));
-                                        DesktopMenuController.targetWidgetX = nx;
-                                        DesktopMenuController.targetWidgetY = ny;
-                                        WidgetSync.setPosition(desktopMenuWindow.widgetMonitorName(), String(wId), nx, ny);
-                                    }
-
-                                    onReleased: endDrag()
-                                    onCanceled: endDrag()
-                                }
-                            }
-
-                            IconButton {
-                                visible: !desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
                                 height: desktopMenuWindow.s(36)
                                 size: height
@@ -506,25 +404,25 @@ PanelWindow {
 
                             IconButton {
                                 id: nightLightBtn
-                                visible: !desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
                                 height: desktopMenuWindow.s(36)
                                 size: height
                                 cornerRadius: desktopMenuWindow.s(8)
-                                accentColor: desktopMenuWindow.isNightLightActive ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.peach) ? ThemeBackend.peach : "#fab387") : desktopMenuWindow.buttonColor
+                                accentColor: desktopMenuWindow.isNightLightActive
+                                    ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.peach) ? ThemeBackend.peach : "#fab387")
+                                    : desktopMenuWindow.buttonColor
                                 bgOpacity: ThemeBackend.elementOpacity
-                                textColor: desktopMenuWindow.isNightLightActive ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.crust) ? ThemeBackend.crust : ((typeof ThemeBackend !== "undefined" && ThemeBackend.base) ? ThemeBackend.base : "#1e1e2e")) : ((typeof ThemeBackend !== "undefined" && ThemeBackend.text) ? ThemeBackend.text : "#cdd6f4")
+                                textColor: desktopMenuWindow.isNightLightActive
+                                    ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.crust) ? ThemeBackend.crust : ((typeof ThemeBackend !== "undefined" && ThemeBackend.base) ? ThemeBackend.base : "#1e1e2e"))
+                                    : ((typeof ThemeBackend !== "undefined" && ThemeBackend.text) ? ThemeBackend.text : "#cdd6f4")
                                 buttonIcon: "󰖔"
                                 iconOffsetY: -1
                                 iconFontSize: desktopMenuWindow.s(16)
-                                onClicked: {
-                                    desktopMenuWindow.toggleNightLight();
-                                }
+                                onClicked: desktopMenuWindow.toggleNightLight()
                             }
 
                             IconButton {
                                 id: screenshotBtn
-                                visible: !desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
                                 height: desktopMenuWindow.s(36)
                                 size: height
@@ -542,7 +440,6 @@ PanelWindow {
 
                             IconButton {
                                 id: reloadBtn
-                                visible: !desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
                                 height: desktopMenuWindow.s(36)
                                 size: height
@@ -560,7 +457,6 @@ PanelWindow {
 
                             IconButton {
                                 id: lockBtn
-                                visible: !desktopMenuWindow.isWidgetMode
                                 width: desktopMenuWindow.s(38)
                                 height: desktopMenuWindow.s(36)
                                 size: height
@@ -570,48 +466,7 @@ PanelWindow {
                                 textColor: ThemeBackend.text
                                 buttonIcon: ""
                                 iconFontSize: desktopMenuWindow.s(16)
-                                onClicked: {
-                                    desktopMenuWindow.lockScreen();
-                                }
-                            }
-
-                            // Widget settings (same target as the old Settings row,
-                            // which is hidden in widget mode so it isn't duplicated).
-                            IconButton {
-                                visible: desktopMenuWindow.isWidgetMode
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
-                                size: height
-                                cornerRadius: desktopMenuWindow.s(8)
-                                accentColor: desktopMenuWindow.buttonColor
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: ThemeBackend.text
-                                buttonIcon: "󰒓"
-                                iconFontSize: desktopMenuWindow.s(16)
-                                onClicked: {
-                                    desktopMenuWindow.openGuide("display_widgets");
-                                }
-                            }
-
-                            DeleteButton {
-                                visible: desktopMenuWindow.isWidgetMode
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
-                                size: height
-                                cornerRadius: desktopMenuWindow.s(8)
-                                accentColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.red) ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.22) : "#452026"
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.red) ? ThemeBackend.red : "#f38ba8"
-                                onClicked: {
-                                    let wId = DesktopMenuController.targetWidgetId;
-                                    if (wId) {
-                                        let mon = (desktopMenuWindow.screen && desktopMenuWindow.screen.name) ? desktopMenuWindow.screen.name : ((DesktopMenuController.screen && DesktopMenuController.screen.name) ? DesktopMenuController.screen.name : "");
-                                        if (typeof WidgetSync !== "undefined") {
-                                            WidgetSync.removeWidget(mon, wId);
-                                        }
-                                    }
-                                    DesktopMenuController.hide();
-                                }
+                                onClicked: desktopMenuWindow.lockScreen()
                             }
                         }
                     }
@@ -621,6 +476,223 @@ PanelWindow {
                         Layout.fillWidth: true
                     }
                 }
+
+                // ================= WIDGET MODE (Clean Card Menu) =================
+                Rectangle {
+                    id: widgetMenuCard
+                    visible: desktopMenuWindow.isWidgetMode
+                    width: parent.width
+                    height: widgetMenuCol.implicitHeight + desktopMenuWindow.s(12)
+                    color: desktopMenuWindow.popupSectionColor
+                    radius: desktopMenuWindow.cornerRadius
+                    border.width: 1
+                    border.color: desktopMenuWindow.popupBorderColor
+                    clip: true
+
+                    WallpaperBlur {
+                        z: -1
+                        anchors.fill: parent
+                        radius: parent.radius
+                        visible: desktopMenuWindow.popupBlurEnabled
+                    }
+
+                    Column {
+                        id: widgetMenuCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.margins: desktopMenuWindow.s(6)
+                        spacing: desktopMenuWindow.s(6)
+
+                        // 1. Drag Handle Header Bar (ជំនួសប៊ូតុងចំណុច ៦ ធម្មតា)
+                        Rectangle {
+                            id: dragHandle
+                            width: parent.width
+                            height: desktopMenuWindow.s(34)
+                            radius: desktopMenuWindow.s(8)
+                            color: dragMa.pressed
+                                ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28)
+                                : (dragMa.containsMouse
+                                    ? Qt.alpha(ThemeBackend.text, 0.10)
+                                    : Qt.alpha(ThemeBackend.text, 0.05))
+                            border.width: 1
+                            border.color: dragMa.pressed
+                                ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.5)
+                                : Qt.alpha(ThemeBackend.text, 0.08)
+
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: desktopMenuWindow.s(10)
+                                anchors.rightMargin: desktopMenuWindow.s(10)
+                                spacing: desktopMenuWindow.s(8)
+
+                                // Grip dots (6 dots)
+                                Item {
+                                    Layout.preferredWidth: desktopMenuWindow.s(12)
+                                    Layout.preferredHeight: desktopMenuWindow.s(16)
+                                    Layout.alignment: Qt.AlignVCenter
+
+                                    Repeater {
+                                        model: 6
+                                        Rectangle {
+                                            width: desktopMenuWindow.s(3)
+                                            height: desktopMenuWindow.s(3)
+                                            radius: width / 2
+                                            color: dragMa.pressed
+                                                ? desktopMenuWindow.primaryButtonColor
+                                                : Qt.alpha(ThemeBackend.text, 0.65)
+                                            x: (index % 2) * desktopMenuWindow.s(6)
+                                            y: Math.floor(index / 2) * desktopMenuWindow.s(6)
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: dragMa.pressed ? "Moving widget..." : "Drag to move"
+                                    color: dragMa.pressed
+                                        ? desktopMenuWindow.primaryButtonColor
+                                        : Qt.alpha(ThemeBackend.text, 0.85)
+                                    font.pixelSize: desktopMenuWindow.s(12)
+                                    font.weight: Font.Medium
+                                    Layout.fillWidth: true
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    text: "󰆾"
+                                    color: Qt.alpha(ThemeBackend.text, 0.45)
+                                    font.pixelSize: desktopMenuWindow.s(13)
+                                }
+                            }
+
+                            MouseArea {
+                                id: dragMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+
+                                property real startPointerX: 0
+                                property real startPointerY: 0
+                                property real startWidgetX: 0
+                                property real startWidgetY: 0
+
+                                function endDrag() {
+                                    DesktopMenuController.draggingWidgetId = "";
+                                    DesktopMenuController.hide();
+                                }
+
+                                onPressed: (mouse) => {
+                                    let wId = DesktopMenuController.targetWidgetId;
+                                    if (!wId) return;
+                                    let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
+                                    startPointerX = p.x;
+                                    startPointerY = p.y;
+                                    startWidgetX = DesktopMenuController.targetWidgetX;
+                                    startWidgetY = DesktopMenuController.targetWidgetY;
+                                    DesktopMenuController.draggingWidgetId = String(wId);
+                                    mouse.accepted = true;
+                                }
+
+                                onPositionChanged: (mouse) => {
+                                    if (!pressed) return;
+                                    let wId = DesktopMenuController.targetWidgetId;
+                                    if (!wId || typeof WidgetSync === "undefined") return;
+                                    let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
+                                    let maxX = Math.max(0, desktopMenuWindow.width - DesktopMenuController.targetWidgetW);
+                                    let maxY = Math.max(0, desktopMenuWindow.height - DesktopMenuController.targetWidgetH);
+                                    let nx = Math.round(Math.max(0, Math.min(maxX, startWidgetX + (p.x - startPointerX))));
+                                    let ny = Math.round(Math.max(0, Math.min(maxY, startWidgetY + (p.y - startPointerY))));
+                                    DesktopMenuController.targetWidgetX = nx;
+                                    DesktopMenuController.targetWidgetY = ny;
+                                    WidgetSync.setPosition(desktopMenuWindow.widgetMonitorName(), String(wId), nx, ny);
+                                }
+
+                                onReleased: endDrag()
+                                onCanceled: endDrag()
+                            }
+                        }
+
+                        // Divider ស្តើង
+                        Rectangle {
+                            width: parent.width - desktopMenuWindow.s(8)
+                            height: 1
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            color: Qt.alpha(ThemeBackend.text, 0.08)
+                        }
+
+                        // 2. Open Redactor (ប៊ូតុងគោល - Primary Highlight)
+                        ClickButton {
+                            width: parent.width
+                            height: desktopMenuWindow.s(32)
+                            cornerRadius: desktopMenuWindow.s(8)
+                            contentAlignment: Qt.AlignLeft
+                            horizontalPadding: desktopMenuWindow.s(10)
+                            buttonIcon: "󰏫"
+                            iconFontSize: desktopMenuWindow.s(15)
+                            textFontSize: desktopMenuWindow.s(12)
+                            buttonText: "Edit in Redactor"
+                            accentColor: Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.22)
+                            bgOpacity: 1.0
+                            textColor: desktopMenuWindow.primaryButtonColor
+                            onClicked: {
+                                desktopMenuWindow.openRedactor(DesktopMenuController.targetWidgetId);
+                            }
+                        }
+
+                        // 3. Widget Settings
+                        ClickButton {
+                            width: parent.width
+                            height: desktopMenuWindow.s(32)
+                            cornerRadius: desktopMenuWindow.s(8)
+                            contentAlignment: Qt.AlignLeft
+                            horizontalPadding: desktopMenuWindow.s(10)
+                            buttonIcon: "󰒓"
+                            iconFontSize: desktopMenuWindow.s(15)
+                            textFontSize: desktopMenuWindow.s(12)
+                            buttonText: "Widget Settings"
+                            accentColor: Qt.alpha(ThemeBackend.text, 0.06)
+                            bgOpacity: 1.0
+                            textColor: ThemeBackend.text
+                            onClicked: {
+                                desktopMenuWindow.openGuide("display_widgets");
+                            }
+                        }
+
+                        // 4. Delete Widget (Destructive Red)
+                        ClickButton {
+                            width: parent.width
+                            height: desktopMenuWindow.s(32)
+                            cornerRadius: desktopMenuWindow.s(8)
+                            contentAlignment: Qt.AlignLeft
+                            horizontalPadding: desktopMenuWindow.s(10)
+                            buttonIcon: "󰆴"
+                            iconFontSize: desktopMenuWindow.s(15)
+                            textFontSize: desktopMenuWindow.s(12)
+                            buttonText: "Remove Widget"
+                            accentColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.red)
+                                ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.16)
+                                : "#452026"
+                            bgOpacity: 1.0
+                            textColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.red)
+                                ? ThemeBackend.red
+                                : "#f38ba8"
+                            onClicked: {
+                                let wId = DesktopMenuController.targetWidgetId;
+                                if (wId) {
+                                    let mon = desktopMenuWindow.widgetMonitorName();
+                                    if (typeof WidgetSync !== "undefined") {
+                                        WidgetSync.removeWidget(mon, wId);
+                                    }
+                                }
+                                DesktopMenuController.hide();
+                            }
+                        }
+                    }
+                }
+
 
                 Rectangle {
                     id: clickButtonsBox

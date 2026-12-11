@@ -16,6 +16,8 @@ import "../christmas"
 BarFaceBase {
     id: root
 
+    readonly property color moduleAccent: themeAccent("media")
+
     readonly property string infoMode: String(readSetting("mediaInfoMode", "", "duration"))
     readonly property real configuredWidth: Number(readSetting("mediaWidth", "", 120))
     readonly property bool showControls: Boolean(readSetting("mediaShowControls", "", true))
@@ -27,6 +29,7 @@ BarFaceBase {
     readonly property bool isAmbient: mediaStyle === "ambient"
     readonly property bool showArtBackground: isAmbient
     readonly property bool isChristmas: mediaStyle === "christmas"
+    readonly property bool isBrutal: mediaStyle === "brutal"
     readonly property bool hatOnThumb: isChristmas && showIcon
     readonly property bool hatOnPlay: isChristmas && !showIcon && showControls
     readonly property real christmasUnit: s(isCompact ? 0.7 : 0.8)
@@ -42,6 +45,25 @@ BarFaceBase {
         if (!progressPlayer || !(progressPlayer.length > 0)) return 0;
         return Math.max(0, Math.min(1, MprisController.livePosition / progressPlayer.length));
     }
+
+    // Neo-Brutalism layout & theme tokens
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: "#fff8f0"
+    readonly property color brutalSubText: "#4b4b55"
+    readonly property color brutalHoverYellow: "#ffe97d"
+    readonly property color brutalBtnBg: "#ffffff"
+    readonly property color brutalTrackBg: "#e7ddd0"
+    readonly property real brutalBorder: Math.max(1.6, s(2))
+    readonly property real brutalShadow: Math.max(2, Math.round(s(isCompact ? 2 : 3)))
+    readonly property real brutalRadius: s(isCompact ? 6 : 7)
+    readonly property real brutalOuterMargin: s(isCompact ? 2 : 3)
+    readonly property real brutalInnerPad: s(isCompact ? 4 : 5)
+    readonly property real brutalThumbSize: s(isCompact ? 22 : 24)
+    readonly property real brutalBtnSize: s(isCompact ? 22 : 24)
+    readonly property real brutalBtnGap: s(isCompact ? 3 : 4)
+    readonly property real brutalContentGap: s(isCompact ? 6 : 8)
+    readonly property real brutalCardH: s(isCompact ? 32 : 35)
+    readonly property real brutalVertCardW: s(isCompact ? 32 : 36)
 
     property var player: MprisController.activePlayer
     readonly property bool hasArt: !isPreview && isMediaActive && !!MprisController.artUrl
@@ -81,7 +103,29 @@ BarFaceBase {
     property real btnSpacing: s(isCompact ? 3 : 4)
     property real sidePadding: s(isCompact ? 6 : 8)
 
+    readonly property real brutalVertContentH: {
+        let h = 0;
+        let parts = 0;
+        if (showIcon) {
+            h += brutalThumbSize;
+            parts++;
+        }
+        if (isMediaActive) {
+            if (parts > 0) h += s(4);
+            h += s(4);
+            parts++;
+        }
+        if (showControls) {
+            if (parts > 0) h += s(5);
+            h += brutalBtnSize * 3 + brutalBtnGap * 2;
+        }
+        return h;
+    }
+
     property real baseHeight: {
+        if (isBrutal) {
+            return brutalVertContentH + (brutalInnerPad + brutalBorder) * 2 + brutalShadow + brutalOuterMargin * 2;
+        }
         let h = s(isCompact ? 8 : 9) + hatRoom;
         if (showIcon) h += s(isCompact ? 26 : 28);
         if (showIcon && showControls) h += s(isCompact ? 4 : 5);
@@ -93,6 +137,12 @@ BarFaceBase {
         if (module && !module.moduleActive) return 0;
         if (idleHidden) return 0;
         if (isVertical) return baseHeight;
+        if (isBrutal) {
+            let thumbW = showIcon ? (brutalThumbSize + brutalContentGap) : 0;
+            let btnW = showControls ? (brutalContentGap + brutalBtnSize * 3 + brutalBtnGap * 2) : 0;
+            let framePad = (brutalInnerPad + brutalBorder) * 2;
+            return framePad + thumbW + colWidth + btnW + brutalShadow + brutalOuterMargin * 2;
+        }
         let iconW = 0;
         if (showIcon) {
             let thumbW = s(isCompact ? 26 : 28);
@@ -207,7 +257,9 @@ BarFaceBase {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: root.isVertical ? verticalBody : horizontalBody
+        sourceComponent: root.isBrutal
+            ? (root.isVertical ? brutalVerticalBody : brutalHorizontalBody)
+            : (root.isVertical ? verticalBody : horizontalBody)
     }
 
     component ChristmasHat: SantaHat {
@@ -239,6 +291,514 @@ BarFaceBase {
             showSparkle: false
             showGarland: false
             showHat: false
+        }
+    }
+
+    // Reusable tactile Neo-Brutal control button
+    component BrutalMediaBtn: Item {
+        id: bBtn
+        property string iconText: ""
+        property real iconSize: root.s(root.isCompact ? 8 : 9)
+        property color fillColor: root.brutalBtnBg
+        property color hoverColor: root.brutalHoverYellow
+        property color fgColor: root.brutalInk
+        property real cornerRadius: root.s(4.5)
+        property real shadowDist: 1.5
+        signal clicked()
+
+        readonly property real plateW: Math.max(0, width - shadowDist)
+        readonly property real plateH: Math.max(0, height - shadowDist)
+        readonly property real shift: bBtnMouse.pressed ? shadowDist : 0
+
+        Rectangle {
+            x: bBtn.shadowDist
+            y: bBtn.shadowDist
+            width: bBtn.plateW
+            height: bBtn.plateH
+            radius: bBtn.cornerRadius
+            color: root.brutalInk
+        }
+
+        Rectangle {
+            x: bBtn.shift
+            y: bBtn.shift
+            width: bBtn.plateW
+            height: bBtn.plateH
+            radius: bBtn.cornerRadius
+            color: bBtnMouse.containsMouse ? bBtn.hoverColor : bBtn.fillColor
+            border.width: 1.5
+            border.color: root.brutalInk
+
+            Behavior on x { NumberAnimation { duration: bBtnMouse.pressed ? 50 : 85; easing.type: Easing.OutCubic } }
+            Behavior on y { NumberAnimation { duration: bBtnMouse.pressed ? 50 : 85; easing.type: Easing.OutCubic } }
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            Text {
+                anchors.centerIn: parent
+                text: bBtn.iconText
+                font.family: ThemeBackend.iconFont
+                font.pixelSize: bBtn.iconSize
+                font.weight: Font.Black
+                color: bBtn.fgColor
+            }
+        }
+
+        MouseArea {
+            id: bBtnMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: bBtn.clicked()
+        }
+    }
+
+    // Neo-Brutalism layout (Top / Bottom Bar)
+    Component {
+        id: brutalHorizontalBody
+
+        Item {
+            readonly property real cardW: Math.max(0, width - root.brutalOuterMargin * 2 - root.brutalShadow)
+            readonly property real cardH: Math.min(root.brutalCardH, Math.max(0, height - root.brutalShadow - 2))
+            readonly property real cardX: root.brutalOuterMargin
+            readonly property real cardY: Math.round((height - (cardH + root.brutalShadow)) / 2)
+
+            // Hard drop shadow (គ្មាន Blur)
+            Rectangle {
+                x: parent.cardX + root.brutalShadow
+                y: parent.cardY + root.brutalShadow
+                width: parent.cardW
+                height: parent.cardH
+                radius: root.brutalRadius
+                color: root.brutalInk
+            }
+
+            // Main cream card with bold black border
+            Rectangle {
+                id: brutalCard
+                x: parent.cardX
+                y: parent.cardY
+                width: parent.cardW
+                height: parent.cardH
+                radius: root.brutalRadius
+                color: root.brutalCream
+                border.width: root.brutalBorder
+                border.color: root.brutalInk
+
+                Row {
+                    id: brutalRow
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.left: parent.left
+                    anchors.leftMargin: root.brutalInnerPad + root.brutalBorder
+                    spacing: root.brutalContentGap
+
+                    MouseArea {
+                        id: brutalInfoMouse
+                        width: brutalInfoRow.implicitWidth
+                        height: brutalCard.height - root.brutalBorder * 2
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.togglePanel("music")
+
+                        Row {
+                            id: brutalInfoRow
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: root.brutalContentGap
+
+                            // Album cover with crisp black border & mini hard shadow
+                            Item {
+                                visible: root.showIcon
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: root.brutalThumbSize
+                                height: root.brutalThumbSize
+
+                                readonly property real thumbShadow: 1.5
+                                readonly property real thumbW: Math.max(0, width - thumbShadow)
+                                readonly property real thumbH: Math.max(0, height - thumbShadow)
+                                readonly property real thumbRadius: root.s(4.5)
+
+                                Rectangle {
+                                    x: parent.thumbShadow
+                                    y: parent.thumbShadow
+                                    width: parent.thumbW
+                                    height: parent.thumbH
+                                    radius: parent.thumbRadius
+                                    color: root.brutalInk
+                                }
+
+                                Rectangle {
+                                    id: brutalThumbPlate
+                                    x: brutalInfoMouse.pressed ? parent.thumbShadow : 0
+                                    y: brutalInfoMouse.pressed ? parent.thumbShadow : 0
+                                    width: parent.thumbW
+                                    height: parent.thumbH
+                                    radius: parent.thumbRadius
+                                    color: root.moduleAccent
+                                    border.width: 1.5
+                                    border.color: root.brutalInk
+
+                                    Behavior on x { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+                                    Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰎈"
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: root.s(root.isCompact ? 11 : 12)
+                                        color: ThemeBackend.onColor(root.moduleAccent)
+                                        visible: !root.hasArt || brutalArtImg.status !== Image.Ready
+                                    }
+
+                                    Item {
+                                        anchors.fill: parent
+                                        anchors.margins: 1.5
+                                        visible: root.hasArt && brutalArtImg.status === Image.Ready
+
+                                        BoundedImage {
+                                            id: brutalArtImg
+                                            anchors.fill: parent
+                                            source: root.hasArt ? (MprisController.artUrl.startsWith("file://") || MprisController.artUrl.startsWith("http") ? MprisController.artUrl : "file://" + MprisController.artUrl) : ""
+                                            fillMode: Image.PreserveAspectCrop
+                                            visible: false
+                                        }
+
+                                        MultiEffect {
+                                            anchors.fill: brutalArtImg
+                                            source: brutalArtImg
+                                            maskEnabled: true
+                                            maskSource: brutalArtMask
+                                        }
+
+                                        Item {
+                                            id: brutalArtMask
+                                            anchors.fill: parent
+                                            layer.enabled: true
+                                            visible: false
+
+                                            Rectangle {
+                                                anchors.fill: parent
+                                                radius: Math.max(1, brutalThumbPlate.radius - 1.5)
+                                                color: "black"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Track title, subtitle & crisp flat progress bar
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: root.colWidth
+                                spacing: root.s(1)
+
+                                MarqueeText {
+                                    width: parent.width
+                                    text: root.isPreview
+                                        ? I18n.t("guide.bar.media.preview.title", "Song title")
+                                        : (root.isMediaActive ? (player ? player.trackTitle : "") : I18n.t("music.nothing_playing"))
+                                    color: root.brutalInk
+                                    font.family: ThemeBackend.fontFamily
+                                    font.weight: Font.Black
+                                    font.pixelSize: root.s(root.isCompact ? 10.5 : 11.5)
+                                    marqueeSpacing: root.s(40)
+                                    speed: 30
+                                    active: Boolean(root.visible && (!barWindow || barWindow.visible) && (!module || module.moduleActive) && root.isPlaying)
+                                }
+
+                                Text {
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                    visible: root.isMediaActive
+                                    text: root.infoMode === "author"
+                                        ? (root.isPreview ? I18n.t("guide.bar.media.preview.author", "Song author") : (root.isMediaActive && player ? (player.trackArtist || "") : ""))
+                                        : (root.isPreview ? "01:24 / 03:42" : (root.isMediaActive && player ? (MprisController.formatTime(MprisController.livePosition) + " / " + MprisController.formatTime(player.length)) : ""))
+                                    font.family: ThemeBackend.fontFamily
+                                    font.weight: Font.Bold
+                                    font.pixelSize: root.s(root.isCompact ? 8.5 : 9)
+                                    color: root.brutalSubText
+                                }
+
+                                // Flat Neo-Brutal progress strip
+                                Rectangle {
+                                    visible: root.isMediaActive
+                                    width: parent.width
+                                    height: Math.max(3.5, root.s(3.5))
+                                    radius: height / 2
+                                    color: root.brutalTrackBg
+                                    border.width: 1
+                                    border.color: root.brutalInk
+                                    clip: true
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.margins: 1
+                                        width: Math.max(0, (parent.width - 2) * root.playProgress)
+                                        radius: height / 2
+                                        color: root.moduleAccent
+
+                                        Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Tactile Neo-Brutal control buttons
+                    Row {
+                        visible: root.showControls
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: root.brutalBtnGap
+
+                        BrutalMediaBtn {
+                            width: root.brutalBtnSize
+                            height: root.brutalBtnSize
+                            iconText: "󰒮"
+                            iconSize: root.s(root.isCompact ? 7 : 8)
+                            fillColor: root.brutalBtnBg
+                            hoverColor: root.brutalHoverYellow
+                            fgColor: root.brutalInk
+                            onClicked: MprisController.previousForPlayer(player)
+                        }
+
+                        BrutalMediaBtn {
+                            width: root.brutalBtnSize
+                            height: root.brutalBtnSize
+                            iconText: root.isPlaying ? "󰏤" : "󰐊"
+                            iconSize: root.s(root.isCompact ? 8.5 : 9.5)
+                            fillColor: root.moduleAccent
+                            hoverColor: Qt.lighter(root.moduleAccent, 1.08)
+                            fgColor: ThemeBackend.onColor(root.moduleAccent)
+                            onClicked: if (player && player.canTogglePlaying) player.togglePlaying()
+                        }
+
+                        BrutalMediaBtn {
+                            width: root.brutalBtnSize
+                            height: root.brutalBtnSize
+                            iconText: "󰒭"
+                            iconSize: root.s(root.isCompact ? 7 : 8)
+                            fillColor: root.brutalBtnBg
+                            hoverColor: root.brutalHoverYellow
+                            fgColor: root.brutalInk
+                            onClicked: MprisController.nextForPlayer(player)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Neo-Brutalism layout (Side / Vertical Bar)
+    Component {
+        id: brutalVerticalBody
+
+        Item {
+            readonly property real cardW: Math.min(root.brutalVertCardW, Math.max(root.s(26), width - root.brutalShadow - root.brutalOuterMargin * 2))
+            readonly property real cardH: Math.max(0, height - root.brutalOuterMargin * 2 - root.brutalShadow)
+            readonly property real cardX: Math.round((width - (cardW + root.brutalShadow)) / 2)
+            readonly property real cardY: root.brutalOuterMargin
+
+            MouseArea {
+                id: brutalSideMouse
+                anchors.fill: parent
+                enabled: !root.isPreview
+                hoverEnabled: !root.isPreview
+                cursorShape: Qt.PointingHandCursor
+                onEntered: {
+                    let pt = root.anchorPointFor(module ? module : root);
+                    SideMusicController.itemEntered(barWindow ? barWindow.screen : null, pt.x, pt.y, root.isRightBar, false, true);
+                }
+                onExited: {
+                    SideMusicController.itemExited();
+                }
+                onClicked: {
+                    let pt = root.anchorPointFor(module ? module : root);
+                    SideMusicController.toggle(barWindow ? barWindow.screen : null, pt.x, pt.y, root.isRightBar, false, true);
+                }
+            }
+
+            // Hard drop shadow (គ្មាន Blur)
+            Rectangle {
+                x: parent.cardX + root.brutalShadow
+                y: parent.cardY + root.brutalShadow
+                width: parent.cardW
+                height: parent.cardH
+                radius: root.brutalRadius
+                color: root.brutalInk
+            }
+
+            // Vertical cream card with bold black border
+            Rectangle {
+                id: brutalVertCard
+                x: parent.cardX
+                y: parent.cardY
+                width: parent.cardW
+                height: parent.cardH
+                radius: root.brutalRadius
+                color: root.brutalCream
+                border.width: root.brutalBorder
+                border.color: root.brutalInk
+
+                Column {
+                    anchors.centerIn: parent
+                    spacing: root.s(4)
+
+                    // Album thumbnail
+                    Item {
+                        visible: root.showIcon
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: root.brutalThumbSize
+                        height: root.brutalThumbSize
+
+                        readonly property real thumbShadow: 1.5
+                        readonly property real thumbW: Math.max(0, width - thumbShadow)
+                        readonly property real thumbH: Math.max(0, height - thumbShadow)
+                        readonly property real thumbRadius: root.s(4.5)
+
+                        Rectangle {
+                            x: parent.thumbShadow
+                            y: parent.thumbShadow
+                            width: parent.thumbW
+                            height: parent.thumbH
+                            radius: parent.thumbRadius
+                            color: root.brutalInk
+                        }
+
+                        Rectangle {
+                            id: brutalSideThumbPlate
+                            x: brutalSideThumbMouse.pressed ? parent.thumbShadow : 0
+                            y: brutalSideThumbMouse.pressed ? parent.thumbShadow : 0
+                            width: parent.thumbW
+                            height: parent.thumbH
+                            radius: parent.thumbRadius
+                            color: root.moduleAccent
+                            border.width: 1.5
+                            border.color: root.brutalInk
+
+                            Behavior on x { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+                            Behavior on y { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰎈"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: root.s(root.isCompact ? 11 : 12)
+                                color: ThemeBackend.onColor(root.moduleAccent)
+                                visible: !root.isMediaActive || root.activeArtUrl === "" || brutalSideArtImg.status !== Image.Ready
+                            }
+
+                            Item {
+                                anchors.fill: parent
+                                anchors.margins: 1.5
+                                visible: root.isMediaActive && root.activeArtUrl !== "" && brutalSideArtImg.status === Image.Ready
+
+                                BoundedImage {
+                                    id: brutalSideArtImg
+                                    anchors.fill: parent
+                                    source: root.isMediaActive ? root.activeArtUrl : ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    visible: false
+                                }
+
+                                MultiEffect {
+                                    anchors.fill: brutalSideArtImg
+                                    source: brutalSideArtImg
+                                    maskEnabled: true
+                                    maskSource: brutalSideArtMask
+                                }
+
+                                Item {
+                                    id: brutalSideArtMask
+                                    anchors.fill: parent
+                                    layer.enabled: true
+                                    visible: false
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: Math.max(1, brutalSideThumbPlate.radius - 1.5)
+                                        color: "black"
+                                    }
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: brutalSideThumbMouse
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.togglePanel("music")
+                        }
+                    }
+
+                    // Mini flat progress bar
+                    Rectangle {
+                        visible: root.isMediaActive
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: root.brutalThumbSize
+                        height: Math.max(3.5, root.s(4))
+                        radius: height / 2
+                        color: root.brutalTrackBg
+                        border.width: 1
+                        border.color: root.brutalInk
+                        clip: true
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 1
+                            width: Math.max(0, (parent.width - 2) * root.playProgress)
+                            radius: height / 2
+                            color: root.moduleAccent
+
+                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        }
+                    }
+
+                    // Stacked tactile controls
+                    Column {
+                        visible: root.showControls
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: root.brutalBtnGap
+
+                        BrutalMediaBtn {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: root.brutalBtnSize
+                            height: root.brutalBtnSize
+                            iconText: "󰒮"
+                            iconSize: root.s(root.isCompact ? 6.5 : 7.5)
+                            fillColor: root.brutalBtnBg
+                            hoverColor: root.brutalHoverYellow
+                            fgColor: root.brutalInk
+                            onClicked: MprisController.previousForPlayer(targetPlayer)
+                        }
+
+                        BrutalMediaBtn {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: root.brutalBtnSize
+                            height: root.brutalBtnSize
+                            iconText: (root.isMediaActive && root.isPlaying) ? "󰏤" : "󰐊"
+                            iconSize: root.s(root.isCompact ? 8 : 9)
+                            fillColor: root.moduleAccent
+                            hoverColor: Qt.lighter(root.moduleAccent, 1.08)
+                            fgColor: ThemeBackend.onColor(root.moduleAccent)
+                            onClicked: if (targetPlayer && targetPlayer.canTogglePlaying) targetPlayer.togglePlaying()
+                        }
+
+                        BrutalMediaBtn {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: root.brutalBtnSize
+                            height: root.brutalBtnSize
+                            iconText: "󰒭"
+                            iconSize: root.s(root.isCompact ? 6.5 : 7.5)
+                            fillColor: root.brutalBtnBg
+                            hoverColor: root.brutalHoverYellow
+                            fgColor: root.brutalInk
+                            onClicked: MprisController.nextForPlayer(targetPlayer)
+                        }
+                    }
+                }
+            }
         }
     }
 

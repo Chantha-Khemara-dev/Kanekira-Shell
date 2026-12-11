@@ -712,6 +712,24 @@ Item {
     readonly property string bgSnapshotPath: Caching.getCacheDir("wallpaper") + (_screenName !== "" ? ("/current_wallpaper_" + _screenName + ".png") : "/current_wallpaper.png")
     readonly property string bgSnapshotUrl: "file://" + bgSnapshotPath
 
+    // While the stage fully covers the desktop it has no live glass to feed,
+    // so pause the engine's grab timer (desktop glass is behind the overlay).
+    // Keep grabbing during the enter/exit animations, where the live desktop
+    // is still visible around the card, and resume as soon as exit starts.
+    readonly property var liveEngine: _screenName !== "" ? (Wallpaper.engines[_screenName] || null) : null
+    Binding {
+        target: redactorMode.liveEngine
+        property: "livePaused"
+        value: redactorMode.redactorWindow ? (redactorMode.redactorWindow.visible === true && redactorMode.stageProgress > 0.99 && !redactorMode.stageExiting) : false
+        when: redactorMode.liveEngine !== null
+    }
+
+    // The redactor deliberately shows the still wallpaper snapshot, not the
+    // live video: the stage paints it large, and re-grabbing/encoding live
+    // frames for it cost enough GUI time to judder the cards and the picker.
+    // The glass inside the stage follows this same static image (see
+    // desktopStage.glassLiveSnapshot below).
+
     function prepareForOpen() {
         enterFallbackTimer.stop();
         enterSettleTimer.stop();
@@ -874,6 +892,12 @@ Item {
         // Done the desktop windows go back to the live engine scene.
         readonly property var glassScreen: redactorMode.redactorWindow ? redactorMode.redactorWindow.screen : null
         readonly property Item glassSpace: stageClipContainer
+        // Inside the redactor the stage is a still wallpaper, so its glass
+        // must sample the still PNG too; following the live engine here made
+        // cards shimmer against a frozen background (and kept grab work alive
+        // while editing). Other snapshot surfaces (lock, notifications) keep
+        // the live default.
+        readonly property bool glassLiveSnapshot: false
 
         width: redactorMode.width
         height: redactorMode.height
@@ -910,12 +934,15 @@ Item {
                 anchors.fill: parent
                 color: ThemeBackend.base
 
+                // Still wallpaper: decode once, no per-frame reload. The
+                // previous double-buffered live frame pipeline caused visible
+                // flicker/judder in the stage and cards while editing.
                 Image {
                     id: stageFrameImg
                     anchors.fill: parent
                     fillMode: Image.PreserveAspectCrop
                     source: redactorMode.bgSnapshotUrl
-                    sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width * 0.8)), Math.max(1, Math.round(redactorMode.height * 0.8)))
+                    sourceSize: Qt.size(Math.max(1, redactorMode.width), Math.max(1, redactorMode.height))
                     asynchronous: true
                     cache: true
                     onStatusChanged: if (status !== Image.Loading) redactorMode.tryBeginEnter()

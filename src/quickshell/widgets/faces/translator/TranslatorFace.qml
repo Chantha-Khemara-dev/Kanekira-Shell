@@ -18,6 +18,8 @@ Item {
     property real minAspect: 0.5
     property real maxAspect: 2.5
     property bool isRound: false
+    // Bare face: host draws the theme plate when Background = Shared.
+    readonly property bool wantsSharedPlate: true
 
     Loader {
         anchors.fill: parent

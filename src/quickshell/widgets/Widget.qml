@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "../"
@@ -23,8 +24,6 @@ PanelWindow {
     property var customProps: ({})
     property bool isWidgetLiquidHost: true
 
-    // Frost behind the face, per widget: `wBlur` in the layout (0-100 %). Absent means off, so a widget frosts only
-    // when someone asks it to (one widget's blur never spills onto its neighbours).
     readonly property real wBlur: {
         const raw = root.customProps ? root.customProps.wBlur : undefined
         const v = Number(raw)
@@ -32,8 +31,6 @@ PanelWindow {
     }
     readonly property bool wBlurEnabled: root.wBlur > 0
 
-    // Per-widget glass transparency (0-100 %). Higher values make the frosted
-    // background more see-through without fading the widget's contents.
     readonly property real wGlass: {
         const raw = root.customProps ? root.customProps.wGlass : undefined
         const v = Number(raw)
@@ -41,27 +38,21 @@ PanelWindow {
     }
     readonly property bool wGlassEnabled: root.wGlass > 0
 
-    // Per-widget Liquid Glass (0/1 in customProps.wLiquid). Absent means
-    // "follow the global theme", so widgets that never set it keep whatever
-    // the theme does; setting it here changes this widget only.
     readonly property var wLiquidRaw: root.customProps ? root.customProps.wLiquid : undefined
-    // -1 = cleared override ("shared", follows theme): ListModel cannot unset a role.
     readonly property bool hasLiquidOverride: root.wLiquidRaw !== undefined && root.wLiquidRaw !== null && root.wLiquidRaw !== ""
         && root.wLiquidRaw !== -1 && root.wLiquidRaw !== "-1"
     readonly property bool liquidEnabled: root.hasLiquidOverride
         ? (root.wLiquidRaw === true || root.wLiquidRaw === 1 || root.wLiquidRaw === "1" || root.wLiquidRaw === "true")
         : ThemeBackend.liquidGlass
     readonly property int liquidOverride: root.hasLiquidOverride ? (root.liquidEnabled ? 1 : 0) : -1
-    // Explicitly switched on for this widget alone: enough to show its plate
-    // even when Frost/Glass are both 0 and the global theme has no blur.
     readonly property bool liquidForcedOn: root.hasLiquidOverride && root.liquidEnabled
-    readonly property bool glassBgVisible: root.wBlurEnabled || root.wGlassEnabled || root.liquidForcedOn
+    readonly property bool sharedPlateOn: root.widgetBlurOverride < 0 && root.widgetGlassOverride < 0
+        && root.liquidOverride < 0 && !!faceLoader.item && faceLoader.item.wantsSharedPlate === true
+    readonly property bool glassBgVisible: root.wBlurEnabled || root.wGlassEnabled || root.liquidForcedOn || root.sharedPlateOn
     readonly property real glassFillAlpha: root.wGlassEnabled
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - root.wGlass / 100)))
         : ThemeBackend.elementOpacity
 
-    // Per-widget corner radius (`wRadius` in customProps, px). Absent means
-    // "follow the theme", like wBlur/wGlass above.
     readonly property real wCornerRadius: {
         const raw = root.customProps ? root.customProps.wRadius : undefined
         const v = Number(raw)
@@ -73,14 +64,9 @@ PanelWindow {
         const v = Number(raw)
         return raw !== undefined && raw !== null && raw !== "" && !isNaN(v) && v >= 0
     }
-    // Host → face: faces that draw their own card bind `widgetCornerRadius`
-    // (set on load below) so Corners changes the face silhouette too, not
-    // just the plate behind it. -1 = Auto (face keeps its theme radius).
     readonly property real widgetCornerRadius: root.cornerRadiusExplicit ? root.wCornerRadius : -1
     readonly property real outlineRadius: root.cornerRadiusExplicit ? root.wCornerRadius
         : ThemeBackend.clampedBorderRadius
-    // Host → face plate overrides (Background cards): -1 = Shared (no override,
-    // face keeps its own card), otherwise the slider value (0 = off).
     readonly property real widgetBlurOverride: {
         const raw = root.customProps ? root.customProps.wBlur : undefined
         const v = Number(raw)
@@ -92,7 +78,6 @@ PanelWindow {
         return (raw === undefined || raw === null || raw === "" || isNaN(v) || v < 0) ? -1 : Math.max(0, Math.min(100, v))
     }
 
-    // Per-widget outline (`wOutline` 0/1). Absent keeps today's border.
     readonly property bool outlineOn: {
         const raw = root.customProps ? root.customProps.wOutline : undefined
         return raw === undefined || raw === null || raw === ""
@@ -102,12 +87,11 @@ PanelWindow {
         const raw = root.customProps ? root.customProps.wOutline : undefined
         return raw === true || raw === 1 || raw === "1" || raw === "true"
     }
-    // Border overlay above the face (faces that draw their own opaque card
-    // would otherwise hide the plate border entirely).
     readonly property bool outlineOverlayVisible: root.outlineOn
         && (root.glassBgVisible || root.wOutlineExplicit)
 
-    readonly property real auraMargin: 8
+    // ទុកចន្លោះ 10px ដើម្បីឱ្យពន្លឺ Glow ជុំវិញកងមិនដាច់គែម Window
+    readonly property real auraMargin: 10
 
     readonly property bool isSelected: typeof DesktopMenuController !== "undefined"
         && DesktopMenuController.isVisible
@@ -115,9 +99,6 @@ PanelWindow {
         && DesktopMenuController.targetWidgetId === String(root.wId)
         && (!DesktopMenuController.screen || !root.screen || !DesktopMenuController.screen.name || !root.screen.name || DesktopMenuController.screen.name === root.screen.name)
 
-    // This widget is being dragged directly from the desktop menu's drag
-    // handle: position animation must stay off so it follows the pointer
-    // exactly instead of chasing every step with a 400ms animation.
     readonly property bool isDirectDragging: typeof DesktopMenuController !== "undefined"
         && DesktopMenuController.draggingWidgetId === String(root.wId)
         && (!DesktopMenuController.screen || !root.screen || !DesktopMenuController.screen.name || !root.screen.name || DesktopMenuController.screen.name === root.screen.name)
@@ -144,10 +125,6 @@ PanelWindow {
 
     onCustomPropsChanged: applyCustomProps()
 
-    // Recapture the wallpaper scene when this window moves, or when it
-    // reappears after editing finishes (Done): the blur's own x/y never
-    // changes in those cases, so geometry tracking would otherwise stay
-    // stale from before the move.
     onWXChanged: hostBlur.pokeTrack()
     onWYChanged: hostBlur.pokeTrack()
     onVisibleChanged: if (visible) hostBlur.pokeTrack()
@@ -265,7 +242,6 @@ PanelWindow {
         intervalMs: (root.customProps && Number(root.customProps.randomInterval) > 0) ? Number(root.customProps.randomInterval) * 1000 : 300000
     }
 
-    // 🌟 Container for Hover Spring Animation & Glassmorphism Background Shell
     Item {
         id: contentContainer
         width: root.effectiveWidth
@@ -274,10 +250,6 @@ PanelWindow {
         rotation: root.wRotation || 0
         opacity: root.wOpacity
 
-        // Host proxy for faces: on the desktop the host root is a PanelWindow,
-        // whose `.parent` chain face items can never walk up to (items stop at
-        // the window's contentItem). Faces resolve their per-widget Liquid
-        // Glass override by walking ancestors, so surface it here on an Item.
         property bool isWidgetLiquidHost: true
         readonly property int liquidOverride: root.liquidOverride
         readonly property real widgetCornerRadius: root.widgetCornerRadius
@@ -285,9 +257,8 @@ PanelWindow {
         readonly property real widgetGlassOverride: root.widgetGlassOverride
         readonly property bool outlineOn: root.outlineOn
 
-        // 🌟 Smooth Spring Animation on Hover
         property bool isHovered: widgetMenuArea.containsMouse
-        scale: isHovered && !root.isRedacting ? 1.025 : 1.0
+        scale: isHovered && !root.isRedacting && !root.isSelected ? 1.025 : 1.0
         Behavior on scale {
             SpringAnimation {
                 spring: 3.5
@@ -296,7 +267,6 @@ PanelWindow {
             }
         }
 
-        // 🌟 Glassmorphism Background Effect (independent blur and glass controls)
         Rectangle {
             id: glassBg
             anchors.fill: parent
@@ -305,7 +275,6 @@ PanelWindow {
             clip: true
             visible: root.glassBgVisible
 
-            // 1. Wallpaper Blur layer (active and blurring strictly when wBlur > 0)
             WallpaperBlur {
                 id: hostBlur
                 anchors.fill: parent
@@ -320,28 +289,30 @@ PanelWindow {
                 standalone: true
             }
 
-            // 2. Tinted Glass / Frosted Surface layer (independent of theme opacity)
+            WallpaperBlur {
+                anchors.fill: parent
+                radius: parent.radius
+                visible: root.sharedPlateOn
+            }
+
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
                 color: {
                     if (!root.glassBgVisible) return "transparent";
+                    if (root.sharedPlateOn) return Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity);
                     let c = ThemeBackend.base;
                     if (root.wGlassEnabled) {
-                        // Glass mode: transparency scales with wGlass
-                        let alpha = Math.max(0.06, 0.52 * (1.0 - (root.wGlass / 100) * 0.85));
+                        let alpha = Math.max(0.16, 0.55 * (1.0 - (root.wGlass / 100) * 0.8));
                         return Qt.rgba(c.r, c.g, c.b, alpha);
                     } else if (root.liquidForcedOn && !root.wBlurEnabled) {
-                        // Liquid only: let the liquid scene show through
-                        return Qt.rgba(c.r, c.g, c.b, 0.10);
+                        return Qt.rgba(c.r, c.g, c.b, 0.25);
                     } else {
-                        // Blur only: solid frosted container tint
                         return Qt.rgba(c.r, c.g, c.b, 0.55);
                     }
                 }
             }
 
-            // 3. Glass / hover border highlight (overlay above face owns it when visible)
             border.width: root.outlineOn && !root.outlineOverlayVisible ? 1 : 0
             border.color: root.wGlassEnabled
                 ? Qt.rgba(1, 1, 1, Math.min(0.40, 0.12 + (root.wGlass / 100) * 0.22))
@@ -351,54 +322,51 @@ PanelWindow {
             }
         }
 
-        // Bounds-clip the face. Rounded corners come from the host→face
-        // `widgetCornerRadius` binding (a Rectangle clip is square-only).
         Rectangle {
             anchors.fill: parent
             radius: root.wCornerRadius
             color: "transparent"
             clip: true
 
-        Loader {
-            id: faceLoader
-            property string widgetId: String(root.wId)
-            property string wImagePath: imgResolver.resolved
-            property string imagePath: imgResolver.resolved
-            property string path: imgResolver.resolved
-            anchors.fill: parent
-            source: WidgetRegistry.faceFile(root.wType, root.wVariant)
-            
-            onLoaded: {
-                if (item) {
-                    try {
-                        item.visible = true;
-                        if (item.widgetId !== undefined) {
-                            item.widgetId = Qt.binding(() => faceLoader.widgetId);
-                        }
-                        if (item.imagePath !== undefined) {
-                            item.imagePath = Qt.binding(() => imgResolver.resolved);
-                        }
-                        if (item.wImagePath !== undefined) {
-                            item.wImagePath = Qt.binding(() => imgResolver.resolved);
-                        }
-                        if (item.path !== undefined) {
-                            item.path = Qt.binding(() => imgResolver.resolved);
-                        }
-                        if (item.widgetCornerRadius !== undefined) {
-                            item.widgetCornerRadius = Qt.binding(() => root.widgetCornerRadius);
-                        }
-                        if (item.source !== undefined && typeof item.source === "string") {
-                            item.source = Qt.binding(() => imgResolver.resolved);
-                        }
-                    } catch (e) {}
+            Loader {
+                id: faceLoader
+                property string widgetId: String(root.wId)
+                property string wImagePath: imgResolver.resolved
+                property string imagePath: imgResolver.resolved
+                property string path: imgResolver.resolved
+                anchors.fill: parent
+                source: WidgetRegistry.faceFile(root.wType, root.wVariant)
+
+                onLoaded: {
+                    if (item) {
+                        try {
+                            item.visible = true;
+                            if (item.widgetId !== undefined) {
+                                item.widgetId = Qt.binding(() => faceLoader.widgetId);
+                            }
+                            if (item.imagePath !== undefined) {
+                                item.imagePath = Qt.binding(() => imgResolver.resolved);
+                            }
+                            if (item.wImagePath !== undefined) {
+                                item.wImagePath = Qt.binding(() => imgResolver.resolved);
+                            }
+                            if (item.path !== undefined) {
+                                item.path = Qt.binding(() => imgResolver.resolved);
+                            }
+                            if (item.widgetCornerRadius !== undefined) {
+                                item.widgetCornerRadius = Qt.binding(() => root.widgetCornerRadius);
+                            }
+                            if (item.source !== undefined && typeof item.source === "string") {
+                                item.source = Qt.binding(() => imgResolver.resolved);
+                            }
+                        } catch (e) {}
+                    }
+                    root.applyCustomProps();
+                    root.updateEffectiveSize();
                 }
-                root.applyCustomProps();
-                root.updateEffectiveSize();
             }
         }
-        }
 
-        // Outline above the face (same colors as the plate border).
         Rectangle {
             anchors.fill: parent
             radius: root.outlineRadius
@@ -416,25 +384,55 @@ PanelWindow {
         Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
     }
 
+    // ── iRiS-Style Desktop Selection Ring + Soft Outer Glow ──
     Item {
         id: auraContainer
-        width: root.effectiveWidth + (root.auraMargin * 2)
-        height: root.effectiveHeight + (root.auraMargin * 2)
+        readonly property real ringGap: 4
+        readonly property color ringColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.peach)
+            ? ThemeBackend.peach
+            : "#f5a97f"
+        readonly property real ringRadius: Math.min(
+            Math.min(width, height) / 2,
+            root.outlineRadius + ringGap
+        )
+
+        width: root.effectiveWidth + (ringGap * 2)
+        height: root.effectiveHeight + (ringGap * 2)
         anchors.centerIn: parent
         rotation: root.wRotation || 0
         visible: opacity > 0.001
         opacity: root.isSelected ? 1.0 : 0.0
+        scale: root.isSelected ? 1.0 : 0.97
 
         Behavior on opacity {
-            NumberAnimation {
-                duration: 150
-                easing.type: Easing.OutQuad
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+        Behavior on scale {
+            NumberAnimation { duration: 220; easing.type: Easing.OutQuint }
+        }
+
+        // 1. Soft Outer Glow
+        Rectangle {
+            anchors.fill: parent
+            radius: auraContainer.ringRadius
+            color: "transparent"
+            border.width: 3.5
+            border.color: Qt.alpha(auraContainer.ringColor, 0.35)
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.65
+                blurMax: 12
             }
         }
 
-        SelectionOutline {
+        // 2. Main Crisp Concentric Border
+        Rectangle {
             anchors.fill: parent
-            running: root.isSelected && auraContainer.opacity > 0.001
+            radius: auraContainer.ringRadius
+            color: "transparent"
+            border.width: 2
+            border.color: auraContainer.ringColor
         }
     }
 

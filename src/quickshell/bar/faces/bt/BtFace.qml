@@ -17,12 +17,15 @@ BarPillFaceBase {
     readonly property color moduleAccent: themeAccent("bt")
 
     property string btStyle: String(readSetting("btStyle", "bt.style", "button"))
+    readonly property bool isBrutalStyle: btStyle === "brutal"
     property bool showIcon: Boolean(readSetting("btShowIcon", "bt.showIcon", true))
     property bool showName: Boolean(readSetting("btShowName", "bt.showName", true))
 
     pillStyle: btStyle
     pillVisibleCondition: !isDesktop
-    pillSourceComponent: root.isVertical ? sideButtonComponent : topButtonComponent
+    pillSourceComponent: isBrutalStyle
+        ? (root.isVertical ? sideBrutalComponent : topBrutalComponent)
+        : (root.isVertical ? sideButtonComponent : topButtonComponent)
 
     readonly property bool isDesktop: !SystemInfo.hasBatSupply
     property string btStatus: isPreview ? "On" : "Off"
@@ -257,6 +260,230 @@ BarPillFaceBase {
                     seed: 23
                     bulbColor: Festive.gold
                 }
+            }
+        }
+    }
+
+    // Neo-Brutalism style (Top / Horizontal Bar)
+    Component {
+        id: topBrutalComponent
+
+        Item {
+            id: brutalBtPill
+            property bool initAnimTrigger: root.showLayout
+            property bool isActive: root.isBtOn
+            readonly property bool isHoveredOrHighlighted: brutalMouse.containsMouse
+
+            readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
+            readonly property real liftSpace: 1
+            readonly property real borderSize: Math.max(1.6, s(2))
+            readonly property real cornerRadius: s(root.isCompact ? 6 : 7)
+            readonly property real hPad: s(root.isCompact ? 8 : 10)
+            readonly property real maxTotalWidth: s(root.isCompact ? 156 : 164)
+            readonly property real extraSpace: shadowOffset + liftSpace
+
+            readonly property color inkColor: "#141417"
+            readonly property color creamColor: "#fdf6ee"
+            readonly property color idleOnFill: Qt.tint(creamColor, Qt.alpha(root.moduleAccent, 0.28))
+            readonly property color baseFill: root.isConnected
+                ? root.moduleAccent
+                : (isActive ? idleOnFill : creamColor)
+            readonly property color plateFill: brutalMouse.containsMouse ? Qt.lighter(baseFill, 1.05) : baseFill
+            readonly property color fgColor: root.isConnected ? ThemeBackend.onColor(root.moduleAccent) : inkColor
+
+            TextMetrics {
+                id: brutalBtIconMetrics
+                font.family: ThemeBackend.iconFont
+                font.pixelSize: s(root.isCompact ? 13 : 14)
+                text: root.showIcon ? root.btIcon : ""
+            }
+
+            TextMetrics {
+                id: brutalBtNameMetrics
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                font.weight: Font.Black
+                text: root.showName ? root.btDevice : ""
+            }
+
+            readonly property real iconW: root.showIcon
+                ? Math.ceil(Math.max(brutalBtIconMetrics.advanceWidth, brutalBtIconMetrics.width))
+                : 0
+            readonly property real textW: root.showName
+                ? Math.ceil(Math.max(brutalBtNameMetrics.advanceWidth, brutalBtNameMetrics.width))
+                : 0
+            readonly property real contentGap: (root.showIcon && root.showName) ? s(6) : 0
+            readonly property bool hiddenByState: (root.isDesktop && !root.isPreview) || (!root.showIcon && !root.showName)
+            readonly property real rawPlateW: hiddenByState ? 0 : (hPad * 2 + iconW + contentGap + textW)
+            readonly property real clampedPlateW: Math.min(maxTotalWidth - extraSpace, rawPlateW)
+
+            height: s(root.isCompact ? 28 : 30)
+            implicitHeight: height
+            implicitWidth: clampedPlateW > 0 ? (clampedPlateW + extraSpace) : 0
+            width: implicitWidth
+            visible: width > 0
+            Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: brutalMouse.pressed
+                ? (liftSpace + shadowOffset)
+                : (brutalMouse.containsMouse ? 0 : liftSpace)
+
+            opacity: initAnimTrigger ? 1.0 : 0.0
+            transform: Translate {
+                y: brutalBtPill.initAnimTrigger ? 0 : s(15)
+                Behavior on y { NumberAnimation { duration: 520; easing.type: Easing.OutQuint } }
+            }
+            Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
+
+            // Hard drop shadow (គ្មាន Blur)
+            Rectangle {
+                visible: brutalBtPill.plateW > 0
+                x: brutalBtPill.liftSpace + brutalBtPill.shadowOffset
+                y: brutalBtPill.liftSpace + brutalBtPill.shadowOffset
+                width: brutalBtPill.plateW
+                height: brutalBtPill.plateH
+                radius: brutalBtPill.cornerRadius
+                color: brutalBtPill.inkColor
+            }
+
+            // Main Neo-Brutal button plate
+            Rectangle {
+                visible: brutalBtPill.plateW > 0
+                x: brutalBtPill.plateShift
+                y: brutalBtPill.plateShift
+                width: brutalBtPill.plateW
+                height: brutalBtPill.plateH
+                radius: brutalBtPill.cornerRadius
+                color: brutalBtPill.plateFill
+                border.width: brutalBtPill.borderSize
+                border.color: brutalBtPill.inkColor
+
+                Behavior on x { NumberAnimation { duration: brutalMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: brutalBtPill.hPad
+                    anchors.rightMargin: brutalBtPill.hPad
+                    spacing: brutalBtPill.contentGap
+
+                    Text {
+                        visible: root.showIcon
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.btIcon
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(root.isCompact ? 13 : 14)
+                        color: brutalBtPill.fgColor
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                    }
+
+                    Text {
+                        visible: root.showName
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        text: root.btDevice
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                        font.weight: Font.Black
+                        elide: Text.ElideRight
+                        color: brutalBtPill.fgColor
+                        Behavior on color { ColorAnimation { duration: 140 } }
+                    }
+                }
+            }
+
+            MouseArea {
+                id: brutalMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.togglePanel("network", "bt")
+            }
+        }
+    }
+
+    // Neo-Brutalism style (Side / Vertical Bar)
+    Component {
+        id: sideBrutalComponent
+
+        Item {
+            id: brutalBtSide
+            property bool isActive: root.isBtOn
+            readonly property bool isHoveredOrHighlighted: brutalSideMouse.containsMouse
+
+            readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
+            readonly property real liftSpace: 1
+            readonly property real borderSize: Math.max(1.6, s(2))
+            readonly property real cornerRadius: s(root.isCompact ? 6 : 7)
+            readonly property real extraSpace: shadowOffset + liftSpace
+
+            readonly property color inkColor: "#141417"
+            readonly property color creamColor: "#fdf6ee"
+            readonly property color idleOnFill: Qt.tint(creamColor, Qt.alpha(root.moduleAccent, 0.28))
+            readonly property color baseFill: root.isConnected
+                ? root.moduleAccent
+                : (isActive ? idleOnFill : creamColor)
+            readonly property color plateFill: brutalSideMouse.containsMouse ? Qt.lighter(baseFill, 1.05) : baseFill
+            readonly property color fgColor: root.isConnected ? ThemeBackend.onColor(root.moduleAccent) : inkColor
+
+            width: s(root.isCompact ? 28 : 30)
+            height: (root.showIcon || root.showName) ? s(root.isCompact ? 28 : 30) : 0
+            implicitWidth: width
+            implicitHeight: height
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: brutalSideMouse.pressed
+                ? (liftSpace + shadowOffset)
+                : (brutalSideMouse.containsMouse ? 0 : liftSpace)
+
+            Rectangle {
+                visible: brutalBtSide.plateH > 0
+                x: brutalBtSide.liftSpace + brutalBtSide.shadowOffset
+                y: brutalBtSide.liftSpace + brutalBtSide.shadowOffset
+                width: brutalBtSide.plateW
+                height: brutalBtSide.plateH
+                radius: brutalBtSide.cornerRadius
+                color: brutalBtSide.inkColor
+            }
+
+            Rectangle {
+                visible: brutalBtSide.plateH > 0
+                x: brutalBtSide.plateShift
+                y: brutalBtSide.plateShift
+                width: brutalBtSide.plateW
+                height: brutalBtSide.plateH
+                radius: brutalBtSide.cornerRadius
+                color: brutalBtSide.plateFill
+                border.width: brutalBtSide.borderSize
+                border.color: brutalBtSide.inkColor
+
+                Behavior on x { NumberAnimation { duration: brutalSideMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalSideMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 140 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: root.showIcon
+                        ? root.btIcon
+                        : (root.btDevice.length > 3 ? root.btDevice.substring(0, 3) : root.btDevice)
+                    font.family: root.showIcon ? ThemeBackend.iconFont : ThemeBackend.fontFamily
+                    font.pixelSize: root.showIcon ? s(root.isCompact ? 13 : 14) : s(root.isCompact ? 8.5 : 9.5)
+                    font.weight: root.showIcon ? Font.Normal : Font.Black
+                    color: brutalBtSide.fgColor
+                    Behavior on color { ColorAnimation { duration: 140 } }
+                }
+            }
+
+            MouseArea {
+                id: brutalSideMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.togglePanel("network", "bt")
             }
         }
     }

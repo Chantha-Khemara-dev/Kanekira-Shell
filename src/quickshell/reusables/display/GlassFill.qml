@@ -33,7 +33,13 @@ Item {
     readonly property int inheritedLiquidOverride: widgetHost ? widgetHost.liquidOverride : -1
     readonly property int effectiveLiquidOverride: liquidOverride >= 0 ? liquidOverride : inheritedLiquidOverride
     readonly property bool hostLiquidForced: liquidOverride < 0 && inheritedLiquidOverride === 1
-    readonly property bool liquidOn: liquidOverride >= 0 ? liquidOverride === 1 : ThemeBackend.liquidGlass
+    // Ancestor forcing glass off (Settings window mode: Liquid Glass is
+    // popup-only, see GuidePopup.glassLiquidOverride). Followed only when
+    // this surface has no explicit liquidOverride of its own.
+    property Item glassOverrideOwner: null
+    readonly property int inheritedGlassLiquidOverride: glassOverrideOwner ? glassOverrideOwner.glassLiquidOverride : -1
+    readonly property bool inheritedGlassOff: liquidOverride < 0 && inheritedGlassLiquidOverride === 0
+    readonly property bool liquidOn: liquidOverride >= 0 ? liquidOverride === 1 : (!inheritedGlassOff && ThemeBackend.liquidGlass)
     property bool forceOpaque: false
     property bool followBackdropHover: true
     property int nestLevel: 0
@@ -41,8 +47,36 @@ Item {
     property Item backdrop: null
     property Item registeredBackdrop: null
     property Item backdropOverride: null
+    // Ancestor Flickable (or explicit glassScrollY owner): scrolling moves
+    // this surface in its window without changing its own x/y, so the
+    // backdrop sample rect must be recomputed on scroll or the sampled
+    // wallpaper streaks behind the moving surface.
+    property Item scrollOwner: null
 
     readonly property bool active: allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && width > 0 && height > 0
+
+    function findGlassOverrideOwner() {
+        let e = root.parent;
+        let d = 0;
+        while (e && d < 96) {
+            if (e.glassLiquidOverride !== undefined) return e;
+            e = e.parent;
+            d++;
+        }
+        return null;
+    }
+
+    function findScrollOwner() {
+        let e = root.parent;
+        let d = 0;
+        while (e && d < 64) {
+            if (e.glassScrollY !== undefined) return e;
+            if (e.flickableDirection !== undefined && e.contentY !== undefined) return e;
+            e = e.parent;
+            d++;
+        }
+        return null;
+    }
 
     function findBackdrop() {
         if (root.backdropOverride) {
@@ -156,6 +190,8 @@ Item {
     }
     onParentChanged: {
         widgetHost = Nesting.findWidgetLiquidHost(root);
+        glassOverrideOwner = findGlassOverrideOwner();
+        scrollOwner = findScrollOwner();
         if (completed) resolve();
     }
     onAllowedChanged: {
@@ -172,6 +208,8 @@ Item {
     }
     Component.onCompleted: {
         widgetHost = Nesting.findWidgetLiquidHost(root);
+        glassOverrideOwner = findGlassOverrideOwner();
+        scrollOwner = findScrollOwner();
         completed = true;
         if (allowed && visible) resolve();
     }
@@ -221,6 +259,14 @@ Item {
         target: root.backdrop
         ignoreUnknownSignals: true
         function onFrameChanged() { root.refresh(); }
+    }
+
+    Connections {
+        target: root.active ? root.scrollOwner : null
+        ignoreUnknownSignals: true
+        function onContentYChanged() { root.refresh(true); }
+        function onContentXChanged() { root.refresh(true); }
+        function onGlassScrollYChanged() { root.refresh(true); }
     }
 
     onWidthChanged: refresh()
@@ -309,7 +355,7 @@ Item {
                 bottomLeftRadius: root.cornerRadius(3)
                 tintColor: root.tintColor
                 tintAmount: root.tintAmount * root.tintStrength * (1 - 0.5 * root.nest)
-                frost: root.nestLevel >= 1 ? 0.35 : Math.min(root.frost, 0.65)
+                frost: root.nestLevel >= 1 ? 0.35 : Math.min(root.frost, 0.45)
                 rim: root.rim * 0.55 * (1 - 0.35 * root.nest)
                 saturation: 1 + (root.saturation - 1) * 0.4 * (1 - root.nest)
                 bezel: Math.max(3, Math.min(12, Math.min(root.width, root.height) * 0.24))

@@ -303,8 +303,62 @@ ShellRoot {
                 // keeps the glass sharp. JPEG artifacts are invisible under
                 // the glass blur/refraction. (Posters stay PNG: the ffmpeg
                 // snapshot processes convert/copy to posterPath*.)
-                readonly property string layerSnapshotPathA: wpCacheDir + "/layer_" + barWindow.screen.name + "_a.jpg"
-                readonly property string layerSnapshotPathB: wpCacheDir + "/layer_" + barWindow.screen.name + "_b.jpg"
+                // Frame files are rotated through a small ring instead of
+                // overwriting one JPEG. Readers (glass shaders, redactor
+                // stage) decode these files on image threads while the next
+                // grabs are being written; overwriting in place raced those
+                // reads and produced torn/half-written frames - visible as
+                // flicker and jitter in the glass and wallpaper. A ring
+                // gives every published frame ~4 intervals of stable life.
+                property string layerSnapshotPathA: barWindow.layerFramePathsA[0]
+                property string layerSnapshotPathB: barWindow.layerFramePathsB[0]
+                readonly property var layerFramePathsA: [
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_a_0.jpg",
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_a_1.jpg",
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_a_2.jpg",
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_a_3.jpg"
+                ]
+                readonly property var layerFramePathsB: [
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_b_0.jpg",
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_b_1.jpg",
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_b_2.jpg",
+                    wpCacheDir + "/layer_" + barWindow.screen.name + "_b_3.jpg"
+                ]
+                property int _layerFrameSlotA: 0
+                property int _layerFrameSlotB: 0
+                // Published frame URLs: updated once per grab (path + rev in
+                // one property) so Image bindings reload exactly one frame
+                // instead of twice from separate path/rev notifications.
+                property string layerFrameUrlA: ""
+                property string layerFrameUrlB: ""
+
+                function publishLayerFrameA(result) {
+                    if (!result || !result.url || !barWindow.isVideoA) return false;
+                    const paths = barWindow.layerFramePathsA;
+                    const slot = (barWindow._layerFrameSlotA + 1) % paths.length;
+                    const path = paths[slot];
+                    if (!result.saveToFile("file://" + path)) return false;
+                    barWindow._layerFrameSlotA = slot;
+                    barWindow.layerSnapshotPathA = path;
+                    barWindow.snapReadyA = true;
+                    barWindow.snapRevA++;
+                    barWindow.layerFrameUrlA = "file://" + path + "?rev=" + barWindow.snapRevA;
+                    return true;
+                }
+
+                function publishLayerFrameB(result) {
+                    if (!result || !result.url || !barWindow.isVideoB) return false;
+                    const paths = barWindow.layerFramePathsB;
+                    const slot = (barWindow._layerFrameSlotB + 1) % paths.length;
+                    const path = paths[slot];
+                    if (!result.saveToFile("file://" + path)) return false;
+                    barWindow._layerFrameSlotB = slot;
+                    barWindow.layerSnapshotPathB = path;
+                    barWindow.snapReadyB = true;
+                    barWindow.snapRevB++;
+                    barWindow.layerFrameUrlB = "file://" + path + "?rev=" + barWindow.snapRevB;
+                    return true;
+                }
                 // Static per-layer posters (ffmpeg first frame, copied once
                 // per wallpaper change). The layer snapshots above are
                 // rewritten by every live grab - including a black first
@@ -326,7 +380,10 @@ ShellRoot {
                 // live glass would freeze while the video keeps playing.
                 property var _grabStartA: 0
                 property var _grabStartB: 0
-                property int _grabTickCount: 0
+                // Force a JS/GC cycle only rarely. At 30fps the old
+                // every-100-grabs rule ran every ~3s and froze the GUI for a
+                // moment each time - read as periodic wallpaper/glass judder.
+                property var _lastGcAt: 0
                 readonly property bool liveVideoPlayingA: barWindow.isVideoA && barWindow.pathA !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused && (barWindow.activeLayer === 0 || barWindow.transitionProgress < 1.0)
                 readonly property bool liveVideoPlayingB: barWindow.isVideoB && barWindow.pathB !== "" && !barWindow.autoPausedByFullscreen && !barWindow.pausedByGameMode && !barWindow.playbackPaused && (barWindow.activeLayer === 1 || barWindow.transitionProgress < 1.0)
 
@@ -343,72 +400,67 @@ ShellRoot {
                     }
                 }
 
+                // The redactor stage no longer asks for a boosted live grab:
+                // it shows the still wallpaper, so desktop glass stays on the
+                // normal /4 cadence whether the redactor is open or not.
+                readonly property int grabDivisor: 4
+                // While the redactor overlay fully covers the desktop, its
+                // still stage has no live glass to feed. Skipping grabs then
+                // frees the GUI thread for dragging/resizing the cards.
+                property bool livePaused: false
+                readonly property bool grabLiveFrames: (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
+
+                function grabLiveFrame() {
+                    if (barWindow.width <= 0 || barWindow.height <= 0) return;
+                    const gw = Math.max(1, Math.round(barWindow.width / barWindow.grabDivisor));
+                    const gh = Math.max(1, Math.round(barWindow.height / barWindow.grabDivisor));
+                    if (barWindow.liveVideoPlayingA && (!barWindow._grabbingA || Date.now() - barWindow._grabStartA > 1000) && videoLoaderA.item) {
+                        barWindow._grabbingA = true;
+                        barWindow._grabStartA = Date.now();
+                        layerA.grabToImage(function(result) {
+                            barWindow._grabbingA = false;
+                            barWindow._grabStartA = 0;
+                            if (result && result.url && barWindow.isVideoA) {
+                                barWindow._liveGrabResultA = result;
+                                barWindow.liveFrameUrlA = result.url;
+                                // Publish the frame into a rotating ring
+                                // file so readers never decode a file
+                                // that is being overwritten.
+                                barWindow.publishLayerFrameA(result);
+                                if (Date.now() - barWindow._lastGcAt > 30000) {
+                                    barWindow._lastGcAt = Date.now();
+                                    gc();
+                                }
+                            }
+                        }, Qt.size(gw, gh));
+                    }
+                    if (barWindow.liveVideoPlayingB && (!barWindow._grabbingB || Date.now() - barWindow._grabStartB > 1000) && videoLoaderB.item) {
+                        barWindow._grabbingB = true;
+                        barWindow._grabStartB = Date.now();
+                        layerB.grabToImage(function(result) {
+                            barWindow._grabbingB = false;
+                            barWindow._grabStartB = 0;
+                            if (result && result.url && barWindow.isVideoB) {
+                                barWindow._liveGrabResultB = result;
+                                barWindow.liveFrameUrlB = result.url;
+                                barWindow.publishLayerFrameB(result);
+                                if (Date.now() - barWindow._lastGcAt > 30000) {
+                                    barWindow._lastGcAt = Date.now();
+                                    gc();
+                                }
+                            }
+                        }, Qt.size(gw, gh));
+                    }
+                }
+
+                // 16ms for desktop glass: matches the 60fps video closely
+                // enough that glass no longer reads as "slow".
                 Timer {
                     id: liveFrameGrabTimer
-                    // 100ms: glass lagged ~a frame behind the 60fps video at
-                    // 200ms and read as "slow". Frames are JPEG at /4 (see
-                    // layerSnapshotPath), so 100ms costs less encode time
-                    // than the old PNG /6 @ 200ms - no judder on the video.
-                    interval: 100
+                    interval: 16
                     repeat: true
-                    // Also grab live frames when a per-widget Liquid Glass
-                    // surface is on screen (wLiquid) even if the global
-                    // blur theme is off, or its glass would freeze.
-                    running: (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
-                    onTriggered: {
-                        if (barWindow.width <= 0 || barWindow.height <= 0) return;
-                        // Small grab: glass is frosted/refracted anyway, and
-                        // a large grab + save stalled the GUI thread enough
-                        // to judder the video itself. JPEG at /4 @ 100ms is
-                        // both sharper and cheaper than PNG /6 @ 200ms was.
-                        const gw = Math.max(1, Math.round(barWindow.width / 4));
-                        const gh = Math.max(1, Math.round(barWindow.height / 4));
-                        if (barWindow.liveVideoPlayingA && (!barWindow._grabbingA || Date.now() - barWindow._grabStartA > 1000) && videoLoaderA.item) {
-                            barWindow._grabbingA = true;
-                            barWindow._grabStartA = Date.now();
-                            layerA.grabToImage(function(result) {
-                                barWindow._grabbingA = false;
-                                barWindow._grabStartA = 0;
-                                if (result && result.url && barWindow.isVideoA) {
-                                    barWindow._liveGrabResultA = result;
-                                    barWindow.liveFrameUrlA = result.url;
-                                    // Publish every grabbed frame to the
-                                    // layer snapshot WallpaperBlur samples
-                                    // (~100ms), so glass follows the live
-                                    // video in realtime instead of stepping
-                                    // once a second or freezing entirely.
-                                    if (result.saveToFile("file://" + barWindow.layerSnapshotPathA)) {
-                                        barWindow.snapReadyA = true;
-                                        barWindow.snapRevA++;
-                                    }
-                                    if (++barWindow._grabTickCount >= 100) {
-                                        barWindow._grabTickCount = 0;
-                                        gc();
-                                    }
-                                }
-                            }, Qt.size(gw, gh));
-                        }
-                        if (barWindow.liveVideoPlayingB && (!barWindow._grabbingB || Date.now() - barWindow._grabStartB > 1000) && videoLoaderB.item) {
-                            barWindow._grabbingB = true;
-                            barWindow._grabStartB = Date.now();
-                            layerB.grabToImage(function(result) {
-                                barWindow._grabbingB = false;
-                                barWindow._grabStartB = 0;
-                                if (result && result.url && barWindow.isVideoB) {
-                                    barWindow._liveGrabResultB = result;
-                                    barWindow.liveFrameUrlB = result.url;
-                                    if (result.saveToFile("file://" + barWindow.layerSnapshotPathB)) {
-                                        barWindow.snapReadyB = true;
-                                        barWindow.snapRevB++;
-                                    }
-                                    if (++barWindow._grabTickCount >= 100) {
-                                        barWindow._grabTickCount = 0;
-                                        gc();
-                                    }
-                                }
-                            }, Qt.size(gw, gh));
-                        }
-                    }
+                    running: barWindow.grabLiveFrames
+                    onTriggered: barWindow.grabLiveFrame()
                 }
 
                 property int activeDuration: 1000

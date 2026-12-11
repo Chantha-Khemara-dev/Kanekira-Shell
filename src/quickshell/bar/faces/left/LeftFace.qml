@@ -38,6 +38,8 @@ Item {
 
     property string menuStyle: {
         if (widget && widget !== root && widget.menuStyle !== undefined) return widget.menuStyle;
+        if (module && module.variant) return String(module.variant);
+        if (module && module.menuStyle !== undefined) return module.menuStyle;
         let dummy = configRevision;
         if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.menuStyle) return Config.rawSettings.bar.menuStyle;
         return "button";
@@ -53,8 +55,25 @@ Item {
     readonly property bool showCaffeine: menuItems.indexOf("caffeine") !== -1
     readonly property bool iconOnly: menuStyle === "icon"
     readonly property bool xmas: menuStyle === "christmas"
+    readonly property bool brutal: menuStyle === "brutal"
     readonly property real px: s(10) / 10
     readonly property bool decorActive: showLayout && (!module || module.moduleActive !== false)
+
+    // Neo-Brutalism palette per action button
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: "#fff8f0"
+    readonly property var brutalItemColors: ({
+        "sidebar": "#a370f7",
+        "settings": "#7da6e8",
+        "launcher": "#ff6b6b",
+        "nightlight": "#fee440",
+        "caffeine": "#f4b998",
+        "shuffle": "#4ecdc4"
+    })
+
+    function brutalColorFor(id) {
+        return brutalItemColors[id] || "#ffe97d";
+    }
 
     readonly property var helpButton: {
         let dummy = menuRepeater.count;
@@ -127,8 +146,9 @@ Item {
     }
 
     readonly property int menuCount: menuItems ? menuItems.length : 0
+    readonly property real btnSpacing: brutal ? s(isCompact ? 3 : 4) : s(isCompact ? 2 : 4)
     readonly property real buttonsLength: menuCount > 0
-        ? menuCount * (isVertical ? s(isCompact ? 28 : 30) : s(isCompact ? 30 : 32)) + (menuCount - 1) * s(isCompact ? 2 : 4)
+        ? menuCount * (isVertical ? s(isCompact ? 28 : 30) : s(isCompact ? 30 : 32)) + (menuCount - 1) * btnSpacing
         : 0
     property real targetLength: (!module || module.moduleActive) ? (buttonsLength + s(isCompact ? 6 : 8)) : 0
 
@@ -157,7 +177,7 @@ Item {
 
         IconButton {
             anchors.fill: parent
-            visible: !root.iconOnly && !root.xmas
+            visible: !root.iconOnly && !root.xmas && !root.brutal
             cornerRadius: Math.max(0, ThemeBackend.borderRadius - root.s(2))
             buttonIcon: menuBtn.glyph
             iconOffsetY: menuBtn.glyphYOffset
@@ -166,6 +186,98 @@ Item {
             bgOpacity: menuBtn.active ? 1.0 : root.barOpacity
             textColor: menuBtn.active ? ThemeBackend.onColor(menuBtn.activeColor) : (isHoveredOrHighlighted ? ThemeBackend.text : (root.isCompact ? ThemeBackend.subtext0 : ThemeBackend.overlay2))
             onClicked: menuBtn.clicked()
+        }
+
+        // Neo-Brutalism tactile sticker button
+        Item {
+            id: brutalBody
+            anchors.fill: parent
+            visible: root.brutal
+
+            readonly property bool hot: brutalMouse.containsMouse
+            readonly property bool pressedNow: brutalMouse.pressed
+            readonly property real shadowOffset: Math.max(2, Math.round(root.s(root.isCompact ? 2 : 2.5)))
+            readonly property real liftSpace: 1
+            readonly property real extraSpace: shadowOffset + liftSpace
+            readonly property real borderSize: Math.max(1.6, root.s(2))
+            readonly property real cornerRadius: root.s(root.isCompact ? 5.5 : 6.5)
+
+            readonly property real plateW: Math.max(0, width - extraSpace)
+            readonly property real plateH: Math.max(0, height - extraSpace)
+            readonly property real plateShift: pressedNow
+                ? (liftSpace + shadowOffset)
+                : ((hot || menuBtn.active) ? 0 : liftSpace)
+
+            readonly property color itemPastel: root.brutalColorFor(menuBtn.slotId)
+            readonly property color fillCol: menuBtn.active
+                ? (hot ? Qt.lighter(itemPastel, 1.07) : itemPastel)
+                : (hot ? itemPastel : root.brutalCream)
+            readonly property color bevelCol: (menuBtn.active || hot)
+                ? Qt.darker(itemPastel, 1.18)
+                : "#e5d8c8"
+
+            // Hard drop shadow (គ្មាន Blur)
+            Rectangle {
+                x: brutalBody.liftSpace + brutalBody.shadowOffset
+                y: brutalBody.liftSpace + brutalBody.shadowOffset
+                width: brutalBody.plateW
+                height: brutalBody.plateH
+                radius: brutalBody.cornerRadius
+                color: root.brutalInk
+            }
+
+            // Main tactile sticker plate
+            Rectangle {
+                x: brutalBody.plateShift
+                y: brutalBody.plateShift
+                width: brutalBody.plateW
+                height: brutalBody.plateH
+                radius: brutalBody.cornerRadius
+                color: brutalBody.fillCol
+                border.width: brutalBody.borderSize
+                border.color: root.brutalInk
+
+                Behavior on x { NumberAnimation { duration: brutalBody.pressedNow ? 50 : 90; easing.type: Easing.OutCubic } }
+                Behavior on y { NumberAnimation { duration: brutalBody.pressedNow ? 50 : 90; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                // Flat keycap bottom bevel
+                Rectangle {
+                    visible: !brutalBody.pressedNow
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: brutalBody.borderSize + 2
+                    anchors.rightMargin: brutalBody.borderSize + 2
+                    anchors.bottomMargin: brutalBody.borderSize
+                    height: 2
+                    radius: 1
+                    color: brutalBody.bevelCol
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: menuBtn.glyphYOffset + (brutalBody.pressedNow ? 0 : -0.5)
+                    text: menuBtn.glyph
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: root.s(root.isCompact ? 13 : 14)
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    color: root.brutalInk
+                }
+            }
+
+            MouseArea {
+                id: brutalMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (typeof Sounds !== "undefined") Sounds.playSfx("reusables/iconbutton/click.wav");
+                    menuBtn.clicked();
+                }
+            }
         }
 
         Item {
@@ -395,7 +507,7 @@ Item {
         vertical: root.isVertical
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
-        spacing: root.s(root.isCompact ? 2 : 4)
+        spacing: root.btnSpacing
         anchors.centerIn: root.isVertical ? parent : undefined
         anchors.verticalCenter: root.isVertical ? undefined : parent.verticalCenter
         anchors.left: root.isVertical ? undefined : parent.left

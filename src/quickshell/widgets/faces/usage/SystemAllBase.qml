@@ -19,6 +19,8 @@ Item {
     property real minAspect: 0.4
     property real maxAspect: 8.0
     property bool isRound: false
+    // Bare face: host draws the theme plate when Background = Shared.
+    readonly property bool wantsSharedPlate: true
 
     function s(val) { return (typeof Scaler !== "undefined" && Scaler.s) ? Scaler.s(val) : val; }
 

@@ -34,10 +34,16 @@ Item {
         if (!provider.engine) return slot === 0 ? provider.snapshotUrl : "";
         const e = provider.engine;
         if (slot === 0) {
-            if (e.isVideoA) return e.snapReadyA ? "file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA : "";
+            if (e.isVideoA) {
+                if (!e.snapReadyA) return "";
+                return e.layerFrameUrlA !== "" ? e.layerFrameUrlA : ("file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA);
+            }
             return e.pathA !== "" ? "file://" + e.pathA : "";
         }
-        if (e.isVideoB) return e.snapReadyB ? "file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB : "";
+        if (e.isVideoB) {
+            if (!e.snapReadyB) return "";
+            return e.layerFrameUrlB !== "" ? e.layerFrameUrlB : ("file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB);
+        }
         return e.pathB !== "" ? "file://" + e.pathB : "";
     }
 

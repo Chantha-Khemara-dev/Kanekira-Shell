@@ -26,12 +26,27 @@ BarFaceBase {
     readonly property string trayStyle: String(readSetting("trayStyle", "", "default"))
     readonly property bool isChristmas: trayStyle === "christmas"
     readonly property bool isHalloween: trayStyle === "halloween"
+    readonly property bool isBrutal: trayStyle === "brutal"
     readonly property bool decorRunning: (isChristmas || isHalloween) && showLayout && root.visible && moduleActive && (!barWindow || barWindow.visible !== false)
     readonly property var decorKinds: ["hat", "holly", "snow", "bow", "star", "bell"]
     readonly property var halloweenKinds: ["pumpkin", "bat", "spider", "hat", "ghost", "web"]
     readonly property var christmasByCategory: ({ "music": "bell", "chat": "bow", "games": "hat", "network": "snow", "updates": "star" })
     readonly property var halloweenByCategory: ({ "music": "ghost", "chat": "bat", "games": "pumpkin", "network": "web", "updates": "spider" })
     readonly property var decorTints: [Festive.red, Festive.gold, Festive.blue, Festive.green]
+
+    // Neo-Brutalism layout & theme tokens
+    readonly property color brutalInk: "#1a1a1a"
+    readonly property color brutalCream: "#fff8f0"
+    readonly property color brutalHoverTile: "#ffe66d"
+    readonly property color brutalAccent: "#ff6b6b"
+    readonly property real brutalBorder: Math.max(2, Math.round(s(2)))
+    readonly property real brutalShadow: Math.max(2, Math.round(s(isCompact ? 2 : 3)))
+    readonly property real brutalRadius: Math.round(s(isCompact ? 7 : 9))
+    readonly property real brutalInnerPad: s(isCompact ? 3 : 4)
+    readonly property real brutalOuterPad: s(isCompact ? 2 : 3)
+    readonly property real brutalSlotSize: s(isCompact ? 18 : 20)
+    readonly property real brutalIconSize: Math.round(s(isCompact ? 14 : 15))
+    readonly property real brutalCrossSize: Math.round(s(isVertical ? (isCompact ? 32 : 36) : (isCompact ? 24 : 28)))
 
     function itemHash(text) {
         let h = 7;
@@ -58,16 +73,26 @@ BarFaceBase {
     }
 
     readonly property real iconSize: s(isCompact ? 15 : 16)
-    readonly property real itemSpacing: s(isCompact ? 8 : 10)
+    readonly property real cellSize: isBrutal ? brutalSlotSize : iconSize
+    readonly property real itemSpacing: isBrutal ? s(isCompact ? 3 : 4) : s(isCompact ? 8 : 10)
     readonly property real iconPadding: s(isCompact ? 10 : 12)
-    readonly property real toggleWidth: iconSize + s(4)
+    readonly property real toggleWidth: isBrutal ? brutalSlotSize : (iconSize + s(4))
     readonly property real totalPadding: iconPadding * 2
     readonly property int itemCount: (moduleActive && trayRepeater.count > 0) ? trayRepeater.count : 0
 
-    property real targetLength: itemCount > 0
+    readonly property real brutalFramePad: brutalInnerPad + brutalBorder
+    readonly property real brutalContentLength: itemCount > 0
         ? (trayExpanded
-            ? itemCount * iconSize + Math.max(0, itemCount - 1) * itemSpacing + itemSpacing + toggleWidth + totalPadding
-            : toggleWidth + totalPadding)
+            ? itemCount * cellSize + Math.max(0, itemCount - 1) * itemSpacing + itemSpacing + toggleWidth
+            : toggleWidth)
+        : 0
+
+    property real targetLength: itemCount > 0
+        ? (isBrutal
+            ? (brutalContentLength + brutalFramePad * 2 + brutalShadow + brutalOuterPad * 2)
+            : (trayExpanded
+                ? itemCount * iconSize + Math.max(0, itemCount - 1) * itemSpacing + itemSpacing + toggleWidth + totalPadding
+                : toggleWidth + totalPadding))
         : 0
     property bool isFaceVisible: showLayout && targetLength > 0
 
@@ -129,21 +154,69 @@ BarFaceBase {
         }
     }
 
+    // Neo-Brutalism outer frame & hard drop shadow behind trayLayout
+    Item {
+        id: brutalFrame
+        z: 0
+        visible: root.isBrutal && root.itemCount > 0
+
+        readonly property real plateW: root.isVertical
+            ? root.brutalCrossSize
+            : (trayLayout.width + root.brutalFramePad * 2)
+        readonly property real plateH: root.isVertical
+            ? (trayLayout.height + root.brutalFramePad * 2)
+            : root.brutalCrossSize
+
+        x: root.isVertical
+            ? Math.round((root.width - (plateW + root.brutalShadow)) / 2)
+            : (trayLayout.x - root.brutalFramePad)
+        y: root.isVertical
+            ? (trayLayout.y - root.brutalFramePad)
+            : Math.round((root.height - (plateH + root.brutalShadow)) / 2)
+        width: plateW + root.brutalShadow
+        height: plateH + root.brutalShadow
+
+        // Hard drop shadow (គ្មាន Blur)
+        Rectangle {
+            x: root.brutalShadow
+            y: root.brutalShadow
+            width: brutalFrame.plateW
+            height: brutalFrame.plateH
+            radius: root.brutalRadius
+            color: root.brutalInk
+        }
+
+        // Cream plate with bold black border
+        Rectangle {
+            x: 0
+            y: 0
+            width: brutalFrame.plateW
+            height: brutalFrame.plateH
+            radius: root.brutalRadius
+            color: root.brutalCream
+            border.width: root.brutalBorder
+            border.color: root.brutalInk
+        }
+    }
+
     AxisFlow {
         id: trayLayout
+        z: 1
         vertical: root.isVertical
         horizontalItemAlignment: Grid.AlignHCenter
         verticalItemAlignment: Grid.AlignVCenter
         anchors.verticalCenter: root.isVertical ? undefined : parent.verticalCenter
+        anchors.verticalCenterOffset: (!root.isVertical && root.isBrutal) ? -Math.round(root.brutalShadow / 2) : 0
         anchors.left: (root.isVertical || root.isEndAligned) ? undefined : parent.left
-        anchors.leftMargin: (root.isVertical || root.isEndAligned) ? 0 : root.iconPadding
+        anchors.leftMargin: (root.isVertical || root.isEndAligned) ? 0 : (root.isBrutal ? (root.brutalOuterPad + root.brutalFramePad) : root.iconPadding)
         anchors.right: (root.isVertical || !root.isEndAligned) ? undefined : parent.right
-        anchors.rightMargin: (root.isVertical || !root.isEndAligned) ? 0 : root.iconPadding
+        anchors.rightMargin: (root.isVertical || !root.isEndAligned) ? 0 : (root.isBrutal ? (root.brutalOuterPad + root.brutalShadow + root.brutalFramePad) : root.iconPadding)
         anchors.horizontalCenter: root.isVertical ? parent.horizontalCenter : undefined
+        anchors.horizontalCenterOffset: (root.isVertical && root.isBrutal) ? -Math.round(root.brutalShadow / 2) : 0
         anchors.top: (!root.isVertical || root.isEndAligned) ? undefined : parent.top
-        anchors.topMargin: (!root.isVertical || root.isEndAligned) ? 0 : root.iconPadding
+        anchors.topMargin: (!root.isVertical || root.isEndAligned) ? 0 : (root.isBrutal ? (root.brutalOuterPad + root.brutalFramePad) : root.iconPadding)
         anchors.bottom: (!root.isVertical || !root.isEndAligned) ? undefined : parent.bottom
-        anchors.bottomMargin: (!root.isVertical || !root.isEndAligned) ? 0 : root.iconPadding
+        anchors.bottomMargin: (!root.isVertical || !root.isEndAligned) ? 0 : (root.isBrutal ? (root.brutalOuterPad + root.brutalShadow + root.brutalFramePad) : root.iconPadding)
         spacing: root.trayExpanded ? root.itemSpacing : 0
 
         Repeater {
@@ -158,24 +231,74 @@ BarFaceBase {
 
             delegate: Item {
                 id: trayIcon
-                width: root.trayExpanded ? root.iconSize : 0
-                height: root.iconSize
+                width: root.trayExpanded ? root.cellSize : 0
+                height: root.isVertical ? (root.trayExpanded ? root.cellSize : 0) : root.cellSize
                 visible: root.trayExpanded
 
                 readonly property string identity: modelData ? String(modelData.id || "") + " " + String(modelData.title || "") + " " + String(modelData.icon || "") : ""
                 readonly property int identityHash: root.itemHash(identity)
+                readonly property bool isPressed: trayMouse.pressed
+
+                // Mini Neo-Brutal hover tile behind tray icon
+                Item {
+                    visible: root.isBrutal
+                    anchors.fill: parent
+
+                    readonly property real miniShadow: 2
+                    readonly property real tileW: Math.max(0, width - miniShadow)
+                    readonly property real tileH: Math.max(0, height - miniShadow)
+                    readonly property real tileShift: trayIcon.isPressed ? miniShadow : 0
+
+                    Rectangle {
+                        visible: trayIcon.isHovered
+                        x: parent.miniShadow
+                        y: parent.miniShadow
+                        width: parent.tileW
+                        height: parent.tileH
+                        radius: root.s(5)
+                        color: root.brutalInk
+                    }
+
+                    Rectangle {
+                        x: trayIcon.isHovered ? parent.tileShift : (parent.miniShadow * 0.5)
+                        y: trayIcon.isHovered ? parent.tileShift : (parent.miniShadow * 0.5)
+                        width: parent.tileW
+                        height: parent.tileH
+                        radius: root.s(5)
+                        color: trayIcon.isHovered ? root.brutalHoverTile : "transparent"
+                        border.width: trayIcon.isHovered ? 2 : 0
+                        border.color: root.brutalInk
+
+                        Behavior on x { NumberAnimation { duration: trayIcon.isPressed ? 50 : 85; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: trayIcon.isPressed ? 50 : 85; easing.type: Easing.OutCubic } }
+                        Behavior on color { ColorAnimation { duration: 110 } }
+                    }
+                }
 
                 Image {
-                    anchors.fill: parent
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: root.isBrutal
+                        ? (trayIcon.isHovered ? (trayIcon.isPressed ? 0.75 : -0.75) : 0)
+                        : 0
+                    anchors.verticalCenterOffset: root.isBrutal
+                        ? (trayIcon.isHovered ? (trayIcon.isPressed ? 0.75 : -0.75) : 0)
+                        : 0
+                    width: root.isBrutal ? root.brutalIconSize : parent.width
+                    height: width
                     source: modelData.icon || ""
                     fillMode: Image.PreserveAspectFit
-                    sourceSize: Qt.size(root.iconSize, root.iconSize)
+                    sourceSize: Qt.size(root.isBrutal ? root.brutalIconSize : root.iconSize, root.isBrutal ? root.brutalIconSize : root.iconSize)
+
+                    Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
+                    Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
 
                     layer.enabled: true
                     layer.smooth: true
                     layer.effect: ShaderEffect {
-                        property color accentColor: (ThemeBackend.isLight && ThemeBackend.luma(root.moduleAccent) > 0.45) ? ThemeBackend.text : root.moduleAccent
-                        fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/" + (ThemeBackend.isLight ? "icon_recolor_light.frag.qsb" : "icon_recolor.frag.qsb")
+                        property color accentColor: root.isBrutal
+                            ? root.brutalInk
+                            : ((ThemeBackend.isLight && ThemeBackend.luma(root.moduleAccent) > 0.45) ? ThemeBackend.text : root.moduleAccent)
+                        fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/ui/" + ((ThemeBackend.isLight || root.isBrutal) ? "icon_recolor_light.frag.qsb" : "icon_recolor.frag.qsb")
                     }
                 }
 
@@ -207,8 +330,10 @@ BarFaceBase {
 
                 property bool isHovered: trayMouse.containsMouse
                 property bool initAnimTrigger: false
-                opacity: initAnimTrigger ? (isHovered ? 1.0 : (ThemeBackend.isLight ? 0.95 : (root.isCompact ? 0.9 : 0.8))) : 0.0
-                scale: initAnimTrigger ? (isHovered ? 1.15 : 1.0) : 0.0
+                opacity: initAnimTrigger
+                    ? (root.isBrutal ? 1.0 : (isHovered ? 1.0 : (ThemeBackend.isLight ? 0.95 : (root.isCompact ? 0.9 : 0.8))))
+                    : 0.0
+                scale: initAnimTrigger ? (root.isBrutal ? 1.0 : (isHovered ? 1.15 : 1.0)) : 0.0
 
                 Component.onCompleted: {
                     if (barWindow && !barWindow.startupCascadeFinished) {
@@ -257,7 +382,7 @@ BarFaceBase {
                 MouseArea {
                     id: trayMouse
                     anchors.fill: parent
-                    anchors.margins: -root.s(4)
+                    anchors.margins: root.isBrutal ? -root.s(1.5) : -root.s(4)
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
@@ -298,10 +423,12 @@ BarFaceBase {
         Item {
             id: trayToggle
             width: root.toggleWidth
-            height: root.iconSize
+            height: root.cellSize
             visible: root.itemCount > 0
 
+            // Default / Christmas toggle background
             Rectangle {
+                visible: !root.isBrutal
                 anchors.fill: parent
                 radius: height / 2
                 color: root.isChristmas
@@ -313,6 +440,41 @@ BarFaceBase {
                     : Qt.alpha(root.moduleAccent, 0.55)
                 Behavior on color { ColorAnimation { duration: 140 } }
                 Behavior on border.color { ColorAnimation { duration: 180 } }
+            }
+
+            // Neo-Brutal tactile toggle button
+            Item {
+                visible: root.isBrutal
+                anchors.fill: parent
+
+                readonly property real btnShadow: 2
+                readonly property real btnW: Math.max(0, width - btnShadow)
+                readonly property real btnH: Math.max(0, height - btnShadow)
+                readonly property real btnShift: trayToggleMouse.pressed ? btnShadow : 0
+
+                Rectangle {
+                    x: parent.btnShadow
+                    y: parent.btnShadow
+                    width: parent.btnW
+                    height: parent.btnH
+                    radius: root.s(5)
+                    color: root.brutalInk
+                }
+
+                Rectangle {
+                    x: parent.btnShift
+                    y: parent.btnShift
+                    width: parent.btnW
+                    height: parent.btnH
+                    radius: root.s(5)
+                    color: trayToggleMouse.containsMouse ? root.brutalHoverTile : root.brutalAccent
+                    border.width: 2
+                    border.color: root.brutalInk
+
+                    Behavior on x { NumberAnimation { duration: trayToggleMouse.pressed ? 50 : 85; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: trayToggleMouse.pressed ? 50 : 85; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: 120 } }
+                }
             }
 
             Loader {
@@ -332,20 +494,28 @@ BarFaceBase {
 
             Text {
                 anchors.centerIn: parent
+                anchors.horizontalCenterOffset: root.isBrutal ? (trayToggleMouse.pressed ? 0.75 : -0.75) : 0
+                anchors.verticalCenterOffset: root.isBrutal ? (trayToggleMouse.pressed ? 0.75 : -0.75) : 0
                 text: root.isVertical
                     ? (root.trayExpanded ? "⌄" : "⌃")
-                    : ((root.trayExpanded === root.isRightAligned) ? "󰅂" : "󰅃")
-                color: root.isChristmas
-                    ? (trayToggleMouse.containsMouse ? Festive.gold : Festive.snow)
-                    : (trayToggleMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext1)
+                    : ((root.trayExpanded === root.isRightAligned) ? "󰅂" : "󰅁")
+                color: root.isBrutal
+                    ? root.brutalInk
+                    : (root.isChristmas
+                        ? (trayToggleMouse.containsMouse ? Festive.gold : Festive.snow)
+                        : (trayToggleMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext1))
                 font.family: root.isVertical ? ThemeBackend.fontFamily : ThemeBackend.iconFont
-                font.pixelSize: root.s(13)
+                font.pixelSize: root.isBrutal ? root.s(11.5) : root.s(13)
+                font.weight: root.isBrutal ? Font.Black : Font.Normal
+
+                Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 55; easing.type: Easing.OutCubic } }
+                Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 55; easing.type: Easing.OutCubic } }
             }
 
             MouseArea {
                 id: trayToggleMouse
                 anchors.fill: parent
-                anchors.margins: -root.s(3)
+                anchors.margins: root.isBrutal ? -root.s(1.5) : -root.s(3)
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
