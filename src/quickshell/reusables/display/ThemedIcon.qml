@@ -97,6 +97,16 @@ Image {
     onFallbackNamesChanged: _resetProbe()
     on_CandsChanged: _resetProbe()
 
+    // Load off the GUI thread and rasterize SVGs near display size
+    // (x2 for sharpness) instead of intrinsic size: heavy packs
+    // (Candy) otherwise take seconds per icon. Call sites that set
+    // sourceSize explicitly keep their own value.
+    asynchronous: true
+    sourceSize: (root.width > 0 && root.height > 0)
+        ? Qt.size(Math.min(256, Math.max(16, Math.ceil(root.width * 2))),
+                  Math.min(256, Math.max(16, Math.ceil(root.height * 2))))
+        : Qt.size(0, 0)
+
     source: _exhausted ? "" : (_idx < _cands.length ? _cands[_idx] : "")
 
     onStatusChanged: {
