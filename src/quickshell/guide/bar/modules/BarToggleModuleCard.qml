@@ -45,6 +45,7 @@ BarModuleCard {
             property bool briShowPercent: tab.briShowPercent
             property string trayStyle: variantId !== "" ? variantId : tab.trayStyle
             property string focusStyle: variantId !== "" ? variantId : tab.focusStyle
+            property string variant: variantId
             property string wifiAccent: tab.accentFor("wifi")
             property string btAccent: tab.accentFor("bt")
             property string volAccent: tab.accentFor("vol")

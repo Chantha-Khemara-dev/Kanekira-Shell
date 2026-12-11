@@ -47,7 +47,7 @@ BarModulesSettings {
         return "";
     }
 
-    readonly property var configurableModules: ["left", "workspaces", "focus", "dock", "timedate", "vis", "sysmon", "wellbeing", "bat", "wifi", "bt", "vol", "mic", "kb", "media", "weather", "tray"]
+    readonly property var configurableModules: ["left", "workspaces", "focus", "dock", "timedate", "info", "vis", "sysmon", "wellbeing", "bat", "wifi", "bt", "vol", "mic", "bri", "kb", "media", "weather", "tray"]
     readonly property var moduleOrder: {
         let regIds = BarModuleRegistry.moduleIds();
         return configurableModules.filter(id => regIds.indexOf(id) !== -1);
@@ -238,6 +238,20 @@ BarModulesSettings {
         }
         ModuleSlot { moduleId: "dock"; stage: 13; sourceComponent: BarDockCard { tab: barModulesRoot } }
         ModuleSlot { moduleId: "timedate"; stage: 2; sourceComponent: BarTimeDateCard { tab: barModulesRoot } }
+        ModuleSlot {
+            moduleId: "info"
+            stage: 2
+            sourceComponent: BarToggleModuleCard {
+                tab: barModulesRoot
+                moduleId: "info"
+                title: I18n.t("guide.bar.modules.info", "Info")
+                styleSettingId: "bar_info_style"
+                styleKeywords: "info indicator indicators recording timer style look default"
+                styleIcon: "󰋼"
+                styleTitle: I18n.t("guide.bar.info.style.title", "Style")
+                styleDescription: I18n.t("guide.bar.info.style.desc", "Choose the visual appearance of the recording and timer indicators")
+            }
+        }
         ModuleSlot { moduleId: "vis"; stage: 3; sourceComponent: BarVisualizerCard { tab: barModulesRoot } }
         ModuleSlot { moduleId: "sysmon"; stage: 4; sourceComponent: BarSysmonCard { tab: barModulesRoot } }
         ModuleSlot { moduleId: "wellbeing"; stage: 4; sourceComponent: BarWellbeingCard { tab: barModulesRoot } }
@@ -486,6 +500,40 @@ BarModulesSettings {
                         onTriggered: barModulesRoot.setBarProp("micLineThickness", Math.round(micLineThicknessSelector.value * 10) / 10)
                     }
                 }
+            }
+        }
+        ModuleSlot {
+            moduleId: "bri"
+            stage: 8
+            sourceComponent: BarToggleModuleCard {
+                tab: barModulesRoot
+                moduleId: "bri"
+                title: I18n.t("guide.bar.modules.brightness", "Brightness")
+                styleSettingId: "bar_bri_style"
+                styleKeywords: "brightness display backlight style look button text layout"
+                styleIcon: "󰃟"
+                styleTitle: I18n.t("guide.bar.bri.style.title", "Style")
+                styleDescription: I18n.t("guide.bar.bri.style.desc", "Choose the visual appearance of the brightness module")
+                toggles: [
+                    {
+                        key: "briShowIcon",
+                        peerKey: "briShowPercent",
+                        settingId: "bar_bri_show_icon",
+                        keywords: "brightness display backlight icon symbol indicator",
+                        icon: "󰃟",
+                        title: I18n.t("guide.bar.bri.show_icon.title", "Show icon"),
+                        desc: I18n.t("guide.bar.bri.show_icon.desc", "Display the brightness sun icon")
+                    },
+                    {
+                        key: "briShowPercent",
+                        peerKey: "briShowIcon",
+                        settingId: "bar_bri_show_percent",
+                        keywords: "brightness percentage percent level display backlight",
+                        icon: "󰚥",
+                        title: I18n.t("guide.bar.bri.show_percent.title", "Show percentage"),
+                        desc: I18n.t("guide.bar.bri.show_percent.desc", "Display the numeric screen brightness percentage")
+                    }
+                ]
             }
         }
         ModuleSlot {

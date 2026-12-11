@@ -23,6 +23,7 @@ GuideTab {
             "hideEmptyWorkspaces": false,
             "timeStyle": "classic",
             "timeShowDate": true,
+            "infoStyle": "default",
             "visBarCount": 16,
             "visAlignment": "center",
             "visContinuous": false,
@@ -46,6 +47,9 @@ GuideTab {
             "micShowIcon": true,
             "micShowPercent": true,
             "micLineThickness": 2,
+            "briStyle": "button",
+            "briShowIcon": true,
+            "briShowPercent": true,
             "kbStyle": "button",
             "kbShowIcon": true,
             "mediaInfoMode": "duration",
@@ -82,6 +86,7 @@ GuideTab {
         "workspaces": "workspacesStyle",
         "focus": "focusStyle",
         "timedate": "timeStyle",
+        "info": "infoStyle",
         "sysmon": "sysmonStyle",
         "wellbeing": "wellbeingStyle",
         "bat": "batStyle",
@@ -89,6 +94,7 @@ GuideTab {
         "bt": "btStyle",
         "vol": "volStyle",
         "mic": "micStyle",
+        "bri": "briStyle",
         "kb": "kbStyle",
         "media": "mediaStyle",
         "weather": "weatherStyle",
@@ -139,6 +145,7 @@ GuideTab {
 
     readonly property string timeStyle: String(barValues.timeStyle || "classic")
     readonly property bool timeShowDate: barValues.timeShowDate !== undefined ? Boolean(barValues.timeShowDate) : (barValues.showDate !== undefined ? Boolean(barValues.showDate) : true)
+    readonly property string infoStyle: String(barValues.infoStyle || "default")
     readonly property int visBarCount: Number(barValues.visBarCount !== undefined ? barValues.visBarCount : 16)
     readonly property string visAlignment: String(barValues.visAlignment || "center")
     readonly property bool visContinuous: Boolean(barValues.visContinuous)
@@ -199,6 +206,10 @@ GuideTab {
     readonly property real micLineThickness: Number(barValues.micLineThickness !== undefined ? barValues.micLineThickness : 2)
     readonly property bool micShowIcon: (!micShowPercent) ? true : Boolean(barValues.micShowIcon !== undefined ? barValues.micShowIcon : true)
 
+    readonly property string briStyle: String(barValues.briStyle || "button")
+    readonly property bool briShowPercent: Boolean(barValues.briShowPercent !== undefined ? barValues.briShowPercent : true)
+    readonly property bool briShowIcon: (!briShowPercent) ? true : Boolean(barValues.briShowIcon !== undefined ? barValues.briShowIcon : true)
+
     readonly property string kbStyle: String(barValues.kbStyle || "button")
     readonly property bool kbShowIcon: Boolean(barValues.kbShowIcon !== undefined ? barValues.kbShowIcon : true)
 
@@ -246,7 +257,7 @@ GuideTab {
 
     function accentFor(moduleId) {
         let name = String(barValues[moduleId + "Accent"] || "");
-        return ThemeBackend.isAccentValue(name) ? name : BarModuleRegistry.defaultAccent(moduleId);
+        return ThemeBackend.accentNames.indexOf(name) !== -1 ? name : BarModuleRegistry.defaultAccent(moduleId);
     }
 
     function setModuleAccent(moduleId, name) {
