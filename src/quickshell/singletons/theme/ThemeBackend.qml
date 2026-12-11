@@ -228,11 +228,21 @@ Item {
         return root.themedIconCandidatesFor(root.iconTheme, name);
     }
 
-    function themedIconCandidatesFor(themeName, name) {
+    function themedIconCandidatesFor(themeName, name, trimmed) {
         var t = themeName ? String(themeName) : "";
         if (!t || !name) return [];
         var n = String(name).replace(/ /g, "%20");
-        var subs = [
+        // Trimmed lists keep picker-preview fallback probing (several
+        // alternative names per tile) from flooding the image loader:
+        // only the layouts real packs actually ship files in.
+        var subs = trimmed ? [
+            "scalable/apps/" + n + ".svg",
+            "apps/scalable/" + n + ".svg",
+            "apps/" + n + ".svg",
+            "48x48/apps/" + n + ".svg", "48x48/apps/" + n + ".png",
+            "apps/48/" + n + ".svg",
+            "32x32/apps/" + n + ".svg", "32x32/apps/" + n + ".png"
+        ] : [
             "scalable/apps/" + n + ".svg",
             "apps/scalable/" + n + ".svg", "apps/scalable/" + n + ".png",
             "apps/" + n + ".svg", "apps/" + n + ".png",

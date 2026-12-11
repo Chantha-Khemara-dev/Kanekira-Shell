@@ -98,7 +98,7 @@ GuideTab {
     readonly property var knownIconThemes: [
         "Papirus", "Papirus-Dark", "Papirus-Light",
         "WhiteSur", "WhiteSur-dark", "WhiteSur-light",
-        "breeze", "breeze-dark", "Breeze_Light",
+        "breeze", "breeze-dark",
         "Adwaita", "AdwaitaLegacy",
         "candy-icons", "Mkos-Big-Sur", "Mkos-Big-Sur-Night", "Mkos-Big-Sur-Panel-white",
         "yet-another-monochrome-icon-set",
@@ -1040,17 +1040,27 @@ GuideTab {
                                         spacing: dockTabRoot.rootObj.s(8)
 
                                         Repeater {
-                                            model: ["firefox", "kitty", "org.gnome.Files"]
+                                            // Per-slot generic fallbacks probed inside the tile's
+                                            // own pack first (Breeze: internet-web-browser /
+                                            // utilities-terminal / system-file-manager), so packs
+                                            // lacking firefox/kitty/files don't all preview with
+                                            // identical system icons.
+                                            model: [
+                                                { "n": "firefox", "fb": ["internet-web-browser", "web-browser", "browser", "gvim"] },
+                                                { "n": "kitty", "fb": ["utilities-terminal", "org.gnome.Terminal", "konsole"] },
+                                                { "n": "org.gnome.Files", "fb": ["system-file-manager", "folder"] }
+                                            ]
 
                                             ThemedIcon {
-                                                required property string modelData
+                                                required property var modelData
                                                 Layout.preferredWidth: dockTabRoot.rootObj.s(28)
                                                 Layout.preferredHeight: dockTabRoot.rootObj.s(28)
                                                 fillMode: Image.PreserveAspectFit
                                                 asynchronous: true
                                                 smooth: true
                                                 mipmap: true
-                                                iconName: modelData
+                                                iconName: modelData.n
+                                                fallbackNames: modelData.fb
                                                 themeOverride: themeTile.modelData.name
                                                 forceSystem: themeTile.modelData.name === ""
                                                 visible: isReady

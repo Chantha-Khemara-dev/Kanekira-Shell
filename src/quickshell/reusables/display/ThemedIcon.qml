@@ -21,6 +21,12 @@ Image {
     // system provider.
     property string themeOverride: ""
     property bool forceSystem: false
+    // Alternative names probed inside the SAME pack after the primary
+    // name and before the system fallback. Used by the Dock picker
+    // previews so packs lacking e.g. "firefox" (Breeze ships
+    // "internet-web-browser" instead) still show pack-native icons
+    // instead of identical system lookalikes on every tile.
+    property var fallbackNames: []
     readonly property bool isReady: source !== "" && status === Image.Ready && !_exhausted
     readonly property bool isFailed: _exhausted
 
@@ -46,6 +52,28 @@ Image {
             return ["image://icon/" + base];
         }
         const cands = ThemeBackend.themedIconCandidatesFor(theme, base);
+        // Pack-internal fallbacks (generic equivalents like
+        // "internet-web-browser" for "firefox") before the system look.
+        const fbs = root.fallbackNames || [];
+        for (let i = 0; i < fbs.length; i++) {
+            const fb = String(fbs[i]).replace(/\.(png|svg|xpm|ico)$/i, "");
+            if (!fb || fb === base) continue;
+            const fbc = ThemeBackend.themedIconCandidatesFor(theme, fb, true);
+            for (let j = 0; j < fbc.length; j++) cands.push(fbc[j]);
+            if (fb === "folder") {
+                // Places icons (e.g. Adwaita's folder.svg) live outside apps/.
+                const roots = ThemeBackend._iconThemeRootsFor(theme);
+                const psubs = [
+                    "scalable/places/" + fb + ".svg",
+                    "places/scalable/" + fb + ".svg",
+                    "48x48/places/" + fb + ".svg",
+                    "48x48/places/" + fb + ".png"
+                ];
+                for (let k = 0; k < roots.length; k++)
+                    for (let m = 0; m < psubs.length; m++)
+                        cands.push(roots[k] + "/" + psubs[m]);
+            }
+        }
         // System fallback (follows the pack's Inherits chain, unlike the
         // bare image://icon/ provider), then the provider as last resort.
         let pushedSystem = false;
@@ -66,6 +94,7 @@ Image {
     }
 
     onIconNameChanged: _resetProbe()
+    onFallbackNamesChanged: _resetProbe()
     on_CandsChanged: _resetProbe()
 
     source: _exhausted ? "" : (_idx < _cands.length ? _cands[_idx] : "")
