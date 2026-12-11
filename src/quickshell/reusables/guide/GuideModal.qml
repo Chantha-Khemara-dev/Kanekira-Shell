@@ -7,12 +7,40 @@ import "../"
 Popup {
     id: modalRoot
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { modalRoot.brutalCfgRev++; }
+        function onSettingsLoaded() { modalRoot.brutalCfgRev++; }
+        function onRawSettingsChanged() { modalRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void modalRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     property var rootObj: null
     property string title: ""
     property bool showHeader: title !== ""
     property bool showCloseButton: true
     property real preferredWidth: s(480)
-    property real cornerRadius: ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24
+    property real cornerRadius: modalRoot.isBrutal
+        ? s(10)
+        : (ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24)
     property real glassTintAmount: 0.25
     property real contentSpacing: s(12)
     property bool _modalCounted: false
@@ -77,10 +105,15 @@ Popup {
 
     background: Rectangle {
         radius: modalRoot.cornerRadius
-        color: modalGlass.active ? "transparent" : ThemeBackend.base
+        color: modalRoot.isBrutal
+            ? modalRoot.brutalCream
+            : (modalGlass.active ? "transparent" : ThemeBackend.base)
+        border.width: modalRoot.isBrutal ? modalRoot.brutalBorder : 0
+        border.color: modalRoot.isBrutal ? modalRoot.brutalInk : "transparent"
 
         GlassFill {
             id: modalGlass
+            visible: !modalRoot.isBrutal
             anchors.fill: parent
             radius: parent.radius
             tintColor: ThemeBackend.base
@@ -97,10 +130,10 @@ Popup {
 
             Text {
                 text: modalRoot.title
-                color: ThemeBackend.text
+                color: modalRoot.isBrutal ? modalRoot.brutalInk : ThemeBackend.text
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: modalRoot.s(16)
-                font.bold: true
+                font.weight: modalRoot.isBrutal ? Font.Black : Font.Bold
                 Layout.fillWidth: true
                 elide: Text.ElideRight
             }
@@ -108,7 +141,7 @@ Popup {
             CloseButton {
                 visible: modalRoot.showCloseButton
                 size: modalRoot.s(30)
-                cornerRadius: modalRoot.s(8)
+                cornerRadius: modalRoot.isBrutal ? modalRoot.s(7) : modalRoot.s(8)
                 iconFontSize: modalRoot.s(14)
                 onClicked: modalRoot.close()
             }

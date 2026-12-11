@@ -15,11 +15,14 @@ Rectangle {
 
     width: widgetItemCard.colWidth
     height: rootObj.s(48)
-    radius: ThemeBackend.borderRadius
-    color: widgetCardGlass2.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.3)
+    radius: ThemeBackend.brutalUi ? rootObj.s(8) : ThemeBackend.borderRadius
+    border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+    border.color: ThemeBackend.brutalInk
+    color: widgetCardGlass2.active ? "transparent" : (ThemeBackend.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.3))
 
     GlassFill {
         id: widgetCardGlass2
+        allowed: !ThemeBackend.brutalUi
         anchors.fill: parent
         radius: parent.radius
         tintColor: Qt.alpha(ThemeBackend.surface1, 0.3)
@@ -56,7 +59,7 @@ Rectangle {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
                 font.bold: true
-                color: ThemeBackend.text
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }
@@ -65,7 +68,7 @@ Rectangle {
                 text: (widgetItemCard.modelData.wVariant || "default") + " • " + Math.round(widgetItemCard.modelData.wWidth || 0) + "x" + Math.round(widgetItemCard.modelData.wHeight || 0) + " @ (" + Math.round(widgetItemCard.modelData.wX || 0) + ", " + Math.round(widgetItemCard.modelData.wY || 0) + ")"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(10)
-                color: ThemeBackend.subtext0
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                 elide: Text.ElideRight
                 Layout.fillWidth: true
             }

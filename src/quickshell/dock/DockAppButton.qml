@@ -200,7 +200,7 @@ Item {
                 NumberAnimation { target: dockButton; property: "popScale"; to: 1.0; duration: 400; easing.type: Easing.OutQuint }
             }
 
-            Image {
+            ThemedIcon {
                 id: appIcon
                 anchors.fill: parent
                 anchors.margins: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.14))
@@ -209,34 +209,14 @@ Item {
                 asynchronous: true
                 smooth: true
                 mipmap: true
-                property bool failedLoad: false
-
-                visible: (source !== "" && status === Image.Ready && !failedLoad) && !dockWindow.dockTintAppIcons
-
-                source: {
-                    let ic = model.icon || "";
-                    if (!ic) return "";
-                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                    if (ic.startsWith("/")) return "file://" + ic;
-                    let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
-                    if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-                        let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
-                        if (resolved && resolved.length > 0) return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
-                    }
-                    return "image://icon/" + baseName;
-                }
-
-                onStatusChanged: {
-                    if (status === Image.Error) {
-                        failedLoad = true;
-                    }
-                }
+                iconName: model.icon || ""
+                visible: appIcon.isReady && !dockWindow.dockTintAppIcons
             }
 
             Loader {
                 id: tintedAppIconLoader
                 anchors.fill: appIcon
-                active: dockWindow.dockTintAppIcons && appIcon.source !== "" && appIcon.status === Image.Ready && !appIcon.failedLoad
+                active: dockWindow.dockTintAppIcons && appIcon.isReady
                 sourceComponent: Item {
                     Desaturate {
                         id: desaturatedAppIcon
@@ -256,7 +236,7 @@ Item {
 
             Text {
                 anchors.centerIn: parent
-                visible: appIcon.source === "" || appIcon.failedLoad || appIcon.status === Image.Error
+                visible: !appIcon.isReady
                 text: model.name ? model.name.charAt(0).toUpperCase() : "?"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.42))

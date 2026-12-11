@@ -19,14 +19,17 @@ Rectangle {
 
     width: presetCard.tileWidth
     height: presetPreviewBox.height + rootObj.s(28)
-    radius: ThemeBackend.borderRadius
+    radius: ThemeBackend.brutalUi ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj.s(2))) : 0
+    border.color: ThemeBackend.brutalInk
     clip: true
 
-    color: presetGlass.active ? "transparent" : (presetMouse.pressed ? Qt.darker(presetCard.accentColor, 1.28) : (presetHover.hovered ? Qt.darker(presetCard.accentColor, 1.14) : presetCard.accentColor))
+    color: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : (presetGlass.active ? "transparent" : (presetMouse.pressed ? Qt.darker(presetCard.accentColor, 1.28) : (presetHover.hovered ? Qt.darker(presetCard.accentColor, 1.14) : presetCard.accentColor)))
     Behavior on color { ColorAnimation { duration: 150 } }
 
     GlassFill {
         id: presetGlass
+        allowed: !ThemeBackend.brutalUi
         anchors.fill: parent
         radius: parent.radius
         tintColor: presetCard.accentColor
@@ -183,7 +186,7 @@ Rectangle {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
                 font.bold: true
-                color: ThemeBackend.text
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Layout.alignment: Qt.AlignVCenter

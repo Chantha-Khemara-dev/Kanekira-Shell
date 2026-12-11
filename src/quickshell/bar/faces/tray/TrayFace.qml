@@ -36,7 +36,7 @@ BarFaceBase {
 
     // Neo-Brutalism layout & theme tokens
     readonly property color brutalInk: "#1a1a1a"
-    readonly property color brutalCream: "#fff8f0"
+    readonly property color brutalCream: ThemeBackend.brutalCream
     readonly property color brutalHoverTile: "#ffe66d"
     readonly property color brutalAccent: "#ff6b6b"
     readonly property real brutalBorder: Math.max(2, Math.round(s(2)))

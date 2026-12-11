@@ -141,7 +141,7 @@ Item {
                 NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
             }
 
-            Image {
+            ThemedIcon {
                 id: runningAppIcon
                 anchors.fill: parent
                 anchors.margins: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.14))
@@ -150,24 +150,14 @@ Item {
                 asynchronous: true
                 smooth: true
                 mipmap: true
-                property bool failedLoad: false
-                visible: (source !== "" && status === Image.Ready && !failedLoad) && !dockWindow.dockTintAppIcons
-
-                source: {
-                    let ic = model.icon || "";
-                    if (!ic) return "";
-                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                    return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
-                }
-                onStatusChanged: {
-                    if (status === Image.Error) failedLoad = true;
-                }
+                iconName: model.icon || ""
+                visible: runningAppIcon.isReady && !dockWindow.dockTintAppIcons
             }
 
             Loader {
                 id: tintedRunningAppIconLoader
                 anchors.fill: runningAppIcon
-                active: dockWindow.dockTintAppIcons && runningAppIcon.source !== "" && runningAppIcon.status === Image.Ready && !runningAppIcon.failedLoad
+                active: dockWindow.dockTintAppIcons && runningAppIcon.isReady
                 sourceComponent: Item {
                     Desaturate {
                         id: desaturatedRunningAppIcon
@@ -187,7 +177,7 @@ Item {
 
             Text {
                 anchors.centerIn: parent
-                visible: runningAppIcon.source === "" || runningAppIcon.failedLoad || runningAppIcon.status === Image.Error
+                visible: !runningAppIcon.isReady
                 text: model.name ? model.name.charAt(0).toUpperCase() : "?"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(Math.round(dockWindow.dockElementSize * 0.42))

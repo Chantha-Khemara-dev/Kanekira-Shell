@@ -186,7 +186,7 @@ PanelWindow {
             Rectangle {
                 height: 28; width: snapTxt.implicitWidth + 16; radius: 8
                 color: placer.snapGrid ? ThemeBackend.mauve : ThemeBackend.surface1
-                Text { id: snapTxt; anchors.centerIn: parent; text: "Snap Grid"; color: placer.snapGrid ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: 11; font.bold: true }
+                Text { id: snapTxt; anchors.centerIn: parent; text: "Snap Grid"; color: placer.snapGrid ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: 11; font.bold: true }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: placer.snapGrid = !placer.snapGrid }
             }
 

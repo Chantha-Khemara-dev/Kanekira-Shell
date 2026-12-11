@@ -127,6 +127,126 @@ Item {
         : (root.fontFamily !== "" ? root.fontFamily : "sans-serif")
     readonly property bool iconFontReady: iconFontLoader.status === FontLoader.Ready
 
+    // ── Neo-Brutalism reactive state (single source for every component) ──
+    // Components may either keep their own brutalCfgRev/Connections block or
+    // bind ThemeBackend.brutalUi directly; both stay in sync because this
+    // singleton re-reads Config.options / getSetting on every settings change.
+    property int brutalCfgRev: 0
+
+    function _readBrutalFlag(rev) {
+        var _ = rev;
+        if (typeof Config === "undefined" || !Config) return false;
+        var opts = Config.options;
+        var raw;
+        if (opts) {
+            var gVal = (opts.general && opts.general.brutalUi !== undefined) ? opts.general.brutalUi : undefined;
+            var tVal = (opts.theme && opts.theme.brutalUi !== undefined) ? opts.theme.brutalUi : undefined;
+            raw = (gVal !== undefined) ? gVal : tVal;
+        }
+        if (raw === undefined && typeof Config.getSetting === "function") {
+            var gen = Config.getSetting("general", {}) || {};
+            var thm = Config.getSetting("theme", {}) || {};
+            raw = (gen.brutalUi !== undefined) ? gen.brutalUi : thm.brutalUi;
+        }
+        if (typeof raw === "function") {
+            try { raw = raw(); } catch (e) { raw = false; }
+        }
+        return Boolean(raw);
+    }
+
+    readonly property bool brutalUi: root._readBrutalFlag(root.brutalCfgRev)
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    // Brutal surfaces follow the active preset: cream tinted strongly toward
+    // its base color, then blended toward a pastel of the base hue so the
+    // preset's color actually comes out (like its tile) while staying light
+    // enough for ink text.
+    readonly property color brutalCream: {
+        const creamLum = 0.9755;
+        const baseLum = 0.2126 * base.r + 0.7152 * base.g + 0.0722 * base.b;
+        let a = (creamLum - 0.33) / Math.max(0.05, creamLum - baseLum);
+        a = Math.max(0.5, Math.min(0.85, a));
+        const rgbMix = Qt.tint("#fff8f0", Qt.alpha(base, a));
+        const hue = base.hslHue;
+        const sat = base.hslSaturation;
+        const lig = base.hslLightness;
+        if (typeof hue !== "number" || isNaN(hue) || typeof sat !== "number" || isNaN(sat) || typeof lig !== "number" || isNaN(lig))
+            return rgbMix;
+        const pHue = sat < 0.03 ? 0.1 : hue;
+        const pSat = Math.max(0.10, Math.min(0.78, sat * 0.95 + 0.18));
+        const pLig = 0.45 + Math.max(0, Math.min(1, (lig - 0.12) / 0.83)) * 0.47;
+        const pastel = Qt.hsla(pHue, pSat, pLig, 1);
+        return Qt.tint(rgbMix, Qt.alpha(pastel, 0.82));
+    }
+    readonly property color brutalCreamAlt: Qt.darker(brutalCream, 1.05)
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorderWidth: 2
+
+    // ── Global icon theme (shell-wide override; "" = system theme) ─────
+    // Written by the Dock tab icon picker (theme.iconTheme). ThemedIcon
+    // components resolve icon names against this pack first, then fall
+    // back to the system icon provider, so one click re-skins every app
+    // icon in the shell (dock, launcher, notifications, ...).
+    function _readIconTheme(rev) {
+        var _ = rev;
+        if (typeof Config === "undefined" || !Config) return "";
+        var opts = Config.options;
+        var thm = (opts && opts.theme) ? opts.theme : null;
+        var raw = (thm && thm.iconTheme !== undefined) ? thm.iconTheme : undefined;
+        if (raw === undefined && typeof Config.getSetting === "function") {
+            var t = Config.getSetting("theme", {}) || {};
+            raw = t.iconTheme;
+        }
+        if (typeof raw === "function") {
+            try { raw = raw(); } catch (e) { raw = undefined; }
+        }
+        return raw ? String(raw) : "";
+    }
+
+    readonly property string iconTheme: root._readIconTheme(root.brutalCfgRev)
+
+    function _iconThemeRootsFor(themeName) {
+        if (!themeName) return [];
+        var home = "";
+        if (typeof Quickshell !== "undefined" && typeof Quickshell.env === "function") {
+            home = Quickshell.env("HOME") || "";
+        }
+        var roots = [];
+        if (home) roots.push("file://" + home + "/.local/share/icons/" + themeName);
+        roots.push("file:///usr/share/icons/" + themeName);
+        return roots;
+    }
+
+    readonly property var iconThemeRoots: root._iconThemeRootsFor(root.iconTheme)
+
+    // Ordered candidate URLs for an icon name (no extension) inside the
+    // active override pack. Empty when no override is set.
+    function themedIconCandidates(name) {
+        return root.themedIconCandidatesFor(root.iconTheme, name);
+    }
+
+    function themedIconCandidatesFor(themeName, name) {
+        var t = themeName ? String(themeName) : "";
+        if (!t || !name) return [];
+        var n = String(name).replace(/ /g, "%20");
+        var subs = [
+            "scalable/apps/" + n + ".svg",
+            "apps/" + n + ".svg", "apps/" + n + ".png",
+            "48x48/apps/" + n + ".svg", "48x48/apps/" + n + ".png",
+            "256x256/apps/" + n + ".svg", "256x256/apps/" + n + ".png",
+            "128x128/apps/" + n + ".svg", "128x128/apps/" + n + ".png"
+        ];
+        var out = [];
+        var roots = root._iconThemeRootsFor(t);
+        for (var r = 0; r < roots.length; r++) {
+            for (var i = 0; i < subs.length; i++) out.push(roots[r] + "/" + subs[i]);
+        }
+        return out;
+    }
+
     onFontFamilyChanged: {
         root.updateActiveFontLoader();
     }
@@ -361,6 +481,14 @@ Item {
             root.syncElementOpacity();
             root.syncFontSettings();
         }
+    }
+
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
     }
 
     Connections {

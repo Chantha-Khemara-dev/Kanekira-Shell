@@ -61,7 +61,7 @@ Item {
 
     // Neo-Brutalism palette per action button
     readonly property color brutalInk: "#141417"
-    readonly property color brutalCream: "#fff8f0"
+    readonly property color brutalCream: ThemeBackend.brutalCream
     readonly property var brutalItemColors: ({
         "sidebar": "#a370f7",
         "settings": "#7da6e8",

@@ -265,13 +265,39 @@ Item {
     property color bc3: borderColors[2] || ThemeBackend.red || "#f38ba8"
     property color bc4: borderColors[3] || ThemeBackend.mauve || "#cba6f7"
 
+    // WCAG relative luminance / contrast helpers.
+    function _lum(c) {
+        function ch(v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+        return 0.2126 * ch(c.r) + 0.7152 * ch(c.g) + 0.0722 * ch(c.b);
+    }
+    function _contrast(a, b) {
+        var la = root._lum(a), lb = root._lum(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+    // Album-art text colors are tuned for dark popups (pastel #cdd6f4-ish);
+    // on a light theme they vanish into the cream background. Keep the hue but
+    // push lightness away from the popup background until it reads clearly,
+    // falling back to the theme text color.
+    function readableOn(col, bg) {
+        if (!bg) return col;
+        var target = 4.5;
+        if (root._contrast(col, bg) >= target) return col;
+        var bgLight = root._lum(bg) > 0.4;
+        var c = col;
+        for (var i = 0; i < 8; i++) {
+            c = bgLight ? Qt.darker(c, 1.35) : Qt.lighter(c, 1.25);
+            if (root._contrast(c, bg) >= target) return c;
+        }
+        return ThemeBackend.text || col;
+    }
     property color dynamicTextColor: {
+        var base = ThemeBackend.text || "#cdd6f4";
         var rawCol = root.activeTextColor || (typeof MprisController !== "undefined" ? MprisController.textColor : "");
         if (rawCol) {
             var c = String(rawCol).trim();
             var match = c.match(/^(#[0-9a-fA-F]{6})/);
-            if (match) return match[1];
+            if (match) base = match[1];
         }
-        return ThemeBackend.text || "#cdd6f4";
+        return root.readableOn(Qt.lighter(base, 1.0), ThemeBackend.base);
     }
 }

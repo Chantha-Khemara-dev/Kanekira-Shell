@@ -1,10 +1,43 @@
 import QtQuick
+import "../"
 
 Item {
     id: guideTabRoot
     required property var rootObj
     required property int tabIndex
     property int subTabIndex: -1
+
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { guideTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() { guideTabRoot.brutalCfgRev++; }
+        function onRawSettingsChanged() { guideTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void guideTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
+    function brutalIconGlyphColor(col) {
+        if (!col) return guideTabRoot.brutalInk;
+        return Qt.darker(col, 1.55);
+    }
 
     readonly property bool isCurrent: rootObj.currentTab === tabIndex && (subTabIndex < 0 || rootObj.currentSubTab === subTabIndex)
 

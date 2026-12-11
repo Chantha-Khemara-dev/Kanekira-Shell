@@ -28,8 +28,10 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: rootObj.s(tab.isSideBar ? sideHeight : 72)
-    radius: ThemeBackend.borderRadius
-    color: ThemeBackend.glassActive ? ThemeBackend.faded(ThemeBackend.base) : Qt.darker(ThemeBackend.mantle, 1.1)
+    radius: tab.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
+    border.width: tab.isBrutal ? Math.max(2, Math.round(rootObj.s(2))) : 0
+    border.color: tab.brutalInk
+    color: tab.isBrutal ? tab.brutalInk : (ThemeBackend.glassActive ? ThemeBackend.faded(ThemeBackend.base) : Qt.darker(ThemeBackend.mantle, 1.1))
     clip: true
 
     WallpaperBlur {
@@ -37,14 +39,14 @@ Rectangle {
         anchors.fill: parent
         radius: parent.radius
         standalone: true
-        surfaceEnabled: !ThemeBackend.liquidGlass && tab.inView(parent)
+        surfaceEnabled: !tab.isBrutal && !ThemeBackend.liquidGlass && tab.inView(parent)
     }
 
     GlassFill {
         z: -1
         anchors.fill: parent
         radius: parent.radius
-        allowed: tab.inView(parent)
+        allowed: !tab.isBrutal && tab.inView(parent)
         tintColor: ThemeBackend.base
     }
 

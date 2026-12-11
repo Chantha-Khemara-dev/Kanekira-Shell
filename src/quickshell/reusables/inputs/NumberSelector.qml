@@ -59,6 +59,7 @@ Item {
 
     property bool enabled: true
     property bool action_highlight: false
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property bool isEditing: false
     property bool isHoveredOrHighlighted: (mainHover.hovered || root.action_highlight) && root.enabled
 
@@ -326,9 +327,9 @@ Item {
         radius: root.cornerRadius
         clip: true
         // Same fix as Dropdown: borderColor existed but was never drawn.
-        border.width: 1
-        border.color: root.borderColor
-        color: glass.active ? "transparent" : (root.isHoveredOrHighlighted ? Qt.darker(root.baseColor, 1.14) : root.baseColor)
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+        border.color: root.brutalUi ? ThemeBackend.brutalInk : root.borderColor
+        color: glass.active ? "transparent" : (root.brutalUi ? ((root.isEditing || root.isHoveredOrHighlighted) ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt) : (root.isHoveredOrHighlighted ? Qt.darker(root.baseColor, 1.14) : root.baseColor))
         opacity: root.enabled ? 1.0 : 0.5
 
         Behavior on color { ColorAnimation { duration: 150 } }
@@ -338,6 +339,7 @@ Item {
             id: glass
             anchors.fill: parent
             radius: parent.radius
+            allowed: !root.brutalUi
             tintColor: root.baseColor
             press: root.isEditing ? 0.55 : (root.isHoveredOrHighlighted ? 0.2 : 0)
             Behavior on press { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -427,7 +429,7 @@ Item {
                 font.family: root.fontFamily
                 font.weight: Font.Bold
                 font.pixelSize: root.fontPixelSize
-                color: root.textColor
+                color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
@@ -510,7 +512,7 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: model.char
-                            color: root.accentColor
+                            color: root.brutalUi ? ThemeBackend.brutalInk : root.accentColor
                             font.family: root.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: root.fontPixelSize
@@ -522,7 +524,7 @@ Item {
                     id: caretRect
                     width: 2
                     height: root.fontPixelSize * 1.2
-                    color: root.accentColor
+                    color: root.brutalUi ? ThemeBackend.brutalInk : root.accentColor
                     visible: root.isEditing
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.scrollOffset + (innerInput.cursorPosition * root.charSlotStep)

@@ -11,12 +11,15 @@ Rectangle {
     Layout.preferredWidth: 1
     Layout.fillHeight: lName !== "available"
     implicitHeight: Math.max(rootObj.s(lName === "available" ? 68 : 90), titleText.implicitHeight + (flowList.childrenRect.height > 0 ? flowList.childrenRect.height : flowList.implicitHeight) + rootObj.s(30))
-    color: dragGlass.active ? "transparent" : Qt.alpha(ThemeBackend.base, 0.7)
-    radius: dragBoxRoot.tab.cardRadius
+    color: dragGlass.active ? "transparent" : (dragBoxRoot.tab.isBrutal ? dragBoxRoot.tab.brutalCream : Qt.alpha(ThemeBackend.base, 0.7))
+    border.width: dragBoxRoot.tab.isBrutal ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+    border.color: dragBoxRoot.tab.brutalInk
+    radius: dragBoxRoot.tab.isBrutal ? rootObj.s(8) : dragBoxRoot.tab.cardRadius
     clip: true
 
     GlassFill {
         id: dragGlass
+        allowed: !dragBoxRoot.tab.isBrutal
         anchors.fill: parent
         radius: parent.radius
         tintColor: ThemeBackend.base
@@ -53,7 +56,7 @@ Rectangle {
         font.family: ThemeBackend.fontFamily
         font.pixelSize: rootObj.s(11)
         font.weight: Font.Medium
-        color: ThemeBackend.subtext0
+        color: dragBoxRoot.tab.isBrutal ? dragBoxRoot.tab.brutalInkSub : ThemeBackend.subtext0
     }
 
     DropArea {
@@ -153,7 +156,7 @@ Rectangle {
                     visible: delegateRoot.isPlaceholder
                     color: "transparent"
                     radius: ThemeBackend.borderRadius
-                    Rectangle { anchors.fill: parent; color: ThemeBackend.subtext0; opacity: 0.15; radius: ThemeBackend.borderRadius }
+                    Rectangle { anchors.fill: parent; color: dragBoxRoot.tab.isBrutal ? dragBoxRoot.tab.brutalInk : ThemeBackend.subtext0; opacity: 0.15; radius: ThemeBackend.borderRadius }
                 }
 
                 Item {

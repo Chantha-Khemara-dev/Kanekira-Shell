@@ -33,13 +33,15 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: cardLayout.implicitHeight + rootObj.s(24)
-    radius: ThemeBackend.borderRadius
-    color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+    radius: card.tab.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: card.tab.isBrutal ? card.tab.brutalBorder : 0
+    border.color: card.tab.brutalInk
+    color: card.tab.isBrutal ? card.tab.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
     clip: true
 
     GlassFill {
         anchors.fill: parent
-        allowed: card.tab.inView(parent)
+        allowed: !card.tab.isBrutal && card.tab.inView(parent)
         radius: parent.radius
         tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
         tintAmount: 0.25
@@ -61,7 +63,7 @@ Rectangle {
             font.family: ThemeBackend.fontFamily
             font.pixelSize: rootObj.s(16)
             font.bold: true
-            color: ThemeBackend.text
+            color: card.tab.isBrutal ? card.tab.brutalInk : ThemeBackend.text
         }
 
         BarModulePreview {

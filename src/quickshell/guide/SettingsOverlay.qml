@@ -6,6 +6,25 @@ import "../"
 PanelWindow {
     id: settingsOverlay
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { settingsOverlay.brutalCfgRev++; }
+        function onSettingsLoaded() { settingsOverlay.brutalCfgRev++; }
+        function onRawSettingsChanged() { settingsOverlay.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void settingsOverlay.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalBackdrop: Qt.rgba(0.08, 0.08, 0.09, 0.56)
+
     WlrLayershell.namespace: "serpantinum-settings-overlay"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
@@ -67,7 +86,7 @@ PanelWindow {
     // Dim backdrop (click outside to close)
     Rectangle {
         anchors.fill: parent
-        color: Qt.rgba(0, 0, 0, 0.45)
+        color: settingsOverlay.isBrutal ? settingsOverlay.brutalBackdrop : Qt.rgba(0, 0, 0, 0.45)
         opacity: settingsOverlay.visible ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 150 } }
 

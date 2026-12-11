@@ -10,6 +10,33 @@ Item {
     required property var tab
     readonly property var rootObj: tab.rootObj
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { wpPreviewContainer.brutalCfgRev++; }
+        function onSettingsLoaded() { wpPreviewContainer.brutalCfgRev++; }
+        function onRawSettingsChanged() { wpPreviewContainer.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void wpPreviewContainer.brutalCfgRev;
+        if (wpPreviewContainer.tab && wpPreviewContainer.tab.isBrutal !== undefined) {
+            return Boolean(wpPreviewContainer.tab.isBrutal);
+        }
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
     Layout.alignment: Qt.AlignHCenter
     Layout.fillWidth: true
     Layout.preferredHeight: rootObj.s(220)
@@ -159,7 +186,7 @@ Item {
     Rectangle {
         id: wpCardMask
         anchors.fill: parent
-        radius: ThemeBackend.borderRadius
+        radius: wpPreviewContainer.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
         color: "black"
         visible: false
         layer.enabled: true
@@ -174,11 +201,14 @@ Item {
         Rectangle {
             id: wpCardBg
             anchors.fill: parent
-            radius: ThemeBackend.borderRadius
-            color: gf1.active ? "transparent" : ThemeBackend.surface0
+            radius: wpPreviewContainer.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
+            color: wpPreviewContainer.isBrutal
+                ? wpPreviewContainer.brutalCream
+                : (gf1.active ? "transparent" : ThemeBackend.surface0)
 
             GlassFill {
                 id: gf1
+                visible: !wpPreviewContainer.isBrutal
                 anchors.fill: parent
                 radius: parent.radius
                 tintColor: ThemeBackend.surface0
@@ -202,7 +232,7 @@ Item {
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: rootObj.s(64)
-            radius: ThemeBackend.borderRadius
+            radius: wpPreviewContainer.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
             gradient: Gradient {
                 GradientStop { position: 0.0; color: "transparent" }
                 GradientStop { position: 0.25; color: Qt.rgba(0, 0, 0, 0.35) }
@@ -220,9 +250,17 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: ThemeBackend.borderRadius
-        color: ThemeBackend.mauve
-        opacity: wpPreviewContainer.highlightFlash * 0.2
+        radius: wpPreviewContainer.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
+        color: "transparent"
+        border.width: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalBorder : 0
+        border.color: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalInk : "transparent"
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: wpPreviewContainer.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
+        color: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalYellow : ThemeBackend.mauve
+        opacity: wpPreviewContainer.highlightFlash * (wpPreviewContainer.isBrutal ? 0.35 : 0.2)
         visible: opacity > 0.001
         Behavior on opacity { NumberAnimation { duration: 150 } }
     }
@@ -232,11 +270,11 @@ Item {
         visible: wpPreviewContainer.tab.isWallpaperVideo
         anchors.centerIn: parent
         size: rootObj.s(50)
-        cornerRadius: rootObj.s(16)
+        cornerRadius: wpPreviewContainer.isBrutal ? rootObj.s(10) : rootObj.s(16)
         iconFontSize: rootObj.s(20)
         buttonIcon: "󰐊"
-        accentColor: ThemeBackend.surface0
-        textColor: ThemeBackend.text
+        accentColor: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalCream : ThemeBackend.surface0
+        textColor: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalInk : ThemeBackend.text
         opacity: 1.0
         enabled: false
     }
@@ -251,14 +289,14 @@ Item {
         ClickButton {
             id: wpSelectBtn
             Layout.preferredHeight: rootObj.s(32)
-            cornerRadius: ThemeBackend.borderRadius
+            cornerRadius: wpPreviewContainer.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
             horizontalPadding: rootObj.s(14)
             buttonIcon: "󰸉"
             iconFontSize: rootObj.s(15)
             buttonText: "Select wallpaper"
             textFontSize: rootObj.s(11)
-            accentColor: ThemeBackend.mauve
-            textColor: ThemeBackend.base
+            accentColor: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalYellow : ThemeBackend.mauve
+            textColor: wpPreviewContainer.isBrutal ? wpPreviewContainer.brutalInk : ThemeBackend.base
             contentAlignment: Qt.AlignHCenter
             onClicked: {
                 let mgr = Caching.serpantinumDir + "/scripts/qs_manager.sh";
@@ -295,7 +333,7 @@ Item {
                     }
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(12)
-                    font.weight: Font.Bold
+                    font.weight: wpPreviewContainer.isBrutal ? Font.Black : Font.Bold
                     color: "#ffffff"
                     Layout.alignment: Qt.AlignRight
                     elide: Text.ElideLeft
@@ -306,6 +344,7 @@ Item {
                     text: wpPreviewContainer.tab.currentWallpaperPath ? wpPreviewContainer.tab.currentWallpaperPath.replace(Quickshell.env("HOME"), "~") : ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(10)
+                    font.weight: wpPreviewContainer.isBrutal ? Font.Bold : Font.Normal
                     color: Qt.rgba(1, 1, 1, 0.75)
                     Layout.alignment: Qt.AlignRight
                     elide: Text.ElideLeft

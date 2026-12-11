@@ -12,6 +12,22 @@ SettingsBlob {
     property alias fontDropdown: fontDropdown
     property alias khmerFontDropdown: khmerFontDropdown
 
+    readonly property bool isBrutal: Boolean(section.tab && section.tab.brutalUi)
+    readonly property color brutalInk: (section.tab && section.tab.brutalInk) ? section.tab.brutalInk : "#141417"
+    readonly property color brutalCream: (section.tab && section.tab.brutalCream) ? section.tab.brutalCream : ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: (section.tab && section.tab.brutalCreamAlt) ? section.tab.brutalCreamAlt : ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: (section.tab && section.tab.brutalYellow) ? section.tab.brutalYellow : "#fee440"
+    readonly property color brutalPurple: (section.tab && section.tab.brutalPurple) ? section.tab.brutalPurple : "#a370f7"
+    readonly property color brutalTeal: (section.tab && section.tab.brutalTeal) ? section.tab.brutalTeal : "#4ecdc4"
+    readonly property int brutalBorder: (section.tab && section.tab.brutalBorder)
+        ? section.tab.brutalBorder
+        : Math.max(2, Math.round(rootObj.s(2)))
+
+    color: section.isBrutal ? section.brutalCream : "transparent"
+    border.width: section.isBrutal ? section.brutalBorder : 0
+    border.color: section.isBrutal ? section.brutalInk : "transparent"
+    radius: section.isBrutal ? rootObj.s(10) : (typeof blobRadius !== "undefined" ? blobRadius : ThemeBackend.borderRadius)
+
     SettingsRow {
         rootObj: section.tab.rootObj
         settingId: "color_mode"
@@ -21,13 +37,18 @@ SettingsBlob {
             ? I18n.t("guide.theme.mode.desc", "Switch the shell, GTK, Qt and other themed apps between light and dark")
             : I18n.t("guide.theme.mode.fixed", "Fixed by the selected color theme. Choose Matugen to switch modes")
         searchKeywords: "color mode dark light theme night day white black gtk qt appearance"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
+        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        borderWidth: 0
+        borderColor: "transparent"
 
         Switch {
             id: modeSwitch
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
             implicitWidth: rootObj.s(200)
             implicitHeight: rootObj.s(32)
-            cornerRadius: ThemeBackend.borderRadius
+            cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
             fontPixelSize: rootObj.s(11)
             enabled: section.tab.useMatugen
             options: [
@@ -40,10 +61,10 @@ SettingsBlob {
                 property: "currentIndex"
                 value: section.tab.effectiveMode === "light" ? 0 : 1
             }
-            accentColor: ThemeBackend.mauve
-            baseColor: ThemeBackend.surface1
-            textColor: ThemeBackend.text
-            activeTextColor: ThemeBackend.crust
+            accentColor: section.isBrutal ? section.brutalYellow : ThemeBackend.mauve
+            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+            textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
             onValueChanged: function(index, value) {
                 let mode = index === 0 ? "light" : "dark";
                 if (mode !== section.tab.currentMode) {
@@ -60,60 +81,74 @@ SettingsBlob {
         title: I18n.t("guide.theme.font.title")
         description: I18n.t("guide.theme.font.desc")
         searchKeywords: "font typeface family typography text"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
+        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        borderWidth: 0
+        borderColor: "transparent"
 
-        IconButton {
-            Layout.preferredWidth: rootObj.s(32)
-            Layout.preferredHeight: rootObj.s(32)
-            Layout.alignment: Qt.AlignVCenter
-            cornerRadius: rootObj.s(6)
-            buttonIcon: "󰉋"
-            iconFontSize: rootObj.s(14)
-            accentColor: ThemeBackend.surface0
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
-            onClicked: {
-                let userFontsPath = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/serpantinum/fonts");
-                let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
-                Quickshell.execDetached(["bash", "-c", "mkdir -p \"" + escapeBash(userFontsPath) + "\" && xdg-open \"" + escapeBash(userFontsPath) + "\""]);
+        RowLayout {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            spacing: rootObj.s(6)
+
+            IconButton {
+                Layout.preferredWidth: rootObj.s(32)
+                Layout.preferredHeight: rootObj.s(32)
+                Layout.alignment: Qt.AlignVCenter
+                cornerRadius: rootObj.s(6)
+                buttonIcon: "󰉋"
+                iconFontSize: rootObj.s(14)
+                accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.surface0
+                textColor: section.isBrutal
+                    ? section.brutalInk
+                    : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2)
+                onClicked: {
+                    let userFontsPath = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/serpantinum/fonts");
+                    let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
+                    Quickshell.execDetached(["bash", "-c", "mkdir -p \"" + escapeBash(userFontsPath) + "\" && xdg-open \"" + escapeBash(userFontsPath) + "\""]);
+                }
             }
-        }
 
-        IconButton {
-            Layout.preferredWidth: rootObj.s(32)
-            Layout.preferredHeight: rootObj.s(32)
-            Layout.alignment: Qt.AlignVCenter
-            cornerRadius: rootObj.s(6)
-            buttonIcon: "󰐕"
-            iconFontSize: rootObj.s(14)
-            accentColor: ThemeBackend.surface0
-            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
-            onClicked: section.tab.openFontPicker()
-        }
-
-        Dropdown {
-            id: fontDropdown
-            Layout.preferredWidth: rootObj.s(220)
-            Layout.preferredHeight: rootObj.s(32)
-            Layout.alignment: Qt.AlignVCenter
-            options: section.tab.availableFonts
-            currentIndex: options.indexOf(section.tab.currentFontFamily) >= 0 ? options.indexOf(section.tab.currentFontFamily) : 0
-            placeholderText: I18n.t("guide.theme.font.select")
-            fontFamily: ThemeBackend.fontFamily
-            useOptionAsFontFamily: true
-            accentColor: ThemeBackend.mauve
-            baseColor: ThemeBackend.surface0
-            hoverColor: ThemeBackend.surface1
-            dropdownColor: ThemeBackend.surface0
-            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-            textColor: ThemeBackend.text
-            activeTextColor: ThemeBackend.crust
-            cornerRadius: ThemeBackend.borderRadius
-            fontPixelSize: rootObj.s(11)
-            onValueChanged: function(index, value) {
-                section.tab.currentFontFamily = value;
-                section.tab.updateFontSetting();
+            IconButton {
+                Layout.preferredWidth: rootObj.s(32)
+                Layout.preferredHeight: rootObj.s(32)
+                Layout.alignment: Qt.AlignVCenter
+                cornerRadius: rootObj.s(6)
+                buttonIcon: "󰐕"
+                iconFontSize: rootObj.s(14)
+                accentColor: section.isBrutal ? section.brutalYellow : ThemeBackend.surface0
+                textColor: section.isBrutal
+                    ? section.brutalInk
+                    : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2)
+                onClicked: section.tab.openFontPicker()
             }
-            onClicked: {
-                section.tab.loadAvailableFonts();
+
+            Dropdown {
+                id: fontDropdown
+                Layout.preferredWidth: rootObj.s(220)
+                Layout.preferredHeight: rootObj.s(32)
+                Layout.alignment: Qt.AlignVCenter
+                options: section.tab.availableFonts
+                currentIndex: options.indexOf(section.tab.currentFontFamily) >= 0 ? options.indexOf(section.tab.currentFontFamily) : 0
+                placeholderText: I18n.t("guide.theme.font.select")
+                fontFamily: ThemeBackend.fontFamily
+                useOptionAsFontFamily: true
+                accentColor: section.isBrutal ? section.brutalPurple : ThemeBackend.mauve
+                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+                hoverColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface1
+                dropdownColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+                borderColor: section.isBrutal ? section.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+                activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+                cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
+                fontPixelSize: rootObj.s(11)
+                onValueChanged: function(index, value) {
+                    section.tab.currentFontFamily = value;
+                    section.tab.updateFontSetting();
+                }
+                onClicked: {
+                    section.tab.loadAvailableFonts();
+                }
             }
         }
     }
@@ -125,48 +160,60 @@ SettingsBlob {
         title: I18n.t("guide.theme.khmer_font.title", "Khmer font")
         description: I18n.t("guide.theme.khmer_font.desc", "Choose the Khmer font used by serpantinum (restart shell to apply)")
         searchKeywords: "khmer font typeface family typography text ខ្មែរ"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
+        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        borderWidth: 0
+        borderColor: "transparent"
 
-        IconButton {
-            Layout.preferredWidth: rootObj.s(32)
-            Layout.preferredHeight: rootObj.s(32)
-            Layout.alignment: Qt.AlignVCenter
-            cornerRadius: rootObj.s(6)
-            buttonIcon: "󰑓"
-            iconFontSize: rootObj.s(14)
-            accentColor: section.tab.khmerFontNeedsRestart ? ThemeBackend.mauve : ThemeBackend.surface0
-            textColor: section.tab.khmerFontNeedsRestart
-                ? ThemeBackend.crust
-                : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2)
-            onClicked: section.tab.restartShellForKhmerFont()
-        }
+        RowLayout {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            spacing: rootObj.s(8)
 
-        Dropdown {
-            id: khmerFontDropdown
-            Layout.preferredWidth: rootObj.s(220)
-            Layout.preferredHeight: rootObj.s(32)
-            Layout.alignment: Qt.AlignVCenter
-            options: section.tab.availableKhmerFonts
-            currentIndex: options.indexOf(section.tab.currentKhmerFontFamily) >= 0 ? options.indexOf(section.tab.currentKhmerFontFamily) : 0
-            placeholderText: I18n.t("guide.theme.khmer_font.select", "Select...")
-            fontFamily: ThemeBackend.fontFamily
-            useOptionAsFontFamily: true
-            accentColor: ThemeBackend.mauve
-            baseColor: ThemeBackend.surface0
-            hoverColor: ThemeBackend.surface1
-            dropdownColor: ThemeBackend.surface0
-            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-            textColor: ThemeBackend.text
-            activeTextColor: ThemeBackend.crust
-            cornerRadius: ThemeBackend.borderRadius
-            fontPixelSize: rootObj.s(11)
-            onValueChanged: function(index, value) {
-                if (value && value !== section.tab.currentKhmerFontFamily) {
-                    section.tab.currentKhmerFontFamily = value;
-                    section.tab.updateKhmerFontSetting();
-                }
+            IconButton {
+                Layout.preferredWidth: rootObj.s(32)
+                Layout.preferredHeight: rootObj.s(32)
+                Layout.alignment: Qt.AlignVCenter
+                cornerRadius: rootObj.s(6)
+                buttonIcon: "󰑓"
+                iconFontSize: rootObj.s(14)
+                accentColor: section.tab.khmerFontNeedsRestart
+                    ? (section.isBrutal ? section.brutalYellow : ThemeBackend.mauve)
+                    : (section.isBrutal ? section.brutalCream : ThemeBackend.surface0)
+                textColor: section.tab.khmerFontNeedsRestart
+                    ? (section.isBrutal ? section.brutalInk : ThemeBackend.crust)
+                    : (section.isBrutal ? section.brutalInk : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2))
+                onClicked: section.tab.restartShellForKhmerFont()
             }
-            onClicked: {
-                section.tab.loadAvailableKhmerFonts();
+
+            Dropdown {
+                id: khmerFontDropdown
+                Layout.preferredWidth: rootObj.s(220)
+                Layout.preferredHeight: rootObj.s(32)
+                Layout.alignment: Qt.AlignVCenter
+                options: section.tab.availableKhmerFonts
+                currentIndex: options.indexOf(section.tab.currentKhmerFontFamily) >= 0 ? options.indexOf(section.tab.currentKhmerFontFamily) : 0
+                placeholderText: I18n.t("guide.theme.khmer_font.select", "Select...")
+                fontFamily: ThemeBackend.fontFamily
+                useOptionAsFontFamily: true
+                accentColor: section.isBrutal ? section.brutalPurple : ThemeBackend.mauve
+                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+                hoverColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface1
+                dropdownColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+                borderColor: section.isBrutal ? section.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+                activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+                cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
+                fontPixelSize: rootObj.s(11)
+                onValueChanged: function(index, value) {
+                    if (value && value !== section.tab.currentKhmerFontFamily) {
+                        section.tab.currentKhmerFontFamily = value;
+                        section.tab.updateKhmerFontSetting();
+                    }
+                }
+                onClicked: {
+                    section.tab.loadAvailableKhmerFonts();
+                }
             }
         }
     }
@@ -178,6 +225,11 @@ SettingsBlob {
         title: I18n.t("guide.theme.radius.title")
         description: I18n.t("guide.theme.radius.desc")
         searchKeywords: "border radius corner round curvature rounding px"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
+        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        borderWidth: 0
+        borderColor: "transparent"
 
         NumberSelector {
             id: radiusSelector
@@ -189,14 +241,14 @@ SettingsBlob {
             decimals: 0
             suffix: "px"
             value: section.tab.currentBorderRadius
-            baseColor: ThemeBackend.surface0
-            accentColor: ThemeBackend.mauve
-            buttonColor: ThemeBackend.surface1
-            buttonTextColor: ThemeBackend.text
-            textColor: ThemeBackend.text
-            subTextColor: ThemeBackend.subtext0
-            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-            cornerRadius: ThemeBackend.borderRadius
+            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+            accentColor: section.isBrutal ? section.brutalYellow : ThemeBackend.mauve
+            buttonColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface1
+            buttonTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+            textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+            subTextColor: section.isBrutal ? "#3d352e" : ThemeBackend.subtext0
+            borderColor: section.isBrutal ? section.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+            cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
             fontFamily: ThemeBackend.fontFamily
             fontPixelSize: rootObj.s(11)
             onValueChanged: function(val) {
@@ -225,6 +277,11 @@ SettingsBlob {
         title: I18n.t("guide.theme.element_opacity.title", "Element opacity")
         description: I18n.t("guide.theme.element_opacity.desc", "Opacity of the bar, dock, widgets and every other shell element")
         searchKeywords: "element opacity transparency transparent translucent alpha bar dock widgets"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
+        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        borderWidth: 0
+        borderColor: "transparent"
 
         Draggable {
             id: elementOpacitySlider
@@ -239,10 +296,10 @@ SettingsBlob {
             showValueBubble: true
             valueFormatter: function(v) { return Math.round(v) + "%" }
             value: section.tab.currentElementOpacity
-            backgroundColor: ThemeBackend.surface0
-            accentColor: ThemeBackend.mauve
-            handleColor: ThemeBackend.text
-            handleBorderColor: ThemeBackend.mantle
+            backgroundColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+            accentColor: section.isBrutal ? section.brutalPurple : ThemeBackend.mauve
+            handleColor: section.isBrutal ? section.brutalYellow : ThemeBackend.text
+            handleBorderColor: section.isBrutal ? section.brutalInk : ThemeBackend.mantle
             onMoved: function(val) {
                 let rounded = Math.round(val);
                 if (section.tab.currentElementOpacity !== rounded) {
@@ -264,38 +321,57 @@ SettingsBlob {
         title: I18n.t("guide.theme.blur_background.title", "Add a blurred wallpaper background")
         description: I18n.t("guide.theme.blur_background.desc", "Blur the wallpaper behind every element that uses transparency")
         searchKeywords: "blur blurred wallpaper background frosted glass liquid glass apple transparency opacity"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
+        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        borderWidth: 0
+        borderColor: "transparent"
 
-        Switch {
+        RowLayout {
             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-            implicitWidth: rootObj.s(200)
-            implicitHeight: rootObj.s(32)
-            cornerRadius: ThemeBackend.borderRadius
-            fontPixelSize: rootObj.s(11)
-            enabled: section.tab.currentBlurBackground
-            options: [
-                I18n.t("guide.theme.blur_background.style.blur", "Blur"),
-                I18n.t("guide.theme.blur_background.style.liquid", "Liquid glass"),
-                "Liquid glass (native)"
-            ]
-            currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : (section.tab.currentBlurStyle === "liquid-native" ? 2 : 0)
-            accentColor: ThemeBackend.mauve
-            baseColor: ThemeBackend.surface1
-            textColor: ThemeBackend.text
-            activeTextColor: ThemeBackend.crust
-            onValueChanged: function(index, value) {
-                section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : (index === 2 ? "liquid-native" : "blur"));
+            spacing: rootObj.s(10)
+
+            Switch {
+                Layout.alignment: Qt.AlignVCenter
+                implicitWidth: rootObj.s(210)
+                implicitHeight: rootObj.s(32)
+                cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
+                fontPixelSize: rootObj.s(10.5)
+                // Always clickable: picking a style while blur is off turns
+                // blur on (see onValueChanged) instead of dead-clicking.
+                options: [
+                    I18n.t("guide.theme.blur_background.style.blur", "Blur"),
+                    I18n.t("guide.theme.blur_background.style.liquid", "Liquid glass"),
+                    "Liquid glass (native)"
+                ]
+                currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : (section.tab.currentBlurStyle === "liquid-native" ? 2 : 0)
+                accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
+                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+                textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+                activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+                onValueChanged: function(index, value) {
+                    section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : (index === 2 ? "liquid-native" : "blur"));
+                    if (!section.tab.currentBlurBackground) {
+                        section.tab.updateBlurBackgroundSetting(true);
+                    }
+                }
+                onClicked: {
+                    if (!section.tab.currentBlurBackground) {
+                        section.tab.updateBlurBackgroundSetting(true);
+                    }
+                }
             }
-        }
 
-        Toggle {
-            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-            checked: section.tab.currentBlurBackground
-            accentColor: ThemeBackend.mauve
-            baseColor: ThemeBackend.surface1
-            handleColor: ThemeBackend.crust
-            handleOffColor: ThemeBackend.text
-            onToggled: function(val) {
-                section.tab.updateBlurBackgroundSetting(val);
+            Toggle {
+                Layout.alignment: Qt.AlignVCenter
+                checked: section.tab.currentBlurBackground
+                accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
+                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+                handleColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+                handleOffColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+                onToggled: function(val) {
+                    section.tab.updateBlurBackgroundSetting(val);
+                }
             }
         }
     }

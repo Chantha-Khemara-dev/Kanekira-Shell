@@ -16,16 +16,13 @@ Notification {
         Item {
             anchors.fill: parent
 
-            Image {
+            ThemedIcon {
                 id: notifIcon
                 anchors.fill: parent
-                source: {
-                    let ic = model ? (model.icon || model.iconPath || "") : "";
-                    return AppMatcher.iconSource(ic);
-                }
+                iconName: model ? (model.icon || model.iconPath || "") : ""
                 sourceSize: Qt.size(48, 48)
                 fillMode: Image.PreserveAspectFit
-                visible: status === Image.Ready && source !== "" && !AppMatcher.iconMissing(source)
+                visible: isReady && !AppMatcher.iconMissing(source)
             }
 
             Text {

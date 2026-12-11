@@ -33,6 +33,7 @@ PanelWindow {
     function s(val) { return (typeof Scaler !== "undefined") ? Scaler.s(val) : val; }
 
     property bool isVisible: SideMusicController.isVisible
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property real targetX: SideMusicController.targetX
     property real targetY: SideMusicController.targetY
     property bool alignRight: SideMusicController.alignRight
@@ -374,7 +375,7 @@ PanelWindow {
                             Layout.fillWidth: true
                             Layout.preferredHeight: sideMusicPopout.s(18)
                             text: isMediaActive ? (targetPlayer ? targetPlayer.trackTitle : "") : I18n.t("music.nothing_playing")
-                            color: ThemeBackend.text
+                            color: sideMusicPopout.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Black
                             font.pixelSize: sideMusicPopout.s(13)
@@ -390,7 +391,7 @@ PanelWindow {
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.Bold
                             font.pixelSize: sideMusicPopout.s(11)
-                            color: ThemeBackend.subtext0
+                            color: sideMusicPopout.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                             elide: Text.ElideRight
                         }
                     }
@@ -483,7 +484,7 @@ PanelWindow {
                     Layout.fillWidth: true
                     Text {
                         text: sideMusicPopout.formatTime(sideMusicPopout.currentLivePosition)
-                        color: ThemeBackend.subtext1
+                        color: sideMusicPopout.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext1
                         font.family: ThemeBackend.fontFamily
                         font.bold: true
                         font.pixelSize: sideMusicPopout.s(9.5)
@@ -493,7 +494,7 @@ PanelWindow {
                     }
                     Text {
                         text: sideMusicPopout.formatTime(targetPlayer ? targetPlayer.length : 0)
-                        color: ThemeBackend.subtext1
+                        color: sideMusicPopout.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext1
                         font.family: ThemeBackend.fontFamily
                         font.bold: true
                         font.pixelSize: sideMusicPopout.s(9.5)

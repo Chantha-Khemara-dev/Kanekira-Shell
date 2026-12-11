@@ -13,7 +13,9 @@ Rectangle {
 
     Layout.fillWidth: true
     clip: true
-    radius: ThemeBackend.borderRadius
+    radius: ThemeBackend.brutalUi ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj.s(2))) : 0
+    border.color: ThemeBackend.brutalInk
 
     property string monName: modelData.name
     property var monSettings: (monDelegate.tab && monDelegate.tab.displaySettings && monDelegate.tab.displaySettings.monitors && monDelegate.tab.displaySettings.monitors[monName]) ? monDelegate.tab.displaySettings.monitors[monName] : ({})
@@ -29,11 +31,14 @@ Rectangle {
 
     function pad2(n) { let v = Math.max(0, Math.min(23, Math.round(Number(n) || 0))); return (v < 10 ? "0" : "") + v; }
 
-    readonly property color cardTint: monitorPowered ? Qt.alpha(ThemeBackend.surface0, 0.4) : Qt.darker(Qt.alpha(ThemeBackend.surface0, 0.4), 1.1)
+    readonly property color cardTint: ThemeBackend.brutalUi
+        ? (monitorPowered ? ThemeBackend.brutalCreamAlt : Qt.darker(ThemeBackend.brutalCreamAlt, 1.06))
+        : (monitorPowered ? Qt.alpha(ThemeBackend.surface0, 0.4) : Qt.darker(Qt.alpha(ThemeBackend.surface0, 0.4), 1.1))
     color: monDelegateGlass.active ? "transparent" : cardTint
 
     GlassFill {
         id: monDelegateGlass
+        allowed: !ThemeBackend.brutalUi
         anchors.fill: parent
         radius: parent.radius
         tintColor: monDelegate.cardTint
@@ -111,7 +116,7 @@ Rectangle {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(16)
                 font.bold: true
-                color: ThemeBackend.text
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
             }
 
             Item { Layout.fillWidth: true }
@@ -120,7 +125,7 @@ Rectangle {
                 text: modelData.dimensions + " • " + modelData.framerate + "Hz"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
-                color: ThemeBackend.subtext0
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
             }
         }
 

@@ -171,13 +171,15 @@ BarModulesSettings {
         anchors.leftMargin: rootObj.s(8)
         anchors.rightMargin: rootObj.s(8)
         implicitHeight: moduleChips.implicitHeight + rootObj.s(16)
-        radius: ThemeBackend.borderRadius
-        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+        radius: barModulesRoot.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+        border.width: barModulesRoot.isBrutal ? barModulesRoot.brutalBorder : 0
+        border.color: barModulesRoot.brutalInk
+        color: barModulesRoot.isBrutal ? barModulesRoot.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
         clip: true
 
         GlassFill {
             anchors.fill: parent
-            allowed: barModulesRoot.visible
+            allowed: !barModulesRoot.isBrutal && barModulesRoot.visible
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
             tintAmount: 0.25
@@ -207,7 +209,7 @@ BarModulesSettings {
                     iconFontSize: rootObj.s(14)
                     textFontSize: rootObj.s(12)
                     accentColor: selected ? ThemeBackend.mauve : ThemeBackend.surface0
-                    textColor: selected ? ThemeBackend.crust : ThemeBackend.text
+                    textColor: selected ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                     onClicked: barModulesRoot.selectModule(modelData)
                 }
             }

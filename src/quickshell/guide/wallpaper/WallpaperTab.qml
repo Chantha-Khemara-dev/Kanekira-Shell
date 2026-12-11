@@ -9,6 +9,38 @@ WallpaperTabState {
     id: wallpaperTabRoot
     deferredStages: 2
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { wallpaperTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() { wallpaperTabRoot.brutalCfgRev++; }
+        function onRawSettingsChanged() { wallpaperTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void wallpaperTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
+    function brutalIconGlyphColor(col) {
+        if (!col) return wallpaperTabRoot.brutalInk;
+        return Qt.darker(col, 1.55);
+    }
+
     property alias wpDirDropdown: wallpaperDirRow.wpDirDropdown
 
     property int _gridAnimIdx: 0
@@ -37,14 +69,14 @@ WallpaperTabState {
             contentItem: Rectangle {
                 implicitWidth: rootObj.s(4)
                 radius: rootObj.s(2)
-                color: ThemeBackend.surface2
+                color: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.surface2
             }
         }
 
         ColumnLayout {
             id: wallpaperCol
             width: parent.width - (parent.contentHeight > parent.height ? rootObj.s(6) : 0)
-            spacing: rootObj.s(10)
+            spacing: wallpaperTabRoot.isBrutal ? rootObj.s(8) : rootObj.s(10)
 
             WallpaperPreview { tab: wallpaperTabRoot }
 
@@ -54,6 +86,14 @@ WallpaperTabState {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_picker_ui_position"
                 icon: "󰕰"
+                iconAccentColor: wallpaperTabRoot.isBrutal ? Qt.alpha(wallpaperTabRoot.brutalPurple, 0.28) : Qt.alpha(ThemeBackend.mauve, 0.16)
+                iconTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalIconGlyphColor(wallpaperTabRoot.brutalPurple) : ThemeBackend.mauve
+                baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+                hoverColor: wallpaperTabRoot.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                borderWidth: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalBorder : 1
+                cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(9) : rootObj.s(12)
+                onLightBackground: wallpaperTabRoot.isBrutal
                 title: "Picker UI position"
                 description: "Vertical position of the wallpaper picker cards, in percent of screen height (lower = higher)"
                 searchKeywords: "wallpaper picker ui cards vertical position height center top"
@@ -69,14 +109,14 @@ WallpaperTabState {
                     decimals: 0
                     suffix: "%"
                     value: Number(Config.getSetting("wallpaperPicker.uiCenterY", 34)) || 34
-                    baseColor: ThemeBackend.surface0
-                    accentColor: ThemeBackend.mauve
-                    buttonColor: ThemeBackend.surface1
-                    buttonTextColor: ThemeBackend.text
-                    textColor: ThemeBackend.text
-                    subTextColor: ThemeBackend.subtext0
-                    borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                    cornerRadius: ThemeBackend.borderRadius
+                    baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCream : ThemeBackend.surface0
+                    accentColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalYellow : ThemeBackend.mauve
+                    buttonColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : ThemeBackend.surface1
+                    buttonTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.text
+                    textColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.text
+                    subTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0
+                    borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                    cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                     fontFamily: ThemeBackend.fontFamily
                     fontPixelSize: rootObj.s(11)
                     onValueChanged: {
@@ -131,6 +171,14 @@ WallpaperTabState {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_picker_view_mode"
                 icon: "󰚗"
+                iconAccentColor: wallpaperTabRoot.isBrutal ? Qt.alpha(wallpaperTabRoot.brutalTeal, 0.28) : Qt.alpha(ThemeBackend.teal, 0.16)
+                iconTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalIconGlyphColor(wallpaperTabRoot.brutalTeal) : ThemeBackend.teal
+                baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+                hoverColor: wallpaperTabRoot.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                borderWidth: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalBorder : 1
+                cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(9) : rootObj.s(12)
+                onLightBackground: wallpaperTabRoot.isBrutal
                 title: "Picker view mode"
                 description: "Choose between Ribbon, Skew, Gallery, or Grid wallpaper picker layout"
                 searchKeywords: "wallpaper picker view mode ribbon skew gallery grid"
@@ -142,13 +190,13 @@ WallpaperTabState {
                     horizontalPadding: rootObj.s(10)
                     options: ["Ribbon", "Skew", "Gallery", "Grid"]
                     currentIndex: 0
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                     fontPixelSize: rootObj.s(11)
-                    baseColor: ThemeBackend.surface0
+                    baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCream : ThemeBackend.surface0
                     bgOpacity: ThemeBackend.elementOpacity
-                    accentColor: ThemeBackend.mauve
-                    textColor: ThemeBackend.subtext0
-                    activeTextColor: ThemeBackend.crust
+                    accentColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalTeal : ThemeBackend.mauve
+                    textColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0
+                    activeTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.crust
                     onValueChanged: function(index) {
                         let ids = ["ribbon", "skew", "gallery", "grid"];
                         if (index >= 0 && index < ids.length) {
@@ -162,6 +210,14 @@ WallpaperTabState {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_picker_bar_position"
                 icon: "󰁅"
+                iconAccentColor: wallpaperTabRoot.isBrutal ? Qt.alpha("#89b4fa", 0.28) : Qt.alpha("#89b4fa", 0.16)
+                iconTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalIconGlyphColor("#89b4fa") : "#89b4fa"
+                baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+                hoverColor: wallpaperTabRoot.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                borderWidth: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalBorder : 1
+                cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(9) : rootObj.s(12)
+                onLightBackground: wallpaperTabRoot.isBrutal
                 title: "Picker bar position"
                 description: "Place the wallpaper picker filter & view bar at the top or bottom of the screen"
                 searchKeywords: "wallpaper picker bar position top bottom"
@@ -173,13 +229,13 @@ WallpaperTabState {
                     horizontalPadding: rootObj.s(12)
                     options: ["Top", "Bottom"]
                     currentIndex: 0
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                     fontPixelSize: rootObj.s(11)
-                    baseColor: ThemeBackend.surface0
+                    baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCream : ThemeBackend.surface0
                     bgOpacity: ThemeBackend.elementOpacity
-                    accentColor: ThemeBackend.mauve
-                    textColor: ThemeBackend.subtext0
-                    activeTextColor: ThemeBackend.crust
+                    accentColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalYellow : ThemeBackend.mauve
+                    textColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0
+                    activeTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.crust
                     onValueChanged: function(index) {
                         tabBarPosStore.setText((index === 1 ? "bottom" : "top") + "\n");
                     }
@@ -190,6 +246,14 @@ WallpaperTabState {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_grid_anim_style"
                 icon: "󰓡"
+                iconAccentColor: wallpaperTabRoot.isBrutal ? Qt.alpha(wallpaperTabRoot.brutalYellow, 0.30) : Qt.alpha(ThemeBackend.yellow, 0.16)
+                iconTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalIconGlyphColor(wallpaperTabRoot.brutalYellow) : ThemeBackend.yellow
+                baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+                hoverColor: wallpaperTabRoot.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                borderWidth: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalBorder : 1
+                cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(9) : rootObj.s(12)
+                onLightBackground: wallpaperTabRoot.isBrutal
                 title: "Grid scroll animation"
                 description: "Animation pattern when scrolling the 5x4 Grid wallpaper view (10 styles)"
                 searchKeywords: "wallpaper grid animation snake zflow spiral normal bounce zoom"
@@ -198,16 +262,16 @@ WallpaperTabState {
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                     implicitHeight: rootObj.s(30)
                     horizontalPadding: rootObj.s(14)
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                     buttonIcon: "󰑮"
                     iconFontSize: rootObj.s(13)
                     buttonText: (wallpaperTabRoot._gridAnimLabels && wallpaperTabRoot._gridAnimIdx >= 0 && wallpaperTabRoot._gridAnimIdx < wallpaperTabRoot._gridAnimLabels.length)
                         ? (wallpaperTabRoot._gridAnimLabels[wallpaperTabRoot._gridAnimIdx] + " (" + (wallpaperTabRoot._gridAnimIdx + 1) + "/10)")
                         : "Snake (1/10)"
                     textFontSize: rootObj.s(11)
-                    accentColor: ThemeBackend.surface1
+                    accentColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalYellow : ThemeBackend.surface1
                     bgOpacity: ThemeBackend.elementOpacity
-                    textColor: ThemeBackend.text
+                    textColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.text
                     onClicked: {
                         let next = (wallpaperTabRoot._gridAnimIdx + 1) % wallpaperTabRoot._gridAnimIds.length;
                         wallpaperTabRoot._gridAnimIdx = next;
@@ -221,6 +285,14 @@ WallpaperTabState {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_hide_fullscreen"
                 icon: "󰏤"
+                iconAccentColor: wallpaperTabRoot.isBrutal ? Qt.alpha(wallpaperTabRoot.brutalCoral, 0.28) : Qt.alpha(ThemeBackend.red, 0.16)
+                iconTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalIconGlyphColor(wallpaperTabRoot.brutalCoral) : ThemeBackend.red
+                baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+                hoverColor: wallpaperTabRoot.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                borderWidth: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalBorder : 1
+                cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(9) : rootObj.s(12)
+                onLightBackground: wallpaperTabRoot.isBrutal
                 title: "Pause live wallpaper when app is open"
                 description: "Tap several buttons — wallpaper pauses when any selected condition matches"
                 searchKeywords: "wallpaper hide pause freeze live video fullscreen game performance app count"
@@ -232,16 +304,21 @@ WallpaperTabState {
                     property bool active: false
                     property real fontPx: 10
                     background: Rectangle {
-                        radius: ThemeBackend.borderRadius
-                        color: rb.active ? ThemeBackend.mauve : ThemeBackend.surface0
-                        border.color: ThemeBackend.surface1
-                        border.width: 1
+                        radius: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.rootObj.s(7) : ThemeBackend.borderRadius
+                        color: rb.active
+                            ? (wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalYellow : ThemeBackend.mauve)
+                            : (wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCream : ThemeBackend.surface0)
+                        border.color: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.surface1
+                        border.width: wallpaperTabRoot.isBrutal ? Math.max(1.5, Math.round(wallpaperTabRoot.rootObj.s(1.6))) : 1
                     }
                     contentItem: Text {
                         text: rb.textLabel
-                        color: rb.active ? ThemeBackend.crust : ThemeBackend.subtext0
+                        color: rb.active
+                            ? (wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.crust)
+                            : (wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0)
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: rb.fontPx
+                        font.weight: (rb.active || wallpaperTabRoot.isBrutal) ? Font.Bold : Font.Normal
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -316,9 +393,10 @@ WallpaperTabState {
 
                         Text {
                             text: "Apps open:"
-                            color: ThemeBackend.subtext0
+                            color: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: pauseRow.s(10.5)
+                            font.weight: wallpaperTabRoot.isBrutal ? Font.Bold : Font.Normal
                             height: pauseRow.s(28)
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -339,9 +417,10 @@ WallpaperTabState {
 
                         Text {
                             text: "Fullscreen apps:"
-                            color: ThemeBackend.subtext0
+                            color: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: pauseRow.s(10.5)
+                            font.weight: wallpaperTabRoot.isBrutal ? Font.Bold : Font.Normal
                             height: pauseRow.s(28)
                             verticalAlignment: Text.AlignVCenter
                         }
@@ -365,6 +444,14 @@ WallpaperTabState {
                 rootObj: wallpaperTabRoot
                 settingId: "wallpaper_glyphs_shader"
                 icon: "󰝘"
+                iconAccentColor: wallpaperTabRoot.isBrutal ? Qt.alpha(wallpaperTabRoot.brutalPurple, 0.28) : Qt.alpha(ThemeBackend.mauve, 0.16)
+                iconTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalIconGlyphColor(wallpaperTabRoot.brutalPurple) : ThemeBackend.mauve
+                baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+                hoverColor: wallpaperTabRoot.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                borderColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                borderWidth: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalBorder : 1
+                cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(9) : rootObj.s(12)
+                onLightBackground: wallpaperTabRoot.isBrutal
                 title: "Draw the wallpaper as glyphs"
                 description: "Pictures, GIFs and videos are redrawn as glowing characters"
                 searchKeywords: "wallpaper glyphs matrix hacker shader dots ascii"
@@ -375,13 +462,13 @@ WallpaperTabState {
                     horizontalPadding: rootObj.s(12)
                     options: ["Off", "On"]
                     currentIndex: Wallpaper.glyphsMode ? 1 : 0
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: wallpaperTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                     fontPixelSize: rootObj.s(11)
-                    baseColor: ThemeBackend.surface0
+                    baseColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalCream : ThemeBackend.surface0
                     bgOpacity: ThemeBackend.elementOpacity
-                    accentColor: ThemeBackend.mauve
-                    textColor: ThemeBackend.subtext0
-                    activeTextColor: ThemeBackend.crust
+                    accentColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalTeal : ThemeBackend.mauve
+                    textColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInkSub : ThemeBackend.subtext0
+                    activeTextColor: wallpaperTabRoot.isBrutal ? wallpaperTabRoot.brutalInk : ThemeBackend.crust
                     onValueChanged: function(index) {
                         let want = index === 1;
                         if (want !== Wallpaper.glyphsMode) Wallpaper.toggleGlyphsMode();

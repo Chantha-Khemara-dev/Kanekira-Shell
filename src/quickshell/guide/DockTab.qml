@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Qt.labs.folderlistmodel
 import Quickshell
 import "../"
 import "../reusables"
@@ -81,6 +82,93 @@ GuideTab {
     property bool currentShowRunningApps: dockSettings && dockSettings.showRunningApps !== undefined ? Boolean(dockSettings.showRunningApps) : false
     property bool currentShowLauncherButton: dockSettings && dockSettings.showLauncherButton !== undefined ? Boolean(dockSettings.showLauncherButton) : true
     property string currentRunningScope: (dockSettings && dockSettings.runningScope) ? dockSettings.runningScope : "auto"
+
+    // ── Global icon theme (theme.iconTheme; "" = system) ──────────────
+    // One picker here re-skins app icons shell-wide (dock, launcher,
+    // notifications, overview, switcher) via ThemedIcon resolution.
+    property int iconThemeRev: 0
+    readonly property string currentIconTheme: {
+        void dockTabRoot.iconThemeRev;
+        if (typeof Config === "undefined" || !Config) return "";
+        if (typeof Config.getSetting !== "function") return "";
+        const t = Config.getSetting("theme", {}) || {};
+        return t.iconTheme ? String(t.iconTheme) : "";
+    }
+
+    readonly property var knownIconThemes: [
+        "Papirus", "Papirus-Dark", "Papirus-Light",
+        "WhiteSur", "WhiteSur-dark", "WhiteSur-light",
+        "breeze", "breeze-dark", "Breeze_Light",
+        "Adwaita", "AdwaitaLegacy",
+        "candy-icons", "Mkos-Big-Sur", "Mkos-Big-Sur-Night", "Mkos-Big-Sur-Panel-white",
+        "yet-another-monochrome-icon-set",
+        "elementary", "elementary-dark",
+        "Numix", "Numix-Circle", "Numix-Circle-Light",
+        "Tela", "Tela-circle", "Tela-dark",
+        "Colloid", "Colloid-dark", "Colloid-light",
+        "Reversal", "Reversal-dark", "Reversal-light",
+        "La-Capitaine", "Sardi",
+        "Yaru", "Yaru-dark", "Mint-Y", "Mint-Y-Dark",
+        "Arc", "Flat-Remix-Blue", "Flat-Remix-Blue-Dark",
+        "gnome", "HighContrast", "locolor", "hicolor"
+    ]
+
+    readonly property var iconThemeLabels: ({
+        "Papirus": "Papirus", "Papirus-Dark": "Papirus Dark", "Papirus-Light": "Papirus Light",
+        "WhiteSur": "WhiteSur", "WhiteSur-dark": "WhiteSur Dark", "WhiteSur-light": "WhiteSur Light",
+        "breeze": "Breeze", "breeze-dark": "Breeze Dark", "Breeze_Light": "Breeze Light",
+        "Adwaita": "Adwaita", "AdwaitaLegacy": "Adwaita Legacy",
+        "candy-icons": "Candy Icons",
+        "Mkos-Big-Sur": "Mkos Big Sur", "Mkos-Big-Sur-Night": "Mkos Big Sur Night", "Mkos-Big-Sur-Panel-white": "Mkos Big Sur Panel",
+        "yet-another-monochrome-icon-set": "Monochrome",
+        "elementary": "Elementary", "elementary-dark": "Elementary Dark",
+        "Numix": "Numix", "Numix-Circle": "Numix Circle", "Numix-Circle-Light": "Numix Circle Light",
+        "Tela": "Tela", "Tela-circle": "Tela Circle", "Tela-dark": "Tela Dark",
+        "Colloid": "Colloid", "Colloid-dark": "Colloid Dark", "Colloid-light": "Colloid Light",
+        "Reversal": "Reversal", "Reversal-dark": "Reversal Dark", "Reversal-light": "Reversal Light",
+        "La-Capitaine": "La Capitaine", "Sardi": "Sardi",
+        "Yaru": "Yaru", "Yaru-dark": "Yaru Dark", "Mint-Y": "Mint-Y", "Mint-Y-Dark": "Mint-Y Dark",
+        "Arc": "Arc", "Flat-Remix-Blue": "Flat Remix Blue", "Flat-Remix-Blue-Dark": "Flat Remix Blue Dark",
+        "gnome": "GNOME", "HighContrast": "High Contrast", "locolor": "Locolor", "hicolor": "Hicolor"
+    })
+
+    function iconThemeLabel(name) {
+        const labels = dockTabRoot.iconThemeLabels;
+        return (labels && labels[name]) ? labels[name] : name;
+    }
+
+    readonly property var availableIconThemes: {
+        // Depend on both folder models having scanned.
+        void userIconThemesModel.count;
+        void sysIconThemesModel.count;
+        const known = {};
+        for (let i = 0; i < dockTabRoot.knownIconThemes.length; i++) known[dockTabRoot.knownIconThemes[i]] = true;
+        const seen = {};
+        const out = [{ "name": "", "label": I18n.t("guide.dock.icon_theme.system", "System default") }];
+        const scan = function (model) {
+            if (!model) return;
+            for (let i = 0; i < model.count; i++) {
+                const n = model.get(i, "fileName");
+                if (n && known[n] && !seen[n]) {
+                    seen[n] = true;
+                    out.push({ "name": n, "label": dockTabRoot.iconThemeLabel(n) });
+                }
+            }
+        };
+        scan(userIconThemesModel);
+        scan(sysIconThemesModel);
+        return out;
+    }
+
+    function updateIconTheme(name) {
+        if (typeof Config === "undefined" || !Config || typeof Config.setSetting !== "function") return;
+        let theme = (typeof Config.getSetting === "function") ? (Config.getSetting("theme", {}) || {}) : {};
+        theme = JSON.parse(JSON.stringify(theme));
+        if (name) theme.iconTheme = name;
+        else delete theme.iconTheme;
+        Config.setSetting("theme", theme);
+        dockTabRoot.iconThemeRev++;
+    }
 
     function syncSettings() {
         let s = (typeof Config !== "undefined" && typeof Config.getSetting === "function")
@@ -170,6 +258,32 @@ GuideTab {
         }
     }
 
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        function onSettingsChanged() { dockTabRoot.iconThemeRev++; }
+        function onRawSettingsChanged() { dockTabRoot.iconThemeRev++; }
+        function onSettingsLoaded() { dockTabRoot.iconThemeRev++; }
+    }
+
+    FolderListModel {
+        id: userIconThemesModel
+        folder: {
+            let home = (typeof Quickshell !== "undefined" && Quickshell.env) ? (Quickshell.env("HOME") || "") : "";
+            return home ? ("file://" + home + "/.local/share/icons") : "";
+        }
+        showDirs: true
+        showFiles: false
+        sortField: FolderListModel.Name
+    }
+
+    FolderListModel {
+        id: sysIconThemesModel
+        folder: "file:///usr/share/icons"
+        showDirs: true
+        showFiles: false
+        sortField: FolderListModel.Name
+    }
+
     Flickable {
         id: mainFlickable
         anchors.fill: parent
@@ -192,7 +306,7 @@ GuideTab {
             contentItem: Rectangle {
                 implicitWidth: rootObj.s(5)
                 radius: rootObj.s(2)
-                color: ThemeBackend.surface2
+                color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.35) : ThemeBackend.surface2
             }
         }
 
@@ -232,7 +346,9 @@ GuideTab {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     clip: true
-                    radius: ThemeBackend.borderRadius
+                    radius: dockTabRoot.isBrutal ? dockTabRoot.rootObj.s(9) : ThemeBackend.borderRadius
+                    border.width: dockTabRoot.isBrutal ? dockTabRoot.brutalBorder : 0
+                    border.color: dockTabRoot.brutalInk
                     readonly property color legacyColor: {
                         let base = Qt.alpha(ThemeBackend.surface0, 0.4);
                         if (highlightFlash > 0.001) {
@@ -240,10 +356,13 @@ GuideTab {
                         }
                         return base;
                     }
-                    color: dockAppsGlass.active ? (highlightFlash > 0.001 ? Qt.alpha(ThemeBackend.mauve, highlightFlash * 0.12) : "transparent") : legacyColor
+                    color: dockTabRoot.isBrutal
+                        ? (highlightFlash > 0.001 ? Qt.tint(dockTabRoot.brutalCreamAlt, Qt.alpha(dockTabRoot.brutalPurple, highlightFlash * 0.3)) : dockTabRoot.brutalCreamAlt)
+                        : (dockAppsGlass.active ? (highlightFlash > 0.001 ? Qt.alpha(ThemeBackend.mauve, highlightFlash * 0.12) : "transparent") : legacyColor)
 
                     GlassFill {
                         id: dockAppsGlass
+                        allowed: !dockTabRoot.isBrutal
                         anchors.fill: parent
                         radius: parent.radius
                         tintColor: ThemeBackend.surface0
@@ -401,14 +520,14 @@ GuideTab {
                                 text: dockAppsCard.title
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: dockTabRoot.rootObj.s(13)
-                                color: ThemeBackend.text
+                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
                             }
 
                             Text {
                                 text: "(" + dockTabRoot.currentAppsList.length + " " + (dockTabRoot.currentAppsList.length === 1 ? I18n.t("guide.dock.apps.singular", "app") : I18n.t("guide.dock.apps.plural", "apps")) + ")"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: dockTabRoot.rootObj.s(11)
-                                color: ThemeBackend.subtext0
+                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInkSub : ThemeBackend.subtext0
                             }
 
                             Item { Layout.fillWidth: true }
@@ -457,10 +576,12 @@ GuideTab {
                                     Layout.maximumWidth: appsGrid.colWidth
                                     Layout.fillWidth: false
                                     Layout.preferredHeight: dockTabRoot.rootObj.s(52)
-                                    radius: ThemeBackend.borderRadius
-                                    border.width: 1
-                                    border.color: ThemeBackend.subtleBorder(0.06)
-                                    color: appCardGlass1.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, appCardHover.hovered ? 0.48 : 0.3)
+                                    radius: dockTabRoot.isBrutal ? dockTabRoot.rootObj.s(8) : ThemeBackend.borderRadius
+                                    border.width: dockTabRoot.isBrutal ? Math.max(1.5, Math.round(dockTabRoot.rootObj.s(1.6))) : 1
+                                    border.color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                                    color: dockTabRoot.isBrutal
+                                        ? (appCardHover.hovered ? "#ffffff" : dockTabRoot.brutalCream)
+                                        : (appCardGlass1.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, appCardHover.hovered ? 0.48 : 0.3))
 
                                     HoverHandler { id: appCardHover }
 
@@ -470,6 +591,7 @@ GuideTab {
 
                                     GlassFill {
                                         id: appCardGlass1
+                                        allowed: !dockTabRoot.isBrutal
                                         anchors.fill: parent
                                         radius: parent.radius
                                         tintColor: Qt.alpha(ThemeBackend.surface1, 0.3)
@@ -488,10 +610,13 @@ GuideTab {
                                             implicitHeight: dockTabRoot.rootObj.s(32)
                                             Layout.alignment: Qt.AlignVCenter
                                             radius: Math.round(dockTabRoot.rootObj.s(32) * 0.28)
-                                            color: gf1.active ? "transparent" : ThemeBackend.surface0
+                                            border.width: dockTabRoot.isBrutal ? Math.max(1.5, Math.round(dockTabRoot.rootObj.s(1.6))) : 0
+                                            border.color: dockTabRoot.brutalInk
+                                            color: dockTabRoot.isBrutal ? dockTabRoot.brutalCreamAlt : (gf1.active ? "transparent" : ThemeBackend.surface0)
 
                                             GlassFill {
                                                 id: gf1
+                                                allowed: !dockTabRoot.isBrutal
                                                 anchors.fill: parent
                                                 radius: parent.radius
                                                 tintColor: ThemeBackend.surface0
@@ -499,7 +624,7 @@ GuideTab {
                                             }
                                             clip: true
 
-                                            Image {
+                                            ThemedIcon {
                                                 id: appCardIcon
                                                 anchors.fill: parent
                                                 anchors.margins: dockTabRoot.rootObj.s(4)
@@ -507,20 +632,8 @@ GuideTab {
                                                 asynchronous: true
                                                 smooth: true
                                                 mipmap: true
-                                                property bool failedLoad: false
-
-                                                visible: source !== "" && status === Image.Ready && !failedLoad
-
-                                                source: {
-                                                    let ic = modelData.icon || "";
-                                                    if (!ic) return "";
-                                                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                                                    return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
-                                                }
-
-                                                onStatusChanged: {
-                                                    if (status === Image.Error) failedLoad = true;
-                                                }
+                                                iconName: modelData.icon || ""
+                                                visible: appCardIcon.isReady
                                             }
 
                                             Text {
@@ -530,7 +643,7 @@ GuideTab {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(13)
                                                 font.bold: true
-                                                color: ThemeBackend.text
+                                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
                                             }
                                         }
 
@@ -546,7 +659,7 @@ GuideTab {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(12)
                                                 font.bold: true
-                                                color: ThemeBackend.text
+                                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
                                             }
@@ -560,7 +673,7 @@ GuideTab {
                                                 }
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: dockTabRoot.rootObj.s(10)
-                                                color: ThemeBackend.subtext0
+                                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInkSub : ThemeBackend.subtext0
                                                 elide: Text.ElideRight
                                                 Layout.fillWidth: true
                                             }
@@ -592,7 +705,7 @@ GuideTab {
                                 text: I18n.t("guide.dock.apps.empty", "No applications configured for the dock")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: dockTabRoot.rootObj.s(12)
-                                color: ThemeBackend.subtext0
+                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInkSub : ThemeBackend.subtext0
                             }
                         }
                     }
@@ -758,6 +871,16 @@ GuideTab {
                             onToggled: function(val) {
                                 dockTabRoot.currentChristmasDecor = val;
                                 dockTabRoot.updateDockSetting("christmasDecor", val);
+                                // Dock decorations are gated by the global
+                                // festive master switch; enabling this toggle
+                                // turns the master on too so decor appears.
+                                if (val && typeof Config !== "undefined" && Config.getSetting && Config.setSetting) {
+                                    let theme = Config.getSetting("theme", {});
+                                    if (theme && theme.christmasDecorations !== true) {
+                                        theme.christmasDecorations = true;
+                                        Config.setSetting("theme", theme);
+                                    }
+                                }
                             }
                         }
                     }
@@ -797,9 +920,197 @@ GuideTab {
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockTabRoot.rootObj ? dockTabRoot.rootObj.s(13) : 13
                 font.weight: Font.DemiBold
-                color: ThemeBackend.text
+                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
                 visible: dockTabRoot.currentEnabled
                 Layout.topMargin: dockTabRoot.rootObj ? dockTabRoot.rootObj.s(4) : 4
+            }
+
+            Rectangle {
+                id: iconThemeCard
+                Layout.fillWidth: true
+                visible: dockTabRoot.currentEnabled
+                implicitHeight: iconThemeCol.implicitHeight + dockTabRoot.rootObj.s(24)
+                radius: dockTabRoot.isBrutal ? dockTabRoot.rootObj.s(9) : ThemeBackend.borderRadius
+                border.width: dockTabRoot.isBrutal ? dockTabRoot.brutalBorder : 1
+                border.color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.subtleBorder(0.06)
+                color: dockTabRoot.isBrutal ? dockTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.4)
+                clip: true
+
+                GlassFill {
+                    id: iconThemeGlass
+                    allowed: !dockTabRoot.isBrutal
+                    anchors.fill: parent
+                    radius: parent.radius
+                    tintColor: ThemeBackend.surface0
+                    tintAmount: 0.25
+                }
+
+                ColumnLayout {
+                    id: iconThemeCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: dockTabRoot.rootObj.s(12)
+                    spacing: dockTabRoot.rootObj.s(10)
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: dockTabRoot.rootObj.s(10)
+
+                        Rectangle {
+                            implicitWidth: dockTabRoot.rootObj.s(32)
+                            implicitHeight: dockTabRoot.rootObj.s(32)
+                            Layout.alignment: Qt.AlignVCenter
+                            radius: Math.round(dockTabRoot.rootObj.s(32) * 0.28)
+                            border.width: dockTabRoot.isBrutal ? Math.max(1.5, Math.round(dockTabRoot.rootObj.s(1.6))) : 0
+                            border.color: dockTabRoot.brutalInk
+                            color: dockTabRoot.isBrutal ? dockTabRoot.brutalYellow : Qt.alpha(ThemeBackend.surface0, 0.55)
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰀻"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: dockTabRoot.rootObj.s(16)
+                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: dockTabRoot.rootObj.s(1)
+
+                            Text {
+                                text: I18n.t("guide.dock.icon_theme.title", "Icon theme")
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: dockTabRoot.rootObj.s(13)
+                                font.bold: true
+                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: I18n.t("guide.dock.icon_theme.desc", "Click a pack to re-skin app icons across the whole shell (dock, launcher, notifications)")
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: dockTabRoot.rootObj.s(11)
+                                color: dockTabRoot.isBrutal ? dockTabRoot.brutalInkSub : ThemeBackend.subtext0
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                    }
+
+                    GridLayout {
+                        id: iconThemeGrid
+                        Layout.fillWidth: true
+                        columns: iconThemeCol.width >= dockTabRoot.rootObj.s(720) ? 3 : (iconThemeCol.width >= dockTabRoot.rootObj.s(420) ? 2 : 1)
+                        rowSpacing: dockTabRoot.rootObj.s(8)
+                        columnSpacing: dockTabRoot.rootObj.s(10)
+
+                        property real colWidth: Math.max(0, (iconThemeCol.width - iconThemeGrid.columnSpacing * Math.max(0, iconThemeGrid.columns - 1)) / Math.max(1, iconThemeGrid.columns))
+
+                        Repeater {
+                            model: dockTabRoot.availableIconThemes
+                            delegate: Rectangle {
+                                id: themeTile
+                                required property var modelData
+
+                                readonly property bool isSelected: dockTabRoot.currentIconTheme === modelData.name
+                                readonly property bool tileHovered: themeTileHover.hovered
+
+                                Layout.preferredWidth: iconThemeGrid.colWidth
+                                Layout.maximumWidth: iconThemeGrid.colWidth
+                                Layout.fillWidth: false
+                                Layout.preferredHeight: dockTabRoot.rootObj.s(88)
+                                radius: dockTabRoot.isBrutal ? dockTabRoot.rootObj.s(8) : ThemeBackend.borderRadius
+                                border.width: dockTabRoot.isBrutal ? (themeTile.isSelected ? dockTabRoot.brutalBorder : Math.max(1.5, Math.round(dockTabRoot.rootObj.s(1.6)))) : (themeTile.isSelected ? 2 : 1)
+                                border.color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : (themeTile.isSelected ? ThemeBackend.mauve : ThemeBackend.subtleBorder(0.08))
+                                color: dockTabRoot.isBrutal
+                                    ? (themeTile.isSelected ? "#ffffff" : (themeTile.tileHovered ? "#ffffff" : dockTabRoot.brutalCream))
+                                    : (themeTile.isSelected ? Qt.alpha(ThemeBackend.mauve, 0.16) : (themeTile.tileHovered ? Qt.alpha(ThemeBackend.surface1, 0.5) : Qt.alpha(ThemeBackend.surface1, 0.3)))
+                                clip: true
+
+                                HoverHandler { id: themeTileHover }
+
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    anchors.margins: dockTabRoot.rootObj.s(8)
+                                    spacing: dockTabRoot.rootObj.s(6)
+
+                                    RowLayout {
+                                        Layout.alignment: Qt.AlignHCenter
+                                        spacing: dockTabRoot.rootObj.s(8)
+
+                                        Repeater {
+                                            model: ["firefox", "kitty", "org.gnome.Files"]
+
+                                            ThemedIcon {
+                                                required property string modelData
+                                                Layout.preferredWidth: dockTabRoot.rootObj.s(28)
+                                                Layout.preferredHeight: dockTabRoot.rootObj.s(28)
+                                                fillMode: Image.PreserveAspectFit
+                                                asynchronous: true
+                                                smooth: true
+                                                mipmap: true
+                                                iconName: modelData
+                                                themeOverride: themeTile.modelData.name
+                                                forceSystem: themeTile.modelData.name === ""
+                                                visible: isReady
+                                            }
+                                        }
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: themeTile.modelData.label
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: dockTabRoot.rootObj.s(12)
+                                        font.bold: true
+                                        color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.text
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        horizontalAlignment: Text.AlignHCenter
+                                        visible: themeTile.modelData.name !== ""
+                                        text: themeTile.modelData.name
+                                        font.family: ThemeBackend.fontFamily
+                                        font.pixelSize: dockTabRoot.rootObj.s(9)
+                                        color: dockTabRoot.isBrutal ? dockTabRoot.brutalInkSub : ThemeBackend.subtext0
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                Rectangle {
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.margins: dockTabRoot.rootObj.s(6)
+                                    width: dockTabRoot.rootObj.s(18)
+                                    height: dockTabRoot.rootObj.s(18)
+                                    radius: height / 2
+                                    visible: themeTile.isSelected
+                                    color: dockTabRoot.isBrutal ? dockTabRoot.brutalYellow : ThemeBackend.mauve
+                                    border.width: dockTabRoot.isBrutal ? Math.max(1.5, Math.round(dockTabRoot.rootObj.s(1.6))) : 0
+                                    border.color: dockTabRoot.brutalInk
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "󰄲"
+                                        font.family: ThemeBackend.iconFont
+                                        font.pixelSize: dockTabRoot.rootObj.s(11)
+                                        color: dockTabRoot.isBrutal ? dockTabRoot.brutalInk : ThemeBackend.crust
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: dockTabRoot.updateIconTheme(themeTile.modelData.name)
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             SettingsBlob {

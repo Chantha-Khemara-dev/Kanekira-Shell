@@ -24,6 +24,8 @@ FocusScope {
     property color errorColor: ThemeBackend.red
     property color busyColor: ThemeBackend.peach
 
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+
     property real cornerRadius: 12
     property real horizontalPadding: 8
     property real verticalPadding: 4
@@ -77,7 +79,7 @@ FocusScope {
     property alias loseFocusOnOutsideClick: root.unfocusOnOutsideClick
 
     readonly property color activeSignalColor: root.hasError ? root.errorColor : (root.isBusy ? root.busyColor : root.accentColor)
-    property color caretColor: root.activeSignalColor
+    property color caretColor: root.brutalUi ? ThemeBackend.brutalInk : root.activeSignalColor
 
     property string keySound: "reusables/input/type.wav"
     property string errorSound: "reusables/inputfield/error.wav"
@@ -324,18 +326,33 @@ FocusScope {
     function withBgOpacity(c) { return Qt.rgba(c.r, c.g, c.b, c.a * root.bgOpacity); }
 
     Rectangle {
+        visible: root.brutalUi
+        anchors.fill: parent
+        anchors.leftMargin: 2
+        anchors.topMargin: 2
+        anchors.rightMargin: -2
+        anchors.bottomMargin: -2
+        radius: root.cornerRadius
+        color: ThemeBackend.brutalInk
+        opacity: root.enabled ? 1.0 : 0.5
+    }
+
+    Rectangle {
         id: bgShape
         anchors.fill: parent
         radius: root.cornerRadius
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: (root.hasError && root.brutalUi) ? root.errorColor : ThemeBackend.brutalInk
         clip: true
         opacity: root.enabled ? 1.0 : 0.5
-        color: glass.active ? "transparent" : root.withBgOpacity(root.isHoveredOrHighlighted ? Qt.darker(root.baseColor, 1.14) : root.baseColor)
+        color: glass.active ? "transparent" : (root.brutalUi ? ((root.hasFocus || root.isHoveredOrHighlighted) ? ThemeBackend.brutalCream : root.withBgOpacity(ThemeBackend.brutalCreamAlt)) : root.withBgOpacity(root.isHoveredOrHighlighted ? Qt.darker(root.baseColor, 1.14) : root.baseColor))
         Behavior on color { ColorAnimation { duration: 150 } }
 
         GlassFill {
             id: glass
             anchors.fill: parent
             radius: parent.radius
+            allowed: !root.brutalUi
             tintColor: root.baseColor
             press: root.hasFocus ? 0.55 : (root.isHoveredOrHighlighted ? 0.2 : 0)
             Behavior on press { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -360,7 +377,7 @@ FocusScope {
             text: root.leadingIcon
             font.family: root.iconFont
             font.pixelSize: root.fontPixelSize
-            color: (root.hasFocus || root.action_highlight) ? root.activeSignalColor : root.subTextColor
+            color: root.brutalUi ? ((root.hasFocus || root.action_highlight) ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : ((root.hasFocus || root.action_highlight) ? root.activeSignalColor : root.subTextColor)
             Behavior on color { ColorAnimation { duration: 150 } }
             Layout.alignment: Qt.AlignVCenter
         }
@@ -378,7 +395,7 @@ FocusScope {
                 text: root.placeholderText
                 font.family: root.fontFamily
                 font.pixelSize: root.fontPixelSize
-                color: glass.active ? "#ffffff" : root.subTextColor
+                color: root.brutalUi ? ThemeBackend.brutalInkSub : (glass.active ? "#ffffff" : root.subTextColor)
                 opacity: (innerInput.text.length === 0 && charModel.count === 0) ? (glass.active ? 1.0 : 0.45) : 0.0
                 x: root.computeRowX(implicitWidth, fieldArea.width)
                 anchors.verticalCenter: parent.verticalCenter
@@ -458,7 +475,7 @@ FocusScope {
                         anchors.centerIn: parent
                         visible: slot.revealed
                         text: model.char
-                        color: root.textColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                         font.family: root.fontFamily
                         font.pixelSize: root.fontPixelSize
                     }
@@ -584,7 +601,7 @@ FocusScope {
                     contentItem: Rectangle {
                         implicitWidth: 4
                         radius: 2
-                        color: ThemeBackend.surface2
+                        color: root.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.surface2
                     }
                 }
 
@@ -595,7 +612,7 @@ FocusScope {
                     text: root.placeholderText
                     font.family: root.fontFamily
                     font.pixelSize: root.fontPixelSize
-                    color: glass.active ? "#ffffff" : root.subTextColor
+                    color: root.brutalUi ? ThemeBackend.brutalInkSub : (glass.active ? "#ffffff" : root.subTextColor)
                     opacity: (innerTextEdit.text.length === 0) ? (glass.active ? 1.0 : 0.45) : 0.0
                     Behavior on opacity { NumberAnimation { duration: 150 } }
                 }
@@ -605,7 +622,7 @@ FocusScope {
                     width: multiFlickable.width
                     height: Math.max(multiFlickable.height, contentHeight)
                     focus: root.multiLine
-                    color: root.textColor
+                    color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                     font.family: root.fontFamily
                     font.pixelSize: root.fontPixelSize
                     horizontalAlignment: I18n.textAlignment
@@ -666,7 +683,7 @@ FocusScope {
 
                     Text {
                         text: typingPop.popChar
-                        color: root.textColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                         font.family: root.fontFamily
                         font.pixelSize: root.fontPixelSize
                     }
@@ -718,7 +735,7 @@ FocusScope {
                 width: parent.width
                 height: width
                 radius: root.cornerRadius - 2
-                color: root.textColor
+                color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                 opacity: trailingMa.pressed ? 0.12 : (trailingMa.containsMouse ? 0.06 : 0.0)
                 Behavior on opacity { NumberAnimation { duration: 150 } }
             }
@@ -729,7 +746,7 @@ FocusScope {
                 text: root.showClearButton && innerInput.text.length > 0 ? "󰅖" : root.trailingIcon
                 font.family: root.iconFont
                 font.pixelSize: root.fontPixelSize
-                color: trailingMa.containsMouse ? root.textColor : root.subTextColor
+                color: root.brutalUi ? (trailingMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (trailingMa.containsMouse ? root.textColor : root.subTextColor)
                 Behavior on color { ColorAnimation { duration: 150 } }
             }
 

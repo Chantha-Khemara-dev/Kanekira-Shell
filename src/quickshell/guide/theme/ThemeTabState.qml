@@ -19,13 +19,50 @@ GuideTab {
         "activePreset": "Matugen",
         "matugen": true,
         "mode": "dark",
-        "colors": {}
+        "colors": {},
+        "brutalUi": false
     }
 
     property alias borderRadiusDebounceTimer: borderRadiusDebounceTimer
     property alias elementOpacityDebounceTimer: elementOpacityDebounceTimer
 
     property var christmasBarRestore: ({})
+
+    property int brutalCfgRev: 0
+    readonly property bool brutalUi: {
+        void brutalCfgRev;
+        let ts = themeSettings || {};
+        if (ts.brutalUi !== undefined) return Boolean(ts.brutalUi);
+        let gen = (typeof Config !== "undefined") ? (Config.getSetting("general", {}) || {}) : {};
+        return Boolean(gen.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
+    function setBrutalUi(enabled) {
+        let nextVal = Boolean(enabled);
+        let ts = Object.assign({}, Config.getSetting("theme", themeTabRoot.defaultThemeSettings) || {});
+        ts.brutalUi = nextVal;
+        themeTabRoot.themeSettings = ts;
+        Config.setSetting("theme", ts);
+
+        if (typeof Config !== "undefined") {
+            let gen = Object.assign({}, Config.getSetting("general", {}) || {});
+            gen.brutalUi = nextVal;
+            Config.setSetting("general", gen);
+        }
+        themeTabRoot.brutalCfgRev++;
+    }
+
+    function toggleBrutalUi() {
+        setBrutalUi(!brutalUi);
+    }
 
     property var themeSettings: Config.getSetting("theme", defaultThemeSettings)
     property int desktopMenuStyleRevision: 0
@@ -273,8 +310,14 @@ GuideTab {
         prevMatugenRed = matugenColors.red || ThemeBackend.red;
     }
 
-    function getCardBase(m) { return m.isMatugen ? themeTabRoot.prevMatugenBase : (m.colors && m.colors.base ? m.colors.base : ThemeBackend.base); }
-    function getCardText(m) { return m.isMatugen ? themeTabRoot.prevMatugenText : (m.colors && m.colors.text ? m.colors.text : ThemeBackend.text); }
+    function getCardBase(m) {
+        if (brutalUi) return brutalCream;
+        return m.isMatugen ? themeTabRoot.prevMatugenBase : (m.colors && m.colors.base ? m.colors.base : ThemeBackend.base);
+    }
+    function getCardText(m) {
+        if (brutalUi) return brutalInk;
+        return m.isMatugen ? themeTabRoot.prevMatugenText : (m.colors && m.colors.text ? m.colors.text : ThemeBackend.text);
+    }
     function getCardDots(m) {
         if (m.isMatugen) return [themeTabRoot.prevMatugenBase, themeTabRoot.prevMatugenBlue, themeTabRoot.prevMatugenMauve, themeTabRoot.prevMatugenPeach, themeTabRoot.prevMatugenGreen, themeTabRoot.prevMatugenRed];
         if (m.colors) return [m.colors.text || ThemeBackend.text, m.colors.blue || ThemeBackend.blue, m.colors.mauve || ThemeBackend.mauve, m.colors.peach || ThemeBackend.peach, m.colors.green || ThemeBackend.green, m.colors.red || ThemeBackend.red];
@@ -347,6 +390,18 @@ GuideTab {
 
     Component.onCompleted: {
         themeTabRoot.loadAvailableFonts();
+        // Re-sync preset state from Config in case this instance was created
+        // before Config finished its initial load (initializer would have
+        // captured the defaults, e.g. "Matugen", and a settingsLoaded that
+        // fired before this instance existed would otherwise be missed).
+        if (typeof Config !== "undefined") {
+            let ts0 = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+            if (ts0) {
+                themeTabRoot.themeSettings = ts0;
+                if (ts0.activePreset !== undefined) themeTabRoot.currentPreset = ts0.activePreset;
+                if (ts0.matugen !== undefined) themeTabRoot.useMatugen = ts0.matugen;
+            }
+        }
         if (visible) {
             activateTab();
         }
@@ -387,9 +442,18 @@ GuideTab {
     Connections {
         target: Config
         ignoreUnknownSignals: true
-        function onRawSettingsChanged() { themeTabRoot.desktopMenuStyleRevision++; }
+        function onSettingsChanged() {
+            themeTabRoot.brutalCfgRev++;
+            let ts = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+            if (ts) themeTabRoot.themeSettings = ts;
+        }
+        function onRawSettingsChanged() {
+            themeTabRoot.desktopMenuStyleRevision++;
+            themeTabRoot.brutalCfgRev++;
+        }
         function onSettingsLoaded() {
             themeTabRoot.desktopMenuStyleRevision++;
+            themeTabRoot.brutalCfgRev++;
             let ts = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
             themeTabRoot.currentFontFamily = ts.fontFamily !== undefined ? ts.fontFamily : ThemeBackend.fontFamily;
             themeTabRoot.currentKhmerFontFamily = ts.khmerFontFamily !== undefined ? ts.khmerFontFamily : ThemeBackend.khmerFontFamily;
@@ -459,9 +523,6 @@ GuideTab {
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.blurStyle = val;
         if (val === "liquid-native") {
-            // Native backdrop blur stays live during window movement; these
-            // lighter surfaces provide the transparent liquid-glass look on
-            // top without sampling a stale wallpaper texture.
             current.elementOpacity = 24;
             current.borderRadius = 8;
             themeTabRoot.currentElementOpacity = 24;
@@ -559,16 +620,10 @@ GuideTab {
             current.colors = modelData.colors;
         }
 
-        // Aurora Glass is a complete UI preset: keep the palette and its
-        // intended glass treatment together so it looks consistent when
-        // selected from Settings instead of requiring manual tuning.
         if (modelData.name === "Aurora Glass") {
             current.borderRadius = 14;
             current.elementOpacity = 88;
             current.blurBackground = true;
-            // Native compositor blur follows the real desktop behind Win+A
-            // and moving panels; Liquid Glass uses a sampled wallpaper
-            // texture and can lag or appear offset on multi-window layouts.
             current.blurStyle = "blur";
         }
 
@@ -599,7 +654,6 @@ GuideTab {
             }
         }
     }
-
 
     property var currentPreviewLoader: null
 
@@ -665,7 +719,7 @@ GuideTab {
         let userFontsPath = Caching.stateDir ? (Caching.stateDir + "/fonts") : (Caching.home + "/.local/state/serpantinum/fonts");
         let escapeBash = function(str) { return String(str).replace(/(["\\$`])/g, '\\$1'); };
 
-        let script = 
+        let script =
             "D=\"" + escapeBash(userFontsPath) + "\"; " +
             "B=\"" + escapeBash(fileName) + "\"; " +
             "S=\"" + escapeBash(filePath) + "\"; " +

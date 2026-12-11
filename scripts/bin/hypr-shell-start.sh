@@ -80,6 +80,13 @@ if [[ "$MODE" != "$_orig_mode" && -f "$ACTIVE_MODE_FILE" ]]; then
     printf '%s\n' "$MODE" > "$ACTIVE_MODE_FILE" 2>/dev/null || true
 fi
 
+# iNiR's systemd unit is (in stock iNiR) Type=dbus on the tray watcher name.
+# Never let it linger under another shell after login: iRiS would draw over
+# the mode the person picked. The mode switcher launches iNiR directly.
+if [[ "$MODE" != "inir" && "$MODE" != "iris" ]]; then
+    systemctl --user stop inir.service >/dev/null 2>&1 || true
+fi
+
 # Realtime single-wallpaper sync across every shell + SDDM (single instance).
 if ! pgrep -f "[s]ync-wallpaper.py --watch" >/dev/null 2>&1; then
     setsid -f python3 "$SHELL_ROOT/scripts/bin/sync-wallpaper.py" --watch </dev/null >>/tmp/sync-wallpaper.log 2>&1

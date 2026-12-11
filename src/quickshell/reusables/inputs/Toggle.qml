@@ -26,6 +26,8 @@ Item {
     property color handleOffColor: ThemeBackend.text
     property color textColor: ThemeBackend.text
 
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+
     activeFocusOnTab: root.enabled
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Space || event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -69,7 +71,7 @@ Item {
             text: root.buttonIcon
             font.family: ThemeBackend.iconFont
             font.pixelSize: root.iconFontSize
-            color: root.textColor
+            color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
             Layout.alignment: Qt.AlignVCenter
         }
 
@@ -80,7 +82,7 @@ Item {
             font.family: ThemeBackend.fontFamily
             font.weight: Font.Bold
             font.pixelSize: root.textFontSize
-            color: root.textColor
+            color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
             Layout.alignment: Qt.AlignVCenter
         }
 
@@ -89,7 +91,9 @@ Item {
             implicitWidth: root.trackWidth
             implicitHeight: root.trackHeight
             radius: Math.min(height / 2, root.cornerRadius)
-            color: trackGlass.active ? "transparent" : (root.checked ? root.accentColor : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.baseColor, 1.2) : root.baseColor))
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+            border.color: ThemeBackend.brutalInk
+            color: trackGlass.active ? "transparent" : (root.brutalUi ? (root.checked ? root.accentColor : (root.isHoveredOrHighlighted ? ThemeBackend.brutalCreamAlt : ThemeBackend.brutalCream)) : (root.checked ? root.accentColor : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.baseColor, 1.2) : root.baseColor)))
             opacity: root.enabled ? 1.0 : 0.5
             Layout.alignment: Qt.AlignVCenter
 
@@ -100,6 +104,7 @@ Item {
                 id: trackGlass
                 anchors.fill: parent
                 radius: parent.radius
+                allowed: !root.brutalUi
                 tintColor: root.checked ? root.accentColor : root.baseColor
                 tintAmount: root.checked ? 0.7 : (root.isHoveredOrHighlighted ? 0.4 : 0.3)
                 Behavior on tintAmount { NumberAnimation { duration: 250 } }
@@ -116,12 +121,15 @@ Item {
                 radius: Math.min(height / 2, Math.max(0, root.cornerRadius - inset))
                 anchors.verticalCenter: parent.verticalCenter
                 x: root.checked ? parent.width - width - inset : inset
-                color: handleGlass.active ? "transparent" : (root.checked ? root.handleColor : root.handleOffColor)
+                border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
+                color: handleGlass.active ? "transparent" : (root.brutalUi ? (root.checked ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInkSub) : (root.checked ? root.handleColor : root.handleOffColor))
 
                 GlassFill {
                     id: handleGlass
                     anchors.fill: parent
                     radius: parent.radius
+                    allowed: !root.brutalUi
                     tintColor: root.checked ? root.handleColor : root.handleOffColor
                     tintAmount: 0.45
                     shadow: 1
@@ -139,7 +147,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: parent.radius
-                color: "#ffffff"
+                color: root.brutalUi ? ThemeBackend.brutalTeal : "#ffffff"
                 opacity: root.flashOpacity
                 visible: !trackGlass.active
                 PropertyAnimation on opacity { id: btnFlashAnim; to: 0; duration: 400; easing.type: Easing.OutExpo }

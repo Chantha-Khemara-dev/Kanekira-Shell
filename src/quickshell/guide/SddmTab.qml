@@ -15,6 +15,36 @@ GuideTab {
         return (rootObj && typeof rootObj.s === "function") ? rootObj.s(val) : val;
     }
 
+    // Neo-Brutalism state: re-read Config on every settings change so toggling
+    // general.brutalUi / theme.brutalUi repaints this tab live (standard mode
+    // expressions below are kept verbatim in every false branch).
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { sddmTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() { sddmTabRoot.brutalCfgRev++; }
+        function onRawSettingsChanged() { sddmTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void sddmTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(sc(2)))
+
     // High-contrast semantic colors on dark themes
     readonly property color colOk:   "#a6e3a1"
     readonly property color colWarn: "#f9e2af"
@@ -576,10 +606,10 @@ GuideTab {
                     sddmTabRoot.sc(260),
                     Math.min(sddmTabRoot.sc(460), Math.round(width * sddmTabRoot.monitorAspect))
                 )
-                radius: sddmTabRoot.sc(16)
+                radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(16)
                 color: "#0b0d12"
-                border.width: 1
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.42)
+                border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.42)
                 clip: true
 
                 // True 16:9 check: when maximized/ultrawide, keep inner monitor exact 16:9 so video never crops top/bottom
@@ -626,10 +656,12 @@ GuideTab {
                     width: previewCard.isPillarboxed
                         ? Math.min(previewCard.width - sddmTabRoot.sc(24), Math.round(height * previewCard.targetWOverH))
                         : previewCard.width
-                    radius: previewCard.isPillarboxed ? sddmTabRoot.sc(12) : previewCard.radius
+                    radius: previewCard.isPillarboxed
+                        ? (sddmTabRoot.isBrutal ? sddmTabRoot.sc(6) : sddmTabRoot.sc(12))
+                        : previewCard.radius
                     color: "#0b0d12"
-                    border.width: previewCard.isPillarboxed ? 1 : 0
-                    border.color: Qt.rgba(1, 1, 1, 0.18)
+                    border.width: previewCard.isPillarboxed ? (sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1) : 0
+                    border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.18)
                     clip: true
                     z: 2
 
@@ -1021,10 +1053,10 @@ GuideTab {
                     Rectangle {
                         implicitWidth: srcRow.implicitWidth + sddmTabRoot.sc(6)
                         implicitHeight: sddmTabRoot.sc(26)
-                        radius: sddmTabRoot.sc(13)
-                        color: Qt.rgba(0.06, 0.07, 0.10, 0.78)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(13)
+                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : Qt.rgba(0.06, 0.07, 0.10, 0.78)
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.16)
 
                         Row {
                             id: srcRow
@@ -1041,8 +1073,10 @@ GuideTab {
                                     readonly property bool act: sddmTabRoot.previewSourceMode === modelData.id
                                     height: sddmTabRoot.sc(20)
                                     width: sLbl.implicitWidth + sddmTabRoot.sc(14)
-                                    radius: sddmTabRoot.sc(10)
-                                    color: act ? ThemeBackend.mauve : "transparent"
+                                    radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(5) : sddmTabRoot.sc(10)
+                                    color: act
+                                        ? (sddmTabRoot.isBrutal ? sddmTabRoot.brutalPurple : ThemeBackend.mauve)
+                                        : (sddmTabRoot.isBrutal && segMa.containsMouse ? sddmTabRoot.brutalYellow : "transparent")
                                     Behavior on color { ColorAnimation { duration: 130 } }
 
                                     Text {
@@ -1052,11 +1086,15 @@ GuideTab {
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: sddmTabRoot.sc(9)
                                         font.bold: act
-                                        color: act ? ThemeBackend.crust : "#ffffff"
+                                        color: act
+                                            ? (sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.crust)
+                                            : (sddmTabRoot.isBrutal ? sddmTabRoot.brutalInkSub : "#ffffff")
                                     }
 
                                     MouseArea {
+                                        id: segMa
                                         anchors.fill: parent
+                                        hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: sddmTabRoot.previewSourceMode = modelData.id
                                     }
@@ -1068,10 +1106,10 @@ GuideTab {
                     Rectangle {
                         implicitWidth: liveTagRow.implicitWidth + sddmTabRoot.sc(12)
                         implicitHeight: sddmTabRoot.sc(26)
-                        radius: sddmTabRoot.sc(13)
-                        color: Qt.rgba(0.06, 0.07, 0.10, 0.78)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.14)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(13)
+                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : Qt.rgba(0.06, 0.07, 0.10, 0.78)
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.14)
 
                         RowLayout {
                             id: liveTagRow
@@ -1079,7 +1117,9 @@ GuideTab {
                             spacing: sddmTabRoot.sc(5)
                             Rectangle {
                                 width: sddmTabRoot.sc(6); height: sddmTabRoot.sc(6); radius: sddmTabRoot.sc(3)
-                                color: sddmTabRoot.isVideoPreview ? sddmTabRoot.colVid : sddmTabRoot.colOk
+                                color: sddmTabRoot.isBrutal
+                                    ? (sddmTabRoot.isVideoPreview ? sddmTabRoot.brutalPurple : sddmTabRoot.brutalTeal)
+                                    : (sddmTabRoot.isVideoPreview ? sddmTabRoot.colVid : sddmTabRoot.colOk)
                             }
                             Text {
                                 text: sddmTabRoot.isVideoPreview ? "VIDEO WP" : (sddmTabRoot.isGifPreview ? "GIF WP" : "LIVE")
@@ -1087,7 +1127,7 @@ GuideTab {
                                 font.pixelSize: sddmTabRoot.sc(8)
                                 font.bold: true
                                 font.letterSpacing: 0.6
-                                color: "#ffffff"
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : "#ffffff"
                             }
                         }
                     }
@@ -1095,18 +1135,24 @@ GuideTab {
                     Item { Layout.fillWidth: true }
 
                     Rectangle {
-                        width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26); radius: sddmTabRoot.sc(13)
-                        color: !sddmTabRoot.showGreeterOverlay
-                            ? ThemeBackend.mauve
-                            : (eyeMa.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.06, 0.07, 0.10, 0.78))
-                        border.width: 1
-                        border.color: !sddmTabRoot.showGreeterOverlay ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18)
+                        width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(13)
+                        color: sddmTabRoot.isBrutal
+                            ? (!sddmTabRoot.showGreeterOverlay ? sddmTabRoot.brutalPurple
+                                : (eyeMa.containsMouse ? sddmTabRoot.brutalYellow : sddmTabRoot.brutalCream))
+                            : (!sddmTabRoot.showGreeterOverlay
+                                ? ThemeBackend.mauve
+                                : (eyeMa.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.06, 0.07, 0.10, 0.78)))
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                            : (!sddmTabRoot.showGreeterOverlay ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18))
                         Text {
                             anchors.centerIn: parent
                             text: sddmTabRoot.showGreeterOverlay ? "󰈈" : "󰈉"
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: sddmTabRoot.sc(12)
-                            color: !sddmTabRoot.showGreeterOverlay ? ThemeBackend.crust : "#ffffff"
+                            color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                : (!sddmTabRoot.showGreeterOverlay ? ThemeBackend.crust : "#ffffff")
                         }
                         MouseArea {
                             id: eyeMa
@@ -1120,12 +1166,16 @@ GuideTab {
                     Rectangle {
                         implicitWidth: fitRow.implicitWidth + sddmTabRoot.sc(12)
                         implicitHeight: sddmTabRoot.sc(26)
-                        radius: sddmTabRoot.sc(13)
-                        color: sddmTabRoot.previewFitFull
-                            ? ThemeBackend.mauve
-                            : (fitMa.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.06, 0.07, 0.10, 0.78))
-                        border.width: 1
-                        border.color: sddmTabRoot.previewFitFull ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(13)
+                        color: sddmTabRoot.isBrutal
+                            ? (sddmTabRoot.previewFitFull ? sddmTabRoot.brutalPurple
+                                : (fitMa.containsMouse ? sddmTabRoot.brutalYellow : sddmTabRoot.brutalCream))
+                            : (sddmTabRoot.previewFitFull
+                                ? ThemeBackend.mauve
+                                : (fitMa.containsMouse ? Qt.rgba(1, 1, 1, 0.2) : Qt.rgba(0.06, 0.07, 0.10, 0.78)))
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                            : (sddmTabRoot.previewFitFull ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18))
 
                         RowLayout {
                             id: fitRow
@@ -1135,14 +1185,16 @@ GuideTab {
                                 text: sddmTabRoot.previewFitFull ? "󰁌" : "󰊓"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: sddmTabRoot.sc(11)
-                                color: sddmTabRoot.previewFitFull ? ThemeBackend.crust : "#ffffff"
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                    : (sddmTabRoot.previewFitFull ? ThemeBackend.crust : "#ffffff")
                             }
                             Text {
                                 text: sddmTabRoot.previewFitFull ? "Full Fit" : "Fill"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(8.5)
                                 font.bold: true
-                                color: sddmTabRoot.previewFitFull ? ThemeBackend.crust : "#ffffff"
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                    : (sddmTabRoot.previewFitFull ? ThemeBackend.crust : "#ffffff")
                             }
                         }
 
@@ -1156,16 +1208,20 @@ GuideTab {
                     }
 
                     Rectangle {
-                        width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26); radius: sddmTabRoot.sc(13)
-                        color: playMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0.06, 0.07, 0.10, 0.78)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.18)
+                        width: sddmTabRoot.sc(26); height: sddmTabRoot.sc(26)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(13)
+                        color: sddmTabRoot.isBrutal
+                            ? (playMa.containsMouse ? sddmTabRoot.brutalYellow : sddmTabRoot.brutalCream)
+                            : (playMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0.06, 0.07, 0.10, 0.78))
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.18)
                         Text {
                             anchors.centerIn: parent
                             text: sddmTabRoot.demoPlaying ? "󰏤" : "󰐊"
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: sddmTabRoot.sc(12)
-                            color: playMa.containsMouse ? ThemeBackend.crust : "#ffffff"
+                            color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                : (playMa.containsMouse ? ThemeBackend.crust : "#ffffff")
                         }
                         MouseArea {
                             id: playMa
@@ -1179,10 +1235,12 @@ GuideTab {
                     Rectangle {
                         implicitWidth: testBtnRow.implicitWidth + sddmTabRoot.sc(14)
                         implicitHeight: sddmTabRoot.sc(26)
-                        radius: sddmTabRoot.sc(13)
-                        color: testMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0.06, 0.07, 0.10, 0.78)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.18)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(13)
+                        color: sddmTabRoot.isBrutal
+                            ? (testMa.containsMouse ? sddmTabRoot.brutalYellow : sddmTabRoot.brutalCream)
+                            : (testMa.containsMouse ? ThemeBackend.mauve : Qt.rgba(0.06, 0.07, 0.10, 0.78))
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.18)
 
                         RowLayout {
                             id: testBtnRow
@@ -1192,14 +1250,16 @@ GuideTab {
                                 text: "󰍹"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: sddmTabRoot.sc(11)
-                                color: testMa.containsMouse ? ThemeBackend.crust : "#ffffff"
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                    : (testMa.containsMouse ? ThemeBackend.crust : "#ffffff")
                             }
                             Text {
                                 text: "Test Window"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(9)
                                 font.bold: true
-                                color: testMa.containsMouse ? ThemeBackend.crust : "#ffffff"
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                    : (testMa.containsMouse ? ThemeBackend.crust : "#ffffff")
                             }
                         }
                         MouseArea {
@@ -1227,10 +1287,10 @@ GuideTab {
                         Layout.maximumWidth: maxFnW
                         implicitWidth: Math.min(maxFnW, fnIcon.implicitWidth + fnText.implicitWidth + sddmTabRoot.sc(22))
                         implicitHeight: sddmTabRoot.sc(24)
-                        radius: sddmTabRoot.sc(8)
-                        color: Qt.rgba(0.06, 0.07, 0.10, 0.80)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.15)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(6) : sddmTabRoot.sc(8)
+                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : Qt.rgba(0.06, 0.07, 0.10, 0.80)
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.15)
 
                         RowLayout {
                             anchors.fill: parent
@@ -1243,7 +1303,9 @@ GuideTab {
                                 text: sddmTabRoot.isVideoPreview ? "󰕧" : "󰸉"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: sddmTabRoot.sc(11)
-                                color: sddmTabRoot.isVideoPreview ? sddmTabRoot.colVid : ThemeBackend.mauve
+                                color: sddmTabRoot.isBrutal
+                                    ? (sddmTabRoot.isVideoPreview ? sddmTabRoot.brutalPurple : Qt.darker(sddmTabRoot.brutalTeal, 1.5))
+                                    : (sddmTabRoot.isVideoPreview ? sddmTabRoot.colVid : ThemeBackend.mauve)
                             }
 
                             Text {
@@ -1254,7 +1316,7 @@ GuideTab {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(9)
                                 font.bold: true
-                                color: "#ffffff"
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : "#ffffff"
                                 elide: Text.ElideRight
                             }
                         }
@@ -1265,10 +1327,10 @@ GuideTab {
                     Rectangle {
                         implicitWidth: thPill.implicitWidth + sddmTabRoot.sc(16)
                         implicitHeight: sddmTabRoot.sc(24)
-                        radius: sddmTabRoot.sc(8)
-                        color: Qt.rgba(0.06, 0.07, 0.10, 0.80)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(6) : sddmTabRoot.sc(8)
+                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : Qt.rgba(0.06, 0.07, 0.10, 0.80)
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.16)
                         Text {
                             id: thPill
                             anchors.centerIn: parent
@@ -1277,7 +1339,7 @@ GuideTab {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: sddmTabRoot.sc(8.5)
                             font.bold: true
-                            color: "#ffffff"
+                            color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : "#ffffff"
                         }
                     }
 
@@ -1285,12 +1347,14 @@ GuideTab {
                         readonly property color badgeCol: sddmTabRoot.sddmMatches ? sddmTabRoot.colOk : sddmTabRoot.colWarn
                         implicitWidth: syncPillRow.implicitWidth + sddmTabRoot.sc(14)
                         implicitHeight: sddmTabRoot.sc(24)
-                        radius: sddmTabRoot.sc(8)
-                        color: sddmTabRoot.sddmMatches
-                            ? Qt.rgba(0.08, 0.22, 0.13, 0.90)
-                            : Qt.rgba(0.24, 0.17, 0.06, 0.90)
-                        border.width: 1
-                        border.color: Qt.alpha(badgeCol, 0.78)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(6) : sddmTabRoot.sc(8)
+                        color: sddmTabRoot.isBrutal
+                            ? (sddmTabRoot.sddmMatches ? sddmTabRoot.brutalTeal : sddmTabRoot.brutalYellow)
+                            : (sddmTabRoot.sddmMatches
+                                ? Qt.rgba(0.08, 0.22, 0.13, 0.90)
+                                : Qt.rgba(0.24, 0.17, 0.06, 0.90))
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.alpha(badgeCol, 0.78)
 
                         RowLayout {
                             id: syncPillRow
@@ -1300,14 +1364,14 @@ GuideTab {
                                 text: sddmTabRoot.sddmMatches ? "󰄬" : "󰀦"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: sddmTabRoot.sc(10)
-                                color: parent.parent.badgeCol
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : parent.parent.badgeCol
                             }
                             Text {
                                 text: sddmTabRoot.sddmMatches ? "Synced" : "Differs"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: sddmTabRoot.sc(8.5)
                                 font.bold: true
-                                color: parent.parent.badgeCol
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : parent.parent.badgeCol
                             }
                         }
                     }
@@ -1328,10 +1392,10 @@ GuideTab {
                         id: syncToggle
                         Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                         checked: sddmTabRoot.currentSync
-                        accentColor: ThemeBackend.mauve
-                        baseColor: ThemeBackend.surface1
-                        handleColor: ThemeBackend.crust
-                        handleOffColor: ThemeBackend.text
+                        accentColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalTeal : ThemeBackend.mauve
+                        baseColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : ThemeBackend.surface1
+                        handleColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.crust
+                        handleOffColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.text
                         onToggled: function(val) {
                             sddmTabRoot.currentSync = val;
                             sddmTabRoot.updateSddmSetting("syncWallpaper", val);
@@ -1359,7 +1423,7 @@ GuideTab {
                         buttonIcon: "󰌾"
                         iconFontSize: sddmTabRoot.sc(15)
                         textFontSize: sddmTabRoot.sc(11)
-                        accentColor: ThemeBackend.mauve
+                        accentColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalPurple : ThemeBackend.mauve
                         textColor: ThemeBackend.crust
                         cornerRadius: ThemeBackend.borderRadius
                         onClicked: sddmTabRoot.runApplyWallpaper()
@@ -1386,17 +1450,20 @@ GuideTab {
                         Rectangle {
                             width: sddmTabRoot.sc(32)
                             height: sddmTabRoot.sc(32)
-                            radius: ThemeBackend.borderRadius
-                            color: refThMa.containsMouse ? ThemeBackend.surface1 : Qt.alpha(ThemeBackend.surface0, 0.9)
-                            border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.14)
+                            radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : ThemeBackend.borderRadius
+                            color: sddmTabRoot.isBrutal
+                                ? (refThMa.containsMouse ? sddmTabRoot.brutalYellow : sddmTabRoot.brutalCream)
+                                : (refThMa.containsMouse ? ThemeBackend.surface1 : Qt.alpha(ThemeBackend.surface0, 0.9))
+                            border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                            border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.14)
 
                             Text {
                                 anchors.centerIn: parent
                                 text: "󰑐"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: sddmTabRoot.sc(13)
-                                color: refThMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.text
+                                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                    : (refThMa.containsMouse ? ThemeBackend.mauve : ThemeBackend.text)
                             }
 
                             MouseArea {
@@ -1420,13 +1487,13 @@ GuideTab {
                             placeholderText: sddmTabRoot.currentTheme
                                 ? sddmTabRoot.currentTheme
                                 : I18n.t("common.select", "Select theme")
-                            accentColor: ThemeBackend.mauve
-                            baseColor: ThemeBackend.surface0
-                            hoverColor: ThemeBackend.surface1
-                            dropdownColor: ThemeBackend.surface0
-                            borderColor: Qt.rgba(1, 1, 1, 0.14)
-                            textColor: ThemeBackend.text
-                            activeTextColor: ThemeBackend.crust
+                            accentColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalPurple : ThemeBackend.mauve
+                            baseColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : ThemeBackend.surface0
+                            hoverColor: sddmTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            dropdownColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCream : ThemeBackend.surface0
+                            borderColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.rgba(1, 1, 1, 0.14)
+                            textColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.text
+                            activeTextColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.crust
                             fontPixelSize: sddmTabRoot.sc(11)
                             onClicked: sddmTabRoot.refreshInfo()
                             onValueChanged: function(index, value) {
@@ -1484,10 +1551,14 @@ GuideTab {
                                 Layout.fillWidth: true
                                 Layout.preferredWidth: 1
                                 implicitHeight: sddmTabRoot.sc(108)
-                                radius: sddmTabRoot.sc(12)
-                                color: selected ? "#ffffff" : Qt.alpha(ThemeBackend.surface0, 0.55)
-                                border.width: selected ? sddmTabRoot.sc(2) : 1
-                                border.color: selected ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.12)
+                                radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(12)
+                                color: sddmTabRoot.isBrutal
+                                    ? (selected ? "#ffffff" : sddmTabRoot.brutalCreamAlt)
+                                    : (selected ? "#ffffff" : Qt.alpha(ThemeBackend.surface0, 0.55))
+                                border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder
+                                    : (selected ? sddmTabRoot.sc(2) : 1)
+                                border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                    : (selected ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.12))
                                 clip: true
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -1500,8 +1571,10 @@ GuideTab {
                                     Rectangle {
                                         Layout.fillWidth: true
                                         Layout.preferredHeight: sddmTabRoot.sc(46)
-                                        radius: sddmTabRoot.sc(8)
-                                        color: ThemeBackend.surface2
+                                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(8)
+                                        border.width: sddmTabRoot.isBrutal ? Math.max(1.5, Math.round(sddmTabRoot.sc(1.6))) : 0
+                                        border.color: sddmTabRoot.brutalInk
+                                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCreamAlt : ThemeBackend.surface2
                                         clip: true
 
                                         Image {
@@ -1603,7 +1676,8 @@ GuideTab {
                                         font.pixelSize: sddmTabRoot.sc(11.5)
                                         font.bold: true
                                         horizontalAlignment: Text.AlignHCenter
-                                        color: styleCard.selected ? "#17171f" : ThemeBackend.text
+                                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                            : (styleCard.selected ? "#17171f" : ThemeBackend.text)
                                     }
 
                                     Text {
@@ -1612,7 +1686,8 @@ GuideTab {
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: sddmTabRoot.sc(9)
                                         horizontalAlignment: Text.AlignHCenter
-                                        color: styleCard.selected ? Qt.rgba(0.09, 0.09, 0.12, 0.62) : ThemeBackend.subtext0
+                                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInkSub
+                                            : (styleCard.selected ? Qt.rgba(0.09, 0.09, 0.12, 0.62) : ThemeBackend.subtext0)
                                         elide: Text.ElideRight
                                     }
                                 }
@@ -1625,15 +1700,17 @@ GuideTab {
                                     anchors.margins: sddmTabRoot.sc(6)
                                     width: sddmTabRoot.sc(16)
                                     height: sddmTabRoot.sc(16)
-                                    radius: sddmTabRoot.sc(8)
-                                    color: ThemeBackend.mauve
+                                    radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(5) : sddmTabRoot.sc(8)
+                                    color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalYellow : ThemeBackend.mauve
+                                    border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 0
+                                    border.color: sddmTabRoot.brutalInk
                                     Text {
                                         anchors.centerIn: parent
                                         text: "✓"
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: sddmTabRoot.sc(10)
                                         font.bold: true
-                                        color: ThemeBackend.crust
+                                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.crust
                                     }
                                 }
 
@@ -1661,7 +1738,7 @@ GuideTab {
                         buttonIcon: "󰏘"
                         iconFontSize: sddmTabRoot.sc(15)
                         textFontSize: sddmTabRoot.sc(11)
-                        accentColor: ThemeBackend.mauve
+                        accentColor: sddmTabRoot.isBrutal ? sddmTabRoot.brutalPurple : ThemeBackend.mauve
                         textColor: ThemeBackend.crust
                         cornerRadius: ThemeBackend.borderRadius
                         onClicked: {
@@ -1678,13 +1755,17 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: Math.max(sddmTabRoot.sc(42), statusBannerRow.implicitHeight + sddmTabRoot.sc(16))
-                radius: sddmTabRoot.sc(12)
+                radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(8) : sddmTabRoot.sc(12)
                 readonly property color stCol: sddmTabRoot.statusText !== ""
                     ? (sddmTabRoot.statusIsError ? sddmTabRoot.colErr : ThemeBackend.mauve)
                     : (sddmTabRoot.sddmMatches ? sddmTabRoot.colOk : sddmTabRoot.colWarn)
-                color: Qt.alpha(stCol, 0.14)
-                border.width: 1
-                border.color: Qt.alpha(stCol, 0.45)
+                // Darkened pastels keep the icon legible on cream (standard uses stCol)
+                readonly property color stColB: sddmTabRoot.statusText !== ""
+                    ? (sddmTabRoot.statusIsError ? Qt.darker(sddmTabRoot.brutalCoral, 1.45) : Qt.darker(sddmTabRoot.brutalTeal, 1.55))
+                    : (sddmTabRoot.sddmMatches ? Qt.darker(sddmTabRoot.brutalTeal, 1.55) : Qt.darker(sddmTabRoot.brutalYellow, 1.7))
+                color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalCreamAlt : Qt.alpha(stCol, 0.14)
+                border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.alpha(stCol, 0.45)
 
                 RowLayout {
                     id: statusBannerRow
@@ -1701,7 +1782,7 @@ GuideTab {
                             : (sddmTabRoot.sddmMatches ? "󰄬" : "󰀦")
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: sddmTabRoot.sc(15)
-                        color: parent.parent.stCol
+                        color: sddmTabRoot.isBrutal ? parent.parent.stColB : parent.parent.stCol
                     }
 
                     Text {
@@ -1712,7 +1793,7 @@ GuideTab {
                             : (sddmTabRoot.sddmMatches
                                 ? I18n.t("guide.sddm.matches", "Login screen matches the desktop wallpaper")
                                 : I18n.t("guide.sddm.nomatch", "Login screen differs from the desktop wallpaper"))
-                        color: ThemeBackend.text
+                        color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: sddmTabRoot.sc(11)
                         wrapMode: Text.WordWrap
@@ -1723,10 +1804,12 @@ GuideTab {
                         visible: !sddmTabRoot.sddmMatches && sddmTabRoot.statusText === ""
                         implicitWidth: qSyncTxt.implicitWidth + sddmTabRoot.sc(16)
                         implicitHeight: sddmTabRoot.sc(24)
-                        radius: sddmTabRoot.sc(7)
-                        color: qSyncMa.containsMouse ? sddmTabRoot.colWarn : Qt.alpha(sddmTabRoot.colWarn, 0.22)
-                        border.width: 1
-                        border.color: Qt.alpha(sddmTabRoot.colWarn, 0.65)
+                        radius: sddmTabRoot.isBrutal ? sddmTabRoot.sc(5) : sddmTabRoot.sc(7)
+                        color: sddmTabRoot.isBrutal
+                            ? (qSyncMa.containsMouse ? sddmTabRoot.brutalYellow : sddmTabRoot.brutalTeal)
+                            : (qSyncMa.containsMouse ? sddmTabRoot.colWarn : Qt.alpha(sddmTabRoot.colWarn, 0.22))
+                        border.width: sddmTabRoot.isBrutal ? sddmTabRoot.brutalBorder : 1
+                        border.color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk : Qt.alpha(sddmTabRoot.colWarn, 0.65)
                         Behavior on color { ColorAnimation { duration: 120 } }
 
                         Text {
@@ -1736,7 +1819,8 @@ GuideTab {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: sddmTabRoot.sc(9.5)
                             font.bold: true
-                            color: qSyncMa.containsMouse ? ThemeBackend.crust : sddmTabRoot.colWarn
+                            color: sddmTabRoot.isBrutal ? sddmTabRoot.brutalInk
+                                : (qSyncMa.containsMouse ? ThemeBackend.crust : sddmTabRoot.colWarn)
                         }
 
                         MouseArea {

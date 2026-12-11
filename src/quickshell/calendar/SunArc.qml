@@ -21,6 +21,8 @@ Item {
     readonly property real progress: sunsetMin > sunriseMin ? (nowMin - sunriseMin) / (sunsetMin - sunriseMin) : -1
     readonly property bool sunUp: progress >= 0 && progress <= 1
     property bool revealed: true
+    property bool brutal: false
+    readonly property color ink: "#1a1a1a"
     property real shownProgress: Math.max(0, Math.min(1, progress)) - (revealed ? 0 : Math.min(1 / 3, Math.max(0, Math.min(1, progress))))
     Behavior on shownProgress { NumberAnimation { duration: 900; easing.type: Easing.OutCubic } }
     readonly property real angle: Math.PI * (1 - shownProgress)
@@ -29,7 +31,7 @@ Item {
     readonly property real sunY: arcH - arcRy * Math.sin(angle)
 
     readonly property real gap: 0.11
-    readonly property real strokeW: Math.max(3, Scaler.s(5))
+    readonly property real strokeW: brutal ? Math.max(4, Scaler.s(7)) : Math.max(3, Scaler.s(5))
 
     function px(a) { return inset + arcW / 2 + (arcW / 2) * Math.cos(a); }
     function py(a) { return arcH - arcRy * Math.sin(a); }
@@ -51,7 +53,7 @@ Item {
             fillGradient: LinearGradient {
                 x1: 0; y1: 0
                 x2: 0; y2: root.arcH
-                GradientStop { position: 0.0; color: Qt.alpha(root.progressColor, 0.12) }
+                GradientStop { position: 0.0; color: Qt.alpha(root.progressColor, root.brutal ? 0 : 0.12) }
                 GradientStop { position: 1.0; color: Qt.alpha(root.progressColor, 0.0) }
             }
             PathSvg {
@@ -62,7 +64,7 @@ Item {
         }
 
         ShapePath {
-            strokeColor: Qt.alpha(root.progressColor, 0.28)
+            strokeColor: root.brutal ? Qt.alpha(root.ink, 0.15) : Qt.alpha(root.progressColor, 0.28)
             strokeWidth: root.strokeW
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
@@ -86,14 +88,27 @@ Item {
         }
     }
 
+    // hard shadow of the sun (Neo-Brutal)
+    Rectangle {
+        visible: root.sunUp && root.brutal
+        width: Scaler.s(20)
+        height: width
+        radius: width / 2
+        x: root.sunX - width / 2 + 2
+        y: root.sunY - height / 2 + 2
+        color: root.ink
+    }
+
     Rectangle {
         visible: root.sunUp
-        width: Scaler.s(14)
+        width: root.brutal ? Scaler.s(20) : Scaler.s(14)
         height: width
         radius: width / 2
         x: root.sunX - width / 2
         y: root.sunY - height / 2
-        color: root.progressColor
+        color: root.brutal ? "#ffe66d" : root.progressColor
+        border.width: root.brutal ? 2 : 0
+        border.color: root.ink
     }
 
     Text {

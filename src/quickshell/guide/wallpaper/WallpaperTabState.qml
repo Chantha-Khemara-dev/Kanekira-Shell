@@ -8,6 +8,45 @@ GuideTab {
     id: wallpaperTabRoot
     subTabIndex: 1
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { wallpaperTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() {
+            wallpaperTabRoot.brutalCfgRev++;
+            wallpaperTabRoot.transition = Wallpaper.transitionSettings();
+            let wpDir = Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "");
+            if (wpDir && wpDir !== "") {
+                wallpaperTabRoot.currentWallpaperDir = wpDir;
+            }
+        }
+        function onRawSettingsChanged() { wallpaperTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void wallpaperTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
+    function brutalIconGlyphColor(col) {
+        if (!col) return wallpaperTabRoot.brutalInk;
+        return Qt.darker(col, 1.55);
+    }
+
     property alias wallpaperDirScanner: wallpaperDirScanner
 
     property string currentWallpaperDir: Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "") || Quickshell.env("WALLPAPER_DIR") || (Quickshell.env("HOME") + "/Pictures/Wallpapers")
@@ -73,17 +112,6 @@ GuideTab {
 
     function updateWallpaperDirSetting() {
         Config.setSetting("wallpaperDir", wallpaperTabRoot.currentWallpaperDir);
-    }
-
-    Connections {
-        target: Config
-        function onSettingsLoaded() {
-            wallpaperTabRoot.transition = Wallpaper.transitionSettings();
-            let wpDir = Config.getSetting("wallpaperDir", "") || Config.getSetting("wallpaper_dir", "");
-            if (wpDir && wpDir !== "") {
-                wallpaperTabRoot.currentWallpaperDir = wpDir;
-            }
-        }
     }
 
     Process {

@@ -26,11 +26,58 @@ Rectangle {
         ? tabAccent(popup.currentTabModel.key || popup.currentTabModel.id)
         : ThemeBackend.mauve
     Behavior on activeColor { ColorAnimation { duration: 160 } }
-    readonly property color idleColor: ThemeBackend.subtext1
-    readonly property color hoverFill: ThemeBackend.subtleFill(0.055)
+    readonly property color idleColor: sidebar.brutalUiEnabled ? "#3d352e" : ThemeBackend.subtext1
+    readonly property color hoverFill: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalYellow, 0.22) : ThemeBackend.subtleFill(0.055)
+
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { sidebar.brutalCfgRev++; }
+        function onSettingsLoaded() { sidebar.brutalCfgRev++; }
+        function onRawSettingsChanged() { sidebar.brutalCfgRev++; }
+    }
+
+    readonly property bool brutalUiEnabled: {
+        let _d = brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        let gen = Config.getSetting("general", {}) || {};
+        let thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    function toggleBrutalUi() {
+        if (typeof Config === "undefined") return;
+        // Effective state is general OR theme (brutalUiEnabled below), so the
+        // toggle must write BOTH keys — flipping only "general" while
+        // theme.brutalUi stays true leaves the OR true and the click looks
+        // like a no-op in both directions.
+        let nextVal = !sidebar.brutalUiEnabled;
+        let gen = Object.assign({}, Config.getSetting("general", {}) || {});
+        gen.brutalUi = nextVal;
+        Config.setSetting("general", gen);
+        let thm = Object.assign({}, Config.getSetting("theme", {}) || {});
+        thm.brutalUi = nextVal;
+        Config.setSetting("theme", thm);
+        sidebar.brutalCfgRev++;
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+
+    function brutalIconGlyphColor(col) {
+        if (!col) return sidebar.brutalInk;
+        return Qt.darker(col, 1.7);
+    }
 
     function itemRadius(h) {
-        return popup.s(12);
+        return sidebar.brutalUiEnabled ? popup.s(9) : popup.s(12);
     }
 
     property bool navEditMode: false
@@ -100,7 +147,9 @@ Rectangle {
     anchors.top: parent.top
     anchors.bottom: parent.bottom
     width: popup.compact ? popup.s(64) : (popup.width < popup.s(960) ? popup.s(220) : popup.s(280))
-    color: sidebarGlass.active ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.78)
+    color: sidebar.brutalUiEnabled
+        ? sidebar.brutalCream
+        : (sidebarGlass.active ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.78))
 
     topLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
     bottomLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
@@ -117,12 +166,13 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.right: !I18n.rtl ? parent.right : undefined
         anchors.left: I18n.rtl ? parent.left : undefined
-        width: 1
-        color: ThemeBackend.subtleBorder(0.08)
+        width: sidebar.brutalUiEnabled ? 2 : 1
+        color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtleBorder(0.08)
     }
 
     GlassFill {
         id: sidebarGlass
+        visible: !sidebar.brutalUiEnabled
         anchors.fill: parent
         topLeftRadius: sidebar.topLeftRadius
         topRightRadius: sidebar.topRightRadius
@@ -154,8 +204,29 @@ Rectangle {
                 text: I18n.t("guide.settings", "Settings")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: popup.s(20)
-                font.bold: true
-                color: ThemeBackend.text
+                font.weight: sidebar.brutalUiEnabled ? Font.Black : Font.Bold
+                color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.text
+            }
+
+            IconButton {
+                id: brutalTopBtn
+                size: popup.s(28)
+                cornerRadius: popup.s(14)
+                buttonIcon: "󰏘"
+                iconFontSize: popup.s(14)
+                accentColor: sidebar.brutalUiEnabled ? sidebar.brutalYellow : ThemeBackend.subtleFill(0.06)
+                textColor: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0
+                onClicked: sidebar.toggleBrutalUi()
+                ToolTip {
+                    id: brutalTopTip
+                    visible: brutalTopBtn.isHoveredOrHighlighted
+                    delay: 200
+                    y: brutalTopBtn.height + popup.s(6)
+                    padding: popup.s(7)
+                    text: sidebar.brutalUiEnabled ? "Switch all tabs to Standard UI" : "Switch all tabs to Neo-Brutal UI"
+                    contentItem: Text { text: brutalTopTip.text; color: sidebar.brutalUiEnabled ? sidebar.brutalCream : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.surface0; radius: popup.s(8); border.width: sidebar.brutalUiEnabled ? 2 : 1; border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtleBorder(0.14) }
+                }
             }
 
             IconButton {
@@ -164,8 +235,8 @@ Rectangle {
                 cornerRadius: popup.s(14)
                 buttonIcon: "󰋚"
                 iconFontSize: popup.s(14)
-                accentColor: ThemeBackend.subtleFill(0.06)
-                textColor: ThemeBackend.subtext0
+                accentColor: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalTeal, 0.26) : ThemeBackend.subtleFill(0.06)
+                textColor: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0
                 onClicked: if (popup && typeof popup.goBackTab === "function") popup.goBackTab()
                 ToolTip {
                     id: histTip
@@ -174,8 +245,8 @@ Rectangle {
                     y: histBtn.height + popup.s(6)
                     padding: popup.s(7)
                     text: "Previous page"
-                    contentItem: Text { text: histTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
-                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: ThemeBackend.subtleBorder(0.14) }
+                    contentItem: Text { text: histTip.text; color: sidebar.brutalUiEnabled ? sidebar.brutalCream : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.surface0; radius: popup.s(8); border.width: sidebar.brutalUiEnabled ? 2 : 1; border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtleBorder(0.14) }
                 }
             }
 
@@ -185,8 +256,12 @@ Rectangle {
                 cornerRadius: popup.s(14)
                 buttonIcon: sidebar.navEditMode ? "󰄬" : "󰏫"
                 iconFontSize: popup.s(14)
-                accentColor: sidebar.navEditMode ? ThemeBackend.green : ThemeBackend.subtleFill(0.06)
-                textColor: sidebar.navEditMode ? ThemeBackend.onColor(ThemeBackend.green) : ThemeBackend.subtext0
+                accentColor: sidebar.navEditMode
+                    ? (sidebar.brutalUiEnabled ? sidebar.brutalTeal : ThemeBackend.green)
+                    : (sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalPurple, 0.24) : ThemeBackend.subtleFill(0.06))
+                textColor: sidebar.navEditMode
+                    ? (sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.onColor(ThemeBackend.green))
+                    : (sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0)
                 onClicked: sidebar.navEditMode = !sidebar.navEditMode
                 ToolTip {
                     id: editNavTip
@@ -195,8 +270,8 @@ Rectangle {
                     y: editNavBtn.height + popup.s(6)
                     padding: popup.s(7)
                     text: sidebar.navEditMode ? "Done editing" : "Edit navigation"
-                    contentItem: Text { text: editNavTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
-                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: ThemeBackend.subtleBorder(0.14) }
+                    contentItem: Text { text: editNavTip.text; color: sidebar.brutalUiEnabled ? sidebar.brutalCream : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.surface0; radius: popup.s(8); border.width: sidebar.brutalUiEnabled ? 2 : 1; border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtleBorder(0.14) }
                 }
             }
 
@@ -206,8 +281,8 @@ Rectangle {
                 cornerRadius: popup.s(14)
                 buttonIcon: (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") ? "󰌨" : "󰏌"
                 iconFontSize: popup.s(14)
-                accentColor: ThemeBackend.subtleFill(0.06)
-                textColor: ThemeBackend.subtext0
+                accentColor: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalCoral, 0.24) : ThemeBackend.subtleFill(0.06)
+                textColor: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0
                 onClicked: {
                     const key = (popup && popup.currentTabModel) ? String(popup.currentTabModel.key || "home") : "home";
                     if (popup && popup.hostWindow && typeof popup.hostWindow.openAsWindow === "function") {
@@ -223,8 +298,8 @@ Rectangle {
                     y: popoutBtn.height + popup.s(6)
                     padding: popup.s(7)
                     text: (popup && popup.hostWindow && typeof popup.hostWindow.openAsOverlay === "function") ? "Switch to popup" : "Open as a window"
-                    contentItem: Text { text: popoutTip.text; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
-                    background: Rectangle { color: ThemeBackend.surface0; radius: popup.s(8); border.width: 1; border.color: ThemeBackend.subtleBorder(0.14) }
+                    contentItem: Text { text: popoutTip.text; color: sidebar.brutalUiEnabled ? sidebar.brutalCream : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(10.5) }
+                    background: Rectangle { color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.surface0; radius: popup.s(8); border.width: sidebar.brutalUiEnabled ? 2 : 1; border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtleBorder(0.14) }
                 }
             }
         }
@@ -235,18 +310,18 @@ Rectangle {
             Layout.fillWidth: true
             Layout.preferredHeight: popup.s(32)
             radius: popup.s(10)
-            color: Qt.rgba(0.65, 0.89, 0.63, 0.16)
-            border.width: 1
-            border.color: Qt.rgba(0.65, 0.89, 0.63, 0.35)
+            color: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalTeal, 0.28) : Qt.rgba(0.65, 0.89, 0.63, 0.16)
+            border.width: sidebar.brutalUiEnabled ? 2 : 1
+            border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : Qt.rgba(0.65, 0.89, 0.63, 0.35)
 
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: popup.s(10)
                 anchors.rightMargin: popup.s(10)
                 spacing: popup.s(6)
-                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(12); color: ThemeBackend.green }
-                Text { Layout.fillWidth: true; text: "Editing navigation"; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(11); font.bold: true; color: ThemeBackend.green }
-                Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(13); color: ThemeBackend.green }
+                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(12); color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.green }
+                Text { Layout.fillWidth: true; text: "Editing navigation"; font.family: ThemeBackend.fontFamily; font.pixelSize: popup.s(11); font.bold: true; color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.green }
+                Text { text: "󰄬"; font.family: ThemeBackend.iconFont; font.pixelSize: popup.s(13); color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.green }
             }
             MouseArea {
                 anchors.fill: parent
@@ -260,14 +335,18 @@ Rectangle {
             visible: !popup.compact
             Layout.fillWidth: true
             Layout.preferredHeight: popup.s(36)
-            radius: popup.s(12)
-            color: popup.searchActive
-                ? Qt.alpha(ThemeBackend.mauve, 0.12)
-                : (searchPillHover.containsMouse ? ThemeBackend.subtleFill(0.085) : ThemeBackend.subtleFill(0.045))
-            border.width: 1
-            border.color: popup.searchActive
-                ? Qt.alpha(ThemeBackend.mauve, 0.65)
-                : (searchPillHover.containsMouse ? ThemeBackend.subtleBorder(0.16) : ThemeBackend.subtleBorder(0.08))
+            radius: sidebar.brutalUiEnabled ? popup.s(10) : popup.s(12)
+            color: sidebar.brutalUiEnabled
+                ? (popup.searchActive ? Qt.alpha(sidebar.brutalPurple, 0.22) : sidebar.brutalCreamAlt)
+                : (popup.searchActive
+                    ? Qt.alpha(ThemeBackend.mauve, 0.12)
+                    : (searchPillHover.containsMouse ? ThemeBackend.subtleFill(0.085) : ThemeBackend.subtleFill(0.045)))
+            border.width: sidebar.brutalUiEnabled ? 2 : 1
+            border.color: sidebar.brutalUiEnabled
+                ? (popup.searchActive ? sidebar.brutalPurple : sidebar.brutalInk)
+                : (popup.searchActive
+                    ? Qt.alpha(ThemeBackend.mauve, 0.65)
+                    : (searchPillHover.containsMouse ? ThemeBackend.subtleBorder(0.16) : ThemeBackend.subtleBorder(0.08)))
             Behavior on color { ColorAnimation { duration: 140 } }
             Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -280,30 +359,33 @@ Rectangle {
                     text: "󰍉"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: popup.s(14)
-                    color: popup.searchActive ? ThemeBackend.mauve : ThemeBackend.subtext0
+                    color: sidebar.brutalUiEnabled
+                        ? sidebar.brutalInk
+                        : (popup.searchActive ? ThemeBackend.mauve : ThemeBackend.subtext0)
                 }
                 Text {
                     Layout.fillWidth: true
                     text: I18n.t("guide.search.placeholder", "Search settings...")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: popup.s(12)
-                    color: ThemeBackend.subtext0
+                    font.weight: sidebar.brutalUiEnabled ? Font.Medium : Font.Normal
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalInkSub : ThemeBackend.subtext0
                     elide: Text.ElideRight
                 }
                 Rectangle {
                     implicitWidth: popup.s(20)
                     implicitHeight: popup.s(19)
                     radius: popup.s(5)
-                    color: ThemeBackend.subtleFill(0.07)
-                    border.width: 1
-                    border.color: ThemeBackend.subtleBorder(0.10)
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalYellow : ThemeBackend.subtleFill(0.07)
+                    border.width: sidebar.brutalUiEnabled ? 1.5 : 1
+                    border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtleBorder(0.10)
                     Text {
                         anchors.centerIn: parent
                         text: "/"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: popup.s(10)
                         font.bold: true
-                        color: ThemeBackend.subtext0
+                        color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0
                     }
                 }
             }
@@ -327,8 +409,10 @@ Rectangle {
             buttonIcon: "󰍉"
             iconFontSize: popup.s(15)
             glassShadow: 0
-            accentColor: popup.searchActive ? Qt.alpha(ThemeBackend.mauve, 0.18) : Qt.alpha(ThemeBackend.surface0, 0.7)
-            textColor: popup.searchActive ? ThemeBackend.mauve : ThemeBackend.text
+            accentColor: sidebar.brutalUiEnabled
+                ? (popup.searchActive ? sidebar.brutalYellow : Qt.alpha(sidebar.brutalPurple, 0.24))
+                : (popup.searchActive ? Qt.alpha(ThemeBackend.mauve, 0.18) : Qt.alpha(ThemeBackend.surface0, 0.7))
+            textColor: sidebar.brutalUiEnabled ? sidebar.brutalInk : (popup.searchActive ? ThemeBackend.mauve : ThemeBackend.text)
             onClicked: popup.searchActive ? popup.closeSearch() : popup.openSearch()
         }
 
@@ -347,15 +431,18 @@ Rectangle {
                 id: activeHighlight
                 z: -1
                 radius: sidebar.itemRadius(height)
-                color: activeGlass.active ? "transparent" : Qt.alpha(sidebar.activeColor, 0.16)
-                border.width: 1
-                border.color: Qt.alpha(sidebar.activeColor, 0.30)
+                color: sidebar.brutalUiEnabled
+                    ? Qt.alpha(sidebar.activeColor, 0.25)
+                    : (activeGlass.active ? "transparent" : Qt.alpha(sidebar.activeColor, 0.16))
+                border.width: sidebar.brutalUiEnabled ? 2 : 1
+                border.color: sidebar.brutalUiEnabled ? sidebar.brutalInk : Qt.alpha(sidebar.activeColor, 0.30)
                 visible: activeDelegate !== null
                 property bool ready: false
                 Timer { interval: 500; running: true; onTriggered: activeHighlight.ready = true }
 
                 GlassFill {
                     id: activeGlass
+                    visible: !sidebar.brutalUiEnabled
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: sidebar.activeColor
@@ -366,7 +453,7 @@ Rectangle {
                 // Glowing active side accent pill
                 Rectangle {
                     visible: !popup.compact
-                    width: popup.s(3)
+                    width: sidebar.brutalUiEnabled ? popup.s(4) : popup.s(3)
                     height: Math.max(popup.s(14), parent.height - popup.s(14))
                     radius: width / 2
                     anchors.verticalCenter: parent.verticalCenter
@@ -374,11 +461,11 @@ Rectangle {
                     anchors.right: I18n.rtl ? parent.right : undefined
                     anchors.leftMargin: popup.s(3)
                     anchors.rightMargin: popup.s(3)
-                    color: sidebar.activeColor
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : sidebar.activeColor
                 }
 
                 readonly property bool isMoving: Math.abs(y - targetY) > 0.5 || Math.abs(subMix - (isSub ? 1 : 0)) > 0.01
-                property real lift: (activeGlass.active && isMoving) ? 1.0 : 0.0
+                property real lift: (!sidebar.brutalUiEnabled && activeGlass.active && isMoving) ? 1.0 : 0.0
                 Behavior on lift { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                 scale: 1.0 + 0.03 * lift
                 opacity: popup.getTabOpacity(sidebar.curTab)
@@ -515,8 +602,8 @@ Rectangle {
                                 anchors.right: parent.right
                                 anchors.leftMargin: popup.s(10)
                                 anchors.rightMargin: popup.s(10)
-                                height: 1
-                                color: Qt.alpha(ThemeBackend.surface2, 0.45)
+                                height: sidebar.brutalUiEnabled ? 2 : 1
+                                color: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalInk, 0.25) : Qt.alpha(ThemeBackend.surface2, 0.45)
                             }
 
                             RowLayout {
@@ -533,16 +620,16 @@ Rectangle {
                                     text: tabDelegate.secLabel.toUpperCase()
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: popup.s(9.5)
-                                    font.bold: true
+                                    font.weight: sidebar.brutalUiEnabled ? Font.Black : Font.Bold
                                     font.letterSpacing: 1.1
                                     elide: Text.ElideRight
-                                    color: ThemeBackend.subtext0
+                                    color: sidebar.brutalUiEnabled ? sidebar.brutalInkSub : ThemeBackend.subtext0
                                 }
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    height: 1
-                                    color: Qt.alpha(ThemeBackend.surface2, 0.45)
+                                    height: sidebar.brutalUiEnabled ? 2 : 1
+                                    color: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalInk, 0.22) : Qt.alpha(ThemeBackend.surface2, 0.45)
                                 }
                             }
                         }
@@ -555,12 +642,15 @@ Rectangle {
                             property bool active: false
                             Component.onCompleted: active = Qt.binding(() => tabDelegate.hasSubtabs ? (sidebar.curTab === tabDelegate.tabIndex && !tabDelegate.isExpanded) : (sidebar.curTab === tabDelegate.tabIndex))
                             readonly property bool branchActive: sidebar.curTab === tabDelegate.tabIndex
-                            readonly property color fg: (active || branchActive) ? ThemeBackend.text : (headerMa.containsMouse ? ThemeBackend.text : sidebar.idleColor)
+                            readonly property color fg: sidebar.brutalUiEnabled
+                                ? ((active || branchActive) ? sidebar.brutalInk : (headerMa.containsMouse ? sidebar.brutalInk : sidebar.brutalInkSub))
+                                : ((active || branchActive) ? ThemeBackend.text : (headerMa.containsMouse ? ThemeBackend.text : sidebar.idleColor))
                             color: (!active && headerMa.containsMouse && !headerHoverGlass.active) ? sidebar.hoverFill : "transparent"
                             Behavior on color { ColorAnimation { duration: 100 } }
 
                             GlassFill {
                                 id: headerHoverGlass
+                                visible: !sidebar.brutalUiEnabled
                                 anchors.fill: parent
                                 radius: parent.radius
                                 allowed: headerMa.containsMouse && !header.active
@@ -582,19 +672,27 @@ Rectangle {
                                     text: "󰇙"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: popup.s(15)
-                                    color: (navDragOverlay.pressed && navDragOverlay.dragIdx === tabDelegate.tabIndex) ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                    color: (navDragOverlay.pressed && navDragOverlay.dragIdx === tabDelegate.tabIndex)
+                                        ? (sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.mauve)
+                                        : (sidebar.brutalUiEnabled ? sidebar.brutalInkSub : ThemeBackend.subtext0)
                                     Layout.alignment: Qt.AlignVCenter
                                 }
 
-                                // Color-coded circular icon badge (Material 3 Expressive)
+                                // Soft Pastel Icon Badge (Material 3 / Neo-Brutal Pastel Pill)
                                 Rectangle {
                                     Layout.preferredWidth: sidebar.iconBox
                                     Layout.preferredHeight: sidebar.iconBox
                                     Layout.alignment: Qt.AlignVCenter
-                                    radius: sidebar.iconBox / 2
-                                    color: (header.active || header.branchActive)
-                                        ? tabDelegate.tabColor
-                                        : (headerMa.containsMouse ? Qt.alpha(tabDelegate.tabColor, 0.85) : Qt.alpha(tabDelegate.tabColor, 0.72))
+                                    radius: sidebar.brutalUiEnabled ? popup.s(8) : (sidebar.iconBox / 2)
+                                    // Brutal: solid vivid chip (translucent fills washed
+                                    // out to faint grey against the tinted background).
+                                    color: sidebar.brutalUiEnabled
+                                        ? ((header.active || header.branchActive)
+                                            ? tabDelegate.tabColor
+                                            : (headerMa.containsMouse ? Qt.lighter(tabDelegate.tabColor, 1.10) : tabDelegate.tabColor))
+                                        : ((header.active || header.branchActive)
+                                            ? tabDelegate.tabColor
+                                            : (headerMa.containsMouse ? Qt.alpha(tabDelegate.tabColor, 0.85) : Qt.alpha(tabDelegate.tabColor, 0.72)))
                                     Behavior on color { ColorAnimation { duration: 120 } }
 
                                     Text {
@@ -605,10 +703,12 @@ Rectangle {
                                         verticalAlignment: Text.AlignVCenter
                                         text: tabDelegate.modelData.icon || "󰒓"
                                         font.family: ThemeBackend.iconFont
-                                        font.pixelSize: popup.s(13.5)
+                                        font.pixelSize: popup.s(14)
                                         fontSizeMode: Text.Fit
                                         minimumPixelSize: popup.s(10)
-                                        color: ThemeBackend.onColor(tabDelegate.tabColor)
+                                        color: sidebar.brutalUiEnabled
+                                            ? sidebar.brutalIconGlyphColor(tabDelegate.tabColor)
+                                            : ThemeBackend.onColor(tabDelegate.tabColor)
                                     }
                                 }
 
@@ -616,7 +716,9 @@ Rectangle {
                                     visible: !popup.compact
                                     text: I18n.t("guide.tabs." + (tabDelegate.modelData.key || tabDelegate.modelData.id).toLowerCase(), tabDelegate.modelData.name || tabDelegate.modelData.id)
                                     font.family: ThemeBackend.fontFamily
-                                    font.weight: (header.active || header.branchActive) ? Font.DemiBold : Font.Medium
+                                    font.weight: (header.active || header.branchActive)
+                                        ? (sidebar.brutalUiEnabled ? Font.Bold : Font.DemiBold)
+                                        : (sidebar.brutalUiEnabled ? Font.Medium : Font.Medium)
                                     font.pixelSize: popup.s(12.5)
                                     color: header.fg
                                     Layout.fillWidth: true
@@ -631,7 +733,9 @@ Rectangle {
                                     text: tabDelegate.isHidden ? "󰈉" : "󰈈"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: popup.s(15)
-                                    color: tabDelegate.isHidden ? ThemeBackend.subtext0 : ThemeBackend.green
+                                    color: tabDelegate.isHidden
+                                        ? (sidebar.brutalUiEnabled ? sidebar.brutalInkSub : ThemeBackend.subtext0)
+                                        : (sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.green)
                                     Layout.alignment: Qt.AlignVCenter
                                     MouseArea {
                                         anchors.fill: parent
@@ -646,7 +750,9 @@ Rectangle {
                                     text: "󰅀"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: popup.s(14)
-                                    color: header.branchActive ? sidebar.activeColor : ThemeBackend.subtext0
+                                    color: header.branchActive
+                                        ? (sidebar.brutalUiEnabled ? sidebar.brutalInk : sidebar.activeColor)
+                                        : (sidebar.brutalUiEnabled ? sidebar.brutalInkSub : ThemeBackend.subtext0)
                                     Layout.alignment: Qt.AlignVCenter
                                     rotation: tabDelegate.expandProgress * 180
                                 }
@@ -700,7 +806,7 @@ Rectangle {
                                 anchors.bottomMargin: popup.s(6)
                                 width: popup.s(2)
                                 radius: width / 2
-                                color: Qt.alpha(tabDelegate.tabColor, 0.28)
+                                color: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalInk, 0.35) : Qt.alpha(tabDelegate.tabColor, 0.28)
                             }
 
                             Rectangle {
@@ -708,7 +814,7 @@ Rectangle {
                                 anchors.topMargin: popup.s(2)
                                 anchors.bottomMargin: popup.s(2)
                                 radius: ThemeBackend.borderRadius
-                                color: Qt.alpha(ThemeBackend.surface1, 0.45)
+                                color: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalCreamAlt, 0.8) : Qt.alpha(ThemeBackend.surface1, 0.45)
                                 visible: popup.compact
                             }
 
@@ -735,13 +841,20 @@ Rectangle {
                                         readonly property int parentIndex: tabDelegate.tabIndex
                                         property bool isCurrent: false
                                         Component.onCompleted: isCurrent = Qt.binding(() => sidebar.curTab === parentIndex && sidebar.expTab === parentIndex && sidebar.curSub === subIndex)
-                                        readonly property color activeInk: ThemeBackend.isLight ? Qt.darker(tabDelegate.tabColor, 1.8) : sidebar.activeColor
-                                        readonly property color fg: isCurrent ? activeInk : (subMa.containsMouse ? ThemeBackend.text : sidebar.idleColor)
+                                        readonly property color activeInk: sidebar.brutalUiEnabled
+                                            ? sidebar.brutalInk
+                                            : (ThemeBackend.isLight ? Qt.darker(tabDelegate.tabColor, 1.8) : sidebar.activeColor)
+                                        readonly property color fg: isCurrent
+                                            ? activeInk
+                                            : (subMa.containsMouse
+                                                ? (sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.text)
+                                                : sidebar.idleColor)
                                         color: (!isCurrent && subMa.containsMouse && !subHoverGlass.active) ? sidebar.hoverFill : "transparent"
                                         Behavior on color { ColorAnimation { duration: 100 } }
 
                                         GlassFill {
                                             id: subHoverGlass
+                                            visible: !sidebar.brutalUiEnabled
                                             anchors.fill: parent
                                             radius: parent.radius
                                             allowed: subMa.containsMouse && !sub.isCurrent
@@ -762,9 +875,11 @@ Rectangle {
                                                 Layout.preferredHeight: popup.s(20)
                                                 Layout.alignment: Qt.AlignVCenter | (popup.compact ? Qt.AlignHCenter : Qt.AlignLeft)
                                                 radius: popup.s(6)
-                                                color: sub.isCurrent
-                                                    ? Qt.alpha(tabDelegate.tabColor, 0.22)
-                                                    : (subMa.containsMouse ? ThemeBackend.subtleFill(0.08) : ThemeBackend.subtleFill(0.03))
+                                                color: sidebar.brutalUiEnabled
+                                                    ? (sub.isCurrent ? tabDelegate.tabColor : (subMa.containsMouse ? Qt.lighter(tabDelegate.tabColor, 1.10) : tabDelegate.tabColor))
+                                                    : (sub.isCurrent
+                                                        ? Qt.alpha(tabDelegate.tabColor, 0.22)
+                                                        : (subMa.containsMouse ? ThemeBackend.subtleFill(0.08) : ThemeBackend.subtleFill(0.03)))
                                                 Behavior on color { ColorAnimation { duration: 120 } }
 
                                                 Text {
@@ -778,7 +893,9 @@ Rectangle {
                                                     font.pixelSize: popup.s(12)
                                                     fontSizeMode: Text.Fit
                                                     minimumPixelSize: popup.s(9)
-                                                    color: sub.isCurrent ? sub.activeInk : sub.fg
+                                                    color: sidebar.brutalUiEnabled
+                                                        ? sidebar.brutalIconGlyphColor(tabDelegate.tabColor)
+                                                        : (sub.isCurrent ? sub.activeInk : sub.fg)
                                                     Behavior on color { ColorAnimation { duration: 100 } }
                                                 }
                                             }
@@ -820,15 +937,76 @@ Rectangle {
             }
         }
 
+        // ── Bottom UI Switcher Button (ប្ដូរ UI ទាំងអស់ទៅមក) ──
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: popup.compact ? popup.s(34) : popup.s(36)
+            radius: sidebar.brutalUiEnabled ? popup.s(8) : popup.s(11)
+            color: sidebar.brutalUiEnabled
+                ? (bottomUiMa.containsMouse ? Qt.lighter(sidebar.brutalYellow, 1.05) : sidebar.brutalYellow)
+                : (bottomUiMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : Qt.alpha(ThemeBackend.surface0, 0.85))
+            border.width: sidebar.brutalUiEnabled ? 2 : 1
+            border.color: sidebar.brutalUiEnabled
+                ? sidebar.brutalInk
+                : (bottomUiMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.55) : ThemeBackend.subtleBorder(0.12))
+            Behavior on color { ColorAnimation { duration: 120 } }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: popup.compact ? 0 : popup.s(10)
+                anchors.rightMargin: popup.compact ? 0 : popup.s(10)
+                spacing: popup.s(8)
+
+                Text {
+                    Layout.alignment: Qt.AlignVCenter | (popup.compact ? Qt.AlignHCenter : Qt.AlignLeft)
+                    text: "󰏘"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: popup.s(14)
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.mauve
+                }
+
+                Text {
+                    visible: !popup.compact
+                    Layout.fillWidth: true
+                    text: sidebar.brutalUiEnabled ? "UI: Neo-Brutal (All)" : "UI: Standard (All)"
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: popup.s(11.5)
+                    font.weight: sidebar.brutalUiEnabled ? Font.Black : Font.DemiBold
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.text
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    visible: !popup.compact
+                    text: sidebar.brutalUiEnabled ? "󰕮" : "󰐕"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: popup.s(13)
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0
+                }
+            }
+
+            MouseArea {
+                id: bottomUiMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: sidebar.toggleBrutalUi()
+            }
+        }
+
         // ── Sleek Emerald Glass Update Banner ──
         Rectangle {
             visible: Updater.updateAvailable
             Layout.fillWidth: true
             Layout.preferredHeight: popup.compact ? popup.s(38) : popup.s(44)
             radius: popup.s(11)
-            color: updateMa.containsMouse ? Qt.alpha(ThemeBackend.green, 0.22) : Qt.alpha(ThemeBackend.green, 0.13)
-            border.width: 1
-            border.color: updateMa.containsMouse ? Qt.alpha(ThemeBackend.green, 0.55) : Qt.alpha(ThemeBackend.green, 0.32)
+            color: sidebar.brutalUiEnabled
+                ? Qt.alpha(sidebar.brutalTeal, 0.25)
+                : (updateMa.containsMouse ? Qt.alpha(ThemeBackend.green, 0.22) : Qt.alpha(ThemeBackend.green, 0.13))
+            border.width: sidebar.brutalUiEnabled ? 2 : 1
+            border.color: sidebar.brutalUiEnabled
+                ? sidebar.brutalInk
+                : (updateMa.containsMouse ? Qt.alpha(ThemeBackend.green, 0.55) : Qt.alpha(ThemeBackend.green, 0.32))
             Behavior on color { ColorAnimation { duration: 130 } }
             Behavior on border.color { ColorAnimation { duration: 130 } }
 
@@ -843,14 +1021,14 @@ Rectangle {
                     Layout.preferredWidth: popup.s(26)
                     Layout.preferredHeight: popup.s(26)
                     radius: popup.s(8)
-                    color: Qt.alpha(ThemeBackend.green, 0.22)
+                    color: sidebar.brutalUiEnabled ? Qt.alpha(sidebar.brutalTeal, 0.36) : Qt.alpha(ThemeBackend.green, 0.22)
 
                     Text {
                         anchors.centerIn: parent
                         text: "󰚰"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: popup.s(15)
-                        color: ThemeBackend.green
+                        color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.green
                     }
                 }
 
@@ -864,7 +1042,7 @@ Rectangle {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: popup.s(12)
                         font.bold: true
-                        color: ThemeBackend.green
+                        color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.green
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -872,7 +1050,7 @@ Rectangle {
                         text: "Click to view changelog"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: popup.s(9.5)
-                        color: Qt.alpha(ThemeBackend.text, 0.7)
+                        color: sidebar.brutalUiEnabled ? sidebar.brutalInkSub : Qt.alpha(ThemeBackend.text, 0.7)
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -883,7 +1061,7 @@ Rectangle {
                     text: "󰅂"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: popup.s(14)
-                    color: Qt.alpha(ThemeBackend.green, 0.85)
+                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : Qt.alpha(ThemeBackend.green, 0.85)
                 }
             }
 

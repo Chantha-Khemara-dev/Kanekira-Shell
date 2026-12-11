@@ -15,6 +15,8 @@ GuideTab {
         target: Config
         ignoreUnknownSignals: true
         function onSettingsChanged() { homeTab.cfgRev++; }
+        function onSettingsLoaded() { homeTab.cfgRev++; }
+        function onRawSettingsChanged() { homeTab.cfgRev++; }
     }
 
     function getObj(topKey, subKey, fallback) {
@@ -30,7 +32,21 @@ GuideTab {
         homeTab.cfgRev++;
     }
 
+    // Global Neo-Brutalism state synced with GuideSidebar & PopupTab
+    readonly property bool brutalUi: Boolean(getObj("general", "brutalUi", false))
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     function cardBg(hovered, elevated) {
+        if (brutalUi) {
+            return hovered ? "#ffffff" : (elevated ? brutalCreamAlt : brutalCream);
+        }
         let c = elevated ? ThemeBackend.surface1 : ThemeBackend.surface0;
         if (ThemeBackend.liquidGlass) {
             let a = elevated ? (hovered ? 0.46 : 0.34) : (hovered ? 0.40 : 0.24);
@@ -40,11 +56,13 @@ GuideTab {
     }
 
     function cardBorder(active, accent) {
+        if (brutalUi) return brutalInk;
         if (active) return Qt.alpha(accent || ThemeBackend.mauve, 0.55);
         return Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, ThemeBackend.liquidGlass ? 0.13 : 0.08);
     }
 
     function textOn(col) {
+        if (brutalUi) return brutalInk;
         return (typeof ThemeBackend.onColor === "function") ? ThemeBackend.onColor(col) : ThemeBackend.crust;
     }
 
@@ -88,16 +106,16 @@ GuideTab {
                 Rectangle {
                     Layout.preferredWidth: s(34)
                     Layout.preferredHeight: s(34)
-                    radius: s(10)
-                    color: Qt.alpha(ThemeBackend.mauve, 0.18)
-                    border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.mauve, 0.4)
+                    radius: homeTab.brutalUi ? s(8) : s(10)
+                    color: homeTab.brutalUi ? homeTab.brutalYellow : Qt.alpha(ThemeBackend.mauve, 0.18)
+                    border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                    border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.4)
                     Text {
                         anchors.centerIn: parent
                         text: "󰋜"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(16)
-                        color: ThemeBackend.mauve
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.mauve
                     }
                 }
 
@@ -106,14 +124,14 @@ GuideTab {
                     spacing: s(1)
                     Text {
                         text: "Workspace Studio"
-                        color: ThemeBackend.text
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(14)
-                        font.bold: true
+                        font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                     }
                     Text {
                         text: "Quickly customize wallpaper, glass surface & shell layout"
-                        color: ThemeBackend.subtext0
+                        color: homeTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(10)
                         elide: Text.ElideRight
@@ -129,10 +147,10 @@ GuideTab {
                     Rectangle {
                         implicitWidth: modeChipRow.implicitWidth + s(14)
                         implicitHeight: s(24)
-                        radius: s(12)
-                        color: Qt.alpha(ThemeBackend.mauve, 0.16)
-                        border.width: 1
-                        border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
+                        radius: homeTab.brutalUi ? s(7) : s(12)
+                        color: homeTab.brutalUi ? homeTab.brutalPurple : Qt.alpha(ThemeBackend.mauve, 0.16)
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                        border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.35)
                         RowLayout {
                             id: modeChipRow
                             anchors.centerIn: parent
@@ -141,14 +159,14 @@ GuideTab {
                                 text: homeTab.isDark ? "󰖔" : "󰖙"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(11)
-                                color: ThemeBackend.mauve
+                                color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.mauve
                             }
                             Text {
                                 text: homeTab.isDark ? "Dark" : "Light"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(9.5)
-                                font.bold: true
-                                color: ThemeBackend.mauve
+                                font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
+                                color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.mauve
                             }
                         }
                     }
@@ -156,9 +174,9 @@ GuideTab {
                     Rectangle {
                         implicitWidth: radChipTxt.implicitWidth + s(14)
                         implicitHeight: s(24)
-                        radius: s(12)
+                        radius: homeTab.brutalUi ? s(7) : s(12)
                         color: homeTab.cardBg(false, false)
-                        border.width: 1
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
                         border.color: homeTab.cardBorder(false)
                         Text {
                             id: radChipTxt
@@ -166,7 +184,8 @@ GuideTab {
                             text: homeTab.cornerRadius + "px radius"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: s(9.5)
-                            color: ThemeBackend.subtext1
+                            font.weight: homeTab.brutalUi ? Font.Black : Font.Normal
+                            color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.subtext1
                         }
                     }
                 }
@@ -186,16 +205,18 @@ GuideTab {
                     Layout.preferredWidth: mainCol.wide ? Math.round(mainCol.width * 0.46) : -1
                     Layout.preferredHeight: mainCol.wide ? s(222) : s(190)
 
+                    readonly property real wpRadius: homeTab.brutalUi ? s(10) : s(16)
+
                     Rectangle {
                         id: wallMask
                         anchors.fill: parent
                         visible: false
-                        radius: s(16)
+                        radius: wpCard.wpRadius
                     }
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: s(16)
+                        radius: wpCard.wpRadius
                         color: homeTab.cardBg(false, false)
                     }
 
@@ -242,12 +263,12 @@ GuideTab {
                     // Crisp outer border over masked image
                     Rectangle {
                         anchors.fill: parent
-                        radius: s(16)
+                        radius: wpCard.wpRadius
                         color: "transparent"
-                        border.width: 1
-                        border.color: wpCardMa.containsMouse
-                            ? Qt.alpha(ThemeBackend.mauve, 0.65)
-                            : Qt.rgba(1, 1, 1, 0.14)
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                        border.color: homeTab.brutalUi
+                            ? homeTab.brutalInk
+                            : (wpCardMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.65) : Qt.rgba(1, 1, 1, 0.14))
                         Behavior on border.color { ColorAnimation { duration: 150 } }
                     }
 
@@ -258,10 +279,10 @@ GuideTab {
                         anchors.margins: s(12)
                         implicitWidth: liveWpRow.implicitWidth + s(14)
                         implicitHeight: s(22)
-                        radius: s(11)
-                        color: Qt.rgba(0, 0, 0, 0.55)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.16)
+                        radius: homeTab.brutalUi ? s(6) : s(11)
+                        color: homeTab.brutalUi ? homeTab.brutalCream : Qt.rgba(0, 0, 0, 0.55)
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                        border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.rgba(1, 1, 1, 0.16)
 
                         RowLayout {
                             id: liveWpRow
@@ -269,14 +290,16 @@ GuideTab {
                             spacing: s(5)
                             Rectangle {
                                 width: s(6); height: s(6); radius: s(3)
-                                color: ThemeBackend.green
+                                color: homeTab.brutalUi ? "#22c55e" : ThemeBackend.green
+                                border.width: homeTab.brutalUi ? 1 : 0
+                                border.color: homeTab.brutalInk
                             }
                             Text {
                                 text: "ACTIVE WALLPAPER"
-                                color: "#ffffff"
+                                color: homeTab.brutalUi ? homeTab.brutalInk : "#ffffff"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(8)
-                                font.bold: true
+                                font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                 font.letterSpacing: 0.6
                             }
                         }
@@ -302,14 +325,16 @@ GuideTab {
                         Rectangle {
                             height: s(34)
                             implicitWidth: wpBtnRow.implicitWidth + s(22)
-                            radius: s(17)
-                            color: wpHov.containsMouse
-                                ? ThemeBackend.mauve
-                                : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.88)
-                            border.width: 1
-                            border.color: wpHov.containsMouse
-                                ? ThemeBackend.mauve
-                                : Qt.rgba(1, 1, 1, 0.18)
+                            radius: homeTab.brutalUi ? s(8) : s(17)
+                            color: homeTab.brutalUi
+                                ? (wpHov.containsMouse ? Qt.lighter(homeTab.brutalYellow, 1.05) : homeTab.brutalYellow)
+                                : (wpHov.containsMouse
+                                    ? ThemeBackend.mauve
+                                    : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.88))
+                            border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                            border.color: homeTab.brutalUi
+                                ? homeTab.brutalInk
+                                : (wpHov.containsMouse ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.18))
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             RowLayout {
@@ -318,16 +343,20 @@ GuideTab {
                                 spacing: s(6)
                                 Text {
                                     text: "󰸉"
-                                    color: wpHov.containsMouse ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.text
+                                    color: homeTab.brutalUi
+                                        ? homeTab.brutalInk
+                                        : (wpHov.containsMouse ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.text)
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(14)
                                 }
                                 Text {
                                     text: "Change wallpaper"
-                                    color: wpHov.containsMouse ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.text
+                                    color: homeTab.brutalUi
+                                        ? homeTab.brutalInk
+                                        : (wpHov.containsMouse ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.text)
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(11)
-                                    font.bold: true
+                                    font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                 }
                             }
 
@@ -343,12 +372,15 @@ GuideTab {
                         Item { Layout.fillWidth: true }
 
                         Rectangle {
-                            width: s(34); height: s(34); radius: s(17)
-                            color: palHov.containsMouse
-                                ? ThemeBackend.mauve
-                                : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.85)
-                            border.width: 1
-                            border.color: Qt.rgba(1, 1, 1, 0.16)
+                            width: s(34); height: s(34)
+                            radius: homeTab.brutalUi ? s(8) : s(17)
+                            color: homeTab.brutalUi
+                                ? (palHov.containsMouse ? homeTab.brutalPurple : homeTab.brutalCream)
+                                : (palHov.containsMouse
+                                    ? ThemeBackend.mauve
+                                    : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.85))
+                            border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                            border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.rgba(1, 1, 1, 0.16)
                             Behavior on color { ColorAnimation { duration: 140 } }
 
                             Text {
@@ -356,7 +388,9 @@ GuideTab {
                                 text: "󰏘"
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(14)
-                                color: palHov.containsMouse ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.text
+                                color: homeTab.brutalUi
+                                    ? homeTab.brutalInk
+                                    : (palHov.containsMouse ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.text)
                             }
                             MouseArea {
                                 id: palHov
@@ -380,9 +414,9 @@ GuideTab {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumHeight: s(66)
-                        radius: s(14)
+                        radius: homeTab.brutalUi ? s(10) : s(14)
                         color: homeTab.cardBg(false, false)
-                        border.width: 1
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
                         border.color: homeTab.cardBorder(false)
 
                         RowLayout {
@@ -392,14 +426,15 @@ GuideTab {
                             spacing: s(10)
 
                             Rectangle {
-                                width: s(34); height: s(34); radius: s(10)
-                                color: Qt.alpha(ThemeBackend.teal, 0.18)
-                                border.width: 1
-                                border.color: Qt.alpha(ThemeBackend.teal, 0.35)
+                                width: s(34); height: s(34)
+                                radius: homeTab.brutalUi ? s(8) : s(10)
+                                color: homeTab.brutalUi ? homeTab.brutalTeal : Qt.alpha(ThemeBackend.teal, 0.18)
+                                border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.alpha(ThemeBackend.teal, 0.35)
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰂵"
-                                    color: ThemeBackend.teal
+                                    color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.teal
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(15)
                                 }
@@ -410,14 +445,14 @@ GuideTab {
                                 spacing: s(1)
                                 Text {
                                     text: "Surface"
-                                    color: ThemeBackend.text
+                                    color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(12)
-                                    font.bold: true
+                                    font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                 }
                                 Text {
                                     text: homeTab.blurEnabled ? ("Liquid Glass · " + homeTab.cornerRadius + "px") : "Material Solid"
-                                    color: ThemeBackend.subtext0
+                                    color: homeTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(10)
                                     elide: Text.ElideRight
@@ -429,10 +464,10 @@ GuideTab {
                             Rectangle {
                                 implicitWidth: surfRow.implicitWidth + s(6)
                                 implicitHeight: s(30)
-                                radius: s(15)
-                                color: Qt.rgba(0, 0, 0, ThemeBackend.isLight ? 0.06 : 0.22)
-                                border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.06)
+                                radius: homeTab.brutalUi ? s(8) : s(15)
+                                color: homeTab.brutalUi ? "#ede3d7" : Qt.rgba(0, 0, 0, ThemeBackend.isLight ? 0.06 : 0.22)
+                                border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.rgba(1, 1, 1, 0.06)
 
                                 Row {
                                     id: surfRow
@@ -448,17 +483,25 @@ GuideTab {
                                             readonly property bool active: homeTab.blurEnabled === modelData.val
                                             height: s(24)
                                             width: stTxt.implicitWidth + s(16)
-                                            radius: s(12)
-                                            color: active ? ThemeBackend.mauve : (stMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                            radius: homeTab.brutalUi ? s(6) : s(12)
+                                            color: active
+                                                ? (homeTab.brutalUi ? homeTab.brutalTeal : ThemeBackend.mauve)
+                                                : (stMa.containsMouse
+                                                    ? (homeTab.brutalUi ? "#ffffff" : Qt.rgba(1, 1, 1, 0.08))
+                                                    : "transparent")
+                                            border.width: (homeTab.brutalUi && active) ? 1.5 : 0
+                                            border.color: homeTab.brutalInk
                                             Behavior on color { ColorAnimation { duration: 140 } }
                                             Text {
                                                 id: stTxt
                                                 anchors.centerIn: parent
                                                 text: modelData.label
-                                                color: active ? homeTab.textOn(ThemeBackend.mauve) : ThemeBackend.subtext1
+                                                color: active
+                                                    ? homeTab.textOn(ThemeBackend.mauve)
+                                                    : (homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.subtext1)
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: s(10)
-                                                font.bold: active
+                                                font.weight: (active || homeTab.brutalUi) ? Font.Black : Font.Normal
                                             }
                                             MouseArea {
                                                 id: stMa
@@ -479,9 +522,9 @@ GuideTab {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumHeight: s(66)
-                        radius: s(14)
+                        radius: homeTab.brutalUi ? s(10) : s(14)
                         color: homeTab.cardBg(false, false)
-                        border.width: 1
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
                         border.color: homeTab.cardBorder(false)
 
                         RowLayout {
@@ -491,14 +534,15 @@ GuideTab {
                             spacing: s(10)
 
                             Rectangle {
-                                width: s(34); height: s(34); radius: s(10)
-                                color: Qt.alpha(ThemeBackend.green, 0.18)
-                                border.width: 1
-                                border.color: Qt.alpha(ThemeBackend.green, 0.35)
+                                width: s(34); height: s(34)
+                                radius: homeTab.brutalUi ? s(8) : s(10)
+                                color: homeTab.brutalUi ? homeTab.brutalYellow : Qt.alpha(ThemeBackend.green, 0.18)
+                                border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.alpha(ThemeBackend.green, 0.35)
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰖲"
-                                    color: ThemeBackend.green
+                                    color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.green
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(15)
                                 }
@@ -509,14 +553,14 @@ GuideTab {
                                 spacing: s(1)
                                 Text {
                                     text: "Bar Style"
-                                    color: ThemeBackend.text
+                                    color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(12)
-                                    font.bold: true
+                                    font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                 }
                                 Text {
                                     text: "Ricelin islands & chrome"
-                                    color: ThemeBackend.subtext0
+                                    color: homeTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(10)
                                     elide: Text.ElideRight
@@ -527,10 +571,10 @@ GuideTab {
                             Rectangle {
                                 implicitWidth: barRow.implicitWidth + s(6)
                                 implicitHeight: s(30)
-                                radius: s(15)
-                                color: Qt.rgba(0, 0, 0, ThemeBackend.isLight ? 0.06 : 0.22)
-                                border.width: 1
-                                border.color: Qt.rgba(1, 1, 1, 0.06)
+                                radius: homeTab.brutalUi ? s(8) : s(15)
+                                color: homeTab.brutalUi ? "#ede3d7" : Qt.rgba(0, 0, 0, ThemeBackend.isLight ? 0.06 : 0.22)
+                                border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.rgba(1, 1, 1, 0.06)
 
                                 Row {
                                     id: barRow
@@ -543,17 +587,25 @@ GuideTab {
                                             readonly property bool active: homeTab.barStyle === modelData
                                             height: s(24)
                                             width: bsTxt.implicitWidth + s(14)
-                                            radius: s(12)
-                                            color: active ? ThemeBackend.green : (bsMa.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent")
+                                            radius: homeTab.brutalUi ? s(6) : s(12)
+                                            color: active
+                                                ? (homeTab.brutalUi ? homeTab.brutalYellow : ThemeBackend.green)
+                                                : (bsMa.containsMouse
+                                                    ? (homeTab.brutalUi ? "#ffffff" : Qt.rgba(1, 1, 1, 0.08))
+                                                    : "transparent")
+                                            border.width: (homeTab.brutalUi && active) ? 1.5 : 0
+                                            border.color: homeTab.brutalInk
                                             Behavior on color { ColorAnimation { duration: 140 } }
                                             Text {
                                                 id: bsTxt
                                                 anchors.centerIn: parent
                                                 text: modelData.charAt(0).toUpperCase() + modelData.slice(1)
-                                                color: active ? homeTab.textOn(ThemeBackend.green) : ThemeBackend.subtext1
+                                                color: active
+                                                    ? homeTab.textOn(ThemeBackend.green)
+                                                    : (homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.subtext1)
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: s(10)
-                                                font.bold: active
+                                                font.weight: (active || homeTab.brutalUi) ? Font.Black : Font.Normal
                                             }
                                             MouseArea {
                                                 id: bsMa
@@ -574,9 +626,9 @@ GuideTab {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.minimumHeight: s(66)
-                        radius: s(14)
+                        radius: homeTab.brutalUi ? s(10) : s(14)
                         color: homeTab.cardBg(orbCardMa.containsMouse, false)
-                        border.width: 1
+                        border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
                         border.color: homeTab.cardBorder(orbCardMa.containsMouse, "#89b4fa")
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -596,14 +648,15 @@ GuideTab {
                             spacing: s(10)
 
                             Rectangle {
-                                width: s(34); height: s(34); radius: s(10)
-                                color: Qt.rgba(0.54, 0.71, 0.98, 0.18)
-                                border.width: 1
-                                border.color: Qt.rgba(0.54, 0.71, 0.98, 0.38)
+                                width: s(34); height: s(34)
+                                radius: homeTab.brutalUi ? s(8) : s(10)
+                                color: homeTab.brutalUi ? "#89b4fa" : Qt.rgba(0.54, 0.71, 0.98, 0.18)
+                                border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                border.color: homeTab.brutalUi ? homeTab.brutalInk : Qt.rgba(0.54, 0.71, 0.98, 0.38)
                                 Text {
                                     anchors.centerIn: parent
                                     text: "󰖯"
-                                    color: "#89b4fa"
+                                    color: homeTab.brutalUi ? homeTab.brutalInk : "#89b4fa"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(15)
                                 }
@@ -614,14 +667,14 @@ GuideTab {
                                 spacing: s(1)
                                 Text {
                                     text: "Orbit Overview"
-                                    color: ThemeBackend.text
+                                    color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(12)
-                                    font.bold: true
+                                    font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                 }
                                 Text {
                                     text: "Spatial Niri workspace navigator"
-                                    color: ThemeBackend.subtext0
+                                    color: homeTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(10)
                                     elide: Text.ElideRight
@@ -632,8 +685,10 @@ GuideTab {
                             Rectangle {
                                 height: s(28)
                                 implicitWidth: orbRow.implicitWidth + s(18)
-                                radius: s(14)
+                                radius: homeTab.brutalUi ? s(7) : s(14)
                                 color: orbCardMa.containsMouse ? Qt.lighter("#89b4fa", 1.08) : "#89b4fa"
+                                border.width: homeTab.brutalUi ? homeTab.brutalBorder : 0
+                                border.color: homeTab.brutalInk
                                 Behavior on color { ColorAnimation { duration: 130 } }
 
                                 RowLayout {
@@ -642,14 +697,14 @@ GuideTab {
                                     spacing: s(5)
                                     Text {
                                         text: "Open Orbit"
-                                        color: ThemeBackend.crust
+                                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.crust
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: s(10)
-                                        font.bold: true
+                                        font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                     }
                                     Text {
                                         text: "󰅂"
-                                        color: ThemeBackend.crust
+                                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.crust
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: s(11)
                                     }
@@ -672,15 +727,15 @@ GuideTab {
                         text: "󰔡"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(11)
-                        color: ThemeBackend.mauve
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.mauve
                     }
                     Text {
                         text: "QUICK TOGGLES"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(9.5)
-                        font.bold: true
+                        font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                         font.letterSpacing: 1
-                        color: ThemeBackend.subtext0
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.subtext0
                     }
                 }
 
@@ -701,12 +756,14 @@ GuideTab {
                             required property var modelData
                             Layout.fillWidth: true
                             height: s(62)
-                            radius: s(14)
+                            radius: homeTab.brutalUi ? s(10) : s(14)
                             color: homeTab.cardBg(swHov.containsMouse, false)
-                            border.width: 1
-                            border.color: modelData.val
-                                ? Qt.alpha(modelData.accent, swHov.containsMouse ? 0.65 : 0.35)
-                                : homeTab.cardBorder(swHov.containsMouse, modelData.accent)
+                            border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                            border.color: homeTab.brutalUi
+                                ? homeTab.brutalInk
+                                : (modelData.val
+                                    ? Qt.alpha(modelData.accent, swHov.containsMouse ? 0.65 : 0.35)
+                                    : homeTab.cardBorder(swHov.containsMouse, modelData.accent))
                             Behavior on color { ColorAnimation { duration: 130 } }
                             Behavior on border.color { ColorAnimation { duration: 150 } }
 
@@ -719,15 +776,20 @@ GuideTab {
                                 spacing: s(10)
 
                                 Rectangle {
-                                    width: s(34); height: s(34); radius: s(10)
-                                    color: Qt.alpha(modelData.accent, modelData.val ? 0.24 : 0.14)
-                                    border.width: 1
-                                    border.color: Qt.alpha(modelData.accent, modelData.val ? 0.5 : 0.2)
+                                    width: s(34); height: s(34)
+                                    radius: homeTab.brutalUi ? s(8) : s(10)
+                                    color: homeTab.brutalUi
+                                        ? modelData.accent
+                                        : Qt.alpha(modelData.accent, modelData.val ? 0.24 : 0.14)
+                                    border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                    border.color: homeTab.brutalUi
+                                        ? homeTab.brutalInk
+                                        : Qt.alpha(modelData.accent, modelData.val ? 0.5 : 0.2)
                                     Behavior on color { ColorAnimation { duration: 150 } }
                                     Text {
                                         anchors.centerIn: parent
                                         text: modelData.icon
-                                        color: modelData.accent
+                                        color: homeTab.brutalUi ? homeTab.brutalInk : modelData.accent
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: s(15)
                                     }
@@ -738,14 +800,14 @@ GuideTab {
                                     spacing: s(2)
                                     Text {
                                         text: modelData.label
-                                        color: ThemeBackend.text
+                                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: s(12)
-                                        font.bold: true
+                                        font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                     }
                                     Text {
                                         text: modelData.desc
-                                        color: ThemeBackend.subtext0
+                                        color: homeTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: s(10)
                                         elide: Text.ElideRight
@@ -755,10 +817,10 @@ GuideTab {
 
                                 Toggle {
                                     checked: modelData.val
-                                    accentColor: modelData.accent
-                                    baseColor: ThemeBackend.surface1
-                                    handleColor: ThemeBackend.crust
-                                    handleOffColor: ThemeBackend.text
+                                    accentColor: homeTab.brutalUi ? modelData.accent : modelData.accent
+                                    baseColor: homeTab.brutalUi ? "#ede3d7" : ThemeBackend.surface1
+                                    handleColor: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.crust
+                                    handleOffColor: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                                     onToggled: function(v) { homeTab.setObj(modelData.topKey, modelData.subKey, v); }
                                 }
                             }
@@ -779,15 +841,15 @@ GuideTab {
                         text: "󰕮"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(11)
-                        color: ThemeBackend.blue
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.blue
                     }
                     Text {
                         text: "EXPLORE SETTINGS"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(9.5)
-                        font.bold: true
+                        font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                         font.letterSpacing: 1
-                        color: ThemeBackend.subtext0
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.subtext0
                     }
                 }
 
@@ -811,9 +873,9 @@ GuideTab {
                             required property var modelData
                             Layout.fillWidth: true
                             height: s(66)
-                            radius: s(14)
+                            radius: homeTab.brutalUi ? s(10) : s(14)
                             color: homeTab.cardBg(jHov.containsMouse, jHov.containsMouse)
-                            border.width: 1
+                            border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
                             border.color: homeTab.cardBorder(jHov.containsMouse, jCard.modelData.accent)
                             scale: jHov.pressed ? 0.98 : 1.0
                             Behavior on color { ColorAnimation { duration: 140 } }
@@ -827,16 +889,21 @@ GuideTab {
                                 spacing: s(10)
 
                                 Rectangle {
-                                    width: s(36); height: s(36); radius: s(11)
-                                    color: Qt.alpha(jCard.modelData.accent, jHov.containsMouse ? 0.28 : 0.16)
-                                    border.width: 1
-                                    border.color: Qt.alpha(jCard.modelData.accent, jHov.containsMouse ? 0.6 : 0.28)
+                                    width: s(36); height: s(36)
+                                    radius: homeTab.brutalUi ? s(8) : s(11)
+                                    color: homeTab.brutalUi
+                                        ? jCard.modelData.accent
+                                        : Qt.alpha(jCard.modelData.accent, jHov.containsMouse ? 0.28 : 0.16)
+                                    border.width: homeTab.brutalUi ? homeTab.brutalBorder : 1
+                                    border.color: homeTab.brutalUi
+                                        ? homeTab.brutalInk
+                                        : Qt.alpha(jCard.modelData.accent, jHov.containsMouse ? 0.6 : 0.28)
                                     Behavior on color { ColorAnimation { duration: 140 } }
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: jCard.modelData.icon
-                                        color: jCard.modelData.accent
+                                        color: homeTab.brutalUi ? homeTab.brutalInk : jCard.modelData.accent
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: s(16)
                                     }
@@ -847,14 +914,14 @@ GuideTab {
                                     spacing: s(2)
                                     Text {
                                         text: jCard.modelData.title
-                                        color: ThemeBackend.text
+                                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: s(12)
-                                        font.bold: true
+                                        font.weight: homeTab.brutalUi ? Font.Black : Font.Bold
                                     }
                                     Text {
                                         text: jCard.modelData.desc
-                                        color: ThemeBackend.subtext0
+                                        color: homeTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: s(10)
                                         elide: Text.ElideRight
@@ -866,8 +933,10 @@ GuideTab {
                                     text: "󰅂"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(14)
-                                    color: jHov.containsMouse ? jCard.modelData.accent : ThemeBackend.overlay0
-                                    opacity: jHov.containsMouse ? 1.0 : 0.45
+                                    color: homeTab.brutalUi
+                                        ? homeTab.brutalInk
+                                        : (jHov.containsMouse ? jCard.modelData.accent : ThemeBackend.overlay0)
+                                    opacity: (homeTab.brutalUi || jHov.containsMouse) ? 1.0 : 0.45
                                     transform: Translate {
                                         x: jHov.containsMouse ? s(3) : 0
                                         Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }

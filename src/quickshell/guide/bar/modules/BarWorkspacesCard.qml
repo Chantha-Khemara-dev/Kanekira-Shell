@@ -70,7 +70,7 @@ BarModuleCard {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(10)
                             font.bold: isActive
-                            color: isActive ? ThemeBackend.crust : ThemeBackend.text
+                            color: isActive ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                         }
 
                         Text {
@@ -118,7 +118,7 @@ BarModuleCard {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(10)
                             font.bold: isActive
-                            color: isActive ? ThemeBackend.crust : ThemeBackend.text
+                            color: isActive ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                         }
 
                         Text {

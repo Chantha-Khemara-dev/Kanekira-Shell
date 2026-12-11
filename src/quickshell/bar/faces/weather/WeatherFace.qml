@@ -315,8 +315,8 @@ BarFaceBase {
         readonly property int liftSpace: 1
         readonly property int cornerRadius: Math.round(root.s(root.isCompact ? 7 : 9))
         readonly property int inner: Math.max(1, cornerRadius - borderSize)
-        readonly property int hPad: Math.round(root.s(root.isCompact ? 8 : 10))
-        readonly property int segH: Math.round(root.s(root.isCompact ? 24 : 28)) - borderSize * 2
+        readonly property int hPad: Math.round(root.s(root.isCompact ? 9 : 12))
+        readonly property int segH: Math.round(root.s(root.isCompact ? 27 : 32)) - borderSize * 2
         readonly property int vSegW: Math.max(
             Math.round(root.s(root.isCompact ? 28 : 32)),
             Math.ceil(brutalTemp.implicitWidth) + Math.round(root.s(8)))
@@ -376,7 +376,7 @@ BarFaceBase {
                         anchors.centerIn: parent
                         text: root.weatherIcon
                         font.family: ThemeBackend.iconFont
-                        font.pixelSize: Math.round(root.s(root.isCompact ? 14 : 16))
+                        font.pixelSize: Math.round(root.s(root.isCompact ? 14 : 17))
                         color: brutalChip.ink
                     }
                 }
@@ -385,7 +385,7 @@ BarFaceBase {
                 Rectangle {
                     width: root.isVertical
                         ? brutalChip.vSegW
-                        : Math.max(Math.round(root.s(root.isCompact ? 32 : 36)),
+                        : Math.max(Math.round(root.s(root.isCompact ? 34 : 40)),
                                    Math.ceil(brutalTemp.implicitWidth) + brutalChip.hPad * 2)
                     height: brutalChip.segH
                     color: bgMouse.containsMouse ? brutalChip.hoverFill : brutalChip.cream
@@ -413,7 +413,7 @@ BarFaceBase {
                         font.family: brutalChip.uiFont
                         font.pixelSize: Math.round(root.s(root.isVertical
                             ? (root.isCompact ? 10 : 11)
-                            : (root.isCompact ? 12 : 14)))
+                            : (root.isCompact ? 13 : 15)))
                         font.weight: Font.Bold
                         font.features: { "tnum": 1 }
                         color: brutalChip.ink

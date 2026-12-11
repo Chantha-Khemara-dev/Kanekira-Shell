@@ -27,11 +27,14 @@ RowLayout {
         Layout.minimumWidth: rootObj.s(230)
         Layout.fillHeight: true
         implicitHeight: timeLayout.implicitHeight + rootObj.s(32)
-        radius: ThemeBackend.borderRadius
-        color: timeGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+        radius: stats.tab.wbCardRadius
+        border.width: stats.tab.wbCardBorderWidth
+        border.color: stats.tab.wbCardBorder
+        color: timeGlass.active ? "transparent" : stats.tab.wbCardBg
 
         GlassFill {
             id: timeGlass
+            allowed: !ThemeBackend.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -93,7 +96,7 @@ RowLayout {
                     Layout.fillWidth: true
                     Layout.preferredHeight: rootObj.s(6)
                     radius: height / 2
-                    color: ThemeBackend.surface1
+                    color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.16) : ThemeBackend.surface1
 
                     Rectangle {
                         height: parent.height
@@ -135,11 +138,14 @@ RowLayout {
             Layout.preferredWidth: rootObj.s(125)
             Layout.minimumWidth: rootObj.s(100)
             Layout.fillHeight: true
-            radius: ThemeBackend.borderRadius
-            color: cardGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+            radius: stats.tab.wbCardRadius
+            border.width: stats.tab.wbCardBorderWidth
+            border.color: stats.tab.wbCardBorder
+            color: cardGlass.active ? "transparent" : stats.tab.wbCardBg
 
             GlassFill {
                 id: cardGlass
+                allowed: !ThemeBackend.brutalUi
                 anchors.fill: parent
                 radius: parent.radius
                 tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)

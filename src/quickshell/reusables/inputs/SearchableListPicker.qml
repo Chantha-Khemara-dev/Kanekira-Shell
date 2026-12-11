@@ -27,6 +27,7 @@ GuideModal {
     property var isSelectedFn: null
 
     readonly property alias searchInput: searchInput
+    readonly property bool brutalUi: ThemeBackend.brutalUi
 
     readonly property var filteredItems: {
         let q = picker.query.trim().toLowerCase();
@@ -164,7 +165,7 @@ GuideModal {
                 readonly property bool isSelected: picker._itemSelected(modelData)
                 readonly property bool pressed: rowMa.pressed
                 readonly property bool lensWanted: rowMa.containsMouse
-                readonly property color contentOnSelected: rowGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                readonly property color contentOnSelected: picker.brutalUi ? ThemeBackend.brutalInk : (rowGlass.active ? ThemeBackend.text : ThemeBackend.crust)
                 readonly property string itemTitle: String(modelData.title || modelData.name || modelData.id || "")
                 readonly property string itemSubtitle: String(modelData.subtitle || modelData.comment || modelData.id || "")
                 readonly property string itemIconSource: String(modelData.iconSource || "")
@@ -173,7 +174,9 @@ GuideModal {
                 width: pickerList.width - picker.s(6)
                 height: picker.s(44)
                 radius: ThemeBackend.borderRadius
-                color: rowGlass.active ? "transparent" : (isSelected ? ThemeBackend.mauve : ((rowMa.containsMouse && !pickerLens.glassActive) ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.surface0, 0.25)))
+                border.width: picker.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
+                color: rowGlass.active ? "transparent" : (picker.brutalUi ? (isSelected ? ThemeBackend.mauve : (rowMa.containsMouse ? ThemeBackend.brutalCreamAlt : ThemeBackend.brutalCream)) : (isSelected ? ThemeBackend.mauve : ((rowMa.containsMouse && !pickerLens.glassActive) ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.surface0, 0.25))))
 
                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -189,7 +192,7 @@ GuideModal {
                     id: rowGlass
                     anchors.fill: parent
                     radius: parent.radius
-                    allowed: row.isSelected || (rowMa.containsMouse && !pickerLens.glassActive)
+                    allowed: !picker.brutalUi && (row.isSelected || (rowMa.containsMouse && !pickerLens.glassActive))
                     forceClear: row.isSelected
                     tintColor: row.isSelected ? ThemeBackend.text : ThemeBackend.surface0
                     tintAmount: row.isSelected ? 0.1 : 0.3
@@ -208,7 +211,9 @@ GuideModal {
                         implicitHeight: picker.s(28)
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(picker.s(28) * 0.28)
-                        color: iconGlass.active ? "transparent" : (row.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)) : ThemeBackend.surface0)
+                        border.width: picker.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                        border.color: ThemeBackend.brutalInk
+                        color: iconGlass.active ? "transparent" : (picker.brutalUi ? ThemeBackend.brutalCream : (row.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)) : ThemeBackend.surface0))
                         clip: true
 
                         GlassFill {
@@ -216,6 +221,7 @@ GuideModal {
                             anchors.fill: parent
                             radius: parent.radius
                             forceClear: row.isSelected
+                            allowed: !picker.brutalUi
                             tintColor: row.isSelected ? ThemeBackend.text : ThemeBackend.surface2
                             tintAmount: row.isSelected ? 0.1 : 0.3
                         }
@@ -242,7 +248,7 @@ GuideModal {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: row.itemIconGlyph !== "" ? picker.s(14) : picker.s(12)
                             font.bold: row.itemIconGlyph === ""
-                            color: row.isSelected ? (rowGlass.active ? ThemeBackend.text : ThemeBackend.mauve) : ThemeBackend.text
+                            color: picker.brutalUi ? ThemeBackend.brutalInk : (row.isSelected ? (rowGlass.active ? ThemeBackend.text : ThemeBackend.mauve) : ThemeBackend.text)
                         }
                     }
 
@@ -256,7 +262,7 @@ GuideModal {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: picker.s(11)
                             font.weight: row.isSelected ? Font.Bold : Font.Medium
-                            color: row.isSelected ? row.contentOnSelected : ThemeBackend.text
+                            color: picker.brutalUi ? (row.isSelected ? row.contentOnSelected : ThemeBackend.brutalInk) : (row.isSelected ? row.contentOnSelected : ThemeBackend.text)
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -266,7 +272,7 @@ GuideModal {
                             text: row.itemSubtitle
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: picker.s(9)
-                            color: row.isSelected ? row.contentOnSelected : ThemeBackend.subtext0
+                            color: picker.brutalUi ? (row.isSelected ? row.contentOnSelected : ThemeBackend.brutalInkSub) : (row.isSelected ? row.contentOnSelected : ThemeBackend.subtext0)
                             opacity: row.isSelected ? 0.9 : 0.85
                             elide: Text.ElideMiddle
                             Layout.fillWidth: true
@@ -310,7 +316,7 @@ GuideModal {
                     text: picker.emptyText
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: picker.s(11)
-                    color: ThemeBackend.subtext0
+                    color: picker.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                 }
             }
         }

@@ -20,6 +20,7 @@ FocusScope {
     property color errorColor: ThemeBackend.red
     property color successColor: ThemeBackend.green ?? "#a6e3a1"
     property color busyColor: ThemeBackend.peach
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property color lockBoxColor: ThemeBackend.surface1 ?? Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.08)
 
     property real cornerRadius: ThemeBackend.borderRadius ?? 12
@@ -86,7 +87,7 @@ FocusScope {
     property int lockButtonSize: Math.max(20, root.height - 8)
 
     readonly property color activeSignalColor: root.showError ? root.errorColor : (root.showSuccess ? root.successColor : (root.isBusy ? root.busyColor : root.accentColor))
-    property color caretColor: root.activeSignalColor
+    property color caretColor: root.brutalUi ? ThemeBackend.brutalInk : root.activeSignalColor
 
     property string keySound: "reusables/input/type.wav"
     property string errorSound: "reusables/inputfield/error.wav"
@@ -377,9 +378,23 @@ FocusScope {
         transform: Translate { id: shakeT; x: 0 }
 
         Rectangle {
+            visible: root.brutalUi
+            anchors.fill: parent
+            anchors.leftMargin: 2
+            anchors.topMargin: 2
+            anchors.rightMargin: -2
+            anchors.bottomMargin: -2
+            radius: root.cornerRadius
+            color: ThemeBackend.brutalInk
+            opacity: root.enabled ? 1.0 : 0.5
+        }
+
+        Rectangle {
             id: bgShape
             anchors.fill: parent
             radius: root.cornerRadius
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+            border.color: root.showError && root.brutalUi ? root.errorColor : ThemeBackend.brutalInk
             clip: true
             opacity: root.enabled ? 1.0 : 0.5
             readonly property color stateColor: {
@@ -388,13 +403,14 @@ FocusScope {
                 if (root.isHoveredOrHighlighted) return root.hoverColor;
                 return root.baseColor;
             }
-            color: glass.active ? "transparent" : stateColor
+            color: glass.active ? "transparent" : (root.brutalUi ? ((root.hasFocus || root.isHoveredOrHighlighted) ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt) : stateColor)
             Behavior on color { ColorAnimation { duration: 150 } }
 
             GlassFill {
                 id: glass
                 anchors.fill: parent
                 radius: parent.radius
+                allowed: !root.brutalUi
                 tintColor: bgShape.stateColor
                 tintAmount: root.hasFocus ? 0.38 : 0.26
                 press: root.hasFocus ? 0.55 : (root.isHoveredOrHighlighted ? 0.2 : 0)
@@ -669,7 +685,7 @@ FocusScope {
                             width: chevronWrapper.dotSize
                             height: chevronWrapper.dotSize
                             radius: width / 2
-                            color: root.baseColor
+                            color: root.brutalUi ? (((0.2126 * submitButton.currentAccent.r + 0.7152 * submitButton.currentAccent.g + 0.0722 * submitButton.currentAccent.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : root.baseColor
                             antialiasing: true
                             Behavior on color { ColorAnimation { duration: 150 } }
                         }
@@ -682,7 +698,7 @@ FocusScope {
                             radius: height / 2
                             transformOrigin: Item.Left
                             rotation: 40
-                            color: root.baseColor
+                            color: root.brutalUi ? (((0.2126 * submitButton.currentAccent.r + 0.7152 * submitButton.currentAccent.g + 0.0722 * submitButton.currentAccent.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : root.baseColor
                             antialiasing: true
                             Behavior on color { ColorAnimation { duration: 150 } }
                         }
@@ -695,7 +711,7 @@ FocusScope {
                             radius: height / 2
                             transformOrigin: Item.Left
                             rotation: -40
-                            color: root.baseColor
+                            color: root.brutalUi ? (((0.2126 * submitButton.currentAccent.r + 0.7152 * submitButton.currentAccent.g + 0.0722 * submitButton.currentAccent.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : root.baseColor
                             antialiasing: true
                             Behavior on color { ColorAnimation { duration: 150 } }
                         }
@@ -745,7 +761,7 @@ FocusScope {
                 text: root.placeholderText
                 font.family: root.fontFamily
                 font.pixelSize: root.fontPixelSize
-                color: root.subTextColor
+                color: root.brutalUi ? ThemeBackend.brutalInkSub : root.subTextColor
                 opacity: (innerInput.text.length === 0 && !root.hasFocus && charModel.count === 0) ? 0.45 : 0.0
                 x: root.computeRowX(implicitWidth, fieldArea.width)
                 anchors.verticalCenter: parent.verticalCenter
@@ -882,7 +898,7 @@ FocusScope {
                         height: width
                         radius: Math.round(width * 0.24)
 
-                        color: root.textColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                         antialiasing: true
 
                         property real dotPop: 1.0
@@ -922,7 +938,7 @@ FocusScope {
                         id: charText
                         anchors.centerIn: parent
                         text: charSlot.glyph
-                        color: root.textColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
 
                         font.family: root.fontFamily
                         font.pixelSize: root.fontPixelSize

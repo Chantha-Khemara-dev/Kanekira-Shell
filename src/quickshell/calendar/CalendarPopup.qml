@@ -22,14 +22,25 @@ Item {
     implicitWidth: vertical ? window.s(380) : window.s(1080)
     implicitHeight: vertical ? window.s(980) : window.s(420)
 
-    readonly property real panelRadius: Math.min(ThemeBackend.borderRadius, window.s(28))
-    readonly property real calendarCardRadius: Math.min(ThemeBackend.borderRadius, window.s(26))
+    readonly property real panelRadius: brutal ? window.s(16) : Math.min(ThemeBackend.borderRadius, window.s(28))
+    readonly property real calendarCardRadius: brutal ? window.s(12) : Math.min(ThemeBackend.borderRadius, window.s(26))
     readonly property real calendarNavRadius: Math.max(window.s(8), calendarCardRadius - window.s(12))
-    property color backgroundColor: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+    property color backgroundColor: brutal ? "#fff8f0" : Qt.alpha(window.onAccent, ThemeBackend.elementOpacity)
     property real cornerTopLeft: panelRadius
     property real cornerTopRight: panelRadius
     property real cornerBottomLeft: panelRadius
     property real cornerBottomRight: panelRadius
+
+    // Neo-Brutal: follows Settings > Modules > Time & date > style
+    readonly property bool brutal: typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
+        && Config.rawSettings.bar.timeStyle === "brutal"
+    readonly property int bw: Math.max(2, Math.round(s(2)))
+    readonly property color fg: brutal ? "#1a1a1a" : ThemeBackend.text
+    readonly property color fgMuted: brutal ? "#5a5a63" : ThemeBackend.overlay1
+    readonly property color fgFaint: brutal ? "#b9b4ad" : ThemeBackend.surface0
+    readonly property color surf: brutal ? "#ffffff" : ThemeBackend.surface0
+    readonly property color onAccent: brutal ? "#1a1a1a" : ThemeBackend.base
+    readonly property color hlColor: brutal ? "#ffe66d" : textAccent
 
     Shortcut {
         sequence: "Left"
@@ -84,7 +95,7 @@ Item {
         return ThemeBackend.mauve;
     }
 
-    readonly property color textAccent: Qt.tint(window.timeAccent, Qt.alpha(ThemeBackend.text, 0.35))
+    readonly property color textAccent: brutal ? "#ff6b6b" : Qt.tint(window.timeAccent, Qt.alpha(window.fg, 0.35))
 
     property bool startupComplete: false
     property real introAmbient: 0
@@ -215,10 +226,10 @@ Item {
 
     property bool isTempAnimating: tempAnim.running
     property color tempGlowColor: {
-        if (!isTempAnimating || !window.startupComplete) return ThemeBackend.text;
+        if (!isTempAnimating || !window.startupComplete) return window.fg;
         if (window.targetTemp > window.displayedTemp) return ThemeBackend.red;
         if (window.targetTemp < window.displayedTemp) return ThemeBackend.blue;
-        return ThemeBackend.text;
+        return window.fg;
     }
 
     readonly property string heroIcon: {
@@ -490,7 +501,7 @@ Item {
         radius: width / 2
         x: parent.width * fx - width / 2
         y: parent.height * fy - height / 2
-        opacity: strength * window.introAmbient
+        opacity: window.brutal ? 0 : strength * window.introAmbient
         visible: opacity > 0
         Behavior on color { ColorAnimation { duration: 1000 } }
 
@@ -533,6 +544,8 @@ Item {
             bottomLeftRadius: window.cornerBottomLeft
             bottomRightRadius: window.cornerBottomRight
             color: window.backgroundColor
+            border.width: window.brutal ? window.s(3) : 0
+            border.color: window.fg
             clip: true
 
             Blob {
@@ -594,7 +607,7 @@ Item {
                     readonly property bool todayCell: isToday
                     readonly property bool hovered: dayHover.hovered
                     readonly property color accentColor: isToday ? (Festive.decorations ? Festive.red : window.textAccent) : "transparent"
-                    readonly property color displayTextColor: isToday ? (Festive.decorations ? Festive.cream : ThemeBackend.base) : (isCurrentMonth ? ThemeBackend.text : ThemeBackend.surface0)
+                    readonly property color displayTextColor: isToday ? (Festive.decorations ? Festive.cream : window.onAccent) : (isCurrentMonth ? window.fg : window.fgFaint)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 1
@@ -602,6 +615,8 @@ Item {
                     z: todayCell && Festive.decorations ? 2 : 0
                     radius: window.s(5)
                     clip: true
+                    border.width: (window.brutal && isToday) ? window.bw : 0
+                    border.color: window.fg
                     color: hovered ? Qt.darker(accentColor, 1.14) : accentColor
                     scale: hovered ? 1.015 : 1.0
                     Behavior on color { ColorAnimation { duration: 150 } }
@@ -630,11 +645,11 @@ Item {
                     id: dayCell
                     readonly property bool todayCell: isToday
                     readonly property bool hovered: dayHover.hovered
-                    readonly property color accentColor: isToday ? (Festive.decorations ? Festive.red : window.textAccent) : (!isCurrentMonth ? ThemeBackend.surface0 : "transparent")
+                    readonly property color accentColor: isToday ? (Festive.decorations ? Festive.red : window.textAccent) : (!isCurrentMonth ? window.surf : "transparent")
                     readonly property bool needsGlass: isToday || !isCurrentMonth
                     readonly property bool glassActive: dayGlassLoader.item !== null && dayGlassLoader.item.active
-                    readonly property color rawTextColor: isCurrentMonth ? ThemeBackend.text : ThemeBackend.subtext0
-                    readonly property color displayTextColor: (glassActive && (0.2126 * rawTextColor.r + 0.7152 * rawTextColor.g + 0.0722 * rawTextColor.b) < 0.5) ? ThemeBackend.text : rawTextColor
+                    readonly property color rawTextColor: isCurrentMonth ? window.fg : window.fgMuted
+                    readonly property color displayTextColor: (glassActive && (0.2126 * rawTextColor.r + 0.7152 * rawTextColor.g + 0.0722 * rawTextColor.b) < 0.5) ? window.fg : rawTextColor
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 1
@@ -701,17 +716,20 @@ Item {
                     Layout.preferredWidth: window.s(270)
                     Layout.preferredHeight: window.vertical ? window.s(290) : window.s(330)
                     Layout.alignment: Qt.AlignVCenter
-                    color: calendarGlass.active ? "transparent" : (Festive.decorations ? Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)), 0.28) : Qt.alpha(ThemeBackend.surface0, 0.2))
+                    color: window.brutal ? "#ffffff" : calendarGlass.active ? "transparent" : (Festive.decorations ? Qt.alpha(Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)), 0.28) : Qt.alpha(window.surf, 0.2))
                     radius: window.calendarCardRadius
+                    border.width: window.brutal ? window.bw : 0
+                    border.color: window.fg
 
                     opacity: window.introCalendar
                     transform: Translate { x: -window.s(40) * (1.0 - window.introCalendar) }
 
                     GlassFill {
                         id: calendarGlass
+                        allowed: !window.brutal
                         anchors.fill: parent
                         radius: parent.radius
-                        tintColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : ThemeBackend.surface0
+                        tintColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : window.surf
                         tintAmount: 0.25
                     }
 
@@ -757,8 +775,8 @@ Item {
                                     cornerRadius: window.calendarNavRadius
                                     buttonIcon: "󰃭"
                                     iconFontSize: window.s(14)
-                                    accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : ThemeBackend.surface0
-                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : ThemeBackend.text
+                                    accentColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : window.surf
+                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : window.fg
                                     onClicked: { if (window.targetMonthOffset !== 0) window.setMonthOffset(0) }
                                 }
 
@@ -799,8 +817,8 @@ Item {
                                     cornerRadius: window.calendarNavRadius
                                     buttonIcon: I18n.rtl ? "" : ""
                                     iconFontSize: window.s(14)
-                                    accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : ThemeBackend.surface0
-                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : ThemeBackend.text
+                                    accentColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : window.surf
+                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : window.fg
                                     onClicked: window.setMonthOffset(window.targetMonthOffset - 1)
                                 }
 
@@ -827,7 +845,7 @@ Item {
                                 font.pixelSize: window.s(14)
                                 fontSizeMode: Text.Fit
                                 minimumPixelSize: window.s(8)
-                                color: ThemeBackend.text
+                                color: window.fg
                                 horizontalAlignment: Text.AlignHCenter
 
                                 opacity: window.calendarContentOpacity
@@ -857,8 +875,8 @@ Item {
                                     cornerRadius: window.calendarNavRadius
                                     buttonIcon: I18n.rtl ? "" : ""
                                     iconFontSize: window.s(14)
-                                    accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : ThemeBackend.surface0
-                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : ThemeBackend.text
+                                    accentColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : window.surf
+                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : window.fg
                                     onClicked: window.setMonthOffset(window.targetMonthOffset + 1)
                                 }
 
@@ -893,7 +911,7 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Black
                                     font.pixelSize: window.s(11.5)
-                                    color: ThemeBackend.overlay0
+                                    color: window.fgMuted
                                     horizontalAlignment: Text.AlignHCenter
                                 }
                             }
@@ -985,6 +1003,7 @@ Item {
 
                             SunArc {
                                 id: sunArc
+                                brutal: window.brutal
                                 anchors.fill: parent
                                 anchors.topMargin: window.vertical ? window.s(8) : -window.s(16)
                                 anchors.leftMargin: window.vertical ? window.s(8) : -window.s(12)
@@ -999,7 +1018,7 @@ Item {
                                 sunsetText: window.todayData ? window.fmtClock(window.todayData.sunset) : ""
                                 trackColor: Qt.alpha(Festive.decorations ? Festive.gold : window.textAccent, 0.3)
                                 progressColor: Festive.decorations ? Festive.gold : window.textAccent
-                                labelColor: ThemeBackend.overlay1
+                                labelColor: window.fgMuted
                             }
 
                             Loader {
@@ -1084,7 +1103,7 @@ Item {
                                         let scaleFactor = Math.min(1.0, Math.pow(5 / len, 0.7));
                                         return Math.round(Math.max(window.s(32), baseSize * scaleFactor));
                                     }
-                                    color: ThemeBackend.text
+                                    color: window.fg
                                     style: Text.Outline
                                     styleColor: Qt.alpha(ThemeBackend.crust, 0.4)
 
@@ -1122,7 +1141,7 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Bold
                                     font.pixelSize: window.s(15)
-                                    color: ThemeBackend.subtext0
+                                    color: window.fgMuted
                                     opacity: 0.9
                                 }
                             }
@@ -1188,7 +1207,9 @@ Item {
                                                 id: hourPillRect
                                                 anchors.fill: parent
                                                 radius: Math.min(window.s(16), ThemeBackend.borderRadius * 1.25)
-                                                color: hourPill.glassActive ? "transparent" : (hourPill.isHighlighted ? (Festive.decorations ? Festive.green : window.textAccent) : (hrMa.containsMouse ? Qt.lighter(ThemeBackend.surface0, 1.12) : ThemeBackend.surface0))
+                                                border.width: window.brutal ? window.bw : 0
+                                                border.color: window.fg
+                                                color: hourPill.glassActive ? "transparent" : (hourPill.isHighlighted ? (Festive.decorations ? Festive.green : window.hlColor) : (hrMa.containsMouse ? Qt.lighter(window.surf, 1.12) : window.surf))
                                                 Behavior on color { enabled: hourStrip.stripSettled; ColorAnimation { duration: 150 } }
 
                                                 Loader {
@@ -1200,7 +1221,7 @@ Item {
                                                             anchors.fill: parent
                                                             radius: hourPillRect.radius
                                                             forceClear: true
-                                                            tintColor: hourPill.isHighlighted ? (Festive.decorations ? Festive.green : window.textAccent) : ThemeBackend.surface0
+                                                            tintColor: hourPill.isHighlighted ? (Festive.decorations ? Festive.green : window.textAccent) : window.surf
                                                             tintAmount: hourPill.isHighlighted ? 0.4 : 0.2
                                                             tintStrength: 1.0
                                                             press: hrMa.pressed ? 0.8 : (hrMa.containsMouse ? 0.25 : 0)
@@ -1219,7 +1240,7 @@ Item {
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Bold
                                                         font.pixelSize: window.s(10.5)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : ThemeBackend.base) : (hrMa.containsMouse || hourPill.isHighlighted ? ThemeBackend.text : ThemeBackend.overlay1)
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : window.onAccent) : (hrMa.containsMouse || hourPill.isHighlighted ? window.fg : window.fgMuted)
                                                         Behavior on color { enabled: hourStrip.stripSettled; ColorAnimation { duration: 150 } }
                                                     }
 
@@ -1228,7 +1249,7 @@ Item {
                                                         text: hourPill.slotData ? (hourPill.slotData.icon || (window.dayData ? window.dayData.icon : "")) : ""
                                                         font.family: ThemeBackend.fontFamily
                                                         font.pixelSize: window.s(16)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : ThemeBackend.base) : (hourPill.slotData ? (hourPill.slotData.hex || ThemeBackend.text) : ThemeBackend.text)
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : window.onAccent) : (hourPill.slotData ? (hourPill.slotData.hex || window.fg) : window.fg)
                                                     }
 
                                                     Text {
@@ -1237,7 +1258,7 @@ Item {
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Black
                                                         font.pixelSize: window.s(12)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : ThemeBackend.base) : ThemeBackend.text
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : window.onAccent) : window.fg
                                                     }
                                                 }
 
@@ -1304,8 +1325,8 @@ Item {
                                 cornerRadius: window.s(8)
                                 buttonIcon: I18n.rtl ? "" : ""
                                 iconFontSize: window.s(12)
-                                accentColor: ThemeBackend.surface0
-                                textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay1
+                                accentColor: window.surf
+                                textColor: isHoveredOrHighlighted ? window.textAccent : window.fgMuted
                                 onClicked: window.setWeatherView(window.targetWeatherView - 1)
                             }
 
@@ -1318,7 +1339,7 @@ Item {
                                 font.pixelSize: window.s(14)
                                 fontSizeMode: Text.Fit
                                 minimumPixelSize: window.s(8)
-                                color: ThemeBackend.text
+                                color: window.fg
                             }
 
                             IconButton {
@@ -1328,8 +1349,8 @@ Item {
                                 cornerRadius: window.s(8)
                                 buttonIcon: I18n.rtl ? "" : ""
                                 iconFontSize: window.s(12)
-                                accentColor: ThemeBackend.surface0
-                                textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay1
+                                accentColor: window.surf
+                                textColor: isHoveredOrHighlighted ? window.textAccent : window.fgMuted
                                 onClicked: window.setWeatherView(window.targetWeatherView + 1)
                             }
                         }
@@ -1359,7 +1380,7 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.weight: Font.Bold
                                 font.pixelSize: window.s(14)
-                                color: ThemeBackend.text
+                                color: window.fg
                                 elide: Text.ElideRight
                                 visible: text !== ""
                             }
@@ -1416,7 +1437,9 @@ Item {
                                 scale: 1.0 + 0.1 * lift
                                 transformOrigin: Item.Center
                                 visible: dayRepeater.count > 0
-                                color: dayHighlightGlass.active ? "transparent" : Qt.alpha(Festive.decorations ? Festive.red : window.textAccent, 0.2)
+                                color: dayHighlightGlass.active ? "transparent" : (window.brutal ? window.hlColor : Qt.alpha(Festive.decorations ? Festive.red : window.textAccent, 0.2))
+                                border.width: window.brutal ? window.bw : 0
+                                border.color: window.fg
                                 Behavior on color { ColorAnimation { duration: 150 } }
 
                                 GlassFill {
@@ -1478,7 +1501,7 @@ Item {
                                         readonly property real span: Math.max(0.0001, window.rangeMax - window.rangeMin)
 
                                         radius: window.s(9)
-                                        color: (selected || glassActive) ? "transparent" : (dayMa.containsMouse ? Qt.alpha(ThemeBackend.surface0, 0.6) : "transparent")
+                                        color: (selected || glassActive) ? "transparent" : (dayMa.containsMouse ? Qt.alpha(window.surf, 0.6) : "transparent")
                                         Behavior on color { ColorAnimation { duration: 150 } }
 
                                         Loader {
@@ -1490,7 +1513,7 @@ Item {
                                                     anchors.fill: parent
                                                     radius: dayCell.radius
                                                     forceClear: true
-                                                    tintColor: ThemeBackend.surface0
+                                                    tintColor: window.surf
                                                     tintAmount: 0.2
                                                     tintStrength: 1.0
                                                     press: dayMa.pressed ? 0.8 : 0.25
@@ -1509,7 +1532,7 @@ Item {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.weight: Font.Black
                                                 font.pixelSize: window.s(10.5)
-                                                color: dayCell.selected ? ThemeBackend.text : ThemeBackend.overlay1
+                                                color: dayCell.selected ? window.fg : window.fgMuted
                                                 horizontalAlignment: Text.AlignHCenter
                                                 elide: Text.ElideRight
                                             }
@@ -1519,7 +1542,7 @@ Item {
                                                 text: modelData.icon || ""
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: window.s(15)
-                                                color: modelData.hex || ThemeBackend.text
+                                                color: modelData.hex || window.fg
                                                 horizontalAlignment: Text.AlignHCenter
                                             }
 
@@ -1532,7 +1555,7 @@ Item {
                                                 Rectangle {
                                                     anchors.fill: parent
                                                     radius: height / 2
-                                                    color: Qt.alpha(ThemeBackend.overlay0, 0.3)
+                                                    color: Qt.alpha(window.fgMuted, 0.3)
                                                 }
 
                                                 Rectangle {
@@ -1551,7 +1574,7 @@ Item {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.weight: Font.Bold
                                                 font.pixelSize: window.s(10.5)
-                                                color: ThemeBackend.text
+                                                color: window.fg
                                                 horizontalAlignment: Text.AlignHCenter
                                             }
                                         }
@@ -1597,8 +1620,8 @@ Item {
                                     iconFontSize: window.s(14)
                                     textFontSize: window.s(11.5)
 
-                                    accentColor: ThemeBackend.surface0
-                                    textColor: isHoveredOrHighlighted ? window.textAccent : ThemeBackend.overlay0
+                                    accentColor: window.surf
+                                    textColor: isHoveredOrHighlighted ? window.textAccent : window.fgMuted
                                 }
                             }
                         }

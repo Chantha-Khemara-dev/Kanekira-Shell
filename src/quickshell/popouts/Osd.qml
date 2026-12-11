@@ -41,6 +41,7 @@ PanelWindow {
         return ThemeBackend.luma(c) > 0.45 ? Qt.darker(c, 2.2) : c;
     }
 
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property color briColor: osdAccent(ThemeBackend.mauve, 1.1)
     readonly property color volColor: osdAccent(ThemeBackend.sapphire, 1.5)
     readonly property color micColor: osdAccent(ThemeBackend.mauve, 1.3)
@@ -508,7 +509,9 @@ PanelWindow {
                     Layout.preferredWidth: osdWindow.s(28)
                     Layout.preferredHeight: osdWindow.s(22)
                     radius: osdWindow.s(6)
-                    color: osdWindow.isToggleActive ? Qt.rgba(osdWindow.toggleActiveColor.r, osdWindow.toggleActiveColor.g, osdWindow.toggleActiveColor.b, 0.2) : ThemeBackend.surface1
+                    border.width: osdWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                    border.color: ThemeBackend.brutalInk
+                    color: osdWindow.brutalUi ? (osdWindow.isToggleActive ? Qt.rgba(osdWindow.toggleActiveColor.r, osdWindow.toggleActiveColor.g, osdWindow.toggleActiveColor.b, 0.45) : ThemeBackend.brutalCreamAlt) : (osdWindow.isToggleActive ? Qt.rgba(osdWindow.toggleActiveColor.r, osdWindow.toggleActiveColor.g, osdWindow.toggleActiveColor.b, 0.2) : ThemeBackend.surface1)
 
                     Text {
                         anchors.centerIn: parent
@@ -516,7 +519,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.s(10)
                         font.bold: true
-                        color: osdWindow.isToggleActive ? osdWindow.toggleActiveColor : ThemeBackend.overlay0
+                        color: osdWindow.brutalUi ? ThemeBackend.brutalInk : (osdWindow.isToggleActive ? osdWindow.toggleActiveColor : ThemeBackend.overlay0)
                     }
                 }
 
@@ -594,7 +597,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(11) : osdWindow.s(13))
                         font.bold: true
-                        color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
+                        color: osdWindow.brutalUi ? ThemeBackend.brutalInkSub : (osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text)
                     }
                 }
             }
@@ -689,7 +692,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.isMinimalStyle ? osdWindow.s(11) : (osdWindow.isCompactStyle ? osdWindow.s(12) : osdWindow.s(14))
                         font.bold: true
-                        color: ThemeBackend.text
+                        color: osdWindow.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                         elide: Text.ElideRight
                     }
 
@@ -816,7 +819,7 @@ PanelWindow {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: osdWindow.isMinimalStyle ? osdWindow.s(10) : (osdWindow.isCompactStyle ? osdWindow.s(11) : osdWindow.s(13))
                         font.bold: true
-                        color: osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text
+                        color: osdWindow.brutalUi ? ThemeBackend.brutalInkSub : (osdWindow.isMutedState ? ThemeBackend.overlay0 : ThemeBackend.text)
                     }
                 }
             }

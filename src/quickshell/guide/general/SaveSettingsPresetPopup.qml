@@ -10,7 +10,8 @@ Popup {
     x: parent && parent.width > 0 ? Math.max(0, Math.round((parent.width - width) / 2)) : 0
     y: parent && parent.height > 0 ? Math.max(0, Math.round((parent.height - height) / 2)) : 0
     modal: true
-    dim: true
+    dim: !savePresetPopup.brutalUi
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     width: rootObj ? Math.min(rootObj.width - rootObj.s(32), rootObj.s(480)) : 480
     padding: rootObj ? rootObj.s(20) : 20
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
@@ -46,12 +47,15 @@ Popup {
 
     background: Rectangle {
         radius: ThemeBackend.clampedBorderRadius
-        color: gf1.active ? "transparent" : ThemeBackend.base
+        border.width: savePresetPopup.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
+        color: gf1.active ? "transparent" : (savePresetPopup.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.base)
 
         GlassFill {
             id: gf1
             anchors.fill: parent
             radius: parent.radius
+            allowed: !savePresetPopup.brutalUi
             tintColor: ThemeBackend.base
             tintAmount: 0.25
         }
@@ -65,7 +69,7 @@ Popup {
 
             Text {
                 text: I18n.t("guide.general.presets.save.button", "Save preset")
-                color: ThemeBackend.text
+                color: savePresetPopup.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj ? rootObj.s(16) : 16
                 font.bold: true

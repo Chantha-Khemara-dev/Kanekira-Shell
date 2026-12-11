@@ -103,13 +103,13 @@ GuideTab {
             font.pixelSize: rootObj.s(10)
             font.bold: true
             font.letterSpacing: 0.9
-            color: ThemeBackend.subtext0
+            color: overlayTab.isBrutal ? overlayTab.brutalInkSub : ThemeBackend.subtext0
         }
         Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: rootObj.s(4)
-            height: 1
-            color: ThemeBackend.subtleBorder(0.06)
+            height: overlayTab.isBrutal ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 1
+            color: overlayTab.isBrutal ? overlayTab.brutalInk : ThemeBackend.subtleBorder(0.06)
         }
     }
 
@@ -586,7 +586,7 @@ GuideTab {
                                 buttonText: isPinned ? "Pinned" : "Pin"
                                 textFontSize: rootObj.s(10)
                                 accentColor: isPinned ? ThemeBackend.teal : ThemeBackend.surface0
-                                textColor: isPinned ? ThemeBackend.crust : ThemeBackend.text
+                                textColor: isPinned ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                                 onClicked: OverlayContext.setEntryProp(wid, "pinned", !isPinned)
                             }
 

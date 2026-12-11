@@ -45,11 +45,14 @@ SettingsRow {
         Layout.alignment: Qt.AlignVCenter
         implicitHeight: rootObj.s(32)
         implicitWidth: row.tab.isCustomPos ? (notifCustomPosText.implicitWidth + rootObj.s(20)) : 0
-        radius: ThemeBackend.borderRadius
-        color: gf1.active ? "transparent" : ThemeBackend.surface0
+        radius: row.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
+        border.width: row.isBrutal ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+        border.color: row.brutalInk
+        color: row.isBrutal ? row.brutalPurple : (gf1.active ? "transparent" : ThemeBackend.surface0)
 
         GlassFill {
             id: gf1
+            allowed: !row.isBrutal
             anchors.fill: parent
             radius: parent.radius
             tintColor: ThemeBackend.surface0
@@ -69,7 +72,7 @@ SettingsRow {
             font.family: ThemeBackend.fontFamily
             font.pixelSize: rootObj.s(11)
             font.bold: true
-            color: "#ffffff"
+            color: row.isBrutal ? row.brutalInk : "#ffffff"
         }
     }
 
@@ -133,8 +136,10 @@ SettingsRow {
             id: quickPosStrip
             Layout.fillWidth: true
             implicitHeight: quickPosRow.implicitHeight + rootObj.s(16)
-            radius: ThemeBackend.borderRadius
-            color: Qt.alpha(ThemeBackend.surface1, 0.35)
+            radius: row.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
+            border.width: row.isBrutal ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+            border.color: row.brutalInk
+            color: row.isBrutal ? row.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
 
             RowLayout {
                 id: quickPosRow
@@ -157,7 +162,7 @@ SettingsRow {
                         iconFont: ThemeBackend.fontFamily
                         iconFontSize: rootObj.s(15)
                         accentColor: row.tab.position === modelData.pos ? ThemeBackend.mauve : ThemeBackend.surface0
-                        textColor: row.tab.position === modelData.pos ? ThemeBackend.crust : ThemeBackend.text
+                        textColor: row.tab.position === modelData.pos ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                         onClicked: row.tab.applyPosition(modelData.h, modelData.v, modelData.pos)
                     }
                 }
@@ -184,11 +189,14 @@ SettingsRow {
                 anchors.top: parent.top
                 height: implicitHeight
                 implicitHeight: selectorInnerCol.implicitHeight + rootObj.s(24)
-                radius: ThemeBackend.borderRadius
-                color: gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.35)
+                radius: row.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+                border.width: row.isBrutal ? row.brutalBorder : 0
+                border.color: row.brutalInk
+                color: row.isBrutal ? row.brutalCreamAlt : (gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.35))
 
                 GlassFill {
                     id: gf2
+                    allowed: !row.isBrutal
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: Qt.alpha(ThemeBackend.surface1, 0.35)
@@ -225,7 +233,7 @@ SettingsRow {
                             buttonIcon: "󰕰"
                             iconFontSize: rootObj.s(13)
                             accentColor: row.tab.gridEnabled ? ThemeBackend.mauve : ThemeBackend.surface1
-                            textColor: row.tab.gridEnabled ? ThemeBackend.crust : ThemeBackend.text
+                            textColor: row.tab.gridEnabled ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                             onClicked: {
                                 row.tab.gridEnabled = !row.tab.gridEnabled;
                             }

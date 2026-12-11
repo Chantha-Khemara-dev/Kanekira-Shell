@@ -521,11 +521,14 @@ GuideTab {
                 id: presetsCard
                 Layout.fillWidth: true
                 implicitHeight: presetsCol.implicitHeight + rootObj.s(24)
-                radius: ThemeBackend.borderRadius
-                color: presetsCardGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+                radius: presetsTabRoot.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+                border.width: presetsTabRoot.isBrutal ? Math.max(2, Math.round(rootObj.s(2))) : 0
+                border.color: presetsTabRoot.brutalInk
+                color: presetsTabRoot.isBrutal ? presetsTabRoot.brutalCreamAlt : (presetsCardGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
 
                 GlassFill {
                     id: presetsCardGlass
+                    allowed: !presetsTabRoot.isBrutal
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -571,7 +574,7 @@ GuideTab {
                             text: I18n.t("guide.general.presets.empty", "No presets yet. Save your current setup to create one")
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(12)
-                            color: ThemeBackend.subtext0
+                            color: presetsTabRoot.isBrutal ? presetsTabRoot.brutalInkSub : ThemeBackend.subtext0
                         }
                     }
                 }

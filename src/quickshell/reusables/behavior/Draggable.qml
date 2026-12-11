@@ -29,6 +29,7 @@ Item {
     property color handleHoverColor: Qt.lighter(root.handleColor, 1.15)
     property color handleDragColor: Qt.lighter(root.handleColor, 1.30)
     property color handleBorderColor: Qt.rgba(0, 0, 0, root.isDragging ? 0.20 : 0.10)
+    readonly property bool brutalUi: ThemeBackend.brutalUi
 
     readonly property real accentHue: Math.max(0, root.accentColor.hslHue)
     readonly property real accentSat: root.accentColor.hslSaturation
@@ -203,7 +204,9 @@ Item {
         id: bgTrack
         anchors.fill: parent
         radius: root.cornerRadius
-        color: trackGlass.active ? "transparent" : root.backgroundColor
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
+        color: trackGlass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : root.backgroundColor)
         opacity: root.enabled ? 1.0 : 0.5
         clip: true
 
@@ -211,6 +214,7 @@ Item {
             id: trackGlass
             anchors.fill: parent
             radius: root.cornerRadius
+            allowed: !root.brutalUi
             tintColor: root.backgroundColor
             tintAmount: 0.1
         }
@@ -236,12 +240,13 @@ Item {
                 anchors.fill: parent
                 radius: root.cornerRadius
                 visible: !fillGlass.active
+                color: "transparent"
 
                 gradient: Gradient {
                     orientation: root.vertical ? Gradient.Vertical : Gradient.Horizontal
-                    GradientStop { position: 0.0; color: root.vertical ? root.gradColor3 : root.gradColor1; Behavior on color { ColorAnimation { duration: 150 } } }
-                    GradientStop { position: 0.5; color: root.gradColor2; Behavior on color { ColorAnimation { duration: 150 } } }
-                    GradientStop { position: 1.0; color: root.vertical ? root.gradColor1 : root.gradColor3; Behavior on color { ColorAnimation { duration: 150 } } }
+                    GradientStop { position: 0.0; color: root.brutalUi ? root.gradColor1 : (root.vertical ? root.gradColor3 : root.gradColor1); Behavior on color { ColorAnimation { duration: 150 } } }
+                    GradientStop { position: 0.5; color: root.brutalUi ? root.gradColor1 : root.gradColor2; Behavior on color { ColorAnimation { duration: 150 } } }
+                    GradientStop { position: 1.0; color: root.brutalUi ? root.gradColor1 : (root.vertical ? root.gradColor1 : root.gradColor3); Behavior on color { ColorAnimation { duration: 150 } } }
                 }
             }
 
@@ -250,6 +255,7 @@ Item {
                 anchors.fill: parent
                 radius: root.cornerRadius
                 forceClear: true
+                allowed: !root.brutalUi
                 tintColor: root.accentColor
                 tintAmount: root.glassTint
                 tintStrength: 1.0
@@ -277,12 +283,15 @@ Item {
         radius: Math.min(width, height) / 2
         x: root.vertical ? (root.width - width) / 2 : root.animPosition * (root.width - width)
         y: root.vertical ? (1.0 - root.animPosition) * (root.height - height) : (root.height - height) / 2
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
         color: handleGlass.active ? "transparent" : (root.isDragging ? root.handleDragColor : (root.isHoveredOrHighlighted ? root.handleHoverColor : root.handleColor))
 
         GlassFill {
             id: handleGlass
             anchors.fill: parent
             radius: parent.radius
+            allowed: !root.brutalUi
             tintColor: root.handleColor
             tintAmount: root.glassTint * 0.8
             frost: root.glassFrost
@@ -354,7 +363,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             text: root.valueFormatter(root.effectiveValue)
-            color: root.lightHandle ? Qt.hsla(root.accentColor.hslHue, root.accentColor.hslSaturation, 0.12, 1.0) : "#ffffff"
+            color: root.brutalUi ? (((0.2126 * root.handleColor.r + 0.7152 * root.handleColor.g + 0.0722 * root.handleColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : (root.lightHandle ? Qt.hsla(root.accentColor.hslHue, root.accentColor.hslSaturation, 0.12, 1.0) : "#ffffff")
             font.family: ThemeBackend.fontFamily
             font.weight: Font.Bold
             font.pixelSize: Math.max(8, Math.round(root.handleSize * 0.42 * handle.fontScale))
@@ -390,6 +399,8 @@ Item {
             width: bubbleText.contentWidth + 16
             height: 22
             radius: 8
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+            border.color: ThemeBackend.brutalInk
             color: root.accentColor
 
             property real targetCenter: root.vertical
@@ -433,7 +444,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 text: root.valueFormatter(valueBubble.previewVal)
-                color: Qt.hsla(root.accentColor.hslHue, root.accentColor.hslSaturation, 0.12, 1.0)
+                color: root.brutalUi ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : Qt.hsla(root.accentColor.hslHue, root.accentColor.hslSaturation, 0.12, 1.0)
                 font.family: ThemeBackend.fontFamily
                 font.weight: Font.Bold
                 font.pixelSize: 11

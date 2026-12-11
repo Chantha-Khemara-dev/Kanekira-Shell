@@ -8,10 +8,37 @@ import "../reusables"
 GuideTab {
     id: hubTab
 
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { hubTab.cfgRev++; }
+        function onSettingsLoaded() { hubTab.cfgRev++; }
+        function onRawSettingsChanged() { hubTab.cfgRev++; }
+    }
+
+    readonly property bool brutalUi: {
+        void hubTab.cfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        return Boolean(gen.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     property string searchText: ""
     property string activeFilter: "all"
 
     function cardBg(hovered, elevated) {
+        if (brutalUi) {
+            return hovered ? "#ffffff" : (elevated ? brutalCreamAlt : brutalCream);
+        }
         let c = elevated ? ThemeBackend.surface1 : ThemeBackend.surface0;
         if (ThemeBackend.liquidGlass) {
             let a = elevated ? (hovered ? 0.46 : 0.34) : (hovered ? 0.40 : 0.24);
@@ -21,11 +48,13 @@ GuideTab {
     }
 
     function cardBorder(active, accent) {
+        if (brutalUi) return brutalInk;
         if (active) return Qt.alpha(accent || ThemeBackend.mauve, 0.58);
         return Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, ThemeBackend.liquidGlass ? 0.13 : 0.08);
     }
 
     function textOn(col) {
+        if (brutalUi) return brutalInk;
         return (typeof ThemeBackend.onColor === "function") ? ThemeBackend.onColor(col) : ThemeBackend.crust;
     }
 
@@ -45,15 +74,15 @@ GuideTab {
     }
 
     readonly property var catalog: [
-        { id: "orbit",     kind: "components", title: "Orbit Overview",   author: "Serpantinum", desc: "Spatial Niri workspace navigator with Orbit Studio & Shelf.",     tabKey: "orbit",            icon: "󰖯", accent: "#74c7ec" },
-        { id: "dock",      kind: "components", title: "Smart Dock",       author: "Serpantinum", desc: "Auto-hide application dock with pinned apps and hover scale.",    tabKey: "dock",             icon: "󰘔", accent: "#fab387" },
-        { id: "launcher",  kind: "components", title: "App Launcher",     author: "Serpantinum", desc: "Fast search launcher with clipboard, emoji, and calculator.",     tabKey: "launcher",         icon: "󰵆", accent: "#89b4fa" },
-        { id: "sidebar",   kind: "components", title: "Control Sidebars", author: "Serpantinum", desc: "Left & right sidebars with media, notifications & quick tools.",  tabKey: "sidebar",          icon: "󰕮", accent: "#cba6f7" },
-        { id: "ricelin",   kind: "components", title: "Ricelin Bar",      author: "Serpantinum", desc: "Modular top/side bar islands, chrome & floating pill layouts.",   tabKey: "ricelin",          icon: "󰖲", accent: "#a6e3a1" },
-        { id: "widgets",   kind: "widgets",    title: "Desktop Widgets",  author: "Serpantinum", desc: "Clock, weather, music, GitHub, uptime, calendar & snake widgets.",tabKey: "display_widgets",  icon: "󰕰", accent: "#f9e2af" },
-        { id: "wallpaper", kind: "themes",     title: "Wallpaper Engine", author: "Serpantinum", desc: "Static & live video wallpapers with automatic Matugen theming.",  tabKey: "theme_wallpapers", icon: "󰸉", accent: "#f5c2e7" },
-        { id: "theme",     kind: "themes",     title: "Themes & Colors",  author: "Serpantinum", desc: "Color palettes, Liquid Glass blur, opacity & corner radius.",     tabKey: "theme",            icon: "󰏘", accent: "#94e2d5" },
-        { id: "overlay",   kind: "components", title: "Game Overlay",     author: "Serpantinum", desc: "Performance HUD, FPS monitor, and quick gaming controls.",        tabKey: "overlay",          icon: "󰊗", accent: "#f38ba8" },
+        { id: "orbit",     kind: "components", title: "Orbit Overview",      author: "Serpantinum", desc: "Spatial Niri workspace navigator with Orbit Studio & Shelf.",     tabKey: "orbit",            icon: "󰖯", accent: "#74c7ec" },
+        { id: "dock",      kind: "components", title: "Smart Dock",          author: "Serpantinum", desc: "Auto-hide application dock with pinned apps and hover scale.",    tabKey: "dock",             icon: "󰘔", accent: "#fab387" },
+        { id: "launcher",  kind: "components", title: "App Launcher",        author: "Serpantinum", desc: "Fast search launcher with clipboard, emoji, and calculator.",     tabKey: "launcher",         icon: "󰵆", accent: "#89b4fa" },
+        { id: "sidebar",   kind: "components", title: "Control Sidebars",    author: "Serpantinum", desc: "Left & right sidebars with media, notifications & quick tools.",  tabKey: "sidebar",          icon: "󰕮", accent: "#cba6f7" },
+        { id: "ricelin",   kind: "components", title: "Ricelin Bar",         author: "Serpantinum", desc: "Modular top/side bar islands, chrome & floating pill layouts.",   tabKey: "ricelin",          icon: "󰖲", accent: "#a6e3a1" },
+        { id: "widgets",   kind: "widgets",    title: "Desktop Widgets",     author: "Serpantinum", desc: "Clock, weather, music, GitHub, uptime, calendar & snake widgets.",tabKey: "display_widgets",  icon: "󰕰", accent: "#f9e2af" },
+        { id: "wallpaper", kind: "themes",     title: "Wallpaper Engine",    author: "Serpantinum", desc: "Static & live video wallpapers with automatic Matugen theming.",  tabKey: "theme_wallpapers", icon: "󰸉", accent: "#f5c2e7" },
+        { id: "theme",     kind: "themes",     title: "Themes & Colors",     author: "Serpantinum", desc: "Color palettes, Liquid Glass blur, opacity & corner radius.",     tabKey: "theme",            icon: "󰏘", accent: "#94e2d5" },
+        { id: "overlay",   kind: "components", title: "Game Overlay",        author: "Serpantinum", desc: "Performance HUD, FPS monitor, and quick gaming controls.",        tabKey: "overlay",          icon: "󰊗", accent: "#f38ba8" },
         { id: "shortcuts", kind: "widgets",    title: "Keybind Cheat Sheet", author: "Serpantinum", desc: "Browse and search Niri & shell keyboard shortcuts.",           tabKey: "shortcuts",        icon: "󰌌", accent: "#eba0ac" }
     ]
 
@@ -101,16 +130,16 @@ GuideTab {
                 Rectangle {
                     Layout.preferredWidth: s(34)
                     Layout.preferredHeight: s(34)
-                    radius: s(10)
-                    color: Qt.alpha(ThemeBackend.mauve, 0.18)
-                    border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.mauve, 0.4)
+                    radius: hubTab.brutalUi ? s(8) : s(10)
+                    color: hubTab.brutalUi ? hubTab.brutalYellow : Qt.alpha(ThemeBackend.mauve, 0.18)
+                    border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
+                    border.color: hubTab.brutalUi ? hubTab.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.4)
                     Text {
                         anchors.centerIn: parent
                         text: "󰕮"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(16)
-                        color: ThemeBackend.mauve
+                        color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.mauve
                     }
                 }
 
@@ -119,14 +148,14 @@ GuideTab {
                     spacing: s(1)
                     Text {
                         text: "Module Hub"
-                        color: ThemeBackend.text
+                        color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(14)
-                        font.bold: true
+                        font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
                     }
                     Text {
                         text: "Explore & launch built-in Serpantinum components"
-                        color: ThemeBackend.subtext0
+                        color: hubTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(10)
                         elide: Text.ElideRight
@@ -137,9 +166,9 @@ GuideTab {
                 Rectangle {
                     implicitWidth: cntTxt.implicitWidth + s(14)
                     implicitHeight: s(24)
-                    radius: s(12)
-                    color: hubTab.cardBg(false, false)
-                    border.width: 1
+                    radius: hubTab.brutalUi ? s(7) : s(12)
+                    color: hubTab.brutalUi ? hubTab.brutalTeal : hubTab.cardBg(false, false)
+                    border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                     border.color: hubTab.cardBorder(false)
                     Text {
                         id: cntTxt
@@ -147,8 +176,8 @@ GuideTab {
                         text: hubTab.filteredCatalog.length + " / " + hubTab.catalog.length
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(9.5)
-                        font.bold: true
-                        color: ThemeBackend.subtext1
+                        font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
+                        color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.subtext1
                     }
                 }
             }
@@ -157,9 +186,9 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 height: s(40)
-                radius: s(12)
+                radius: hubTab.brutalUi ? s(9) : s(12)
                 color: hubTab.cardBg(searchInput.activeFocus, searchInput.activeFocus)
-                border.width: 1
+                border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                 border.color: hubTab.cardBorder(searchInput.activeFocus || searchInput.text.length > 0, ThemeBackend.mauve)
                 Behavior on border.color { ColorAnimation { duration: 140 } }
 
@@ -171,7 +200,9 @@ GuideTab {
 
                     Text {
                         text: "󰍉"
-                        color: searchInput.activeFocus ? ThemeBackend.mauve : ThemeBackend.subtext0
+                        color: hubTab.brutalUi
+                            ? hubTab.brutalInk
+                            : (searchInput.activeFocus ? ThemeBackend.mauve : ThemeBackend.subtext0)
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(15)
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -182,11 +213,12 @@ GuideTab {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         verticalAlignment: TextInput.AlignVCenter
-                        color: ThemeBackend.text
+                        color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12)
-                        selectionColor: Qt.alpha(ThemeBackend.mauve, 0.35)
-                        selectedTextColor: ThemeBackend.text
+                        font.weight: hubTab.brutalUi ? Font.DemiBold : Font.Normal
+                        selectionColor: hubTab.brutalUi ? hubTab.brutalYellow : Qt.alpha(ThemeBackend.mauve, 0.35)
+                        selectedTextColor: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.text
                         selectByMouse: true
                         clip: true
                         onTextChanged: hubTab.searchText = text
@@ -196,7 +228,7 @@ GuideTab {
                             verticalAlignment: Text.AlignVCenter
                             visible: searchInput.text.length === 0
                             text: "Search widgets, themes, and components…"
-                            color: ThemeBackend.overlay0
+                            color: hubTab.brutalUi ? "#6e6257" : ThemeBackend.overlay0
                             font: searchInput.font
                             elide: Text.ElideRight
                         }
@@ -206,14 +238,20 @@ GuideTab {
                         visible: searchInput.text.length > 0
                         Layout.preferredWidth: s(24)
                         Layout.preferredHeight: s(24)
-                        radius: s(7)
-                        color: clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.24) : Qt.rgba(1, 1, 1, 0.06)
+                        radius: hubTab.brutalUi ? s(6) : s(7)
+                        color: hubTab.brutalUi
+                            ? (clrMa.containsMouse ? "#ff6b6b" : hubTab.brutalCreamAlt)
+                            : (clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.24) : Qt.rgba(1, 1, 1, 0.06))
+                        border.width: hubTab.brutalUi ? 1.5 : 0
+                        border.color: hubTab.brutalInk
                         Text {
                             anchors.centerIn: parent
                             text: "󰅖"
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: s(11)
-                            color: clrMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0
+                            color: hubTab.brutalUi
+                                ? hubTab.brutalInk
+                                : (clrMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0)
                         }
                         MouseArea {
                             id: clrMa
@@ -244,13 +282,13 @@ GuideTab {
                         readonly property bool active: hubTab.activeFilter === modelData.id
                         height: s(30)
                         width: chipRow.implicitWidth + s(20)
-                        radius: s(15)
+                        radius: hubTab.brutalUi ? s(8) : s(15)
                         color: active
-                            ? ThemeBackend.mauve
+                            ? (hubTab.brutalUi ? hubTab.brutalPurple : ThemeBackend.mauve)
                             : hubTab.cardBg(chipMa.containsMouse, false)
-                        border.width: 1
+                        border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                         border.color: active
-                            ? ThemeBackend.mauve
+                            ? (hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.mauve)
                             : hubTab.cardBorder(chipMa.containsMouse, ThemeBackend.mauve)
                         Behavior on color { ColorAnimation { duration: 130 } }
 
@@ -263,30 +301,40 @@ GuideTab {
                                 text: chip.modelData.icon
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(11.5)
-                                color: chip.active ? hubTab.textOn(ThemeBackend.mauve) : ThemeBackend.subtext0
+                                color: chip.active
+                                    ? hubTab.textOn(ThemeBackend.mauve)
+                                    : (hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.subtext0)
                             }
                             Text {
                                 text: chip.modelData.label
-                                color: chip.active ? hubTab.textOn(ThemeBackend.mauve) : ThemeBackend.text
+                                color: chip.active
+                                    ? hubTab.textOn(ThemeBackend.mauve)
+                                    : (hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.text)
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(10.5)
-                                font.bold: chip.active
+                                font.weight: (chip.active || hubTab.brutalUi) ? Font.Black : Font.Normal
                             }
                             Rectangle {
                                 implicitWidth: cNum.implicitWidth + s(8)
                                 implicitHeight: s(16)
-                                radius: s(8)
-                                color: chip.active
-                                    ? Qt.rgba(0, 0, 0, 0.18)
-                                    : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                                radius: hubTab.brutalUi ? s(5) : s(8)
+                                color: hubTab.brutalUi
+                                    ? (chip.active ? hubTab.brutalYellow : "#ede3d7")
+                                    : (chip.active
+                                        ? Qt.rgba(0, 0, 0, 0.18)
+                                        : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
+                                border.width: hubTab.brutalUi ? 1.5 : 0
+                                border.color: hubTab.brutalInk
                                 Text {
                                     id: cNum
                                     anchors.centerIn: parent
                                     text: hubTab.countForKind(chip.modelData.id)
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(8.5)
-                                    font.bold: true
-                                    color: chip.active ? hubTab.textOn(ThemeBackend.mauve) : ThemeBackend.subtext0
+                                    font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
+                                    color: chip.active
+                                        ? hubTab.textOn(ThemeBackend.mauve)
+                                        : (hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.subtext0)
                                 }
                             }
                         }
@@ -307,9 +355,9 @@ GuideTab {
                 visible: hubTab.filteredCatalog.length === 0
                 Layout.fillWidth: true
                 implicitHeight: s(130)
-                radius: s(14)
+                radius: hubTab.brutalUi ? s(10) : s(14)
                 color: hubTab.cardBg(false, false)
-                border.width: 1
+                border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                 border.color: hubTab.cardBorder(false)
 
                 ColumnLayout {
@@ -320,31 +368,32 @@ GuideTab {
                         text: "󰍉"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(24)
-                        color: ThemeBackend.overlay0
+                        color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.overlay0
                     }
                     Text {
                         Layout.alignment: Qt.AlignHCenter
                         text: "No matching modules found"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(11.5)
-                        color: ThemeBackend.subtext0
+                        font.weight: hubTab.brutalUi ? Font.Black : Font.Normal
+                        color: hubTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                     }
                     Rectangle {
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: rstTxt.implicitWidth + s(18)
                         implicitHeight: s(26)
-                        radius: s(13)
-                        color: Qt.alpha(ThemeBackend.mauve, 0.22)
-                        border.width: 1
-                        border.color: Qt.alpha(ThemeBackend.mauve, 0.5)
+                        radius: hubTab.brutalUi ? s(7) : s(13)
+                        color: hubTab.brutalUi ? hubTab.brutalYellow : Qt.alpha(ThemeBackend.mauve, 0.22)
+                        border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
+                        border.color: hubTab.brutalUi ? hubTab.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.5)
                         Text {
                             id: rstTxt
                             anchors.centerIn: parent
                             text: "Reset filters"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: s(10)
-                            font.bold: true
-                            color: ThemeBackend.mauve
+                            font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
+                            color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.mauve
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -375,9 +424,9 @@ GuideTab {
 
                         Layout.fillWidth: true
                         implicitHeight: cardCol.implicitHeight + s(24)
-                        radius: s(14)
+                        radius: hubTab.brutalUi ? s(10) : s(14)
                         color: hubTab.cardBg(rowHov.containsMouse, rowHov.containsMouse)
-                        border.width: 1
+                        border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                         border.color: hubTab.cardBorder(rowHov.containsMouse, hubCard.modelData.accent)
                         scale: rowHov.pressed ? 0.985 : 1.0
                         Behavior on color { ColorAnimation { duration: 140 } }
@@ -400,16 +449,20 @@ GuideTab {
                                 Rectangle {
                                     Layout.preferredWidth: s(40)
                                     Layout.preferredHeight: s(40)
-                                    radius: s(11)
-                                    color: Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.28 : 0.16)
-                                    border.width: 1
-                                    border.color: Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.6 : 0.3)
+                                    radius: hubTab.brutalUi ? s(8) : s(11)
+                                    color: hubTab.brutalUi
+                                        ? hubCard.modelData.accent
+                                        : Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.28 : 0.16)
+                                    border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
+                                    border.color: hubTab.brutalUi
+                                        ? hubTab.brutalInk
+                                        : Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.6 : 0.3)
                                     Behavior on color { ColorAnimation { duration: 140 } }
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: hubCard.modelData.icon
-                                        color: hubCard.modelData.accent
+                                        color: hubTab.brutalUi ? hubTab.brutalInk : hubCard.modelData.accent
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: s(18)
                                     }
@@ -422,10 +475,10 @@ GuideTab {
                                     Text {
                                         Layout.fillWidth: true
                                         text: hubCard.modelData.title
-                                        color: ThemeBackend.text
+                                        color: hubTab.brutalUi ? hubTab.brutalInk : ThemeBackend.text
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: s(12.5)
-                                        font.bold: true
+                                        font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
                                         elide: Text.ElideRight
                                     }
 
@@ -436,15 +489,19 @@ GuideTab {
                                             implicitWidth: kTag.implicitWidth + s(10)
                                             implicitHeight: s(16)
                                             radius: s(5)
-                                            color: Qt.alpha(hubCard.modelData.accent, 0.15)
+                                            color: hubTab.brutalUi
+                                                ? hubCard.modelData.accent
+                                                : Qt.alpha(hubCard.modelData.accent, 0.15)
+                                            border.width: hubTab.brutalUi ? 1.5 : 0
+                                            border.color: hubTab.brutalInk
                                             Text {
                                                 id: kTag
                                                 anchors.centerIn: parent
                                                 text: hubTab.kindLabel(hubCard.modelData.kind)
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: s(7.5)
-                                                font.bold: true
-                                                color: hubCard.modelData.accent
+                                                font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
+                                                color: hubTab.brutalUi ? hubTab.brutalInk : hubCard.modelData.accent
                                             }
                                         }
 
@@ -452,7 +509,7 @@ GuideTab {
                                             text: "by " + hubCard.modelData.author
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: s(9)
-                                            color: ThemeBackend.overlay0
+                                            color: hubTab.brutalUi ? "#6e6257" : ThemeBackend.overlay0
                                             elide: Text.ElideRight
                                             Layout.fillWidth: true
                                         }
@@ -464,7 +521,7 @@ GuideTab {
                             Text {
                                 Layout.fillWidth: true
                                 text: hubCard.modelData.desc
-                                color: ThemeBackend.subtext0
+                                color: hubTab.brutalUi ? "#3d352e" : ThemeBackend.subtext0
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(10.5)
                                 wrapMode: Text.Wrap
@@ -479,19 +536,25 @@ GuideTab {
 
                                 Rectangle {
                                     Layout.fillWidth: true
-                                    height: 1
-                                    color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.06)
+                                    height: hubTab.brutalUi ? 1.5 : 1
+                                    color: hubTab.brutalUi
+                                        ? Qt.alpha(hubTab.brutalInk, 0.25)
+                                        : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.06)
                                 }
 
                                 Rectangle {
                                     height: s(26)
                                     implicitWidth: actRow.implicitWidth + s(16)
-                                    radius: s(13)
-                                    color: rowHov.containsMouse
-                                        ? hubCard.modelData.accent
-                                        : Qt.alpha(hubCard.modelData.accent, 0.15)
-                                    border.width: 1
-                                    border.color: Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.9 : 0.35)
+                                    radius: hubTab.brutalUi ? s(7) : s(13)
+                                    color: hubTab.brutalUi
+                                        ? (rowHov.containsMouse ? hubCard.modelData.accent : hubTab.brutalCreamAlt)
+                                        : (rowHov.containsMouse
+                                            ? hubCard.modelData.accent
+                                            : Qt.alpha(hubCard.modelData.accent, 0.15))
+                                    border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
+                                    border.color: hubTab.brutalUi
+                                        ? hubTab.brutalInk
+                                        : Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.9 : 0.35)
                                     Behavior on color { ColorAnimation { duration: 140 } }
 
                                     RowLayout {
@@ -500,16 +563,20 @@ GuideTab {
                                         spacing: s(4)
                                         Text {
                                             text: hubCard.isLaunch ? "Launch" : "Open"
-                                            color: rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent
+                                            color: hubTab.brutalUi
+                                                ? hubTab.brutalInk
+                                                : (rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent)
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: s(9.5)
-                                            font.bold: true
+                                            font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
                                         }
                                         Text {
                                             text: hubCard.isLaunch ? "󰐊" : "󰅂"
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: s(11)
-                                            color: rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent
+                                            color: hubTab.brutalUi
+                                                ? hubTab.brutalInk
+                                                : (rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent)
                                             transform: Translate {
                                                 x: rowHov.containsMouse ? s(2) : 0
                                                 Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }

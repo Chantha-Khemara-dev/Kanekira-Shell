@@ -28,6 +28,7 @@ PanelWindow {
     }
 
     readonly property bool festive: typeof Festive !== "undefined" && Festive.decorations
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property real cardRadius: Math.min(ThemeBackend.borderRadius || s(18), s(22))
     readonly property real cardWidth: s(388)
     readonly property real cardHeight: s(232)
@@ -182,8 +183,8 @@ PanelWindow {
             anchors.fill: parent
             radius: airpodsWindow.cardRadius
             color: "transparent"
-            border.color: airpodsWindow.festive ? Qt.alpha(Festive.gold, 0.35) : Qt.alpha(ThemeBackend.text, 0.12)
-            border.width: 1
+            border.color: airpodsWindow.brutalUi ? ThemeBackend.brutalInk : (airpodsWindow.festive ? Qt.alpha(Festive.gold, 0.35) : Qt.alpha(ThemeBackend.text, 0.12))
+            border.width: airpodsWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 1
             clip: true
 
             Loader {
@@ -233,7 +234,7 @@ PanelWindow {
                                 font.family: ThemeBackend.fontFamily
                                 font.bold: true
                                 font.pixelSize: airpodsWindow.s(16)
-                                color: ThemeBackend.text
+                                color: airpodsWindow.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                 elide: Text.ElideRight
                             }
                             Rectangle {
@@ -251,7 +252,7 @@ PanelWindow {
                             text: airpodsWindow.modeSubtitle
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: airpodsWindow.s(12)
-                            color: airpodsWindow.festive ? Qt.lighter(Festive.gold, 1.15) : ThemeBackend.subtext0
+                            color: airpodsWindow.brutalUi ? ThemeBackend.brutalInkSub : (airpodsWindow.festive ? Qt.lighter(Festive.gold, 1.15) : ThemeBackend.subtext0)
                             elide: Text.ElideRight
                         }
                     }
@@ -270,7 +271,7 @@ PanelWindow {
                             text: "×"
                             font.bold: true
                             font.pixelSize: airpodsWindow.s(14)
-                            color: ThemeBackend.subtext0
+                            color: airpodsWindow.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         }
                         MouseArea {
                             id: closeMa
@@ -370,8 +371,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     Layout.preferredHeight: airpodsWindow.s(30)
                     radius: airpodsWindow.s(10)
-                    color: Qt.alpha(ThemeBackend.mantle, 0.62)
-                    border.color: Qt.alpha(ThemeBackend.surface2, 0.45)
+                    border.width: airpodsWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+                    color: airpodsWindow.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.mantle, 0.62)
+                    border.color: airpodsWindow.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.45)
                     border.width: 1
 
                     RowLayout {
@@ -401,7 +403,7 @@ PanelWindow {
                                         text: modelData.icon
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: airpodsWindow.s(11)
-                                        color: sel ? ThemeBackend.text : ThemeBackend.subtext0
+                                        color: airpodsWindow.brutalUi ? (sel ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (sel ? ThemeBackend.text : ThemeBackend.subtext0)
                                     }
                                     Text {
                                         anchors.verticalCenter: parent.verticalCenter
@@ -409,7 +411,7 @@ PanelWindow {
                                         font.family: ThemeBackend.fontFamily
                                         font.bold: sel
                                         font.pixelSize: airpodsWindow.s(11)
-                                        color: sel ? ThemeBackend.text : ThemeBackend.subtext0
+                                        color: airpodsWindow.brutalUi ? (sel ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (sel ? ThemeBackend.text : ThemeBackend.subtext0)
                                     }
                                 }
 

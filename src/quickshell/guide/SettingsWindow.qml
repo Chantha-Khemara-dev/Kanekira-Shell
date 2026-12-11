@@ -7,11 +7,30 @@ import "../"
 FloatingWindow {
     id: settingsWin
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { settingsWin.brutalCfgRev++; }
+        function onSettingsLoaded() { settingsWin.brutalCfgRev++; }
+        function onRawSettingsChanged() { settingsWin.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void settingsWin.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalCream: ThemeBackend.brutalCream
+
     title: "Serpantinum Settings"
     implicitWidth: 1500
     implicitHeight: 900
     minimumSize: Qt.size(760, 520)
-    color: ThemeBackend.crust
+    color: settingsWin.isBrutal ? settingsWin.brutalCream : ThemeBackend.crust
     visible: false
 
     property string lastTab: ""

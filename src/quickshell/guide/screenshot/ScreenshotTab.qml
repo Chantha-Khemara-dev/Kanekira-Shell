@@ -308,7 +308,7 @@ GuideTab {
                 Layout.margins: rootObj.s(12)
                 visible: !screenshotTabRoot.loaded || !screenshotTabRoot.online || screenshotTabRoot.failed
                 wrapMode: Text.WordWrap
-                color: (screenshotTabRoot.failed || (screenshotTabRoot.loaded && !screenshotTabRoot.online)) ? ThemeBackend.red : ThemeBackend.subtext0
+                color: (screenshotTabRoot.failed || (screenshotTabRoot.loaded && !screenshotTabRoot.online)) ? ThemeBackend.red : (screenshotTabRoot.isBrutal ? screenshotTabRoot.brutalInkSub : ThemeBackend.subtext0)
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(11)
                 text: screenshotTabRoot.failed
@@ -322,8 +322,10 @@ GuideTab {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: ThemeBackend.borderRadius
-            color: Qt.alpha(ThemeBackend.surface0, 0.4)
+            radius: ThemeBackend.brutalUi ? rootObj.s(9) : ThemeBackend.borderRadius
+            border.width: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj.s(2))) : 0
+            border.color: ThemeBackend.brutalInk
+            color: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.4)
             clip: true
 
             ListView {
@@ -347,7 +349,7 @@ GuideTab {
                     contentItem: Rectangle {
                         implicitWidth: rootObj.s(4)
                         radius: rootObj.s(2)
-                        color: ThemeBackend.surface2
+                        color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.35) : ThemeBackend.surface2
                     }
                 }
 
@@ -363,8 +365,10 @@ GuideTab {
 
                     width: languageList.width
                     height: rootObj.s(48)
-                    radius: ThemeBackend.borderRadius
-                    color: Qt.alpha(ThemeBackend.surface1, 0.35)
+                    radius: ThemeBackend.brutalUi ? rootObj.s(7) : ThemeBackend.borderRadius
+                    border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+                    border.color: ThemeBackend.brutalInk
+                    color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
 
                     RowLayout {
                         anchors.fill: parent
@@ -374,7 +378,7 @@ GuideTab {
 
                         Text {
                             text: languageRow.installed ? "󰄬" : "󰗊"
-                            color: languageRow.installed ? ThemeBackend.green : ThemeBackend.subtext0
+                            color: ThemeBackend.brutalUi ? (languageRow.installed ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (languageRow.installed ? ThemeBackend.green : ThemeBackend.subtext0)
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: rootObj.s(16)
                             Layout.alignment: Qt.AlignVCenter
@@ -389,7 +393,7 @@ GuideTab {
                                 Layout.fillWidth: true
                                 text: languageRow.name
                                 elide: Text.ElideRight
-                                color: ThemeBackend.text
+                                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(12)
                             }
@@ -398,7 +402,7 @@ GuideTab {
                                 Layout.fillWidth: true
                                 text: languageRow.code + " · " + screenshotTabRoot.formatSize(languageRow.size)
                                 elide: Text.ElideRight
-                                color: ThemeBackend.subtext0
+                                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(10)
                             }
@@ -407,7 +411,7 @@ GuideTab {
                         Text {
                             visible: languageRow.isBase
                             text: I18n.t("guide.screenshot.ocr.installed", "Installed")
-                            color: ThemeBackend.subtext0
+                            color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj.s(11)
                             Layout.alignment: Qt.AlignVCenter

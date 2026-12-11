@@ -26,18 +26,21 @@ Rectangle {
     }
 
     function cellColor(val) {
-        if (val <= 0) return Qt.alpha(ThemeBackend.surface1, 0.55);
+        if (val <= 0) return ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.13) : Qt.alpha(ThemeBackend.surface1, 0.55);
         let ratio = Math.pow(Math.min(1.0, val / Math.max(chart.tab.maxWeekHour, 1)), 0.6);
         return Qt.alpha(ThemeBackend.mauve, 0.22 + 0.78 * ratio);
     }
 
     Layout.fillWidth: true
     Layout.preferredHeight: rootObj.s(280)
-    radius: ThemeBackend.borderRadius
-    color: gf8.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+    radius: chart.tab.wbCardRadius
+    border.width: chart.tab.wbCardBorderWidth
+    border.color: chart.tab.wbCardBorder
+    color: gf8.active ? "transparent" : chart.tab.wbCardBg
 
     GlassFill {
         id: gf8
+        allowed: !ThemeBackend.brutalUi
         anchors.fill: parent
         radius: parent.radius
         tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -151,7 +154,7 @@ Rectangle {
                             font.family: ThemeBackend.fontFamily
                             font.weight: Font.DemiBold
                             font.pixelSize: rootObj.s(11)
-                            color: ThemeBackend.text
+                            color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                             text: tip.active
                                 ? chart.dayNames[chart.hoverDay] + "  " + chart.tab.formatHour(chart.hoverHour) + " - " + chart.tab.formatHour(chart.hoverHour + 1) + "  " + chart.tab.formatTimeList(tip.val)
                                 : ""
@@ -234,11 +237,14 @@ Rectangle {
                     required property int index
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: ThemeBackend.borderRadius
-                    color: tileGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.35)
+                    radius: chart.tab.wbCardRadius
+                    border.width: chart.tab.wbCardBorderWidth
+                    border.color: chart.tab.wbCardBorder
+                    color: tileGlass.active ? "transparent" : (ThemeBackend.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35))
 
                     GlassFill {
                         id: tileGlass
+                        allowed: !ThemeBackend.brutalUi
                         anchors.fill: parent
                         radius: parent.radius
                         tintColor: Qt.alpha(ThemeBackend.surface1, 0.35)

@@ -10,6 +10,37 @@ import "../reusables"
 GuideTab {
     id: aboutTabRoot
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { aboutTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() { aboutTabRoot.brutalCfgRev++; }
+        function onRawSettingsChanged() { aboutTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void aboutTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
+    function brutalAccentAt(idx) {
+        const list = [brutalYellow, brutalPurple, brutalTeal, brutalCoral, brutalYellow];
+        return list[idx % list.length];
+    }
+
     property real updateTransitionProgress: Updater.updateAvailable ? 1.0 : 0.0
     Behavior on updateTransitionProgress {
         NumberAnimation {
@@ -96,7 +127,7 @@ GuideTab {
                                 source: aboutLogo
                                 brightness: 1.0
                                 colorization: 1.0
-                                colorizationColor: ThemeBackend.mauve
+                                colorizationColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalPurple : ThemeBackend.mauve
                                 autoPaddingEnabled: false
                             }
                         }
@@ -108,9 +139,9 @@ GuideTab {
                             Text {
                                 text: I18n.t("guide.about.title")
                                 font.family: ThemeBackend.fontFamily
-                                font.weight: Font.Bold
+                                font.weight: aboutTabRoot.isBrutal ? Font.Black : Font.Bold
                                 font.pixelSize: rootObj.s(22)
-                                color: ThemeBackend.text
+                                color: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
                                 Layout.alignment: Qt.AlignHCenter
                             }
 
@@ -120,8 +151,9 @@ GuideTab {
                                     author: "@ilyamiro"
                                 })
                                 font.family: ThemeBackend.fontFamily
+                                font.weight: aboutTabRoot.isBrutal ? Font.Bold : Font.Normal
                                 font.pixelSize: rootObj.s(13)
-                                color: ThemeBackend.subtext0
+                                color: aboutTabRoot.isBrutal ? "#3d352e" : ThemeBackend.subtext0
                                 Layout.alignment: Qt.AlignHCenter
                             }
                         }
@@ -150,22 +182,22 @@ GuideTab {
                             Layout.bottomMargin: rootObj.s(4)
                             text: "Update available v" + Updater.remoteVersion
                             font.family: ThemeBackend.fontFamily
-                            font.weight: Font.Bold
+                            font.weight: aboutTabRoot.isBrutal ? Font.Black : Font.Bold
                             font.pixelSize: rootObj.s(18)
-                            color: ThemeBackend.mauve
+                            color: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.mauve
                         }
 
                         ClickButton {
                             Layout.fillWidth: true
                             Layout.preferredHeight: rootObj.s(36)
                             horizontalPadding: rootObj.s(14)
-                            cornerRadius: ThemeBackend.borderRadius
+                            cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             buttonText: "Changelog"
                             textFontSize: rootObj.s(12)
                             buttonIcon: "󰈙"
                             iconFontSize: rootObj.s(16)
-                            accentColor: ThemeBackend.surface0
-                            textColor: ThemeBackend.text
+                            accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalCream : ThemeBackend.surface0
+                            textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
 
                             onTriggered: Quickshell.execDetached(["xdg-open", "https://github.com/Chantha-Khemara-dev/Kanekira-Shell/blob/main/CHANGELOG.md"])
                         }
@@ -175,12 +207,12 @@ GuideTab {
                             Layout.preferredHeight: rootObj.s(38)
                             buttonText: "Update"
                             buttonIcon: "󰚰"
-                            accentColor: ThemeBackend.green
-                            baseColor: ThemeBackend.surface0
-                            hoverColor: Qt.alpha(ThemeBackend.green, 0.15)
-                            textColor: ThemeBackend.green
-                            filledTextColor: ThemeBackend.crust
-                            cornerRadius: ThemeBackend.borderRadius
+                            accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalTeal : ThemeBackend.green
+                            baseColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalCream : ThemeBackend.surface0
+                            hoverColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalYellow : Qt.alpha(ThemeBackend.green, 0.15)
+                            textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.green
+                            filledTextColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.crust
+                            cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             textFontSize: rootObj.s(12)
                             iconFontSize: rootObj.s(16)
                             fillDuration: 1200
@@ -202,7 +234,7 @@ GuideTab {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    spacing: rootObj.s(6)
+                    spacing: rootObj.s(8)
 
                     Repeater {
                         id: hwRepeater
@@ -220,11 +252,16 @@ GuideTab {
 
                             Layout.fillWidth: true
                             implicitHeight: rowHwLayout.implicitHeight + rootObj.s(20)
-                            radius: ThemeBackend.borderRadius
-                            color: gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+                            radius: aboutTabRoot.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+                            color: aboutTabRoot.isBrutal
+                                ? aboutTabRoot.brutalCream
+                                : (gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
+                            border.width: aboutTabRoot.isBrutal ? aboutTabRoot.brutalBorder : 0
+                            border.color: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : "transparent"
 
                             GlassFill {
                                 id: gf1
+                                visible: !aboutTabRoot.isBrutal
                                 anchors.fill: parent
                                 radius: parent.radius
                                 tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -242,21 +279,23 @@ GuideTab {
 
                                 IconButton {
                                     enabled: false
+                                    decorative: true
                                     size: rootObj.s(32)
                                     Layout.preferredWidth: rootObj.s(32)
                                     Layout.preferredHeight: rootObj.s(32)
                                     Layout.alignment: Qt.AlignVCenter
-                                    cornerRadius: ThemeBackend.borderRadius
+                                    cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                                     buttonIcon: modelData.icon
                                     iconFontSize: rootObj.s(16)
-                                    accentColor: ThemeBackend.surface0
-                                    textColor: ThemeBackend.text
+                                    accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalAccentAt(index) : ThemeBackend.surface0
+                                    textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
                                 }
 
                                 MarqueeText {
                                     text: modelData.label
                                     font.pixelSize: rootObj.s(12)
-                                    color: ThemeBackend.text
+                                    font.weight: aboutTabRoot.isBrutal ? Font.Bold : Font.Normal
+                                    color: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
                                     Layout.preferredWidth: rootObj.s(105)
                                     Layout.maximumWidth: rootObj.s(105)
                                     horizontalAlignment: Text.AlignLeft
@@ -267,7 +306,8 @@ GuideTab {
                                 MarqueeText {
                                     text: modelData.value
                                     font.pixelSize: rootObj.s(12)
-                                    color: ThemeBackend.subtext0
+                                    font.weight: aboutTabRoot.isBrutal ? Font.Medium : Font.Normal
+                                    color: aboutTabRoot.isBrutal ? "#3d352e" : ThemeBackend.subtext0
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignRight
                                     active: aboutTabRoot.visible && (!rootObj || rootObj.visible)
@@ -281,7 +321,7 @@ GuideTab {
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    spacing: rootObj.s(6)
+                    spacing: rootObj.s(8)
 
                     Repeater {
                         id: sysRepeater
@@ -299,11 +339,16 @@ GuideTab {
 
                             Layout.fillWidth: true
                             implicitHeight: rowSysLayout.implicitHeight + rootObj.s(20)
-                            radius: ThemeBackend.borderRadius
-                            color: gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+                            radius: aboutTabRoot.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+                            color: aboutTabRoot.isBrutal
+                                ? aboutTabRoot.brutalCream
+                                : (gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
+                            border.width: aboutTabRoot.isBrutal ? aboutTabRoot.brutalBorder : 0
+                            border.color: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : "transparent"
 
                             GlassFill {
                                 id: gf2
+                                visible: !aboutTabRoot.isBrutal
                                 anchors.fill: parent
                                 radius: parent.radius
                                 tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -321,21 +366,23 @@ GuideTab {
 
                                 IconButton {
                                     enabled: false
+                                    decorative: true
                                     size: rootObj.s(32)
                                     Layout.preferredWidth: rootObj.s(32)
                                     Layout.preferredHeight: rootObj.s(32)
                                     Layout.alignment: Qt.AlignVCenter
-                                    cornerRadius: ThemeBackend.borderRadius
+                                    cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                                     buttonIcon: modelData.icon
                                     iconFontSize: rootObj.s(16)
-                                    accentColor: ThemeBackend.surface0
-                                    textColor: ThemeBackend.text
+                                    accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalAccentAt(index + 2) : ThemeBackend.surface0
+                                    textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
                                 }
 
                                 MarqueeText {
                                     text: modelData.label
                                     font.pixelSize: rootObj.s(12)
-                                    color: ThemeBackend.text
+                                    font.weight: aboutTabRoot.isBrutal ? Font.Bold : Font.Normal
+                                    color: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
                                     Layout.preferredWidth: rootObj.s(105)
                                     Layout.maximumWidth: rootObj.s(105)
                                     horizontalAlignment: Text.AlignLeft
@@ -346,7 +393,8 @@ GuideTab {
                                 MarqueeText {
                                     text: modelData.value
                                     font.pixelSize: rootObj.s(12)
-                                    color: ThemeBackend.subtext0
+                                    font.weight: aboutTabRoot.isBrutal ? Font.Medium : Font.Normal
+                                    color: aboutTabRoot.isBrutal ? "#3d352e" : ThemeBackend.subtext0
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignRight
                                     active: aboutTabRoot.visible && (!rootObj || rootObj.visible)
@@ -366,13 +414,13 @@ GuideTab {
                     Layout.preferredWidth: rootObj.s(195)
                     Layout.preferredHeight: rootObj.s(42)
                     horizontalPadding: rootObj.s(12)
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                     buttonText: "Windows 11 UI (Mode 2)"
                     textFontSize: rootObj.s(12)
                     buttonIcon: "󰖳"
                     iconFontSize: rootObj.s(15)
-                    accentColor: ThemeBackend.mauve
-                    textColor: ThemeBackend.crust
+                    accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalPurple : ThemeBackend.mauve
+                    textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.crust
 
                     onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "win11"])
                 }
@@ -381,13 +429,13 @@ GuideTab {
                     Layout.preferredWidth: rootObj.s(195)
                     Layout.preferredHeight: rootObj.s(42)
                     horizontalPadding: rootObj.s(12)
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                     buttonText: "Caelestia Shell (Mode 3)"
                     textFontSize: rootObj.s(12)
                     buttonIcon: "󰔉"
                     iconFontSize: rootObj.s(15)
-                    accentColor: ThemeBackend.blue
-                    textColor: ThemeBackend.crust
+                    accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalTeal : ThemeBackend.blue
+                    textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.crust
 
                     onTriggered: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "caelestia"])
                 }
@@ -396,13 +444,13 @@ GuideTab {
                     Layout.preferredWidth: rootObj.s(220)
                     Layout.preferredHeight: rootObj.s(42)
                     horizontalPadding: rootObj.s(14)
-                    cornerRadius: ThemeBackend.borderRadius
+                    cornerRadius: aboutTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                     buttonText: I18n.t("guide.about.github_repo")
                     textFontSize: rootObj.s(13)
                     buttonIcon: "󰊤"
                     iconFontSize: rootObj.s(16)
-                    accentColor: ThemeBackend.surface0
-                    textColor: ThemeBackend.text
+                    accentColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalYellow : ThemeBackend.surface0
+                    textColor: aboutTabRoot.isBrutal ? aboutTabRoot.brutalInk : ThemeBackend.text
 
                     onTriggered: Quickshell.execDetached(["xdg-open", "https://github.com/Chantha-Khemara-dev/Kanekira-Shell"])
                 }

@@ -58,6 +58,13 @@ GuideTab {
     readonly property string wallTrans: String(getSub("wallpaperTransition", "mode", "random"))
     readonly property string wallPause: String(getSub("wallpaper", "pauseMode", "never"))
 
+    readonly property color bCardBg: isBrutal ? brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+    readonly property color bCardBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bChipBg: isBrutal ? brutalCream : ThemeBackend.surface1
+    readonly property color bChipBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bFg: isBrutal ? brutalInk : ThemeBackend.text
+    readonly property color bFgSub: isBrutal ? brutalInkSub : ThemeBackend.subtext0
+
     function applyPreset(presetId) {
         if (presetId === "glass") {
             setThemeBatch({ "blurBackground": true, "blurStyle": "blur", "elementOpacity": 82, "borderRadius": 12 });
@@ -81,16 +88,16 @@ GuideTab {
         spacing: s(10)
 
         Rectangle {
-            width: s(30); height: s(30); radius: s(15)
-            color: Qt.alpha(iconColor, 0.16)
-            Text { anchors.centerIn: parent; text: icon; color: iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
+            width: s(30); height: s(30); radius: effectsTab.isBrutal ? s(7) : s(15)
+            color: effectsTab.isBrutal ? iconColor : Qt.alpha(iconColor, 0.16)
+            Text { anchors.centerIn: parent; text: icon; color: effectsTab.isBrutal ? Qt.darker(iconColor, 1.7) : iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
             spacing: s(1)
-            Text { text: label; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true }
-            Text { visible: desc.length > 0; text: desc; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); elide: Text.ElideRight; Layout.fillWidth: true }
+            Text { text: label; color: effectsTab.bFg; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true }
+            Text { visible: desc.length > 0; text: desc; color: effectsTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); elide: Text.ElideRight; Layout.fillWidth: true }
         }
 
         Row {
@@ -119,10 +126,10 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: preCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: effectsTab.isBrutal ? s(9) : s(14)
+                color: effectsTab.bCardBg
+                border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 1
+                border.color: effectsTab.bCardBorder
 
                 ColumnLayout {
                     id: preCol
@@ -132,7 +139,7 @@ GuideTab {
 
                     Text {
                         text: "Material & Glass Presets"
-                        color: ThemeBackend.text
+                        color: effectsTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -156,23 +163,23 @@ GuideTab {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 height: s(60)
-                                radius: s(12)
-                                color: pHov.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1
-                                border.width: 1
-                                border.color: pHov.containsMouse ? pBtn.modelData.accent : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+                                radius: effectsTab.isBrutal ? s(9) : s(12)
+                                color: effectsTab.isBrutal ? (pHov.containsMouse ? Qt.lighter(effectsTab.bChipBg, 1.04) : effectsTab.bChipBg) : (pHov.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1)
+                                border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 1
+                                border.color: effectsTab.isBrutal ? effectsTab.brutalInk : (pHov.containsMouse ? pBtn.modelData.accent : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1))
 
                                 RowLayout {
                                     anchors.centerIn: parent
                                     spacing: s(8)
                                     Rectangle {
-                                        width: s(28); height: s(28); radius: s(14)
-                                        color: Qt.alpha(pBtn.modelData.accent, 0.2)
-                                        Text { anchors.centerIn: parent; text: pBtn.modelData.icon; color: pBtn.modelData.accent; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
+                                        width: s(28); height: s(28); radius: effectsTab.isBrutal ? s(7) : s(14)
+                                        color: effectsTab.isBrutal ? pBtn.modelData.accent : Qt.alpha(pBtn.modelData.accent, 0.2)
+                                        Text { anchors.centerIn: parent; text: pBtn.modelData.icon; color: effectsTab.isBrutal ? Qt.darker(pBtn.modelData.accent, 1.7) : pBtn.modelData.accent; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
                                     }
                                     ColumnLayout {
                                         spacing: s(1)
-                                        Text { text: pBtn.modelData.label; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
-                                        Text { text: pBtn.modelData.desc; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(9.5) }
+                                        Text { text: pBtn.modelData.label; color: effectsTab.bFg; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                                        Text { text: pBtn.modelData.desc; color: effectsTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(9.5) }
                                     }
                                 }
                                 MouseArea {
@@ -192,10 +199,10 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: surfCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: effectsTab.isBrutal ? s(9) : s(14)
+                color: effectsTab.bCardBg
+                border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 1
+                border.color: effectsTab.bCardBorder
 
                 ColumnLayout {
                     id: surfCol
@@ -205,7 +212,7 @@ GuideTab {
 
                     Text {
                         text: "Surface, Blur & Transparency"
-                        color: ThemeBackend.text
+                        color: effectsTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -238,8 +245,10 @@ GuideTab {
                                     required property var modelData
                                     readonly property bool active: effectsTab.blurStyle === modelData.id
                                     height: s(28); width: bsTxt.implicitWidth + s(16); radius: s(8)
-                                    color: active ? "#74c7ec" : ThemeBackend.surface1
-                                    Text { id: bsTxt; anchors.centerIn: parent; text: modelData.label; color: active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: active }
+                                    color: active ? "#74c7ec" : effectsTab.bChipBg
+                                    border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 0
+                                    border.color: effectsTab.brutalInk
+                                    Text { id: bsTxt; anchors.centerIn: parent; text: modelData.label; color: active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: active }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: effectsTab.setTheme("blurStyle", modelData.id) }
                                 }
                             }
@@ -324,10 +333,10 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: motCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: effectsTab.isBrutal ? s(9) : s(14)
+                color: effectsTab.bCardBg
+                border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 1
+                border.color: effectsTab.bCardBorder
 
                 ColumnLayout {
                     id: motCol
@@ -337,7 +346,7 @@ GuideTab {
 
                     Text {
                         text: "Wallpaper & Motion"
-                        color: ThemeBackend.text
+                        color: effectsTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -355,8 +364,10 @@ GuideTab {
                                     required property string modelData
                                     readonly property bool active: effectsTab.wallTrans === modelData
                                     height: s(26); width: wtTxt.implicitWidth + s(14); radius: s(8)
-                                    color: active ? ThemeBackend.mauve : ThemeBackend.surface1
-                                    Text { id: wtTxt; anchors.centerIn: parent; text: modelData.charAt(0).toUpperCase() + modelData.slice(1); color: active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: active }
+                                    color: active ? ThemeBackend.mauve : effectsTab.bChipBg
+                                    border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 0
+                                    border.color: effectsTab.brutalInk
+                                    Text { id: wtTxt; anchors.centerIn: parent; text: modelData.charAt(0).toUpperCase() + modelData.slice(1); color: active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: active }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: effectsTab.setSub("wallpaperTransition", "mode", modelData) }
                                 }
                             }
@@ -375,8 +386,10 @@ GuideTab {
                                     required property string modelData
                                     readonly property bool active: effectsTab.wallPause === modelData
                                     height: s(26); width: wpTxt.implicitWidth + s(14); radius: s(8)
-                                    color: active ? "#f9e2af" : ThemeBackend.surface1
-                                    Text { id: wpTxt; anchors.centerIn: parent; text: modelData.charAt(0).toUpperCase() + modelData.slice(1); color: active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: active }
+                                    color: active ? "#f9e2af" : effectsTab.bChipBg
+                                    border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 0
+                                    border.color: effectsTab.brutalInk
+                                    Text { id: wpTxt; anchors.centerIn: parent; text: modelData.charAt(0).toUpperCase() + modelData.slice(1); color: active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: active }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: effectsTab.setSub("wallpaper", "pauseMode", modelData) }
                                 }
                             }

@@ -17,6 +17,16 @@ GuideTab {
     property string activeSection: "activation"
     property bool resetArmed: false
 
+    // Brutal palette helpers keep every raw card/chip in this tab on the same
+    // cream + ink language as the shared SettingsBlob / SettingsRow widgets.
+    readonly property color bCardBg: isBrutal ? brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+    readonly property color bCardBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bChipBg: isBrutal ? brutalCream : ThemeBackend.surface1
+    readonly property color bChipBgHover: isBrutal ? Qt.lighter(brutalCream, 1.06) : ThemeBackend.surface1
+    readonly property color bChipBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bFg: isBrutal ? brutalInk : ThemeBackend.text
+    readonly property color bFgSub: isBrutal ? brutalInkSub : ThemeBackend.subtext0
+
     Timer {
         id: resetArmTimer
         interval: 3000
@@ -161,10 +171,10 @@ GuideTab {
         property string title: ""
         Layout.fillWidth: true
         Layout.preferredHeight: innerCol.implicitHeight + s(24)
-        radius: ThemeBackend.clampedBorderRadius
-        color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-        border.width: 1
-        border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+        radius: orbitTab.isBrutal ? s(9) : ThemeBackend.clampedBorderRadius
+        color: orbitTab.bCardBg
+        border.width: orbitTab.isBrutal ? orbitTab.brutalBorder : 1
+        border.color: orbitTab.bCardBorder
 
         ColumnLayout {
             id: innerCol
@@ -175,7 +185,7 @@ GuideTab {
             Text {
                 visible: title.length > 0
                 text: title
-                color: ThemeBackend.text
+                color: orbitTab.bFg
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(12.5)
                 font.bold: true
@@ -196,9 +206,9 @@ GuideTab {
         spacing: s(10)
 
         Rectangle {
-            width: s(28); height: s(28); radius: s(14)
-            color: Qt.alpha(iconColor, 0.16)
-            Text { anchors.centerIn: parent; text: icon; color: iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(13.5) }
+            width: s(28); height: s(28); radius: orbitTab.isBrutal ? s(7) : s(14)
+            color: orbitTab.isBrutal ? iconColor : Qt.alpha(iconColor, 0.16)
+            Text { anchors.centerIn: parent; text: icon; color: orbitTab.isBrutal ? Qt.darker(iconColor, 1.7) : iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(13.5) }
         }
 
         ColumnLayout {
@@ -206,7 +216,7 @@ GuideTab {
             spacing: s(2)
             Text {
                 text: label
-                color: ThemeBackend.text
+                color: orbitTab.bFg
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(11.5)
                 font.bold: true
@@ -215,7 +225,7 @@ GuideTab {
                 visible: description.length > 0
                 Layout.fillWidth: true
                 text: description
-                color: ThemeBackend.subtext0
+                color: orbitTab.bFgSub
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(10)
                 wrapMode: Text.WordWrap
@@ -252,9 +262,9 @@ GuideTab {
         spacing: s(10)
 
         Rectangle {
-            width: s(28); height: s(28); radius: s(14)
-            color: Qt.alpha(iconColor, 0.16)
-            Text { anchors.centerIn: parent; text: icon; color: iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(13.5) }
+            width: s(28); height: s(28); radius: orbitTab.isBrutal ? s(7) : s(14)
+            color: orbitTab.isBrutal ? iconColor : Qt.alpha(iconColor, 0.16)
+            Text { anchors.centerIn: parent; text: icon; color: orbitTab.isBrutal ? Qt.darker(iconColor, 1.7) : iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(13.5) }
         }
 
         ColumnLayout {
@@ -262,7 +272,7 @@ GuideTab {
             spacing: s(2)
             Text {
                 text: unit.length > 0 ? `${label} (${unit})` : label
-                color: ThemeBackend.text
+                color: orbitTab.bFg
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(11.5)
                 font.bold: true
@@ -271,7 +281,7 @@ GuideTab {
                 visible: description.length > 0
                 Layout.fillWidth: true
                 text: description
-                color: ThemeBackend.subtext0
+                color: orbitTab.bFgSub
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(10)
                 wrapMode: Text.WordWrap
@@ -321,7 +331,7 @@ GuideTab {
         Text {
             visible: label.length > 0
             text: label
-            color: ThemeBackend.subtext0
+            color: orbitTab.bFgSub
             font.family: ThemeBackend.fontFamily
             font.pixelSize: s(11)
             font.bold: true
@@ -339,16 +349,16 @@ GuideTab {
                     readonly property bool active: currentVal === String(modelData.value)
                     height: s(28)
                     width: chTxt.implicitWidth + s(20)
-                    radius: s(8)
-                    color: active ? activeColor : (chHov.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface1)
-                    border.width: 1
-                    border.color: active ? activeColor : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                    radius: orbitTab.isBrutal ? s(7) : s(8)
+                    color: active ? activeColor : (chHov.containsMouse ? orbitTab.bChipBgHover : orbitTab.bChipBg)
+                    border.width: orbitTab.isBrutal ? orbitTab.brutalBorder : 1
+                    border.color: active ? (orbitTab.isBrutal ? orbitTab.brutalInk : activeColor) : orbitTab.bChipBorder
 
                     Text {
                         id: chTxt
                         anchors.centerIn: parent
                         text: chBtn.modelData.label
-                        color: chBtn.active ? ThemeBackend.crust : ThemeBackend.text
+                        color: chBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(10.5)
                         font.bold: chBtn.active
@@ -403,20 +413,22 @@ GuideTab {
                         required property var modelData
                         Layout.fillWidth: true
                         height: s(34)
-                        radius: s(10)
+                        radius: orbitTab.isBrutal ? s(9) : s(10)
                         color: actPill.modelData.accent
                             ? ThemeBackend.mauve
                             : (actPill.modelData.id === "restore" && orbitTab.resetArmed
                                 ? ThemeBackend.red
-                                : (actHov.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0))
-                        border.width: 1
-                        border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12)
+                                : (actHov.containsMouse ? orbitTab.bChipBgHover : orbitTab.bChipBg))
+                        border.width: orbitTab.isBrutal ? orbitTab.brutalBorder : 1
+                        border.color: orbitTab.isBrutal
+                            ? orbitTab.brutalInk
+                            : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12)
 
                         Text {
                             anchors.centerIn: parent
                             text: actPill.modelData.label
                             color: (actPill.modelData.accent || (actPill.modelData.id === "restore" && orbitTab.resetArmed))
-                                ? ThemeBackend.crust : ThemeBackend.text
+                                ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: s(11)
                             font.bold: true
@@ -475,15 +487,15 @@ GuideTab {
                     readonly property bool active: orbitTab.activeSection === modelData.id
                     Layout.fillWidth: true
                     height: s(32)
-                    radius: s(10)
-                    color: active ? ThemeBackend.sapphire : (secHov.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0)
-                    border.width: 1
-                    border.color: active ? ThemeBackend.sapphire : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+                    radius: orbitTab.isBrutal ? s(9) : s(10)
+                    color: active ? ThemeBackend.sapphire : (secHov.containsMouse ? orbitTab.bChipBgHover : orbitTab.bChipBg)
+                    border.width: orbitTab.isBrutal ? orbitTab.brutalBorder : 1
+                    border.color: orbitTab.isBrutal ? orbitTab.brutalInk : (active ? ThemeBackend.sapphire : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1))
 
                     Text {
                         anchors.centerIn: parent
                         text: secBtn.modelData.label
-                        color: secBtn.active ? ThemeBackend.crust : ThemeBackend.text
+                        color: secBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(11)
                         font.bold: secBtn.active
@@ -595,12 +607,14 @@ GuideTab {
                                 : (curStage !== "stage" && curOrb === modelData)
                             Layout.fillWidth: true
                             height: s(32)
-                            radius: s(10)
-                            color: active ? ThemeBackend.mauve : ThemeBackend.surface1
+                            radius: orbitTab.isBrutal ? s(9) : s(10)
+                            color: active ? ThemeBackend.mauve : orbitTab.bChipBg
+                            border.width: orbitTab.isBrutal ? orbitTab.brutalBorder : 0
+                            border.color: orbitTab.brutalInk
                             Text {
                                 anchors.centerIn: parent
                                 text: layBtn.modelData.charAt(0).toUpperCase() + layBtn.modelData.slice(1)
-                                color: layBtn.active ? ThemeBackend.crust : ThemeBackend.text
+                                color: layBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(11)
                                 font.bold: layBtn.active

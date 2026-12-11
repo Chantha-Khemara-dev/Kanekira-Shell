@@ -99,7 +99,7 @@ QtObject {
 
             Rectangle {
                 anchors.fill: parent
-                color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.45)
+                color: filePicker.brutalUi ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.45)
                 visible: filePicker.opened
 
                 MouseArea {
@@ -145,7 +145,9 @@ QtObject {
 
                         Rectangle {
                             anchors.fill: parent
-                            color: ThemeBackend.surface0
+                            color: filePicker.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.surface0
+                            border.width: filePicker.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                            border.color: ThemeBackend.brutalInk
                             radius: filePicker.crMedium
                             clip: true
 
@@ -159,14 +161,14 @@ QtObject {
                                     Layout.preferredWidth: Scaler.s(80)
                                     Layout.preferredHeight: Scaler.s(80)
                                     radius: filePicker.crLarge
-                                    color: ThemeBackend.surface1
+                                    color: filePicker.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.surface1
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "󰈔"
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: Scaler.s(36)
-                                        color: filePicker.selectedFilePath !== "" ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                        color: filePicker.brutalUi ? (filePicker.selectedFilePath !== "" ? ThemeBackend.brutalPurple : ThemeBackend.brutalInkSub) : (filePicker.selectedFilePath !== "" ? ThemeBackend.mauve : ThemeBackend.subtext0)
                                     }
                                 }
 
@@ -191,7 +193,7 @@ QtObject {
                                         font.family: ThemeBackend.fontFamily
                                         font.weight: Font.Bold
                                         font.pixelSize: Scaler.s(14)
-                                        color: filePicker.selectedFileName !== "" ? ThemeBackend.text : ThemeBackend.subtext0
+                                        color: filePicker.brutalUi ? (filePicker.selectedFileName !== "" ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (filePicker.selectedFileName !== "" ? ThemeBackend.text : ThemeBackend.subtext0)
                                         elide: Text.ElideMiddle
                                     }
 
@@ -201,7 +203,7 @@ QtObject {
                                         text: filePicker.selectedFilePath !== "" ? filePicker.selectedFilePath : ""
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: Scaler.s(11)
-                                        color: ThemeBackend.subtext0
+                                        color: filePicker.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                         elide: Text.ElideMiddle
                                         visible: filePicker.selectedFilePath !== ""
                                     }

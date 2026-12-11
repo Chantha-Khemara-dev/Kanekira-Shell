@@ -52,6 +52,7 @@ PanelWindow {
     function s(val) { return (typeof Scaler !== "undefined") ? Scaler.s(val) : val; }
 
     property bool isVisible: DockAppMenuController.isVisible
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property real targetX: DockAppMenuController.targetX
     property real targetY: DockAppMenuController.targetY
     property string dockPosition: DockAppMenuController.dockPosition
@@ -228,7 +229,9 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: dockAppMenuWindow.s(32) + dockAppMenuWindow.s(8)
-                    color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                    color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                    border.width: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                    border.color: ThemeBackend.brutalInk
                     radius: dockAppMenuWindow.cornerRadius
                     clip: true
 
@@ -286,13 +289,15 @@ PanelWindow {
                             width: Math.max(height, badgeText.implicitWidth + dockAppMenuWindow.s(10))
                             height: dockAppMenuWindow.s(18)
                             radius: height / 2
-                            color: Qt.alpha(ThemeBackend.base, 0.6)
+                            border.width: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                            border.color: ThemeBackend.brutalInk
+                            color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.base, 0.6)
 
                             Text {
                                 id: badgeText
                                 anchors.centerIn: parent
                                 text: String(dockAppMenuWindow.windowsList ? dockAppMenuWindow.windowsList.length : 0)
-                                color: ThemeBackend.subtext0
+                                color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.subtext0
                                 font.pixelSize: dockAppMenuWindow.s(10)
                                 font.weight: Font.Bold
                             }
@@ -304,7 +309,9 @@ PanelWindow {
                     visible: dockAppMenuWindow.hasWindows
                     Layout.fillWidth: true
                     Layout.preferredHeight: windowsCol.implicitHeight + dockAppMenuWindow.s(8)
-                    color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                    color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                    border.width: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                    border.color: ThemeBackend.brutalInk
                     radius: dockAppMenuWindow.cornerRadius
                     clip: true
 
@@ -396,7 +403,9 @@ PanelWindow {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: actionsCol.implicitHeight + dockAppMenuWindow.s(8)
-                    color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                    color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                    border.width: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                    border.color: ThemeBackend.brutalInk
                     radius: dockAppMenuWindow.cornerRadius
                     clip: true
 

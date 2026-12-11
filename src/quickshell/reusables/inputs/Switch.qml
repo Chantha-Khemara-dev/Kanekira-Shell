@@ -17,6 +17,8 @@ Item {
     property color textColor: ThemeBackend.text
     property color activeTextColor: ThemeBackend.onColor(accentColor)
 
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+
     property int cornerRadius: 8
     property int smallRadius: 2
     property int fontPixelSize: 11
@@ -118,7 +120,9 @@ Item {
         id: bgShape
         anchors.fill: parent
         radius: root.cornerRadius
-        color: ThemeBackend.liquidGlass ? "transparent" : root.withBgOpacity(root.baseColor)
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
+        color: root.brutalUi ? ThemeBackend.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : root.withBgOpacity(root.baseColor))
         clip: !baseGlass.active
         opacity: root.enabled ? 1.0 : 0.5
 
@@ -132,6 +136,7 @@ Item {
             id: baseGlass
             anchors.fill: parent
             radius: root.cornerRadius
+            allowed: !root.brutalUi
             tintColor: root.baseColor
             tintAmount: 0.22 * root.bgOpacity
         }
@@ -155,6 +160,8 @@ Item {
             width: bgShape.currentTabItem ? bgShape.currentTabItem.width : 0
             z: 0
             color: root.accentColor
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+            border.color: ThemeBackend.brutalInk
             topLeftRadius: bgShape.hlTopLeftRadius
             bottomLeftRadius: bgShape.hlBottomLeftRadius
             topRightRadius: bgShape.hlTopRightRadius
@@ -172,7 +179,7 @@ Item {
         Loader {
             id: activeTabHighlightLoader
             z: bgShape.lensGlassActive ? 2 : 0
-            active: ThemeBackend.liquidGlass
+            active: ThemeBackend.liquidGlass && !root.brutalUi
             sourceComponent: Component {
                 GlassLens {
                     shown: bgShape.currentTabItem !== null
@@ -241,7 +248,7 @@ Item {
                         bottomLeftRadius: optionItem.index === 0 ? root.cornerRadius : root.smallRadius
                         topRightRadius: optionItem.index === root.options.length - 1 ? root.cornerRadius : root.smallRadius
                         bottomRightRadius: optionItem.index === root.options.length - 1 ? root.cornerRadius : root.smallRadius
-                        color: (root.currentIndex === optionItem.index || optionGlass.active) ? "transparent" : (optionMa.containsMouse ? ThemeBackend.subtleFill(0.10) : "transparent")
+                        color: (root.currentIndex === optionItem.index || optionGlass.active) ? "transparent" : (optionMa.containsMouse ? (root.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.subtleFill(0.10)) : "transparent")
                         Behavior on color { ColorAnimation { duration: 250 } }
 
                         GlassFill {
@@ -251,7 +258,7 @@ Item {
                             topRightRadius: parent.topRightRadius
                             bottomLeftRadius: parent.bottomLeftRadius
                             bottomRightRadius: parent.bottomRightRadius
-                            allowed: !!root && optionMa.containsMouse && root.enabled && root.currentIndex !== optionItem.index
+                            allowed: !!root && !root.brutalUi && optionMa.containsMouse && root.enabled && root.currentIndex !== optionItem.index
                             tintColor: root ? root.textColor : "transparent"
                             tintAmount: 0.12
                             tintStrength: 1.0
@@ -271,7 +278,7 @@ Item {
                         font.pixelSize: root.fontPixelSize
                         fontSizeMode: Text.Fit
                         minimumPixelSize: root.minFontPixelSize
-                        color: (root.currentIndex === optionItem.index && !ThemeBackend.liquidGlass) ? root.activeTextColor : root.textColor
+                        color: root.brutalUi ? (root.currentIndex === optionItem.index ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInkSub) : ((root.currentIndex === optionItem.index && !ThemeBackend.liquidGlass) ? root.activeTextColor : root.textColor)
                         Behavior on color { ColorAnimation { duration: 250 } }
                     }
 

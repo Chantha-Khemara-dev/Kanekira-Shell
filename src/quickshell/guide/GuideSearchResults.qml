@@ -9,11 +9,37 @@ Flickable {
     id: searchResultsFlickable
     required property var popup
     property alias column: searchResultsCol
+
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { searchResultsFlickable.brutalCfgRev++; }
+        function onSettingsLoaded() { searchResultsFlickable.brutalCfgRev++; }
+        function onRawSettingsChanged() { searchResultsFlickable.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void searchResultsFlickable.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(popup.s(2)))
+
     contentHeight: searchResultsCol.implicitHeight + popup.s(10)
     contentWidth: width
     clip: true
     boundsBehavior: Flickable.StopAtBounds
-
 
     ScrollBar.vertical: ScrollBar {
         active: searchResultsFlickable.moving || searchResultsFlickable.movingVertically
@@ -22,7 +48,7 @@ Flickable {
         contentItem: Rectangle {
             implicitWidth: popup.s(4)
             radius: popup.s(2)
-            color: ThemeBackend.surface2
+            color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInk : ThemeBackend.surface2
         }
     }
 
@@ -39,7 +65,8 @@ Flickable {
             text: I18n.t("guide.search.prompt", "Type to search settings...")
             font.family: ThemeBackend.fontFamily
             font.pixelSize: popup.s(12)
-            color: ThemeBackend.subtext0
+            font.weight: searchResultsFlickable.isBrutal ? Font.Bold : Font.Normal
+            color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInkSub : ThemeBackend.subtext0
         }
 
         Text {
@@ -50,7 +77,8 @@ Flickable {
             text: I18n.t("guide.search.no_results", "No settings found")
             font.family: ThemeBackend.fontFamily
             font.pixelSize: popup.s(12)
-            color: ThemeBackend.subtext0
+            font.weight: searchResultsFlickable.isBrutal ? Font.Bold : Font.Normal
+            color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInkSub : ThemeBackend.subtext0
         }
 
         Repeater {
@@ -69,14 +97,19 @@ Flickable {
                     Layout.fillWidth: true
                     Layout.preferredHeight: popup.s(44)
                     implicitHeight: popup.s(44)
-                    radius: ThemeBackend.borderRadius
+                    radius: searchResultsFlickable.isBrutal ? popup.s(9) : ThemeBackend.borderRadius
                     z: 1
 
-                    color: (searchTabHoverGlass.active || !tabHeaderItemMa.containsMouse) ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                    color: searchResultsFlickable.isBrutal
+                        ? (tabHeaderItemMa.containsMouse ? searchResultsFlickable.brutalCreamAlt : searchResultsFlickable.brutalCream)
+                        : ((searchTabHoverGlass.active || !tabHeaderItemMa.containsMouse) ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.5))
+                    border.width: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalBorder : 0
+                    border.color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInk : "transparent"
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     GlassFill {
                         id: searchTabHoverGlass
+                        visible: !searchResultsFlickable.isBrutal
                         anchors.fill: parent
                         radius: parent.radius
                         allowed: tabHeaderItemMa.containsMouse
@@ -96,23 +129,30 @@ Flickable {
 
                         IconButton {
                             enabled: false
+                            decorative: true
                             size: popup.s(32)
                             Layout.preferredWidth: popup.s(32)
                             Layout.preferredHeight: popup.s(32)
                             Layout.alignment: Qt.AlignVCenter
-                            cornerRadius: ThemeBackend.borderRadius
+                            cornerRadius: searchResultsFlickable.isBrutal ? popup.s(8) : ThemeBackend.borderRadius
                             buttonIcon: tabGroup.modelData.icon || "󰒓"
                             iconFontSize: popup.s(16)
-                            accentColor: ThemeBackend.surface0
-                            textColor: ThemeBackend.text
+                            accentColor: searchResultsFlickable.isBrutal
+                                ? Qt.alpha(searchResultsFlickable.brutalPurple, 0.24)
+                                : ThemeBackend.surface0
+                            textColor: searchResultsFlickable.isBrutal
+                                ? searchResultsFlickable.brutalInk
+                                : ThemeBackend.text
                         }
 
                         Text {
                             text: tabGroup.modelData.title
                             font.family: ThemeBackend.fontFamily
-                            font.weight: Font.Medium
+                            font.weight: searchResultsFlickable.isBrutal ? Font.Black : Font.Medium
                             font.pixelSize: popup.s(13)
-                            color: tabHeaderItemMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                            color: searchResultsFlickable.isBrutal
+                                ? searchResultsFlickable.brutalInk
+                                : (tabHeaderItemMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
                             Layout.fillWidth: true
                             Layout.alignment: Qt.AlignVCenter
                             elide: Text.ElideRight
@@ -148,9 +188,11 @@ Flickable {
                             anchors.bottom: parent.bottom
                             anchors.topMargin: popup.s(2)
                             anchors.bottomMargin: popup.s(2)
-                            width: Math.max(1, popup.s(2))
+                            width: searchResultsFlickable.isBrutal ? Math.max(2, popup.s(2)) : Math.max(1, popup.s(2))
                             radius: popup.s(1)
-                            color: Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.7)
+                            color: searchResultsFlickable.isBrutal
+                                ? searchResultsFlickable.brutalInk
+                                : Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.7)
                         }
                     }
 
@@ -181,24 +223,31 @@ Flickable {
 
                                 Layout.fillWidth: true
                                 implicitHeight: (directItemRow.modelData && directItemRow.modelData.desc) ? popup.s(48) : popup.s(38)
-                                radius: ThemeBackend.borderRadius
+                                radius: searchResultsFlickable.isBrutal ? popup.s(8) : ThemeBackend.borderRadius
+                                readonly property color brutalRowColor: directItemRow.isSelected
+                                    ? searchResultsFlickable.brutalYellow
+                                    : (directItemMa.containsMouse ? "#ffffff" : searchResultsFlickable.brutalCreamAlt)
                                 readonly property color legacyColor: directItemRow.isSelected
                                     ? Qt.alpha(ThemeBackend.mauve, 0.16)
                                     : (directItemMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.6) : Qt.alpha(ThemeBackend.surface0, 0.35))
-                                color: ThemeBackend.liquidGlass ? "transparent" : legacyColor
+                                color: searchResultsFlickable.isBrutal
+                                    ? brutalRowColor
+                                    : (ThemeBackend.liquidGlass ? "transparent" : legacyColor)
+                                border.width: searchResultsFlickable.isBrutal ? Math.max(1.5, Math.round(popup.s(1.6))) : 0
+                                border.color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInk : "transparent"
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: ThemeBackend.liquidGlass
+                                    active: !searchResultsFlickable.isBrutal && ThemeBackend.liquidGlass
                                     sourceComponent: GlassFill {
-                                    id: directItemRowGlass
-                                    anchors.fill: parent
-                                    radius: parent.radius
-                                    tintColor: directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.surface0
-                                    tintAmount: directItemRow.isSelected ? 0.22 : 0.25
-                                    tintStrength: 0.5
-                                    press: directItemMa.pressed ? 0.8 : (directItemMa.containsMouse ? 0.2 : 0)
-                                }
+                                        id: directItemRowGlass
+                                        anchors.fill: parent
+                                        radius: parent.radius
+                                        tintColor: directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.surface0
+                                        tintAmount: directItemRow.isSelected ? 0.22 : 0.25
+                                        tintStrength: 0.5
+                                        press: directItemMa.pressed ? 0.8 : (directItemMa.containsMouse ? 0.2 : 0)
+                                    }
                                 }
 
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -226,14 +275,20 @@ Flickable {
                                         Layout.preferredHeight: popup.s(28)
                                         Layout.alignment: Qt.AlignVCenter
                                         radius: popup.s(6)
-                                        color: directItemRow.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.16)) : ThemeBackend.surface0
+                                        color: searchResultsFlickable.isBrutal
+                                            ? (directItemRow.isSelected ? searchResultsFlickable.brutalCream : Qt.alpha(searchResultsFlickable.brutalTeal, 0.26))
+                                            : (directItemRow.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.16)) : ThemeBackend.surface0)
+                                        border.width: searchResultsFlickable.isBrutal ? 1.4 : 0
+                                        border.color: searchResultsFlickable.brutalInk
                                         Behavior on color { ColorAnimation { duration: 150 } }
                                         Text {
                                             anchors.centerIn: parent
                                             text: directItemRow.modelData.icon || "󰒓"
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: popup.s(14)
-                                            color: directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                            color: searchResultsFlickable.isBrutal
+                                                ? searchResultsFlickable.brutalInk
+                                                : (directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text)
                                             Behavior on color { ColorAnimation { duration: 150 } }
                                         }
                                     }
@@ -248,8 +303,10 @@ Flickable {
                                             text: popup.searchItemTitle(directItemRow.modelData)
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: popup.s(12)
-                                            font.bold: true
-                                            color: directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                            font.weight: searchResultsFlickable.isBrutal ? Font.Black : Font.Bold
+                                            color: searchResultsFlickable.isBrutal
+                                                ? searchResultsFlickable.brutalInk
+                                                : (directItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text)
                                             elide: Text.ElideRight
 
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -261,7 +318,8 @@ Flickable {
                                             visible: text !== ""
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: popup.s(10)
-                                            color: ThemeBackend.subtext0
+                                            font.weight: searchResultsFlickable.isBrutal ? Font.Bold : Font.Normal
+                                            color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInkSub : ThemeBackend.subtext0
                                             elide: Text.ElideRight
 
                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -287,14 +345,19 @@ Flickable {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: popup.s(36)
                                     implicitHeight: popup.s(36)
-                                    radius: ThemeBackend.borderRadius
+                                    radius: searchResultsFlickable.isBrutal ? popup.s(8) : ThemeBackend.borderRadius
                                     z: 1
 
-                                    color: (searchSubHoverGlass.active || !subtabHeaderItemMa.containsMouse) ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.5)
+                                    color: searchResultsFlickable.isBrutal
+                                        ? (subtabHeaderItemMa.containsMouse ? "#ffffff" : searchResultsFlickable.brutalCream)
+                                        : ((searchSubHoverGlass.active || !subtabHeaderItemMa.containsMouse) ? "transparent" : Qt.alpha(ThemeBackend.surface1, 0.5))
+                                    border.width: searchResultsFlickable.isBrutal ? Math.max(1.5, Math.round(popup.s(1.6))) : 0
+                                    border.color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInk : "transparent"
                                     Behavior on color { ColorAnimation { duration: 150 } }
 
                                     GlassFill {
                                         id: searchSubHoverGlass
+                                        visible: !searchResultsFlickable.isBrutal
                                         anchors.fill: parent
                                         radius: parent.radius
                                         allowed: subtabHeaderItemMa.containsMouse
@@ -314,23 +377,30 @@ Flickable {
 
                                         IconButton {
                                             enabled: false
+                                            decorative: true
                                             size: popup.s(26)
                                             Layout.preferredWidth: popup.s(26)
                                             Layout.preferredHeight: popup.s(26)
                                             Layout.alignment: Qt.AlignVCenter
-                                            cornerRadius: ThemeBackend.borderRadius
+                                            cornerRadius: searchResultsFlickable.isBrutal ? popup.s(6) : ThemeBackend.borderRadius
                                             buttonIcon: subGroup.modelData.icon || "󰒓"
                                             iconFontSize: popup.s(13)
-                                            accentColor: ThemeBackend.surface0
-                                            textColor: ThemeBackend.text
+                                            accentColor: searchResultsFlickable.isBrutal
+                                                ? Qt.alpha(searchResultsFlickable.brutalTeal, 0.24)
+                                                : ThemeBackend.surface0
+                                            textColor: searchResultsFlickable.isBrutal
+                                                ? searchResultsFlickable.brutalInk
+                                                : ThemeBackend.text
                                         }
 
                                         Text {
                                             text: subGroup.modelData.title
                                             font.family: ThemeBackend.fontFamily
-                                            font.weight: Font.Medium
+                                            font.weight: searchResultsFlickable.isBrutal ? Font.Black : Font.Medium
                                             font.pixelSize: popup.s(12)
-                                            color: subtabHeaderItemMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0
+                                            color: searchResultsFlickable.isBrutal
+                                                ? searchResultsFlickable.brutalInk
+                                                : (subtabHeaderItemMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
                                             Layout.fillWidth: true
                                             Layout.alignment: Qt.AlignVCenter
                                             elide: Text.ElideRight
@@ -366,9 +436,11 @@ Flickable {
                                             anchors.bottom: parent.bottom
                                             anchors.topMargin: popup.s(2)
                                             anchors.bottomMargin: popup.s(2)
-                                            width: Math.max(1, popup.s(2))
+                                            width: searchResultsFlickable.isBrutal ? Math.max(2, popup.s(2)) : Math.max(1, popup.s(2))
                                             radius: popup.s(1)
-                                            color: Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.7)
+                                            color: searchResultsFlickable.isBrutal
+                                                ? searchResultsFlickable.brutalInk
+                                                : Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.7)
                                         }
                                     }
 
@@ -399,25 +471,32 @@ Flickable {
 
                                                 Layout.fillWidth: true
                                                 implicitHeight: (subItemRow.modelData && subItemRow.modelData.desc) ? popup.s(48) : popup.s(38)
-                                                radius: ThemeBackend.borderRadius
+                                                radius: searchResultsFlickable.isBrutal ? popup.s(8) : ThemeBackend.borderRadius
+                                                readonly property color brutalSubRowColor: subItemRow.isSelected
+                                                    ? searchResultsFlickable.brutalYellow
+                                                    : (subItemMa.containsMouse ? "#ffffff" : searchResultsFlickable.brutalCreamAlt)
                                                 readonly property color legacyColor: subItemRow.isSelected
                                                     ? Qt.alpha(ThemeBackend.mauve, 0.16)
                                                     : (subItemMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.6) : Qt.alpha(ThemeBackend.surface0, 0.35))
-                                                color: ThemeBackend.liquidGlass ? "transparent" : legacyColor
+                                                color: searchResultsFlickable.isBrutal
+                                                    ? brutalSubRowColor
+                                                    : (ThemeBackend.liquidGlass ? "transparent" : legacyColor)
+                                                border.width: searchResultsFlickable.isBrutal ? Math.max(1.5, Math.round(popup.s(1.6))) : 0
+                                                border.color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInk : "transparent"
 
                                                 Loader {
-                                    anchors.fill: parent
-                                    active: ThemeBackend.liquidGlass
-                                    sourceComponent: GlassFill {
-                                                    id: subItemRowGlass
                                                     anchors.fill: parent
-                                                    radius: parent.radius
-                                                    tintColor: subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.surface0
-                                                    tintAmount: subItemRow.isSelected ? 0.22 : 0.25
-                                                    tintStrength: 0.5
-                                                    press: subItemMa.pressed ? 0.8 : (subItemMa.containsMouse ? 0.2 : 0)
+                                                    active: !searchResultsFlickable.isBrutal && ThemeBackend.liquidGlass
+                                                    sourceComponent: GlassFill {
+                                                        id: subItemRowGlass
+                                                        anchors.fill: parent
+                                                        radius: parent.radius
+                                                        tintColor: subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.surface0
+                                                        tintAmount: subItemRow.isSelected ? 0.22 : 0.25
+                                                        tintStrength: 0.5
+                                                        press: subItemMa.pressed ? 0.8 : (subItemMa.containsMouse ? 0.2 : 0)
+                                                    }
                                                 }
-                                }
 
                                                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -440,21 +519,27 @@ Flickable {
                                                     Behavior on anchors.leftMargin { NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
 
                                                     Rectangle {
-                                        Layout.preferredWidth: popup.s(28)
-                                        Layout.preferredHeight: popup.s(28)
-                                        Layout.alignment: Qt.AlignVCenter
-                                        radius: popup.s(6)
-                                        color: subItemRow.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.16)) : ThemeBackend.surface0
-                                        Behavior on color { ColorAnimation { duration: 150 } }
-                                        Text {
-                                            anchors.centerIn: parent
-                                            text: subItemRow.modelData.icon || "󰒓"
-                                            font.family: ThemeBackend.iconFont
-                                            font.pixelSize: popup.s(14)
-                                            color: subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text
-                                            Behavior on color { ColorAnimation { duration: 150 } }
-                                        }
-                                    }
+                                                        Layout.preferredWidth: popup.s(28)
+                                                        Layout.preferredHeight: popup.s(28)
+                                                        Layout.alignment: Qt.AlignVCenter
+                                                        radius: popup.s(6)
+                                                        color: searchResultsFlickable.isBrutal
+                                                            ? (subItemRow.isSelected ? searchResultsFlickable.brutalCream : Qt.alpha(searchResultsFlickable.brutalPurple, 0.24))
+                                                            : (subItemRow.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.16)) : ThemeBackend.surface0)
+                                                        border.width: searchResultsFlickable.isBrutal ? 1.4 : 0
+                                                        border.color: searchResultsFlickable.brutalInk
+                                                        Behavior on color { ColorAnimation { duration: 150 } }
+                                                        Text {
+                                                            anchors.centerIn: parent
+                                                            text: subItemRow.modelData.icon || "󰒓"
+                                                            font.family: ThemeBackend.iconFont
+                                                            font.pixelSize: popup.s(14)
+                                                            color: searchResultsFlickable.isBrutal
+                                                                ? searchResultsFlickable.brutalInk
+                                                                : (subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text)
+                                                            Behavior on color { ColorAnimation { duration: 150 } }
+                                                        }
+                                                    }
 
                                                     ColumnLayout {
                                                         Layout.fillWidth: true
@@ -466,8 +551,10 @@ Flickable {
                                                             text: popup.searchItemTitle(subItemRow.modelData)
                                                             font.family: ThemeBackend.fontFamily
                                                             font.pixelSize: popup.s(12)
-                                                            font.bold: true
-                                                            color: subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                                            font.weight: searchResultsFlickable.isBrutal ? Font.Black : Font.Bold
+                                                            color: searchResultsFlickable.isBrutal
+                                                                ? searchResultsFlickable.brutalInk
+                                                                : (subItemRow.isSelected ? ThemeBackend.mauve : ThemeBackend.text)
                                                             elide: Text.ElideRight
 
                                                             Behavior on color { ColorAnimation { duration: 150 } }
@@ -479,7 +566,8 @@ Flickable {
                                                             visible: text !== ""
                                                             font.family: ThemeBackend.fontFamily
                                                             font.pixelSize: popup.s(10)
-                                                            color: ThemeBackend.subtext0
+                                                            font.weight: searchResultsFlickable.isBrutal ? Font.Bold : Font.Normal
+                                                            color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInkSub : ThemeBackend.subtext0
                                                             elide: Text.ElideRight
 
                                                             Behavior on color { ColorAnimation { duration: 150 } }

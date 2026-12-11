@@ -53,7 +53,11 @@ Item {
     // wallpaper streaks behind the moving surface.
     property Item scrollOwner: null
 
-    readonly property bool active: allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && width > 0 && height > 0
+    // Neo-Brutalism: glass is fully off in brutalUi mode (clean cream cards
+    // with ink borders/shadows instead of muddy tinted blur). Standard and
+    // liquid-glass behavior are unchanged when brutalUi is false.
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && width > 0 && height > 0
 
     function findGlassOverrideOwner() {
         let e = root.parent;

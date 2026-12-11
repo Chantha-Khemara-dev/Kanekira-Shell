@@ -25,12 +25,13 @@ Rectangle {
     property string lastEvent: "Press a button or move a stick"
 
     readonly property real panelRadius: Math.max(16, ThemeBackend.clampedBorderRadius)
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property real cardRadius: Math.max(12, Math.min(20, ThemeBackend.clampedBorderRadius))
 
     radius: panelRadius
-    color: Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
-    border.width: 1
-    border.color: ThemeBackend.subtleBorder(0.14)
+    color: root.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity))
+    border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+    border.color: root.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.subtleBorder(0.14)
     clip: true
 
     WallpaperBlur {
@@ -123,9 +124,9 @@ while True:
     component GlassCard: Rectangle {
         id: card
         radius: root.cardRadius
-        color: glass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))
-        border.width: 1
-        border.color: ThemeBackend.subtleBorder(0.08)
+        color: glass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06)))
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+        border.color: root.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.subtleBorder(0.08)
         clip: true
 
         GlassFill {
@@ -133,6 +134,7 @@ while True:
             anchors.fill: parent
             radius: card.radius
             backdropOverride: panelBlur
+            allowed: !root.brutalUi
             tintColor: ThemeBackend.surface0
             tintAmount: 0.3
         }
@@ -150,9 +152,9 @@ while True:
         implicitWidth: btnWidth
         implicitHeight: btnHeight
         radius: btnRadius
-        color: pad.active ? pad.activeTint : Qt.alpha(ThemeBackend.surface1, 0.55)
-        border.width: 1
-        border.color: pad.active ? pad.activeTint : ThemeBackend.subtleBorder(0.12)
+        color: pad.active ? pad.activeTint : (root.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.surface1, 0.55))
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+        border.color: root.brutalUi ? ThemeBackend.brutalInk : (pad.active ? pad.activeTint : ThemeBackend.subtleBorder(0.12))
         Behavior on color { ColorAnimation { duration: 90 } }
 
         Text {
@@ -161,7 +163,7 @@ while True:
             font.family: ThemeBackend.fontFamily
             font.pixelSize: 11
             font.bold: true
-            color: pad.active ? ThemeBackend.onColor(pad.activeTint) : ThemeBackend.text
+            color: root.brutalUi ? (pad.active ? (((0.2126 * pad.activeTint.r + 0.7152 * pad.activeTint.g + 0.0722 * pad.activeTint.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInk) : (pad.active ? ThemeBackend.onColor(pad.activeTint) : ThemeBackend.text)
         }
     }
 

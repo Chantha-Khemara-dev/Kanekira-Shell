@@ -710,22 +710,6 @@ PanelWindow {
         return null;
     }
 
-    function resolveAppIconSource(fontIcon, iconVal) {
-        if (fontIcon && fontIcon !== "") return "";
-        let ic = iconVal || "";
-        if (!ic) return "";
-        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-        if (ic.startsWith("/")) return "file://" + ic;
-        let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
-        if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-            let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
-            if (resolved && resolved.length > 0) {
-                return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
-            }
-        }
-        return "image://icon/" + baseName;
-    }
-
     function loadApps() {
         let arr = [];
 
@@ -2318,22 +2302,15 @@ PanelWindow {
                                             color: "transparent"
                                             clip: true
 
-                                            IconImage {
+                                            ThemedIcon {
                                                 id: delegateIcon
                                                 anchors.centerIn: parent
-                                                implicitSize: Math.max(16, Math.min(parent.width, parent.height))
-                                                property bool failedLoad: false
-
-                                                visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
-
-                                                source: launcherWindow.resolveAppIconSource(model.fontIcon, model.icon)
-
-                                                onSourceChanged: failedLoad = false
-                                                onStatusChanged: {
-                                                    if (status === Image.Error) {
-                                                        failedLoad = true;
-                                                    }
-                                                }
+                                                width: Math.max(16, Math.min(parent.width, parent.height))
+                                                height: width
+                                                sourceSize: Qt.size(64, 64)
+                                                fillMode: Image.PreserveAspectFit
+                                                iconName: (model.fontIcon && model.fontIcon !== "") ? "" : (model.icon || "")
+                                                visible: (!model.fontIcon || model.fontIcon === "") && delegateIcon.isReady
                                             }
 
                                             Text {
@@ -2493,15 +2470,15 @@ PanelWindow {
                                     Behavior on color { ColorAnimation { duration: 140 } }
                                     Behavior on border.color { ColorAnimation { duration: 140 } }
 
-                                    IconImage {
+                                    ThemedIcon {
                                         id: gridImg
                                         anchors.centerIn: parent
-                                        implicitSize: launcherWindow.s(26)
-                                        property bool failedLoad: false
-                                        visible: (!model.fontIcon || model.fontIcon === "") && source !== "" && status === Image.Ready && !failedLoad
-                                        source: launcherWindow.resolveAppIconSource(model.fontIcon, model.icon)
-                                        onSourceChanged: failedLoad = false
-                                        onStatusChanged: if (status === Image.Error) failedLoad = true
+                                        width: launcherWindow.s(26)
+                                        height: launcherWindow.s(26)
+                                        sourceSize: Qt.size(48, 48)
+                                        fillMode: Image.PreserveAspectFit
+                                        iconName: (model.fontIcon && model.fontIcon !== "") ? "" : (model.icon || "")
+                                        visible: (!model.fontIcon || model.fontIcon === "") && gridImg.isReady
                                     }
 
                                     Text {

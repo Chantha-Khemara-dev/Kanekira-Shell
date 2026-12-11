@@ -21,6 +21,31 @@ Popup {
     property string editingThemeName: ""
     property var currentColors: ({})
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { themeEditorPopup.brutalCfgRev++; }
+        function onSettingsLoaded() { themeEditorPopup.brutalCfgRev++; }
+        function onRawSettingsChanged() { themeEditorPopup.brutalCfgRev++; }
+    }
+
+    readonly property bool brutalUi: {
+        void themeEditorPopup.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
     readonly property var colorKeys: [
         "base", "mantle", "crust",
         "surface0", "surface1", "surface2",
@@ -133,11 +158,18 @@ Popup {
     }
 
     background: Rectangle {
-        radius: ThemeBackend.clampedBorderRadius
-        color: gf1.active ? "transparent" : ThemeBackend.base
+        radius: themeEditorPopup.brutalUi
+            ? (rootObj ? rootObj.s(12) : 12)
+            : ThemeBackend.clampedBorderRadius
+        color: themeEditorPopup.brutalUi
+            ? themeEditorPopup.brutalCream
+            : (gf1.active ? "transparent" : ThemeBackend.base)
+        border.width: themeEditorPopup.brutalUi ? themeEditorPopup.brutalBorder : 0
+        border.color: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : "transparent"
 
         GlassFill {
             id: gf1
+            visible: !themeEditorPopup.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: ThemeBackend.base
@@ -156,16 +188,16 @@ Popup {
                     ? I18n.t("guide.theme_editor.title", "Create Custom Theme")
                     : I18n.t("guide.theme_editor.edit_title", "Edit custom theme")
 
-                color: ThemeBackend.text
+                color: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : ThemeBackend.text
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj ? rootObj.s(16) : 16
-                font.bold: true
+                font.weight: themeEditorPopup.brutalUi ? Font.Black : Font.Bold
                 Layout.fillWidth: true
             }
 
             CloseButton {
                 size: rootObj ? rootObj.s(30) : 30
-                cornerRadius: rootObj ? rootObj.s(8) : 8
+                cornerRadius: themeEditorPopup.brutalUi ? (rootObj ? rootObj.s(7) : 7) : (rootObj ? rootObj.s(8) : 8)
                 iconFontSize: rootObj ? rootObj.s(14) : 14
                 onClicked: themeEditorPopup.close()
             }
@@ -185,12 +217,12 @@ Popup {
                     "Theme Name..."
                 )
 
-                baseColor: ThemeBackend.surface0
-                accentColor: ThemeBackend.mauve
-                textColor: ThemeBackend.text
-                subTextColor: ThemeBackend.subtext0
-                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                cornerRadius: ThemeBackend.borderRadius
+                baseColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalCreamAlt : ThemeBackend.surface0
+                accentColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalPurple : ThemeBackend.mauve
+                textColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : ThemeBackend.text
+                subTextColor: themeEditorPopup.brutalUi ? "#3d352e" : ThemeBackend.subtext0
+                borderColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                cornerRadius: themeEditorPopup.brutalUi ? (rootObj ? rootObj.s(7) : 7) : ThemeBackend.borderRadius
                 fontPixelSize: rootObj ? rootObj.s(12) : 12
                 onAccepted: themeEditorPopup.commitSave()
             }
@@ -199,11 +231,11 @@ Popup {
                 size: rootObj ? rootObj.s(36) : 36
                 Layout.preferredWidth: rootObj ? rootObj.s(36) : 36
                 Layout.preferredHeight: rootObj ? rootObj.s(36) : 36
-                cornerRadius: ThemeBackend.borderRadius
+                cornerRadius: themeEditorPopup.brutalUi ? (rootObj ? rootObj.s(7) : 7) : ThemeBackend.borderRadius
                 buttonIcon: "󰄬"
                 iconFontSize: rootObj ? rootObj.s(16) : 16
-                accentColor: ThemeBackend.mauve
-                textColor: ThemeBackend.crust
+                accentColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalYellow : ThemeBackend.mauve
+                textColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : ThemeBackend.crust
                 onClicked: themeEditorPopup.commitSave()
             }
         }
@@ -222,7 +254,7 @@ Popup {
 
                 contentItem: Rectangle {
                     radius: rootObj ? rootObj.s(2) : 2
-                    color: ThemeBackend.surface2
+                    color: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : ThemeBackend.surface2
                 }
             }
 
@@ -243,15 +275,18 @@ Popup {
                         Rectangle {
                             Layout.preferredWidth: rootObj ? rootObj.s(28) : 28
                             Layout.preferredHeight: rootObj ? rootObj.s(28) : 28
-                            radius: rootObj ? rootObj.s(6) : 6
+                            radius: themeEditorPopup.brutalUi ? (rootObj ? rootObj.s(6) : 6) : (rootObj ? rootObj.s(6) : 6)
                             color: themeEditorPopup.currentColors[modelData] || "#000000"
+                            border.width: themeEditorPopup.brutalUi ? 1.8 : 0
+                            border.color: themeEditorPopup.brutalInk
                         }
 
                         Text {
                             text: themeEditorPopup.colorLabel(modelData)
-                            color: ThemeBackend.text
+                            color: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: rootObj ? rootObj.s(12) : 12
+                            font.weight: themeEditorPopup.brutalUi ? Font.Bold : Font.Normal
                             Layout.preferredWidth: rootObj ? rootObj.s(80) : 80
                             elide: Text.ElideRight
                         }
@@ -260,12 +295,12 @@ Popup {
                             Layout.fillWidth: true
                             Layout.preferredHeight: rootObj ? rootObj.s(28) : 28
                             text: themeEditorPopup.currentColors[modelData] || ""
-                            baseColor: ThemeBackend.surface0
-                            accentColor: ThemeBackend.mauve
-                            textColor: ThemeBackend.text
-                            subTextColor: ThemeBackend.subtext0
-                            borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                            cornerRadius: rootObj ? rootObj.s(6) : 6
+                            baseColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalCreamAlt : ThemeBackend.surface0
+                            accentColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalPurple : ThemeBackend.mauve
+                            textColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : ThemeBackend.text
+                            subTextColor: themeEditorPopup.brutalUi ? "#3d352e" : ThemeBackend.subtext0
+                            borderColor: themeEditorPopup.brutalUi ? themeEditorPopup.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                            cornerRadius: themeEditorPopup.brutalUi ? (rootObj ? rootObj.s(6) : 6) : (rootObj ? rootObj.s(6) : 6)
                             fontPixelSize: rootObj ? rootObj.s(11) : 11
 
                             onTextEdited: newText => {

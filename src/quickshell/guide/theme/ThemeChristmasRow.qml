@@ -29,8 +29,14 @@ Item {
         visible: card.lit
         radius: card.radius
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, 0.14)), 0.55) }
-            GradientStop { position: 1.0; color: Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.18)), 0.55) }
+            // Brutal: light festive tint over the preset-tinted cream so the
+            // ink row text stays readable (standard keeps the dark gradient).
+            GradientStop { position: 0.0; color: ThemeBackend.brutalUi
+                ? Qt.tint(ThemeBackend.brutalCream, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, 0.38))
+                : Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, 0.14)), 0.55) }
+            GradientStop { position: 1.0; color: ThemeBackend.brutalUi
+                ? Qt.tint(ThemeBackend.brutalCream, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.42))
+                : Qt.alpha(Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.18)), 0.55) }
         }
     }
 
@@ -80,8 +86,10 @@ Item {
         iconTextColor: card.lit ? "transparent" : ThemeBackend.mauve
         cornerRadius: card.radius
         verticalPadding: card.lit ? row.s(22) : row.s(14)
-        baseColor: card.lit ? "transparent" : ThemeBackend.surface0
-        hoverColor: card.lit ? "transparent" : ThemeBackend.surface1
+        // Brutal: explicit surface0 would override the row's cream default
+        // and bury the ink text on dark presets.
+        baseColor: card.lit ? "transparent" : (ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.surface0)
+        hoverColor: card.lit ? "transparent" : (ThemeBackend.brutalUi ? "#ffffff" : ThemeBackend.surface1)
         title: I18n.t("guide.theme.christmas_decorations.title", "Enable christmas decorations")
         description: I18n.t("guide.theme.christmas_decorations.desc", "Decorate the network popup, dashboard, system panel and other shell windows for the holidays")
         searchKeywords: "christmas xmas new year holiday festive winter snow decorations decor garland lights santa"

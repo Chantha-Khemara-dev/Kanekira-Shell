@@ -15,6 +15,15 @@ GuideTab {
     property var win11Data: ({})
     property string pillCategory: "all"
 
+    // Shared brutal palette for this tab's raw cards/chips (SettingsBlob is
+    // not used here), mirroring the rest of the settings pages.
+    readonly property color bCardBg: isBrutal ? brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+    readonly property color bCardBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bChipBg: isBrutal ? brutalCream : ThemeBackend.surface1
+    readonly property color bChipBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bFg: isBrutal ? brutalInk : ThemeBackend.text
+    readonly property color bFgSub: isBrutal ? brutalInkSub : ThemeBackend.subtext0
+
     FileView {
         id: win11ConfigFile
         path: Quickshell.env("HOME") + "/.config/serpantinum/win11-config.json"
@@ -120,16 +129,16 @@ GuideTab {
         spacing: s(10)
 
         Rectangle {
-            width: s(30); height: s(30); radius: s(15)
-            color: Qt.alpha(iconColor, 0.16)
-            Text { anchors.centerIn: parent; text: icon; color: iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
+            width: s(30); height: s(30); radius: ricelinTab.isBrutal ? s(7) : s(15)
+            color: ricelinTab.isBrutal ? iconColor : Qt.alpha(iconColor, 0.16)
+            Text { anchors.centerIn: parent; text: icon; color: ricelinTab.isBrutal ? Qt.darker(iconColor, 1.7) : iconColor; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
         }
 
         ColumnLayout {
             Layout.fillWidth: true
             spacing: s(1)
-            Text { text: label; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true }
-            Text { visible: desc.length > 0; text: desc; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); elide: Text.ElideRight; Layout.fillWidth: true }
+            Text { text: label; color: ricelinTab.bFg; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12); font.bold: true }
+            Text { visible: desc.length > 0; text: desc; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); elide: Text.ElideRight; Layout.fillWidth: true }
         }
 
         Row {
@@ -158,10 +167,10 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: stCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: ricelinTab.isBrutal ? s(9) : s(14)
+                color: ricelinTab.bCardBg
+                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                border.color: ricelinTab.bCardBorder
 
                 ColumnLayout {
                     id: stCol
@@ -174,17 +183,18 @@ GuideTab {
                         Text {
                             Layout.fillWidth: true
                             text: "Ricelin Bar & Island Style"
-                            color: ThemeBackend.text
+                            color: ricelinTab.bFg
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: s(12.5)
                             font.bold: true
                         }
                         Rectangle {
                             visible: ricelinTab.barEngine === "serpantinum"
-                            height: s(28); width: modBtnTxt.implicitWidth + s(18); radius: s(14)
-                            color: ThemeBackend.surface1
-                            border.width: 1; border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12)
-                            Text { id: modBtnTxt; anchors.centerIn: parent; text: "Edit Bar Modules →"; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: true }
+                            height: s(28); width: modBtnTxt.implicitWidth + s(18); radius: ricelinTab.isBrutal ? s(7) : s(14)
+                            color: ricelinTab.isBrutal ? ricelinTab.bChipBg : ThemeBackend.surface1
+                            border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                            border.color: ricelinTab.isBrutal ? ricelinTab.brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12)
+                            Text { id: modBtnTxt; anchors.centerIn: parent; text: "Edit Bar Modules →"; color: ricelinTab.isBrutal ? ricelinTab.brutalInk : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: true }
                             MouseArea {
                                 anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                                 onClicked: if (ricelinTab.rootObj && typeof ricelinTab.rootObj.openTabByKey === "function") ricelinTab.rootObj.openTabByKey("bar_modules")
@@ -195,7 +205,7 @@ GuideTab {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Bar Engine:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Bar Engine:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: "serpantinum", label: "Serpantinum Bar" },
@@ -208,8 +218,10 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(32)
                                 radius: s(8)
-                                color: active ? ThemeBackend.mauve : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: engBtn.modelData.label; color: engBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: engBtn.active }
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: engBtn.modelData.label; color: engBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: engBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setBar("engine", engBtn.modelData.id) }
                             }
                         }
@@ -241,8 +253,10 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(28)
                                 radius: s(8)
-                                color: active ? "#74c7ec" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: catBtn.modelData.label; color: catBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: catBtn.active }
+                                color: active ? "#74c7ec" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: catBtn.modelData.label; color: catBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: catBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.pillCategory = catBtn.modelData.id }
                             }
                         }
@@ -268,12 +282,14 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(40)
                                 radius: s(10)
-                                color: active ? "#a6e3a1" : ThemeBackend.surface1
+                                color: active ? "#a6e3a1" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
                                 RowLayout {
                                     anchors.centerIn: parent
                                     spacing: s(6)
-                                    Text { text: bBtn.modelData.icon; color: bBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.iconFont; font.pixelSize: s(13) }
-                                    Text { text: bBtn.modelData.label; color: bBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: bBtn.active }
+                                    Text { text: bBtn.modelData.icon; color: bBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.iconFont; font.pixelSize: s(13) }
+                                    Text { text: bBtn.modelData.label; color: bBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: bBtn.active }
                                 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setBar("style", bBtn.modelData.id) }
                             }
@@ -284,7 +300,7 @@ GuideTab {
                         visible: ricelinTab.barEngine === "serpantinum"
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Position:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Position:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: "top",    label: "↑ Top" },
@@ -299,8 +315,10 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(30)
                                 radius: s(8)
-                                color: active ? "#74c7ec" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: posBtn.modelData.label; color: posBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: posBtn.active }
+                                color: active ? "#74c7ec" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: posBtn.modelData.label; color: posBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: posBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setBar("position", posBtn.modelData.id) }
                             }
                         }
@@ -310,7 +328,7 @@ GuideTab {
                         visible: ricelinTab.barEngine === "serpantinum"
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Corner style:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Corner style:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: "hug",   label: "Hug" },
@@ -325,8 +343,10 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(30)
                                 radius: s(8)
-                                color: active ? "#cba6f7" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: csBtn.modelData.label; color: csBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: csBtn.active }
+                                color: active ? "#cba6f7" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: csBtn.modelData.label; color: csBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: csBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setBarPatch({ cornerStyle: csBtn.modelData.id, rounding: -1 }) }
                             }
                         }
@@ -339,10 +359,10 @@ GuideTab {
                 visible: ricelinTab.barEngine === "serpantinum"
                 Layout.fillWidth: true
                 Layout.preferredHeight: dimCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: ricelinTab.isBrutal ? s(9) : s(14)
+                color: ricelinTab.bCardBg
+                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                border.color: ricelinTab.bCardBorder
 
                 ColumnLayout {
                     id: dimCol
@@ -352,7 +372,7 @@ GuideTab {
 
                     Text {
                         text: "Island Geometry & Chrome"
-                        color: ThemeBackend.text
+                        color: ricelinTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -387,8 +407,10 @@ GuideTab {
                             spacing: s(6)
                             Rectangle {
                                 height: s(30); width: thTxt.implicitWidth + s(16); radius: s(8)
-                                color: ricelinTab.barRounding < 0 ? "#cba6f7" : ThemeBackend.surface1
-                                Text { id: thTxt; anchors.centerIn: parent; text: "Auto"; color: ricelinTab.barRounding < 0 ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: ricelinTab.barRounding < 0 }
+                                color: ricelinTab.barRounding < 0 ? "#cba6f7" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { id: thTxt; anchors.centerIn: parent; text: "Auto"; color: ricelinTab.barRounding < 0 ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: ricelinTab.barRounding < 0 }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setBar("rounding", -1) }
                             }
                             NumberSelector {
@@ -451,10 +473,10 @@ GuideTab {
                 visible: ricelinTab.barEngine === "iris" && (ricelinTab.pillCategory === "all" || ricelinTab.pillCategory === "layout")
                 Layout.fillWidth: true
                 Layout.preferredHeight: pillCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: ricelinTab.isBrutal ? s(9) : s(14)
+                color: ricelinTab.bCardBg
+                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                border.color: ricelinTab.bCardBorder
 
                 ColumnLayout {
                     id: pillCol
@@ -464,7 +486,7 @@ GuideTab {
 
                     Text {
                         text: "Layout & Behavior"
-                        color: ThemeBackend.text
+                        color: ricelinTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -473,7 +495,7 @@ GuideTab {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Pill Position:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Pill Position:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: false, label: "↑ Top" },
@@ -484,8 +506,10 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: Boolean(ricelinTab.getPill("bar.bottom", false)) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#74c7ec" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: pPosBtn.modelData.label; color: pPosBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: pPosBtn.active }
+                                color: active ? "#74c7ec" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: pPosBtn.modelData.label; color: pPosBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: pPosBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setPill("bar.bottom", pPosBtn.modelData.id) }
                             }
                         }
@@ -519,10 +543,10 @@ GuideTab {
                 visible: ricelinTab.barEngine === "iris" && (ricelinTab.pillCategory === "all" || ricelinTab.pillCategory === "media")
                 Layout.fillWidth: true
                 Layout.preferredHeight: pillMediaCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: ricelinTab.isBrutal ? s(9) : s(14)
+                color: ricelinTab.bCardBg
+                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                border.color: ricelinTab.bCardBorder
 
                 ColumnLayout {
                     id: pillMediaCol
@@ -532,7 +556,7 @@ GuideTab {
 
                     Text {
                         text: "Clock, Media & Notifications"
-                        color: ThemeBackend.text
+                        color: ricelinTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -590,7 +614,7 @@ GuideTab {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Media Access:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Media Access:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: "row", label: "Hover Row" },
@@ -601,8 +625,10 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: String(ricelinTab.getPill("mediaAccess", "row")) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#89b4fa" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: maBtn.modelData.label; color: maBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: maBtn.active }
+                                color: active ? "#89b4fa" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: maBtn.modelData.label; color: maBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: maBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setPill("mediaAccess", maBtn.modelData.id) }
                             }
                         }
@@ -611,7 +637,7 @@ GuideTab {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Battery Display:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Battery Display:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: "icon",       label: "Icon" },
@@ -623,8 +649,10 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: String(ricelinTab.getPill("batteryDisplay", "both")) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#a6e3a1" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: batBtn.modelData.label; color: batBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: batBtn.active }
+                                color: active ? "#a6e3a1" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: batBtn.modelData.label; color: batBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: batBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setPill("batteryDisplay", batBtn.modelData.id) }
                             }
                         }
@@ -637,10 +665,10 @@ GuideTab {
                 visible: ricelinTab.barEngine === "iris" && (ricelinTab.pillCategory === "all" || ricelinTab.pillCategory === "sizing")
                 Layout.fillWidth: true
                 Layout.preferredHeight: pillGeoCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: ricelinTab.isBrutal ? s(9) : s(14)
+                color: ricelinTab.bCardBg
+                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                border.color: ricelinTab.bCardBorder
 
                 ColumnLayout {
                     id: pillGeoCol
@@ -650,7 +678,7 @@ GuideTab {
 
                     Text {
                         text: "Pill Geometry & Sizing"
-                        color: ThemeBackend.text
+                        color: ricelinTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -775,10 +803,10 @@ GuideTab {
                 visible: ricelinTab.barEngine === "iris" && (ricelinTab.pillCategory === "all" || ricelinTab.pillCategory === "faces")
                 Layout.fillWidth: true
                 Layout.preferredHeight: pillSurfCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: ricelinTab.isBrutal ? s(9) : s(14)
+                color: ricelinTab.bCardBg
+                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 1
+                border.color: ricelinTab.bCardBorder
 
                 ColumnLayout {
                     id: pillSurfCol
@@ -788,7 +816,7 @@ GuideTab {
 
                     Text {
                         text: "Pill Faces & Soul Bead"
-                        color: ThemeBackend.text
+                        color: ricelinTab.bFg
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(12.5)
                         font.bold: true
@@ -826,7 +854,7 @@ GuideTab {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: s(8)
-                        Text { text: "Soul Style:"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
+                        Text { text: "Soul Style:"; color: ricelinTab.bFgSub; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: true }
                         Repeater {
                             model: [
                                 { id: "orb",   label: "Orb" },
@@ -838,8 +866,10 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: String(ricelinTab.getPill("soul.style", "orb")) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#cba6f7" : ThemeBackend.surface1
-                                Text { anchors.centerIn: parent; text: ssBtn.modelData.label; color: ssBtn.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: ssBtn.active }
+                                color: active ? "#cba6f7" : ricelinTab.bChipBg
+                                border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
+                                border.color: ricelinTab.brutalInk
+                                Text { anchors.centerIn: parent; text: ssBtn.modelData.label; color: ssBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: ssBtn.active }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setPill("soul.style", ssBtn.modelData.id) }
                             }
                         }

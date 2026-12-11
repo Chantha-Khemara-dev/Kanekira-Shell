@@ -426,6 +426,10 @@ stop_caelestia() {
 }
 
 stop_inir() {
+    # The unit supervises iNiR with Restart=on-failure: killing only the
+    # process makes systemd start iNiR again 5s later, on top of the mode the
+    # person picked. Stop the unit first, then clear direct instances.
+    systemctl --user stop inir.service >/dev/null 2>&1 || true
     if is_inir_running; then
         pkill -TERM -f "[q]uickshell/inir" >/dev/null 2>&1 || true
         pkill -TERM -f "[i]nir-shell" >/dev/null 2>&1 || true
@@ -647,6 +651,14 @@ if [[ "$_target_up" -eq 0 && "$TARGET_MODE" != "normal" ]]; then
     setsid -f "$SERPANTINUMD_BIN" </dev/null >/tmp/serpantinum.log 2>&1 9>&-
     wait_for_shell_ready "wallpaper-bg" "quickshell" ""
 fi
+
+# A D-Bus or stale activation can still bring iNiR up during the swap. iRiS
+# must never sit on top of the shell the person picked, so clear it for every
+# non-iNiR target before the curtain lifts.
+case "$TARGET_MODE" in
+    inir|iris) ;;
+    *) stop_inir ;;
+esac
 
 # 3. Fade out the transition curtain
 "$QS_BIN" -p "$TRANSITION_QML" ipc call transition finish >/dev/null 2>&1 9>&- || true

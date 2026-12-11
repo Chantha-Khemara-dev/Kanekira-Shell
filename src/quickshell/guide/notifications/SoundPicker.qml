@@ -40,10 +40,13 @@ FilePicker {
 
             Rectangle {
                 anchors.fill: parent
-                color: gf1.active ? "transparent" : ThemeBackend.surface0
+                border.width: ThemeBackend.brutalUi ? 2 : 0
+                border.color: ThemeBackend.brutalInk
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : (gf1.active ? "transparent" : ThemeBackend.surface0)
 
                 GlassFill {
                     id: gf1
+                    allowed: !ThemeBackend.brutalUi
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: ThemeBackend.surface0
@@ -62,10 +65,13 @@ FilePicker {
                         Layout.preferredWidth: soundPickerRoot.s(80)
                         Layout.preferredHeight: soundPickerRoot.s(80)
                         radius: soundPickerRoot.crLarge
-                        color: gf2.active ? "transparent" : ThemeBackend.surface1
+                        border.width: ThemeBackend.brutalUi ? 2 : 0
+                        border.color: ThemeBackend.brutalInk
+                        color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : (gf2.active ? "transparent" : ThemeBackend.surface1)
 
                         GlassFill {
                             id: gf2
+                            allowed: !ThemeBackend.brutalUi
                             anchors.fill: parent
                             radius: parent.radius
                             tintColor: ThemeBackend.surface1

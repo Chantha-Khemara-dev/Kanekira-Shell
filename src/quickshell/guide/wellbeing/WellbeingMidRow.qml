@@ -17,11 +17,14 @@ RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.preferredWidth: rootObj.s(440)
-        radius: ThemeBackend.borderRadius
-        color: gf4.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+        radius: middleSection.tab.wbCardRadius
+        border.width: middleSection.tab.wbCardBorderWidth
+        border.color: middleSection.tab.wbCardBorder
+        color: gf4.active ? "transparent" : middleSection.tab.wbCardBg
 
         GlassFill {
             id: gf4
+            allowed: !ThemeBackend.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -81,7 +84,7 @@ RowLayout {
                         Rectangle {
                             anchors.fill: parent
                             radius: rootObj.s(3)
-                            color: ThemeBackend.surface2
+                            color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.16) : ThemeBackend.surface2
                             visible: !model.isTarget && !weekBarGlass.active
                             opacity: barMa.containsMouse ? 0.7 : 1.0
                             Behavior on color { ColorAnimation { duration: 400; easing.type: Easing.OutCubic } }
@@ -129,7 +132,7 @@ RowLayout {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.DemiBold
                         font.pixelSize: rootObj.s(11)
-                        color: ThemeBackend.liquidGlass ? "#ffffff" : (model.isTarget ? ThemeBackend.text : ThemeBackend.overlay0)
+                        color: ThemeBackend.brutalUi ? (model.isTarget ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (ThemeBackend.liquidGlass ? "#ffffff" : (model.isTarget ? ThemeBackend.text : ThemeBackend.overlay0))
                         text: model.dayName
                         Behavior on color { ColorAnimation { duration: 400 } }
                     }
@@ -143,11 +146,14 @@ RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.preferredWidth: rootObj.s(260)
-        radius: ThemeBackend.borderRadius
-        color: gf5.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+        radius: middleSection.tab.wbCardRadius
+        border.width: middleSection.tab.wbCardBorderWidth
+        border.color: middleSection.tab.wbCardBorder
+        color: gf5.active ? "transparent" : middleSection.tab.wbCardBg
 
         GlassFill {
             id: gf5
+            allowed: !ThemeBackend.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -188,7 +194,7 @@ RowLayout {
                         height: rootObj.s(22)
                         radius: rootObj.s(3)
                         property real intensity: Math.min(1.0, 0.3 + 0.7 * (model.total / middleSection.tab.maxMonthTotal))
-                        color: monthGlass.active || model.total === -1 ? "transparent" : (model.total === 0 ? ThemeBackend.surface2 : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, intensity))
+                        color: monthGlass.active || model.total === -1 ? "transparent" : (model.total === 0 ? (ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.14) : ThemeBackend.surface2) : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, intensity))
                         Behavior on color { ColorAnimation { duration: 700; easing.type: Easing.OutQuint } }
 
 

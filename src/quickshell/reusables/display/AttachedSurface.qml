@@ -16,6 +16,12 @@ Item {
     property bool publishShape: false
     property real filletRadius: 0
     property color color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+    // Neo-Brutalism: attached popout/bar surfaces become clean cream
+    // (no tinted blur field) while brutalUi is on; unchanged otherwise.
+    // The caller's alpha is preserved so surface toggles still work in
+    // brutal mode (e.g. dock background off => dockOpacity 0 => invisible).
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+    readonly property color effectiveColor: root.brutalUi ? Qt.alpha(ThemeBackend.brutalCream, root.color.a) : root.color
     property bool blur: true
     property string surfaceId: kind + ":" + Math.random().toString(36).slice(2)
 
@@ -318,12 +324,12 @@ Item {
         standalone: true
         radius: 0
         field: root
-        surfaceEnabled: root.blur
+        surfaceEnabled: root.blur && !root.brutalUi
     }
 
     ShaderEffect {
         anchors.fill: parent
-        property color color: root.color
+        property color color: root.effectiveColor
         property vector2d itemSize: root.itemSize
         property vector2d origin: root.origin
         property real smoothing: root.smoothing

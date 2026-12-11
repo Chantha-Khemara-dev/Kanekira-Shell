@@ -58,8 +58,10 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - rootObj.s(32), rootObj.s(480))
         height: Math.min(parent.height - rootObj.s(32), rootObj.s(70) + rootObj.s(48) * 6 + rootObj.s(56))
-        radius: ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24
-        color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+        radius: ThemeBackend.brutalUi ? rootObj.s(9) : (ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24)
+        border.width: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj.s(2))) : 0
+        border.color: ThemeBackend.brutalInk
+        color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
         clip: true
         scale: picker.active ? 1.0 : 0.94
         Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
@@ -95,8 +97,8 @@ Item {
 
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 1
-                color: Qt.alpha(ThemeBackend.surface1, 0.3)
+                Layout.preferredHeight: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 1
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface1, 0.3)
             }
 
             ListView {
@@ -112,7 +114,7 @@ Item {
                     active: appList.moving
                     width: rootObj.s(4)
                     policy: ScrollBar.AsNeeded
-                    contentItem: Rectangle { implicitWidth: rootObj.s(4); radius: rootObj.s(2); color: ThemeBackend.surface2 }
+                    contentItem: Rectangle { implicitWidth: rootObj.s(4); radius: rootObj.s(2); color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.35) : ThemeBackend.surface2 }
                 }
 
                 delegate: Rectangle {
@@ -121,8 +123,10 @@ Item {
                     readonly property bool isSelected: picker.selectedClass === modelData.class
                     width: appList.width - rootObj.s(6)
                     height: rootObj.s(44)
-                    radius: ThemeBackend.borderRadius
-                    color: isSelected ? ThemeBackend.mauve : (rowMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.surface0, 0.25))
+                    radius: ThemeBackend.brutalUi ? rootObj.s(7) : ThemeBackend.borderRadius
+                    border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+                    border.color: ThemeBackend.brutalInk
+                    color: ThemeBackend.brutalUi ? (isSelected ? ThemeBackend.brutalPurple : (rowMa.containsMouse ? Qt.lighter(ThemeBackend.brutalCreamAlt, 1.03) : ThemeBackend.brutalCreamAlt)) : (isSelected ? ThemeBackend.mauve : (rowMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.surface0, 0.25)))
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     RowLayout {
@@ -136,7 +140,9 @@ Item {
                             Layout.preferredHeight: rootObj.s(28)
                             Layout.alignment: Qt.AlignVCenter
                             radius: Math.round(rootObj.s(28) * 0.28)
-                            color: row.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.2)) : ThemeBackend.surface0
+                            border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+                            border.color: ThemeBackend.brutalInk
+                            color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : (row.isSelected ? Qt.tint(ThemeBackend.surface0, Qt.alpha(ThemeBackend.mauve, 0.2)) : ThemeBackend.surface0)
                             clip: true
 
                             Image {
@@ -157,7 +163,7 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(12)
                                 font.bold: true
-                                color: row.isSelected ? ThemeBackend.mauve : ThemeBackend.text
+                                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : (row.isSelected ? ThemeBackend.mauve : ThemeBackend.text)
                             }
                         }
 
@@ -173,7 +179,7 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(11)
                                 font.weight: row.isSelected ? Font.Bold : Font.Medium
-                                color: row.isSelected ? ThemeBackend.crust : ThemeBackend.text
+                                color: row.isSelected ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                             }
 
                             Text {
@@ -183,7 +189,7 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(9)
                                 opacity: 0.85
-                                color: row.isSelected ? ThemeBackend.crust : ThemeBackend.subtext0
+                                color: row.isSelected ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
                             }
                         }
                     }

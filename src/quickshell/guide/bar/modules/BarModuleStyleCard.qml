@@ -23,19 +23,23 @@ Rectangle {
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     implicitHeight: innerCol.implicitHeight + rootObj.s(16)
-    radius: ThemeBackend.borderRadius
+    radius: tab.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: tab.isBrutal ? Math.max(2, Math.round(rootObj.s(2))) : 0
+    border.color: tab.brutalInk
     clip: true
 
-    color: ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed
-        ? Qt.darker(ThemeBackend.surface0, 1.15)
-        : (selected
-            ? (hover.hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
-            : (hover.hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
+    color: tab.isBrutal
+        ? (styleCard.selected ? ThemeBackend.brutalCream : (mouse.pressed ? Qt.darker(tab.brutalCreamAlt, 1.05) : (hover.hovered ? Qt.lighter(tab.brutalCreamAlt, 1.04) : tab.brutalCreamAlt)))
+        : (ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed
+            ? Qt.darker(ThemeBackend.surface0, 1.15)
+            : (selected
+                ? (hover.hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
+                : (hover.hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0))))
 
     GlassFill {
         id: glass
         anchors.fill: parent
-        allowed: tab.inView(parent)
+        allowed: !tab.isBrutal && tab.inView(parent)
         radius: parent.radius
         tintColor: ThemeBackend.surface0
         tintAmount: styleCard.selected ? 0.45 : 0.25
@@ -111,7 +115,7 @@ Rectangle {
             font.family: ThemeBackend.fontFamily
             font.pixelSize: rootObj.s(13)
             font.weight: Font.Bold
-            color: ThemeBackend.text
+            color: tab.isBrutal ? tab.brutalInk : ThemeBackend.text
         }
     }
 }

@@ -113,10 +113,10 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: (looksLoader.item ? looksLoader.item.implicitHeight : root.s(240)) + root.s(24)
-        radius: ThemeBackend.clampedBorderRadius
-        color: ThemeBackend.faded(ThemeBackend.surface0)
-        border.width: 1
-        border.color: Qt.alpha(ThemeBackend.text, 0.08)
+        radius: ThemeBackend.brutalUi ? root.s(9) : ThemeBackend.clampedBorderRadius
+        color: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.faded(ThemeBackend.surface0)
+        border.width: ThemeBackend.brutalUi ? 2 : 1
+        border.color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.text, 0.08)
 
         Loader {
             id: looksLoader

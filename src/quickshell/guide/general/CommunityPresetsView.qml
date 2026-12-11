@@ -36,11 +36,14 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: installedCol.implicitHeight + rootObj.s(24)
-        radius: ThemeBackend.borderRadius
-        color: installedGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+        radius: view.tab.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+        border.width: view.tab.isBrutal ? view.tab.brutalBorder : 0
+        border.color: view.tab.brutalInk
+        color: view.tab.isBrutal ? view.tab.brutalCreamAlt : (installedGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
 
         GlassFill {
             id: installedGlass
+            allowed: !view.tab.isBrutal
             anchors.fill: parent
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -65,7 +68,7 @@ ColumnLayout {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(14)
                     font.bold: true
-                    color: ThemeBackend.text
+                    color: view.tab.isBrutal ? view.tab.brutalInk : ThemeBackend.text
                 }
 
                 ClickButton {
@@ -128,7 +131,7 @@ ColumnLayout {
                     text: I18n.t("guide.general.presets.community.installed_empty", "No community presets installed yet")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(12)
-                    color: ThemeBackend.subtext0
+                    color: view.tab.isBrutal ? view.tab.brutalInkSub : ThemeBackend.subtext0
                 }
 
                 ClickButton {

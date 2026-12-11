@@ -8,6 +8,30 @@ import "../reusables"
 GuideTab {
     id: welcomeTabRoot
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { welcomeTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() { welcomeTabRoot.brutalCfgRev++; }
+        function onRawSettingsChanged() { welcomeTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void welcomeTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+
     revealed: true
 
     function activateTab() {
@@ -35,7 +59,7 @@ GuideTab {
 
     component StartButtonContent : Item {
         id: bRoot
-        property color textColor: ThemeBackend.blue
+        property color textColor: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalInk : ThemeBackend.blue
         property real fillLevel: 0.0
         property bool isHovered: false
 
@@ -73,7 +97,7 @@ GuideTab {
 
                         text: modelData === " " ? "\u00A0" : modelData
                         font.family: ThemeBackend.fontFamily
-                        font.weight: Font.Bold
+                        font.weight: welcomeTabRoot.isBrutal ? Font.Black : Font.Bold
                         font.pixelSize: rootObj.s(14)
 
                         color: bRoot.textColor
@@ -156,7 +180,10 @@ GuideTab {
                 layer.enabled: true
                 layer.smooth: true
 
-                Rectangle { anchors.fill: parent; color: ThemeBackend.text }
+                Rectangle {
+                    anchors.fill: parent
+                    color: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalInk : ThemeBackend.text
+                }
 
                 ShaderEffect {
                     id: logoWaveCanvas
@@ -171,7 +198,7 @@ GuideTab {
 
                     property vector2d itemSize: Qt.vector2d(width, height)
                     property real fillLevel: welcomeTabRoot.logoFillLevel
-                    property color baseColor: ThemeBackend.mauve
+                    property color baseColor: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalPurple : ThemeBackend.mauve
                     property vector4d params: Qt.vector4d(rootObj.s(12), 0.0, 0.0, 0.0)
 
                     fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/fluid/logo_water_wave.frag.qsb"
@@ -185,9 +212,9 @@ GuideTab {
                 maskSource: paddedMaskSource
                 autoPaddingEnabled: false
                 shadowEnabled: true
-                shadowColor: ThemeBackend.mauve
+                shadowColor: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalPurple : ThemeBackend.mauve
                 shadowBlur: 1.0
-                shadowOpacity: 0.45
+                shadowOpacity: welcomeTabRoot.isBrutal ? 0.65 : 0.45
                 shadowVerticalOffset: 0
             }
         }
@@ -212,9 +239,11 @@ GuideTab {
 
                         text: modelData === " " ? "\u00A0" : modelData
                         font.family: ThemeBackend.fontFamily
-                        font.weight: index < 11 ? Font.Black : Font.Bold
+                        font.weight: index < 11 ? Font.Black : (welcomeTabRoot.isBrutal ? Font.ExtraBold : Font.Bold)
                         font.pixelSize: index < 11 ? rootObj.s(32) : rootObj.s(14)
-                        color: index < 11 ? ThemeBackend.text : ThemeBackend.subtext0
+                        color: index < 11
+                            ? (welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalInk : ThemeBackend.text)
+                            : (welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalInkSub : ThemeBackend.subtext0)
 
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: index < 11 ? 0 : rootObj.s(4)
@@ -229,8 +258,9 @@ GuideTab {
             Text {
                 text: I18n.t("guide.welcome.by_author", { author: "ilyamiro" })
                 font.family: ThemeBackend.fontFamily
+                font.weight: welcomeTabRoot.isBrutal ? Font.Bold : Font.Normal
                 font.pixelSize: rootObj.s(14)
-                color: ThemeBackend.subtext0
+                color: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalInkSub : ThemeBackend.subtext0
                 Layout.alignment: Qt.AlignHCenter
             }
         }
@@ -244,13 +274,13 @@ GuideTab {
                 Layout.preferredWidth: rootObj.s(130)
                 Layout.preferredHeight: rootObj.s(48)
                 horizontalPadding: rootObj.s(12)
-                cornerRadius: rootObj.s(12)
+                cornerRadius: welcomeTabRoot.isBrutal ? rootObj.s(10) : rootObj.s(12)
                 buttonText: I18n.t("guide.welcome.about")
                 textFontSize: rootObj.s(14)
                 buttonIcon: ""
                 iconFontSize: rootObj.s(16)
-                accentColor: ThemeBackend.surface0
-                textColor: ThemeBackend.text
+                accentColor: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalYellow : ThemeBackend.surface0
+                textColor: welcomeTabRoot.isBrutal ? welcomeTabRoot.brutalInk : ThemeBackend.text
 
                 onTriggered: rootObj.gotoTab("About")
             }

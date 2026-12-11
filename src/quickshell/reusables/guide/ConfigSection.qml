@@ -13,6 +13,24 @@ Item {
     property bool _hasPending: false
     property string _lastSectionJson: ""
 
+    readonly property bool isBrutal: {
+        let _rev = root._revision;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: 2
+
     readonly property var values: {
         let _rev = root._revision;
         let raw = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings : ({});
@@ -144,6 +162,9 @@ Item {
 
     Connections {
         target: (typeof Config !== "undefined") ? Config : null
+        function onSettingsLoaded() {
+            root._revision++;
+        }
         function onRawSettingsChanged() {
             if (!root.section || root.section === "") {
                 root._revision++;

@@ -12,6 +12,7 @@ Scope {
     id: overlayScope
 
     property bool shown: false
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property string appClass: ""
     property string appName: ""
     property int usedSeconds: 0
@@ -97,7 +98,7 @@ Scope {
                 id: dimRect
                 anchors.fill: parent
                 color: "black"
-                opacity: overlayScope.shown ? 0.55 : 0.0
+                opacity: overlayScope.brutalUi ? 0.0 : (overlayScope.shown ? 0.55 : 0.0)
                 Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
             }
 
@@ -114,7 +115,9 @@ Scope {
                 implicitHeight: cardColumn.implicitHeight + 56
                 height: implicitHeight
                 radius: ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24
-                color: ThemeBackend.base
+                color: overlayScope.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.base
+                border.width: overlayScope.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
                 opacity: overlayScope.shown ? 1.0 : 0.0
                 scale: overlayScope.shown ? 1.0 : 0.92
                 Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -123,9 +126,10 @@ Scope {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     shadowEnabled: true
-                    shadowColor: Qt.rgba(0, 0, 0, 0.45)
+                    shadowColor: overlayScope.brutalUi ? ThemeBackend.brutalInk : Qt.rgba(0, 0, 0, 0.45)
                     shadowVerticalOffset: 6
-                    shadowBlur: 0.6
+                    shadowHorizontalOffset: overlayScope.brutalUi ? 6 : 0
+                    shadowBlur: overlayScope.brutalUi ? 0.0 : 0.6
                 }
 
                 ColumnLayout {
@@ -169,7 +173,7 @@ Scope {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: 22
                         font.bold: true
-                        color: ThemeBackend.text
+                        color: overlayScope.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                     }
 
                     Text {
@@ -178,7 +182,7 @@ Scope {
                         text: overlayScope.displayName + "  ·  " + overlayScope.formatUsed(overlayScope.usedSeconds)
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: 14
-                        color: ThemeBackend.subtext0
+                        color: overlayScope.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     }
 
                     FillButton {

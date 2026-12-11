@@ -74,7 +74,7 @@ Item {
 
     // Neo-Brutalism design tokens
     readonly property color brutalInk: "#141417"
-    readonly property color brutalCream: "#fff8f0"
+    readonly property color brutalCream: ThemeBackend.brutalCream
     readonly property color brutalGridLine: "#e4d7c7"
     readonly property color brutalBarColor: ThemeBackend.luma(root.moduleAccent) > 0.72
         ? Qt.darker(root.moduleAccent, 1.24)

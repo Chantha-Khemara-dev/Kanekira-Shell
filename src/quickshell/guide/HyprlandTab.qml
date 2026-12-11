@@ -262,13 +262,13 @@ GuideTab {
             font.pixelSize: rootObj.s(10)
             font.bold: true
             font.letterSpacing: 0.9
-            color: ThemeBackend.subtext0
+            color: hyprTab.isBrutal ? hyprTab.brutalInkSub : ThemeBackend.subtext0
         }
         Rectangle {
             Layout.fillWidth: true
             Layout.leftMargin: rootObj.s(4)
-            height: 1
-            color: ThemeBackend.subtleBorder(0.06)
+            height: hyprTab.isBrutal ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 1
+            color: hyprTab.isBrutal ? hyprTab.brutalInk : ThemeBackend.subtleBorder(0.06)
         }
     }
 
@@ -382,7 +382,7 @@ GuideTab {
                         buttonText: modelData.label
                         textFontSize: rootObj.s(10)
                         accentColor: isSelected ? ThemeBackend.mauve : ThemeBackend.surface1
-                        textColor: isSelected ? ThemeBackend.crust : ThemeBackend.text
+                        textColor: isSelected ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                         onClicked: hyprTab.applyAnimPreset(modelData.id)
                     }
                 }

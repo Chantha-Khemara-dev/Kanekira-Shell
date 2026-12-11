@@ -38,8 +38,8 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: 1
-        color: Qt.alpha(ThemeBackend.surface2, 0.35)
+        height: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 1
+        color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.35)
         visible: presetsContainerCol.tab.userPresets.length > 0 && presetsContainerCol.tab.systemPresets.length > 0
     }
 
@@ -63,7 +63,7 @@ Column {
 
     Rectangle {
         width: parent.width
-        height: 1
-        color: Qt.alpha(ThemeBackend.surface2, 0.35)
+        height: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 1
+        color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.35)
     }
 }

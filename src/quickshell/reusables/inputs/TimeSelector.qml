@@ -24,6 +24,7 @@ Item {
     property color baseColor: ThemeBackend.surface0
     property color borderColor: root.alpha(root.subTextColor, 0.15)
     property color activeTextColor: ThemeBackend.crust
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property real scaleMultiplier: 1.0
 
     property real cornerRadius: root.s(14)
@@ -180,7 +181,7 @@ Item {
             font.family: "JetBrains Mono"
             font.weight: Font.Bold
             font.pixelSize: root.fontPixelSize
-            color: (isSelected && !pillGlass.active) ? root.activeTextColor : root.textColor
+            color: root.brutalUi ? (isSelected ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInk) : ((isSelected && !pillGlass.active) ? root.activeTextColor : root.textColor)
             visible: !isEditing
             Behavior on color { ColorAnimation { duration: 250 } }
         }
@@ -191,7 +192,7 @@ Item {
             font.family: "JetBrains Mono"
             font.weight: Font.Bold
             font.pixelSize: root.fontPixelSize
-            color: (isSelected && !pillGlass.active) ? root.activeTextColor : root.accentColor
+            color: root.brutalUi ? (isSelected ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInkSub) : ((isSelected && !pillGlass.active) ? root.activeTextColor : root.accentColor)
             visible: isEditing
             maximumLength: 2
             validator: RegularExpressionValidator { regularExpression: /^[0-9]{1,2}$/ }
@@ -272,7 +273,9 @@ Item {
         id: bgShape
         anchors.fill: parent
         radius: root.cornerRadius
-        color: glass.active ? "transparent" : root.baseColor
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
+        color: glass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : root.baseColor)
         clip: true
         opacity: root.enabled ? 1.0 : 0.5
         
@@ -283,6 +286,7 @@ Item {
             id: glass
             anchors.fill: parent
             radius: parent.radius
+            allowed: !root.brutalUi
             tintColor: root.baseColor
             tintAmount: 0.22
             Behavior on tintAmount { NumberAnimation { duration: 150 } }
@@ -303,12 +307,15 @@ Item {
             y: mainRow.y + activeSegItem.y
             radius: root.s(8)
             z: pillGlass.active ? 2 : 0
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+            border.color: ThemeBackend.brutalInk
             color: pillGlass.active ? "transparent" : root.accentColor
 
             GlassFill {
                 id: pillGlass
                 anchors.fill: parent
                 radius: parent.radius
+                allowed: !root.brutalUi
                 tintColor: root.accentColor
                 tintAmount: 0.4
                 shadow: 1
@@ -341,7 +348,7 @@ Item {
                 font.family: "JetBrains Mono"
                 font.weight: Font.Bold
                 font.pixelSize: root.fontPixelSize
-                color: root.alpha(root.subTextColor, 0.4)
+                color: root.brutalUi ? ThemeBackend.brutalInkSub : root.alpha(root.subTextColor, 0.4)
                 anchors.verticalCenter: parent.verticalCenter 
             }
 
@@ -359,7 +366,7 @@ Item {
                 font.family: "JetBrains Mono"
                 font.weight: Font.Bold
                 font.pixelSize: root.fontPixelSize
-                color: root.alpha(root.subTextColor, 0.4)
+                color: root.brutalUi ? ThemeBackend.brutalInkSub : root.alpha(root.subTextColor, 0.4)
                 anchors.verticalCenter: parent.verticalCenter 
                 visible: root.showSeconds
             }

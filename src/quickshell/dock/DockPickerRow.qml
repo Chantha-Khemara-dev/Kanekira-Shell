@@ -70,7 +70,7 @@ Rectangle {
                 tintAmount: pickerDelegate.isAdded ? 0.1 : 0.3
             }
 
-            Image {
+            ThemedIcon {
                 id: pIcon
                 anchors.fill: parent
                 anchors.margins: dockWindow.s(3)
@@ -78,25 +78,13 @@ Rectangle {
                 asynchronous: true
                 smooth: true
                 mipmap: true
-                property bool failedLoad: false
-
-                visible: source !== "" && status === Image.Ready && !failedLoad
-
-                source: {
-                    let ic = pickerDelegate.resolvedItem.icon || "";
-                    if (!ic) return "";
-                    if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-                    return ic.startsWith("/") ? "file://" + ic : "image://icon/" + ic;
-                }
-
-                onStatusChanged: {
-                    if (status === Image.Error) failedLoad = true;
-                }
+                iconName: pickerDelegate.resolvedItem.icon || ""
+                visible: pIcon.isReady
             }
 
             Text {
                 anchors.centerIn: parent
-                visible: pIcon.source === "" || pIcon.failedLoad || pIcon.status === Image.Error
+                visible: !pIcon.isReady
                 text: pickerDelegate.resolvedItem.name ? pickerDelegate.resolvedItem.name.charAt(0).toUpperCase() : "?"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: dockWindow.s(12)

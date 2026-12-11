@@ -29,7 +29,7 @@ Flickable {
         active: sv.moving
         width: rootObj.s(4)
         policy: ScrollBar.AsNeeded
-        contentItem: Rectangle { implicitWidth: rootObj.s(4); radius: rootObj.s(2); color: ThemeBackend.surface2 }
+        contentItem: Rectangle { implicitWidth: rootObj.s(4); radius: rootObj.s(2); color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.35) : ThemeBackend.surface2 }
     }
 
     component AppLabel: RowLayout {
@@ -43,7 +43,9 @@ Flickable {
             Layout.preferredWidth: view.rootObj.s(32)
             Layout.preferredHeight: view.rootObj.s(32)
             radius: Math.round(view.rootObj.s(32) * 0.28)
-            color: ThemeBackend.surface0
+            border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(view.rootObj.s(1.6))) : 0
+            border.color: ThemeBackend.brutalInk
+            color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.surface0
 
             Image {
                 anchors.fill: parent

@@ -21,6 +21,7 @@ Item {
     property real trackHeight: root.s(14)
     property real handleSize: root.s(22)
     property real scaleMultiplier: 1.0
+    readonly property bool brutalUi: ThemeBackend.brutalUi
 
     signal committed(int start, int end)
 
@@ -52,7 +53,7 @@ Item {
         anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.label(root.shownStart) + "  –  " + root.label(root.shownEnd)
-        color: root.subTextColor
+        color: root.brutalUi ? ThemeBackend.brutalInk : root.subTextColor
         font.family: root.fontFamily
         font.pixelSize: root.s(11.5)
         font.bold: true
@@ -72,13 +73,16 @@ Item {
             width: parent.width
             height: root.trackHeight
             radius: height / 2
-            color: trackGlass.active ? "transparent" : Qt.alpha(root.trackColor, ThemeBackend.elementOpacity)
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+            border.color: ThemeBackend.brutalInk
+            color: trackGlass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(root.trackColor, ThemeBackend.elementOpacity))
             clip: true
 
             GlassFill {
                 id: trackGlass
                 anchors.fill: parent
                 radius: parent.radius
+                allowed: !root.brutalUi
                 tintColor: root.trackColor
                 tintAmount: 0.3
             }
@@ -99,6 +103,7 @@ Item {
                         height: parent.height
                         radius: track.radius
                         forceClear: true
+                        allowed: !root.brutalUi
                         tintColor: root.accentColor
                         tintAmount: 0.6
                         tintStrength: 1.0
@@ -130,15 +135,18 @@ Item {
                 height: root.handleSize
                 radius: height / 2
                 scale: isActive ? 1.12 : 1.0
-                color: handleGlass.active ? "transparent" : (isActive
+                border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
+                color: handleGlass.active ? "transparent" : (root.brutalUi ? (isActive ? Qt.lighter(root.accentColor, 1.15) : root.accentColor) : (isActive
                     ? Qt.lighter(root.accentColor, 1.3)
-                    : (hover.containsMouse ? Qt.lighter(root.accentColor, 1.15) : root.accentColor))
+                    : (hover.containsMouse ? Qt.lighter(root.accentColor, 1.15) : root.accentColor)))
                 Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                 GlassFill {
                     id: handleGlass
                     anchors.fill: parent
                     radius: parent.radius
+                    allowed: !root.brutalUi
                     tintColor: root.accentColor
                     tintAmount: 0.6
                     tintStrength: 1.0
@@ -201,7 +209,7 @@ Item {
                 readonly property int h: index * root.tickEvery
                 x: root.handleSize / 2 + (h / root.hours) * root.usable - width / 2
                 text: root.pad(h)
-                color: root.subTextColor
+                color: root.brutalUi ? ThemeBackend.brutalInkSub : root.subTextColor
                 opacity: 0.7
                 font.family: root.fontFamily
                 font.pixelSize: root.s(10)

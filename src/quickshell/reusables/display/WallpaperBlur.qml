@@ -194,7 +194,10 @@ Item {
     readonly property var hostScreen: effectiveScreenOverride ? effectiveScreenOverride : (hostWindow ? hostWindow.screen : null)
     readonly property string screenName: hostScreen && hostScreen.name ? hostScreen.name : ""
     readonly property bool parentVisible: parent ? parent.visible : true
-    readonly property bool active: completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    // Neo-Brutalism: wallpaper blur causes grey/muddy tinting behind cream
+    // cards, so it is disabled while brutalUi is on. Unchanged otherwise.
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+    readonly property bool active: !root.brutalUi && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
     // Snapshot surfaces (redactor stage, lock screen, notifications) used to

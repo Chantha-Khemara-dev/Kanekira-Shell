@@ -46,6 +46,7 @@ PanelWindow {
     }
 
     function s(val) { return (typeof Scaler !== "undefined") ? Scaler.s(val) : val; }
+    readonly property bool brutalUi: ThemeBackend.brutalUi
 
     function resolveMenuIcon(icon) {
         if (!icon) return "";
@@ -538,7 +539,7 @@ PanelWindow {
                             anchors.fill: parent
                             visible: !rootItemDelegate.isSep
                             radius: trayMenuWindow.s(4)
-                            color: (rootHoverGlass.active || rootHoverLens.glassActive) ? "transparent" : (itemMouse.containsMouse ? ThemeBackend.surface0 : "transparent")
+                            color: (rootHoverGlass.active || rootHoverLens.glassActive) ? "transparent" : (trayMenuWindow.brutalUi ? (itemMouse.containsMouse ? ThemeBackend.brutalCreamAlt : "transparent") : (itemMouse.containsMouse ? ThemeBackend.surface0 : "transparent"))
                             opacity: (modelData && modelData.enabled) ? 1.0 : 0.4
 
                             GlassFill {
@@ -571,7 +572,7 @@ PanelWindow {
                                 anchors.rightMargin: trayMenuWindow.s(8)
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: (modelData && modelData.text) ? modelData.text : ""
-                                color: ThemeBackend.text
+                                color: trayMenuWindow.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: trayMenuWindow.s(13)
                                 elide: Text.ElideRight
@@ -585,7 +586,7 @@ PanelWindow {
                                 anchors.verticalCenter: parent.verticalCenter
                                 visible: rootItemDelegate.hasChildren
                                 text: trayMenuWindow.rootExpandRight ? "›" : "‹"
-                                color: ThemeBackend.subtext0
+                                color: trayMenuWindow.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: trayMenuWindow.s(13)
                             }
@@ -624,7 +625,7 @@ PanelWindow {
                         Rectangle {
                             width: parent.width - trayMenuWindow.s(16)
                             height: 1
-                            color: ThemeBackend.surface0
+                            color: trayMenuWindow.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.surface0
                             anchors.centerIn: parent
                             visible: rootItemDelegate.isSep && rootItemDelegate.height > 0
                         }
@@ -827,7 +828,7 @@ PanelWindow {
                                 anchors.fill: parent
                                 visible: !subItemDelegate.isSep
                                 radius: trayMenuWindow.s(4)
-                                color: (subHoverGlass.active || subHoverLens.glassActive) ? "transparent" : (subItemMouse.containsMouse ? ThemeBackend.surface0 : "transparent")
+                                color: (subHoverGlass.active || subHoverLens.glassActive) ? "transparent" : (trayMenuWindow.brutalUi ? (subItemMouse.containsMouse ? ThemeBackend.brutalCreamAlt : "transparent") : (subItemMouse.containsMouse ? ThemeBackend.surface0 : "transparent"))
                                 opacity: (modelData && modelData.enabled) ? 1.0 : 0.4
 
                                 GlassFill {
@@ -860,7 +861,7 @@ PanelWindow {
                                     anchors.rightMargin: trayMenuWindow.s(8)
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (modelData && modelData.text) ? modelData.text : ""
-                                    color: ThemeBackend.text
+                                    color: trayMenuWindow.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: trayMenuWindow.s(13)
                                     elide: Text.ElideRight
@@ -874,7 +875,7 @@ PanelWindow {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: subItemDelegate.hasChildren
                                     text: submenuPopout.expandRight ? "›" : "‹"
-                                    color: ThemeBackend.subtext0
+                                    color: trayMenuWindow.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: trayMenuWindow.s(13)
                                 }
@@ -913,7 +914,7 @@ PanelWindow {
                             Rectangle {
                                 width: parent.width - trayMenuWindow.s(16)
                                 height: 1
-                                color: ThemeBackend.surface0
+                                color: trayMenuWindow.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.surface0
                                 anchors.centerIn: parent
                                 visible: subItemDelegate.isSep && subItemDelegate.height > 0
                             }

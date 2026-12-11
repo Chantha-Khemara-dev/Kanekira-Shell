@@ -11,6 +11,44 @@ GuideTab {
     id: idleTabRoot
     deferredStages: 6
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { idleTabRoot.brutalCfgRev++; }
+        function onSettingsLoaded() {
+            idleTabRoot.brutalCfgRev++;
+            idleTabRoot.idleSettings = Qt.binding(function() {
+                let s = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings["idle"] : undefined;
+                if (s !== undefined && s !== null) return s;
+                if (typeof Config !== "undefined" && typeof Config.getSetting === "function") {
+                    return Config.getSetting("idle", idleTabRoot.defaultIdleSettings);
+                }
+                return idleTabRoot.defaultIdleSettings;
+            });
+            idleTabRoot.refreshActionIds();
+        }
+        function onRawSettingsChanged() { idleTabRoot.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void idleTabRoot.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
     property var expandedActionMap: ({})
 
     function toggleActionExpanded(id) {
@@ -72,6 +110,8 @@ GuideTab {
                 "mprisInhibit": true,
                 "warningTimeout": 30,
                 "warningCommand": "",
+                "beforeCommand": "",
+                "resumeCommand": "",
                 "isCustom": false
             }
         },
@@ -85,21 +125,6 @@ GuideTab {
             return Config.getSetting("idle", idleTabRoot.defaultIdleSettings);
         }
         return idleTabRoot.defaultIdleSettings;
-    }
-
-    Connections {
-        target: typeof Config !== "undefined" ? Config : null
-        function onSettingsLoaded() {
-            idleTabRoot.idleSettings = Qt.binding(function() {
-                let s = (typeof Config !== "undefined" && Config.rawSettings) ? Config.rawSettings["idle"] : undefined;
-                if (s !== undefined && s !== null) return s;
-                if (typeof Config !== "undefined" && typeof Config.getSetting === "function") {
-                    return Config.getSetting("idle", idleTabRoot.defaultIdleSettings);
-                }
-                return idleTabRoot.defaultIdleSettings;
-            });
-            idleTabRoot.refreshActionIds();
-        }
     }
 
     property bool idleEnabled: idleSettings && idleSettings.enabled !== undefined ? idleSettings.enabled : false
@@ -335,6 +360,14 @@ GuideTab {
                 return "󰆍";
             }
 
+            readonly property color brutalActAccent: {
+                if (actId === "dim") return idleTabRoot.brutalYellow;
+                if (actId === "lock") return idleTabRoot.brutalPurple;
+                if (actId === "dpms") return idleTabRoot.brutalTeal;
+                if (actId === "suspend") return idleTabRoot.brutalCoral;
+                return idleTabRoot.brutalYellow;
+            }
+
             settingId: "idle_action_" + actId
             searchKeywords: actId + " idle timeout power action"
             title: isCustomAct ? "" : actTitle
@@ -343,12 +376,16 @@ GuideTab {
             showIcon: !isCustomAct
             iconSize: 32
             iconFontSize: 16
-            iconAccentColor: ThemeBackend.surface0
-            iconTextColor: ThemeBackend.text
+            iconAccentColor: idleTabRoot.isBrutal ? brutalActAccent : ThemeBackend.surface0
+            iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
 
-            baseColor: Qt.alpha(ThemeBackend.surface0, 0.4)
-            borderColor: isPipelineValid ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.red, 0.6)
-            borderWidth: 1
+            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.4)
+            hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+            borderColor: !isPipelineValid
+                ? (idleTabRoot.isBrutal ? idleTabRoot.brutalCoral : Qt.alpha(ThemeBackend.red, 0.6))
+                : (idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface1, 0.4))
+            borderWidth: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 1
+            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
             horizontalPadding: rootObj.s(12)
             verticalPadding: rootObj.s(10)
             spacing: rootObj.s(12)
@@ -371,11 +408,12 @@ GuideTab {
                         text: (actionCard.actData && actionCard.actData.name) ? actionCard.actData.name : ""
                         placeholderText: I18n.t("guide.idle.action_name_placeholder", "Action Name")
                         fontPixelSize: rootObj.s(12)
-                        baseColor: ThemeBackend.surface0
-                        accentColor: ThemeBackend.mauve
-                        textColor: ThemeBackend.text
-                        borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                        cornerRadius: ThemeBackend.borderRadius
+                        baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface0
+                        accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.mauve
+                        textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                        subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                        borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                        cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                         onAccepted: function(t) {
                             let val = (typeof t === "string") ? t : text;
                             idleTabRoot.updateActionProp(actionCard.actId, true, "name", val);
@@ -388,12 +426,12 @@ GuideTab {
                         implicitHeight: rootObj.s(32)
                         text: actionCard.actCmd
                         placeholderText: I18n.t("guide.idle.command_placeholder", "Command to run")
-                        baseColor: ThemeBackend.surface0
-                        accentColor: ThemeBackend.mauve
-                        textColor: ThemeBackend.text
-                        subTextColor: ThemeBackend.subtext0
-                        borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                        cornerRadius: ThemeBackend.borderRadius
+                        baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface0
+                        accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.mauve
+                        textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                        subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                        borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                        cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                         fontPixelSize: rootObj.s(11)
                         onAccepted: function(t) {
                             let val = (typeof t === "string") ? t : text;
@@ -409,7 +447,9 @@ GuideTab {
                     implicitWidth: invalidBadgeText.implicitWidth + rootObj.s(8)
                     implicitHeight: rootObj.s(18)
                     radius: rootObj.s(4)
-                    color: Qt.alpha(ThemeBackend.red, 0.15)
+                    color: idleTabRoot.isBrutal ? idleTabRoot.brutalCoral : Qt.alpha(ThemeBackend.red, 0.15)
+                    border.width: idleTabRoot.isBrutal ? 1.5 : 0
+                    border.color: idleTabRoot.brutalInk
 
                     Text {
                         id: invalidBadgeText
@@ -417,8 +457,8 @@ GuideTab {
                         text: I18n.t("guide.idle.order_violation", "Order")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: rootObj.s(10)
-                        font.bold: true
-                        color: ThemeBackend.red
+                        font.weight: idleTabRoot.isBrutal ? Font.Black : Font.Bold
+                        color: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.red
                     }
                 }
             }
@@ -451,13 +491,14 @@ GuideTab {
                 decimals: 1
                 suffix: " min"
                 value: actionCard.actTimeout / 60
-                baseColor: ThemeBackend.surface0
-                accentColor: ThemeBackend.mauve
-                buttonColor: ThemeBackend.surface1
-                buttonTextColor: ThemeBackend.text
-                textColor: ThemeBackend.text
-                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                cornerRadius: ThemeBackend.borderRadius
+                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface0
+                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalYellow : ThemeBackend.mauve
+                buttonColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface1
+                buttonTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                 fontFamily: ThemeBackend.fontFamily
                 fontPixelSize: rootObj.s(11)
                 onTriggered: {
@@ -476,10 +517,10 @@ GuideTab {
             Toggle {
                 Layout.alignment: Qt.AlignVCenter
                 checked: actionCard.actEnabled
-                accentColor: ThemeBackend.mauve
-                baseColor: ThemeBackend.surface1
-                handleColor: ThemeBackend.crust
-                handleOffColor: ThemeBackend.text
+                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.mauve
+                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface1
+                handleColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.crust
+                handleOffColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                 onToggled: function(c) {
                     idleTabRoot.updateActionProp(actionCard.actId, actionCard.isCustomAct, "enabled", c);
                 }
@@ -489,7 +530,7 @@ GuideTab {
                 visible: actionCard.isCustomAct
                 Layout.alignment: Qt.AlignVCenter
                 size: rootObj.s(28)
-                cornerRadius: rootObj.s(8)
+                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : rootObj.s(8)
                 iconFontSize: rootObj.s(14)
                 onClicked: {
                     idleTabRoot.deleteCustomAction(actionCard.actId);
@@ -499,9 +540,9 @@ GuideTab {
             FlipIcon {
                 Layout.alignment: Qt.AlignVCenter
                 size: rootObj.s(28)
-                cornerRadius: rootObj.s(8)
-                accentColor: ThemeBackend.surface0
-                iconColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : rootObj.s(8)
+                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalYellow : ThemeBackend.surface0
+                iconColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2)
                 autoToggle: false
                 flipped: actionCard.isCardOpen
                 onClicked: {
@@ -536,10 +577,16 @@ GuideTab {
                             rootObj: idleTabRoot.rootObj
                             settingId: "idle_" + actionCard.actId + "_respect_inhibitors"
                             searchKeywords: "respect inhibitors lock " + actionCard.actId
-                            baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
+                            hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            borderWidth: idleTabRoot.isBrutal ? 1.5 : 0
+                            borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             icon: "󰌿"
                             iconSize: 28
                             iconFontSize: 14
+                            iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.surface0
+                            iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                             title: I18n.t("guide.idle.respect_inhibitors.title", "Respect App Inhibitors")
                             description: I18n.t("guide.idle.respect_inhibitors.desc", "Honor Wayland idle inhibitor locks from applications")
                             titlePixelSize: 12
@@ -549,10 +596,10 @@ GuideTab {
                             Toggle {
                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                                 checked: actionCard.actRespectInhibitors
-                                accentColor: ThemeBackend.mauve
-                                baseColor: ThemeBackend.surface1
-                                handleColor: ThemeBackend.crust
-                                handleOffColor: ThemeBackend.text
+                                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.mauve
+                                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface1
+                                handleColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.crust
+                                handleOffColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                                 onToggled: function(c) {
                                     idleTabRoot.updateActionProp(actionCard.actId, actionCard.isCustomAct, "respectInhibitors", c);
                                 }
@@ -563,10 +610,16 @@ GuideTab {
                             rootObj: idleTabRoot.rootObj
                             settingId: "idle_" + actionCard.actId + "_mpris_inhibit"
                             searchKeywords: "mpris media audio video inhibit " + actionCard.actId
-                            baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
+                            hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            borderWidth: idleTabRoot.isBrutal ? 1.5 : 0
+                            borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             icon: "󰝚"
                             iconSize: 28
                             iconFontSize: 14
+                            iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.surface0
+                            iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                             title: I18n.t("guide.idle.mpris_inhibit.title", "Inhibit on Media")
                             description: I18n.t("guide.idle.mpris_inhibit.desc", "Prevent idle trigger while MPRIS audio/video is playing")
                             titlePixelSize: 12
@@ -576,10 +629,10 @@ GuideTab {
                             Toggle {
                                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                                 checked: actionCard.actMprisInhibit
-                                accentColor: ThemeBackend.mauve
-                                baseColor: ThemeBackend.surface1
-                                handleColor: ThemeBackend.crust
-                                handleOffColor: ThemeBackend.text
+                                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.mauve
+                                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface1
+                                handleColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.crust
+                                handleOffColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                                 onToggled: function(c) {
                                     idleTabRoot.updateActionProp(actionCard.actId, actionCard.isCustomAct, "mprisInhibit", c);
                                 }
@@ -590,10 +643,16 @@ GuideTab {
                             rootObj: idleTabRoot.rootObj
                             settingId: "idle_" + actionCard.actId + "_warning_command"
                             searchKeywords: "warning command offset notify " + actionCard.actId
-                            baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
+                            hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            borderWidth: idleTabRoot.isBrutal ? 1.5 : 0
+                            borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             icon: "󰀪"
                             iconSize: 28
                             iconFontSize: 14
+                            iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalYellow : ThemeBackend.surface0
+                            iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                             title: I18n.t("guide.idle.warning_command.title", "Warning Command")
                             description: I18n.t("guide.idle.warning_command.desc", "Offset and command to execute before action")
                             titlePixelSize: 12
@@ -607,12 +666,12 @@ GuideTab {
                                 implicitHeight: rootObj.s(30)
                                 text: actionCard.actWarningCmd
                                 placeholderText: I18n.t("guide.idle.warning_command.placeholder", "Warning command")
-                                baseColor: ThemeBackend.surface0
-                                accentColor: ThemeBackend.mauve
-                                textColor: ThemeBackend.text
-                                subTextColor: ThemeBackend.subtext0
-                                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                                cornerRadius: ThemeBackend.borderRadius
+                                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.mauve
+                                textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                                subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                                borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                                 fontPixelSize: rootObj.s(11)
                                 onAccepted: function(t) {
                                     let val = (typeof t === "string") ? t : text;
@@ -630,13 +689,14 @@ GuideTab {
                                 decimals: 1
                                 suffix: " min"
                                 value: actionCard.actWarningTimeout / 60
-                                baseColor: ThemeBackend.surface0
-                                accentColor: ThemeBackend.mauve
-                                buttonColor: ThemeBackend.surface1
-                                buttonTextColor: ThemeBackend.text
-                                textColor: ThemeBackend.text
-                                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                                cornerRadius: ThemeBackend.borderRadius
+                                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalYellow : ThemeBackend.mauve
+                                buttonColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface1
+                                buttonTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                                textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                                subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                                borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                                 fontFamily: ThemeBackend.fontFamily
                                 fontPixelSize: rootObj.s(11)
                                 onTriggered: {
@@ -658,10 +718,16 @@ GuideTab {
                             rootObj: idleTabRoot.rootObj
                             settingId: "idle_" + actionCard.actId + "_before_command"
                             searchKeywords: "before command trigger " + actionCard.actId
-                            baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
+                            hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            borderWidth: idleTabRoot.isBrutal ? 1.5 : 0
+                            borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             icon: "󰆍"
                             iconSize: 28
                             iconFontSize: 14
+                            iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCoral : ThemeBackend.surface0
+                            iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                             title: I18n.t("guide.idle.before_command.title", "Before Command")
                             description: I18n.t("guide.idle.before_command.desc", "Executed right before the action triggers")
                             titlePixelSize: 12
@@ -674,12 +740,12 @@ GuideTab {
                                 implicitHeight: rootObj.s(30)
                                 text: actionCard.actBeforeCmd
                                 placeholderText: I18n.t("guide.idle.before_command.placeholder", "Before action command")
-                                baseColor: ThemeBackend.surface0
-                                accentColor: ThemeBackend.mauve
-                                textColor: ThemeBackend.text
-                                subTextColor: ThemeBackend.subtext0
-                                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                                cornerRadius: ThemeBackend.borderRadius
+                                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.mauve
+                                textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                                subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                                borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                                 fontPixelSize: rootObj.s(11)
                                 onAccepted: function(t) {
                                     let val = (typeof t === "string") ? t : text;
@@ -693,10 +759,16 @@ GuideTab {
                             rootObj: idleTabRoot.rootObj
                             settingId: "idle_" + actionCard.actId + "_resume_command"
                             searchKeywords: "resume command wake activity " + actionCard.actId
-                            baseColor: Qt.alpha(ThemeBackend.surface1, 0.35)
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
+                            hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                            borderWidth: idleTabRoot.isBrutal ? 1.5 : 0
+                            borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
                             icon: "󰑐"
                             iconSize: 28
                             iconFontSize: 14
+                            iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.surface0
+                            iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                             title: I18n.t("guide.idle.resume_command.title", "Resume Command")
                             description: I18n.t("guide.idle.resume_command.desc", "Executed when user activity resumes")
                             titlePixelSize: 12
@@ -709,12 +781,12 @@ GuideTab {
                                 implicitHeight: rootObj.s(30)
                                 text: actionCard.actResumeCmd
                                 placeholderText: idleTabRoot.getDefaultResumeCommand(actionCard.actId)
-                                baseColor: ThemeBackend.surface0
-                                accentColor: ThemeBackend.mauve
-                                textColor: ThemeBackend.text
-                                subTextColor: ThemeBackend.subtext0
-                                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                                cornerRadius: ThemeBackend.borderRadius
+                                baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                                accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.mauve
+                                textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                                subTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
+                                borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                                cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                                 fontPixelSize: rootObj.s(11)
                                 onAccepted: function(t) {
                                     let val = (typeof t === "string") ? t : text;
@@ -741,64 +813,103 @@ GuideTab {
         ColumnLayout {
             id: settingsCol
             width: parent.width
-            spacing: rootObj.s(6)
+            spacing: rootObj.s(8)
 
-            SettingsBlob {
-                SettingsRow {
-                    rootObj: idleTabRoot.rootObj
-                    settingId: "idle_enabled"
-                    searchKeywords: "idle enable system power sleep timeout"
-                    icon: "󰒲"
-                    title: I18n.t("guide.idle.enabled.title", "Enable Idle System")
-                    description: I18n.t("guide.idle.enabled.desc", "Activate power management and lock timeouts")
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: rootBlobCol.implicitHeight + (idleTabRoot.isBrutal ? rootObj.s(12) : 0)
+                radius: idleTabRoot.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
+                color: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : "transparent"
+                border.width: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 0
+                border.color: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
 
-                    Toggle {
-                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        checked: idleTabRoot.idleEnabled
-                        accentColor: ThemeBackend.mauve
-                        baseColor: ThemeBackend.surface1
-                        handleColor: ThemeBackend.crust
-                        handleOffColor: ThemeBackend.text
-                        onToggled: function(c) { idleTabRoot.updateRootSetting("enabled", c); }
+                ColumnLayout {
+                    id: rootBlobCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: idleTabRoot.isBrutal ? rootObj.s(6) : 0
+                    anchors.rightMargin: idleTabRoot.isBrutal ? rootObj.s(6) : 0
+                    anchors.topMargin: idleTabRoot.isBrutal ? rootObj.s(6) : 0
+                    spacing: idleTabRoot.isBrutal ? rootObj.s(6) : 0
+
+                    SettingsRow {
+                        rootObj: idleTabRoot.rootObj
+                        settingId: "idle_enabled"
+                        searchKeywords: "idle enable system power sleep timeout"
+                        icon: "󰒲"
+                        iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalYellow : ThemeBackend.surface0
+                        iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                        baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                        hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        borderWidth: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 0
+                        borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                        cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
+                        title: I18n.t("guide.idle.enabled.title", "Enable Idle System")
+                        description: I18n.t("guide.idle.enabled.desc", "Activate power management and lock timeouts")
+
+                        Toggle {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            checked: idleTabRoot.idleEnabled
+                            accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.mauve
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface1
+                            handleColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.crust
+                            handleOffColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                            onToggled: function(c) { idleTabRoot.updateRootSetting("enabled", c); }
+                        }
                     }
-                }
 
-                SettingsRow {
-                    rootObj: idleTabRoot.rootObj
-                    settingId: "idle_lock_on_sleep"
-                    searchKeywords: "lock sleep suspend lid close hibernate"
-                    icon: "󰌾"
-                    title: I18n.t("guide.idle.lock_on_sleep.title", "Lock before sleep")
-                    description: I18n.t("guide.idle.lock_on_sleep.desc", "Lock the session before the system suspends, such as when closing the lid")
+                    SettingsRow {
+                        rootObj: idleTabRoot.rootObj
+                        settingId: "idle_lock_on_sleep"
+                        searchKeywords: "lock sleep suspend lid close hibernate"
+                        icon: "󰌾"
+                        iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalPurple : ThemeBackend.surface0
+                        iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                        baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                        hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        borderWidth: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 0
+                        borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                        cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
+                        title: I18n.t("guide.idle.lock_on_sleep.title", "Lock before sleep")
+                        description: I18n.t("guide.idle.lock_on_sleep.desc", "Lock the session before the system suspends, such as when closing the lid")
 
-                    Toggle {
-                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        checked: idleTabRoot.lockOnSleep
-                        accentColor: ThemeBackend.mauve
-                        baseColor: ThemeBackend.surface1
-                        handleColor: ThemeBackend.crust
-                        handleOffColor: ThemeBackend.text
-                        onToggled: function(c) { idleTabRoot.updateRootSetting("lockOnSleep", c); }
+                        Toggle {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            checked: idleTabRoot.lockOnSleep
+                            accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.mauve
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface1
+                            handleColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.crust
+                            handleOffColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                            onToggled: function(c) { idleTabRoot.updateRootSetting("lockOnSleep", c); }
+                        }
                     }
-                }
 
-                SettingsRow {
-                    rootObj: idleTabRoot.rootObj
-                    settingId: "idle_manual_inhibit"
-                    searchKeywords: "do not disturb keep awake inhibit idle sleep"
-                    visible: idleTabRoot.idleEnabled
-                    icon: "󰅶"
-                    title: I18n.t("guide.idle.manual_inhibit.title", "Do Not Disturb (Keep Awake)")
-                    description: I18n.t("guide.idle.manual_inhibit.desc", "Manually prevent the system from idling")
+                    SettingsRow {
+                        rootObj: idleTabRoot.rootObj
+                        settingId: "idle_manual_inhibit"
+                        searchKeywords: "do not disturb keep awake inhibit idle sleep"
+                        visible: idleTabRoot.idleEnabled
+                        icon: "󰅶"
+                        iconAccentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCoral : ThemeBackend.surface0
+                        iconTextColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                        baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCreamAlt : ThemeBackend.surface0
+                        hoverColor: idleTabRoot.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        borderWidth: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 0
+                        borderColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                        cornerRadius: idleTabRoot.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
+                        title: I18n.t("guide.idle.manual_inhibit.title", "Do Not Disturb (Keep Awake)")
+                        description: I18n.t("guide.idle.manual_inhibit.desc", "Manually prevent the system from idling")
 
-                    Toggle {
-                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                        checked: idleTabRoot.manualInhibit
-                        accentColor: ThemeBackend.mauve
-                        baseColor: ThemeBackend.surface1
-                        handleColor: ThemeBackend.crust
-                        handleOffColor: ThemeBackend.text
-                        onToggled: function(c) { idleTabRoot.updateRootSetting("manualInhibit", c); }
+                        Toggle {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            checked: idleTabRoot.manualInhibit
+                            accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.mauve
+                            baseColor: idleTabRoot.isBrutal ? idleTabRoot.brutalCream : ThemeBackend.surface1
+                            handleColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.crust
+                            handleOffColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
+                            onToggled: function(c) { idleTabRoot.updateRootSetting("manualInhibit", c); }
+                        }
                     }
                 }
             }
@@ -806,11 +917,16 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: actionsBoxCol.implicitHeight + rootObj.s(24)
-                radius: ThemeBackend.borderRadius
-                color: gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+                radius: idleTabRoot.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
+                color: idleTabRoot.isBrutal
+                    ? idleTabRoot.brutalCream
+                    : (gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
+                border.width: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 0
+                border.color: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
 
                 GlassFill {
                     id: gf1
+                    visible: !idleTabRoot.isBrutal
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -832,15 +948,16 @@ GuideTab {
 
                         IconButton {
                             enabled: false
+                            decorative: true
                             size: rootObj.s(32)
                             Layout.preferredWidth: rootObj.s(32)
                             Layout.preferredHeight: rootObj.s(32)
                             Layout.alignment: Qt.AlignVCenter
-                            cornerRadius: ThemeBackend.borderRadius
+                            cornerRadius: idleTabRoot.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                             buttonIcon: "󰔛"
                             iconFontSize: rootObj.s(16)
-                            accentColor: ThemeBackend.surface0
-                            textColor: ThemeBackend.text
+                            accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalTeal : ThemeBackend.surface0
+                            textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                         }
 
                         ColumnLayout {
@@ -854,7 +971,8 @@ GuideTab {
                                 text: I18n.t("guide.idle.actions_header.title", "Idle Timeout Objects")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(14)
-                                color: ThemeBackend.text
+                                font.weight: idleTabRoot.isBrutal ? Font.Black : Font.Normal
+                                color: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : ThemeBackend.text
                                 elide: Text.ElideRight
                             }
 
@@ -863,7 +981,8 @@ GuideTab {
                                 text: I18n.t("guide.idle.actions_header.desc", "Configure timeouts, built-in triggers, and custom commands")
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: rootObj.s(11)
-                                color: ThemeBackend.subtext0
+                                font.weight: idleTabRoot.isBrutal ? Font.Bold : Font.Normal
+                                color: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : ThemeBackend.subtext0
                                 elide: Text.ElideRight
                             }
                         }
@@ -876,8 +995,8 @@ GuideTab {
                             cornerRadius: rootObj.s(8)
                             buttonIcon: "󰐕"
                             iconFontSize: rootObj.s(14)
-                            accentColor: ThemeBackend.surface0
-                            textColor: isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2
+                            accentColor: idleTabRoot.isBrutal ? idleTabRoot.brutalYellow : ThemeBackend.surface0
+                            textColor: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.overlay2)
                             onClicked: {
                                 idleTabRoot.createNewAction();
                             }
@@ -902,7 +1021,8 @@ GuideTab {
                         text: I18n.t("guide.idle.pipeline_notice", "Order: Dim Screen < Lock Session < Display Off < Suspend. Actions violating this order are excluded.")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: rootObj.s(10)
-                        color: Qt.alpha(ThemeBackend.subtext0, 0.6)
+                        font.weight: idleTabRoot.isBrutal ? Font.Bold : Font.Normal
+                        color: idleTabRoot.isBrutal ? idleTabRoot.brutalInkSub : Qt.alpha(ThemeBackend.subtext0, 0.6)
                     }
                 }
             }

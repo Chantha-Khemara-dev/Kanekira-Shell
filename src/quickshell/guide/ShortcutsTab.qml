@@ -10,6 +10,33 @@ import "../reusables/inputs"
 GuideTab {
     id: shortcutsTab
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { shortcutsTab.brutalCfgRev++; }
+        function onSettingsLoaded() { shortcutsTab.brutalCfgRev++; }
+        function onRawSettingsChanged() { shortcutsTab.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void shortcutsTab.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     property var allSections: []
     property string selectedCategory: "all"
     property string searchQuery: ""
@@ -47,14 +74,14 @@ GuideTab {
 
     function cleanDesc(comment, action) {
         if (comment && comment.length > 0) {
-            let s = comment.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
-            const dashIdx = s.indexOf(" — ");
-            if (dashIdx > 0) s = s.slice(0, dashIdx);
-            const dotIdx = s.indexOf(". ");
-            if (dotIdx > 0 && dotIdx < 48) s = s.slice(0, dotIdx);
-            s = s.replace(/[.:]+$/, "").trim();
-            if (s.length > 38) s = s.slice(0, 35).trim() + "...";
-            if (s.length > 0) return s;
+            let str = comment.replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+            const dashIdx = str.indexOf(" — ");
+            if (dashIdx > 0) str = str.slice(0, dashIdx);
+            const dotIdx = str.indexOf(". ");
+            if (dotIdx > 0 && dotIdx < 48) str = str.slice(0, dotIdx);
+            str = str.replace(/[.:]+$/, "").trim();
+            if (str.length > 38) str = str.slice(0, 35).trim() + "...";
+            if (str.length > 0) return str;
         }
         let a = action.replace(/^spawn\s+/, "").replace(/"/g, "").trim();
         a = a.replace(/\/home\/[^/]+\/\.local\/bin\//g, "");
@@ -184,10 +211,14 @@ GuideTab {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: hdrCol.implicitHeight + s(24)
-                radius: s(14)
-                color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                radius: shortcutsTab.isBrutal ? s(10) : s(14)
+                color: shortcutsTab.isBrutal
+                    ? shortcutsTab.brutalCream
+                    : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+                border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 1
+                border.color: shortcutsTab.isBrutal
+                    ? shortcutsTab.brutalInk
+                    : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
 
                 ColumnLayout {
                     id: hdrCol
@@ -199,43 +230,87 @@ GuideTab {
                         Layout.fillWidth: true
                         spacing: s(10)
                         Rectangle {
-                            width: s(30); height: s(30); radius: s(9)
-                            color: Qt.alpha("#f9e2af", 0.16)
-                            Text { anchors.centerIn: parent; text: "󰌌"; color: "#f9e2af"; font.family: ThemeBackend.iconFont; font.pixelSize: s(15) }
+                            width: s(30); height: s(30)
+                            radius: shortcutsTab.isBrutal ? s(7) : s(9)
+                            color: shortcutsTab.isBrutal ? shortcutsTab.brutalYellow : Qt.alpha("#f9e2af", 0.16)
+                            border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 0
+                            border.color: shortcutsTab.brutalInk
+                            Text {
+                                anchors.centerIn: parent
+                                text: "󰌌"
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : "#f9e2af"
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: s(15)
+                            }
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: s(1)
-                            Text { text: "Keyboard Shortcuts"; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(12.5); font.bold: true }
-                            Text { text: "Mod = Super (Windows Key)"; color: ThemeBackend.subtext0; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10) }
+                            Text {
+                                text: "Keyboard Shortcuts"
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.text
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: s(12.5)
+                                font.weight: shortcutsTab.isBrutal ? Font.Black : Font.Bold
+                            }
+                            Text {
+                                text: "Mod = Super (Windows Key)"
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInkSub : ThemeBackend.subtext0
+                                font.family: ThemeBackend.fontFamily
+                                font.weight: shortcutsTab.isBrutal ? Font.Bold : Font.Normal
+                                font.pixelSize: s(10)
+                            }
                         }
                         Rectangle {
-                            height: s(28); width: relTxt.implicitWidth + s(18); radius: s(8)
-                            color: ThemeBackend.surface1
-                            Text { id: relTxt; anchors.centerIn: parent; text: "↻ Reload"; color: ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: true }
-                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { bindsFile.reload(); extraBindsFile.reload(); } }
+                            height: s(28); width: relTxt.implicitWidth + s(18)
+                            radius: shortcutsTab.isBrutal ? s(7) : s(8)
+                            color: shortcutsTab.isBrutal ? shortcutsTab.brutalTeal : ThemeBackend.surface1
+                            border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 0
+                            border.color: shortcutsTab.brutalInk
+                            Text {
+                                id: relTxt
+                                anchors.centerIn: parent
+                                text: "↻ Reload"
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.text
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: s(10.5)
+                                font.weight: shortcutsTab.isBrutal ? Font.Black : Font.Bold
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: { bindsFile.reload(); extraBindsFile.reload(); }
+                            }
                         }
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         height: s(34)
-                        radius: s(10)
-                        color: ThemeBackend.surface1
-                        border.width: 1
-                        border.color: searchInput.activeFocus ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                        radius: shortcutsTab.isBrutal ? s(8) : s(10)
+                        color: shortcutsTab.isBrutal ? shortcutsTab.brutalCreamAlt : ThemeBackend.surface1
+                        border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 1
+                        border.color: shortcutsTab.isBrutal
+                            ? (searchInput.activeFocus ? shortcutsTab.brutalPurple : shortcutsTab.brutalInk)
+                            : (searchInput.activeFocus ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
 
                         RowLayout {
                             anchors.fill: parent
                             anchors.leftMargin: s(10)
                             anchors.rightMargin: s(10)
                             spacing: s(8)
-                            Text { text: "󰍉"; color: ThemeBackend.subtext0; font.family: ThemeBackend.iconFont; font.pixelSize: s(14) }
+                            Text {
+                                text: "󰍉"
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.subtext0
+                                font.family: ThemeBackend.iconFont
+                                font.pixelSize: s(14)
+                            }
                             TextInput {
                                 id: searchInput
                                 Layout.fillWidth: true
-                                color: ThemeBackend.text
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.text
                                 font.family: ThemeBackend.fontFamily
+                                font.weight: shortcutsTab.isBrutal ? Font.Bold : Font.Normal
                                 font.pixelSize: s(11.5)
                                 clip: true
                                 onTextChanged: shortcutsTab.searchQuery = text
@@ -243,7 +318,7 @@ GuideTab {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: searchInput.text.length === 0
                                     text: "Search shortcuts (screenshot, orbit, workspace, Mod+Space)..."
-                                    color: ThemeBackend.subtext0
+                                    color: shortcutsTab.isBrutal ? shortcutsTab.brutalInkSub : ThemeBackend.subtext0
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(11)
                                 }
@@ -251,7 +326,7 @@ GuideTab {
                             Text {
                                 visible: searchInput.text.length > 0
                                 text: "󰅖"
-                                color: ThemeBackend.subtext0
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.subtext0
                                 font.family: ThemeBackend.iconFont
                                 font.pixelSize: s(13)
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: searchInput.text = "" }
@@ -263,9 +338,25 @@ GuideTab {
                         Layout.fillWidth: true
                         spacing: s(6)
                         Rectangle {
-                            height: s(28); width: allCatTxt.implicitWidth + s(18); radius: s(8)
-                            color: shortcutsTab.selectedCategory === "all" ? ThemeBackend.mauve : ThemeBackend.surface1
-                            Text { id: allCatTxt; anchors.centerIn: parent; text: "All"; color: shortcutsTab.selectedCategory === "all" ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: shortcutsTab.selectedCategory === "all" }
+                            readonly property bool isAllAct: shortcutsTab.selectedCategory === "all"
+                            height: s(28); width: allCatTxt.implicitWidth + s(18)
+                            radius: shortcutsTab.isBrutal ? s(7) : s(8)
+                            color: shortcutsTab.isBrutal
+                                ? (isAllAct ? shortcutsTab.brutalPurple : shortcutsTab.brutalCreamAlt)
+                                : (isAllAct ? ThemeBackend.mauve : ThemeBackend.surface1)
+                            border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 0
+                            border.color: shortcutsTab.brutalInk
+                            Text {
+                                id: allCatTxt
+                                anchors.centerIn: parent
+                                text: "All"
+                                color: shortcutsTab.isBrutal
+                                    ? shortcutsTab.brutalInk
+                                    : (parent.isAllAct ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text))
+                                font.family: ThemeBackend.fontFamily
+                                font.pixelSize: s(10.5)
+                                font.weight: shortcutsTab.isBrutal ? Font.Black : (parent.isAllAct ? Font.Bold : Font.Normal)
+                            }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shortcutsTab.selectedCategory = "all" }
                         }
                         Repeater {
@@ -274,9 +365,24 @@ GuideTab {
                                 id: secPill
                                 required property var modelData
                                 readonly property bool active: shortcutsTab.selectedCategory === modelData.title
-                                height: s(28); width: secTxt.implicitWidth + s(18); radius: s(8)
-                                color: active ? "#74c7ec" : ThemeBackend.surface1
-                                Text { id: secTxt; anchors.centerIn: parent; text: secPill.modelData.title; color: secPill.active ? ThemeBackend.crust : ThemeBackend.text; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: secPill.active }
+                                height: s(28); width: secTxt.implicitWidth + s(18)
+                                radius: shortcutsTab.isBrutal ? s(7) : s(8)
+                                color: shortcutsTab.isBrutal
+                                    ? (active ? shortcutsTab.brutalTeal : shortcutsTab.brutalCreamAlt)
+                                    : (active ? "#74c7ec" : ThemeBackend.surface1)
+                                border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 0
+                                border.color: shortcutsTab.brutalInk
+                                Text {
+                                    id: secTxt
+                                    anchors.centerIn: parent
+                                    text: secPill.modelData.title
+                                    color: shortcutsTab.isBrutal
+                                        ? shortcutsTab.brutalInk
+                                        : (secPill.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text))
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: s(10.5)
+                                    font.weight: shortcutsTab.isBrutal ? Font.Black : (secPill.active ? Font.Bold : Font.Normal)
+                                }
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: shortcutsTab.selectedCategory = secPill.modelData.title }
                             }
                         }
@@ -290,12 +396,17 @@ GuideTab {
                 Rectangle {
                     id: secCard
                     required property var modelData
+                    required property int index
                     Layout.fillWidth: true
                     Layout.preferredHeight: secCol.implicitHeight + s(24)
-                    radius: s(14)
-                    color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-                    border.width: 1
-                    border.color: Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                    radius: shortcutsTab.isBrutal ? s(10) : s(14)
+                    color: shortcutsTab.isBrutal
+                        ? shortcutsTab.brutalCream
+                        : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+                    border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 1
+                    border.color: shortcutsTab.isBrutal
+                        ? shortcutsTab.brutalInk
+                        : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
 
                     ColumnLayout {
                         id: secCol
@@ -309,15 +420,28 @@ GuideTab {
                             Text {
                                 Layout.fillWidth: true
                                 text: secCard.modelData.title
-                                color: ThemeBackend.mauve
+                                color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.mauve
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(12.5)
-                                font.bold: true
+                                font.weight: shortcutsTab.isBrutal ? Font.Black : Font.Bold
                             }
                             Rectangle {
-                                height: s(20); width: cntTxt.implicitWidth + s(12); radius: s(10)
-                                color: Qt.alpha(ThemeBackend.mauve, 0.16)
-                                Text { id: cntTxt; anchors.centerIn: parent; text: secCard.modelData.items.length; color: ThemeBackend.mauve; font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: true }
+                                height: s(22); width: cntTxt.implicitWidth + s(14)
+                                radius: shortcutsTab.isBrutal ? s(6) : s(10)
+                                color: shortcutsTab.isBrutal
+                                    ? (secCard.index % 2 === 0 ? shortcutsTab.brutalYellow : shortcutsTab.brutalPurple)
+                                    : Qt.alpha(ThemeBackend.mauve, 0.16)
+                                border.width: shortcutsTab.isBrutal ? Math.max(1.5, Math.round(s(1.5))) : 0
+                                border.color: shortcutsTab.brutalInk
+                                Text {
+                                    id: cntTxt
+                                    anchors.centerIn: parent
+                                    text: secCard.modelData.items.length
+                                    color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.mauve
+                                    font.family: ThemeBackend.fontFamily
+                                    font.pixelSize: s(10)
+                                    font.weight: Font.Black
+                                }
                             }
                         }
 
@@ -334,8 +458,12 @@ GuideTab {
                                     required property var modelData
                                     Layout.fillWidth: true
                                     implicitHeight: s(38)
-                                    radius: s(9)
-                                    color: Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.36)
+                                    radius: shortcutsTab.isBrutal ? s(8) : s(9)
+                                    color: shortcutsTab.isBrutal
+                                        ? shortcutsTab.brutalCreamAlt
+                                        : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.36)
+                                    border.width: shortcutsTab.isBrutal ? Math.max(1.5, Math.round(s(1.5))) : 0
+                                    border.color: shortcutsTab.brutalInk
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -346,10 +474,10 @@ GuideTab {
                                         Text {
                                             Layout.fillWidth: true
                                             text: itemRow.modelData.desc
-                                            color: ThemeBackend.text
+                                            color: shortcutsTab.isBrutal ? shortcutsTab.brutalInk : ThemeBackend.text
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: s(11)
-                                            font.bold: true
+                                            font.weight: shortcutsTab.isBrutal ? Font.Bold : Font.Medium
                                             elide: Text.ElideRight
                                         }
 
@@ -364,18 +492,24 @@ GuideTab {
                                                     readonly property bool isMod: ["Mod", "Super", "Ctrl", "Alt", "Shift"].includes(modelData)
                                                     height: s(22)
                                                     width: Math.max(s(22), keyTxt.implicitWidth + s(10))
-                                                    radius: s(6)
-                                                    color: isMod ? Qt.alpha(ThemeBackend.mauve, 0.20) : ThemeBackend.surface2
-                                                    border.width: 1
-                                                    border.color: isMod ? Qt.alpha(ThemeBackend.mauve, 0.42) : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12)
+                                                    radius: shortcutsTab.isBrutal ? s(5) : s(6)
+                                                    color: shortcutsTab.isBrutal
+                                                        ? (isMod ? shortcutsTab.brutalYellow : shortcutsTab.brutalCream)
+                                                        : (isMod ? Qt.alpha(ThemeBackend.mauve, 0.20) : ThemeBackend.surface2)
+                                                    border.width: shortcutsTab.isBrutal ? Math.max(1.5, Math.round(s(1.5))) : 1
+                                                    border.color: shortcutsTab.isBrutal
+                                                        ? shortcutsTab.brutalInk
+                                                        : (isMod ? Qt.alpha(ThemeBackend.mauve, 0.42) : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.12))
                                                     Text {
                                                         id: keyTxt
                                                         anchors.centerIn: parent
                                                         text: keyCap.modelData
-                                                        color: keyCap.isMod ? ThemeBackend.mauve : ThemeBackend.text
+                                                        color: shortcutsTab.isBrutal
+                                                            ? shortcutsTab.brutalInk
+                                                            : (keyCap.isMod ? ThemeBackend.mauve : ThemeBackend.text)
                                                         font.family: ThemeBackend.fontFamily
                                                         font.pixelSize: s(10)
-                                                        font.bold: true
+                                                        font.weight: shortcutsTab.isBrutal ? Font.Black : Font.Bold
                                                     }
                                                 }
                                             }

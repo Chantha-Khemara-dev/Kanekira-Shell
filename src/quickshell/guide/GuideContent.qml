@@ -12,6 +12,33 @@ Item {
     property alias searchInput: searchField
     property alias searchResults: resultsList
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { contentArea.brutalCfgRev++; }
+        function onSettingsLoaded() { contentArea.brutalCfgRev++; }
+        function onRawSettingsChanged() { contentArea.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void contentArea.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(popup.s(2)))
+
     readonly property real searchHeaderHeight: popup.s(64)
 
     opacity: popup.introContent
@@ -38,7 +65,8 @@ Item {
                 Layout.preferredHeight: popup.s(38)
                 Layout.alignment: Qt.AlignVCenter
                 radius: popup.s(19)
-                color: {
+
+                readonly property color rawAccent: {
                     const k = popup.currentTabModel ? String(popup.currentTabModel.key || "").toLowerCase() : "";
                     if (k === "home") return "#89b4fa";
                     if (k === "hub") return "#fab387";
@@ -51,12 +79,17 @@ Item {
                     if (k === "shortcuts") return "#f9e2af";
                     return ThemeBackend.mauve;
                 }
+
+                color: contentArea.isBrutal ? Qt.alpha(rawAccent, 0.28) : rawAccent
+
                 Text {
                     anchors.centerIn: parent
                     text: popup.currentTabModel ? (popup.currentTabModel.icon || "󰒓") : "󰒓"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: popup.s(18)
-                    color: ThemeBackend.onColor(tabBadgeCircle.color)
+                    color: contentArea.isBrutal
+                        ? Qt.darker(tabBadgeCircle.rawAccent, 1.55)
+                        : ThemeBackend.onColor(tabBadgeCircle.color)
                 }
             }
 
@@ -69,8 +102,8 @@ Item {
                     text: popup.currentTabModel ? popup.tabTitle(popup.currentTabModel) : "Settings"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: popup.s(22)
-                    font.bold: true
-                    color: ThemeBackend.text
+                    font.weight: contentArea.isBrutal ? Font.Black : Font.Bold
+                    color: contentArea.isBrutal ? contentArea.brutalInk : ThemeBackend.text
                 }
 
                 Text {
@@ -86,18 +119,19 @@ Item {
                     }
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: popup.s(11.5)
-                    color: ThemeBackend.subtext0
+                    font.weight: contentArea.isBrutal ? Font.Bold : Font.Normal
+                    color: contentArea.isBrutal ? contentArea.brutalInkSub : ThemeBackend.subtext0
                 }
             }
 
             IconButton {
                 Layout.alignment: Qt.AlignTop | Qt.AlignRight
                 size: popup.s(30)
-                cornerRadius: popup.s(10)
+                cornerRadius: contentArea.isBrutal ? popup.s(8) : popup.s(10)
                 buttonIcon: "󰅖"
                 iconFontSize: popup.s(15)
-                accentColor: ThemeBackend.subtleFill(0.06)
-                textColor: ThemeBackend.subtext0
+                accentColor: contentArea.isBrutal ? Qt.alpha(contentArea.brutalCoral, 0.24) : ThemeBackend.subtleFill(0.06)
+                textColor: contentArea.isBrutal ? contentArea.brutalInk : ThemeBackend.subtext0
                 onClicked: if (popup && typeof popup.closePopup === "function") popup.closePopup()
             }
         }
@@ -113,124 +147,66 @@ Item {
         anchors.leftMargin: popup.s(14)
         anchors.right: parent.right
         anchors.rightMargin: popup.s(14)
-    Repeater {
-        id: contentRepeater
-        model: popup.tabsModel
-        delegate: Item {
-            id: tabContentWrapper
-            x: 0
-            y: 0
 
-            property int parentTabIndex: index
-            property int tabIndex: parentTabIndex
-            property var tabData: modelData
-            property bool hasSubtabs: Boolean(tabData.subtabs && tabData.subtabs.length > 0)
-            property alias singleLoader: singleTabLoader
-            property alias subLoadersRepeater: subRepeat
+        Repeater {
+            id: contentRepeater
+            model: popup.tabsModel
+            delegate: Item {
+                id: tabContentWrapper
+                x: 0
+                y: 0
 
-            property bool isCurrent: popup.currentTab === parentTabIndex
-            visible: isCurrent || opacity > 0.001
-            opacity: isCurrent ? 1.0 : 0.0
+                property int parentTabIndex: index
+                property int tabIndex: parentTabIndex
+                property var tabData: modelData
+                property bool hasSubtabs: Boolean(tabData.subtabs && tabData.subtabs.length > 0)
+                property alias singleLoader: singleTabLoader
+                property alias subLoadersRepeater: subRepeat
 
-            Behavior on opacity {
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
-
-            Binding {
-                target: tabContentWrapper
-                property: "width"
-                value: body.width
-                when: tabContentWrapper.visible
-            }
-
-            Binding {
-                target: tabContentWrapper
-                property: "height"
-                value: body.height
-                when: tabContentWrapper.visible
-            }
-
-            Loader {
-                id: singleTabLoader
-                anchors.fill: parent
-                asynchronous: true
-                active: !tabContentWrapper.hasSubtabs
-                visible: !tabContentWrapper.hasSubtabs && tabContentWrapper.visible
-                opacity: status === Loader.Ready ? 1.0 : 0.0
-                property int tabIndex: tabContentWrapper.parentTabIndex
-                property int subTabIndex: -1
-                readonly property int order: popup.tabLoadOrder(tabContentWrapper.parentTabIndex, -1)
+                property bool isCurrent: popup.currentTab === parentTabIndex
+                visible: isCurrent || opacity > 0.001
+                opacity: isCurrent ? 1.0 : 0.0
 
                 Behavior on opacity {
                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                 }
 
-                function ensureLoaded() {
-                    if (status === Loader.Null && tabData.file) {
-                        setSource(tabData.file, {
-                            "rootObj": popup,
-                            "tabIndex": tabContentWrapper.parentTabIndex,
-                            "subTabIndex": -1
-                        });
-                    }
+                Binding {
+                    target: tabContentWrapper
+                    property: "width"
+                    value: body.width
+                    when: tabContentWrapper.visible
                 }
 
-                function release() {
-                    if (status === Loader.Null) return;
-                    popup.setSlotLoaded(order, false);
-                    source = "";
+                Binding {
+                    target: tabContentWrapper
+                    property: "height"
+                    value: body.height
+                    when: tabContentWrapper.visible
                 }
 
-                onStatusChanged: {
-                    if (status === Loader.Ready) popup.setSlotLoaded(order, true);
-                    if (status === Loader.Error) {
-                        console.warn("Guide tab failed to load:", source);
-                    }
-                }
-
-                Connections {
-                    target: popup
-                    enabled: !tabContentWrapper.hasSubtabs
-                    function onRequestLoad(order) {
-                        if (order === singleTabLoader.order) singleTabLoader.ensureLoaded();
-                    }
-                    function onReleaseTab(order) {
-                        if (order === singleTabLoader.order && order !== popup.currentSlot) singleTabLoader.release();
-                    }
-                }
-            }
-
-            Repeater {
-                id: subRepeat
-                model: tabContentWrapper.hasSubtabs ? tabData.subtabs : []
-
-                delegate: Loader {
-                    id: subTabLoader
+                Loader {
+                    id: singleTabLoader
                     anchors.fill: parent
                     asynchronous: true
-                    property int subIndex: index
+                    active: !tabContentWrapper.hasSubtabs
+                    visible: !tabContentWrapper.hasSubtabs && tabContentWrapper.visible
+                    opacity: status === Loader.Ready ? 1.0 : 0.0
                     property int tabIndex: tabContentWrapper.parentTabIndex
-                    property int subTabIndex: subIndex
-                    property var subData: modelData
-                    readonly property int order: popup.tabLoadOrder(tabContentWrapper.parentTabIndex, subIndex)
-
-                    property bool isSubCurrent: popup.currentTab === tabContentWrapper.parentTabIndex && popup.currentSubTab === subIndex
-                    visible: isSubCurrent || opacity > 0.001
-                    opacity: isSubCurrent && status === Loader.Ready ? 1.0 : 0.0
+                    property int subTabIndex: -1
+                    readonly property int order: popup.tabLoadOrder(tabContentWrapper.parentTabIndex, -1)
 
                     Behavior on opacity {
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
                     function ensureLoaded() {
-                        if (status === Loader.Null && subData.file) {
-                            setSource(subData.file, {
+                        if (status === Loader.Null && tabData.file) {
+                            setSource(tabData.file, {
                                 "rootObj": popup,
-                                "tabIndex": tabContentWrapper.parentTabIndex
+                                "tabIndex": tabContentWrapper.parentTabIndex,
+                                "subTabIndex": -1
                             });
-                            if (item && item.subTabIndex !== undefined) {
-                                item.subTabIndex = subIndex;
-                            }
                         }
                     }
 
@@ -247,31 +223,92 @@ Item {
                         }
                     }
 
-                    onLoaded: {
-                        if (item && item.subTabIndex !== undefined) {
-                            item.subTabIndex = subIndex;
-                        }
-                    }
-
                     Connections {
                         target: popup
+                        enabled: !tabContentWrapper.hasSubtabs
                         function onRequestLoad(order) {
-                            if (order === subTabLoader.order) subTabLoader.ensureLoaded();
+                            if (order === singleTabLoader.order) singleTabLoader.ensureLoaded();
                         }
                         function onReleaseTab(order) {
-                            if (order === subTabLoader.order && order !== popup.currentSlot) subTabLoader.release();
+                            if (order === singleTabLoader.order && order !== popup.currentSlot) singleTabLoader.release();
+                        }
+                    }
+                }
+
+                Repeater {
+                    id: subRepeat
+                    model: tabContentWrapper.hasSubtabs ? tabData.subtabs : []
+
+                    delegate: Loader {
+                        id: subTabLoader
+                        anchors.fill: parent
+                        asynchronous: true
+                        property int subIndex: index
+                        property int tabIndex: tabContentWrapper.parentTabIndex
+                        property int subTabIndex: subIndex
+                        property var subData: modelData
+                        readonly property int order: popup.tabLoadOrder(tabContentWrapper.parentTabIndex, subIndex)
+
+                        property bool isSubCurrent: popup.currentTab === tabContentWrapper.parentTabIndex && popup.currentSubTab === subIndex
+                        visible: isSubCurrent || opacity > 0.001
+                        opacity: isSubCurrent && status === Loader.Ready ? 1.0 : 0.0
+
+                        Behavior on opacity {
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
+                        function ensureLoaded() {
+                            if (status === Loader.Null && subData.file) {
+                                setSource(subData.file, {
+                                    "rootObj": popup,
+                                    "tabIndex": tabContentWrapper.parentTabIndex
+                                });
+                                if (item && item.subTabIndex !== undefined) {
+                                    item.subTabIndex = subIndex;
+                                }
+                            }
+                        }
+
+                        function release() {
+                            if (status === Loader.Null) return;
+                            popup.setSlotLoaded(order, false);
+                            source = "";
+                        }
+
+                        onStatusChanged: {
+                            if (status === Loader.Ready) popup.setSlotLoaded(order, true);
+                            if (status === Loader.Error) {
+                                console.warn("Guide tab failed to load:", source);
+                            }
+                        }
+
+                        onLoaded: {
+                            if (item && item.subTabIndex !== undefined) {
+                                item.subTabIndex = subIndex;
+                            }
+                        }
+
+                        Connections {
+                            target: popup
+                            function onRequestLoad(order) {
+                                if (order === subTabLoader.order) subTabLoader.ensureLoaded();
+                            }
+                            function onReleaseTab(order) {
+                                if (order === subTabLoader.order && order !== popup.currentSlot) subTabLoader.release();
+                            }
                         }
                     }
                 }
             }
         }
     }
-    }
 
     Rectangle {
         id: searchOverlay
         anchors.fill: parent
-        color: ThemeBackend.base
+        color: contentArea.isBrutal ? contentArea.brutalCream : ThemeBackend.base
+        border.width: contentArea.isBrutal ? contentArea.brutalBorder : 0
+        border.color: contentArea.isBrutal ? contentArea.brutalInk : "transparent"
         topRightRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
         bottomRightRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
         topLeftRadius: I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
@@ -302,12 +339,12 @@ Item {
                 placeholderText: I18n.t("guide.search.placeholder", "Search settings...")
                 showClearButton: true
                 fontPixelSize: popup.s(12)
-                baseColor: Qt.alpha(ThemeBackend.surface0, 0.6)
-                accentColor: ThemeBackend.mauve
-                textColor: ThemeBackend.text
-                subTextColor: ThemeBackend.subtext0
-                borderColor: Qt.alpha(ThemeBackend.surface2, 0.4)
-                cornerRadius: ThemeBackend.borderRadius
+                baseColor: contentArea.isBrutal ? contentArea.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.6)
+                accentColor: contentArea.isBrutal ? contentArea.brutalPurple : ThemeBackend.mauve
+                textColor: contentArea.isBrutal ? contentArea.brutalInk : ThemeBackend.text
+                subTextColor: contentArea.isBrutal ? contentArea.brutalInkSub : ThemeBackend.subtext0
+                borderColor: contentArea.isBrutal ? contentArea.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.4)
+                cornerRadius: contentArea.isBrutal ? popup.s(8) : ThemeBackend.borderRadius
 
                 onTextEdited: (txt) => {
                     popup.searchQuery = txt;

@@ -9,6 +9,39 @@ Item {
     property bool running: false
     property real inset: 0
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { gar.brutalCfgRev++; }
+        function onSettingsLoaded() { gar.brutalCfgRev++; }
+        function onRawSettingsChanged() { gar.brutalCfgRev++; }
+    }
+
+    readonly property bool brutalUi: {
+        void gar.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+
+    onBrutalUiChanged: {
+        icicles.requestPaint();
+        fairy.requestPaint();
+        strands.requestPaint();
+        baubleCanvas.requestPaint();
+        stockingCanvas.requestPaint();
+        birdCanvas.requestPaint();
+    }
+
     property real stableWidth: 0
     onWidthChanged: {
         if (stableWidth <= 0) stableWidth = width;
@@ -66,13 +99,15 @@ Item {
         PauseAnimation { duration: 3100 }
     }
 
-    readonly property color wireColor: Qt.darker(Festive.green, 2.6)
-    readonly property var bulbPalette: [
-        Festive.red, Festive.gold, Festive.green, Festive.blue,
-        Qt.tint(Festive.red, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, 0.4)),
-        Qt.tint(Festive.red, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.55)),
-        Festive.cream
-    ]
+    readonly property color wireColor: gar.brutalUi ? gar.brutalInk : Qt.darker(Festive.green, 2.6)
+    readonly property var bulbPalette: gar.brutalUi
+        ? [gar.brutalCoral, gar.brutalYellow, gar.brutalTeal, gar.brutalPurple, gar.brutalCream, Festive.blue, Festive.gold]
+        : [
+            Festive.red, Festive.gold, Festive.green, Festive.blue,
+            Qt.tint(Festive.red, Qt.rgba(Festive.blue.r, Festive.blue.g, Festive.blue.b, 0.4)),
+            Qt.tint(Festive.red, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.55)),
+            Festive.cream
+        ]
 
     readonly property var bulbs: {
         let out = [];
@@ -131,7 +166,7 @@ Item {
             width: b.width * 3.8
             height: width
             radius: width / 2
-            color: Qt.rgba(b.c.r, b.c.g, b.c.b, 0.15 * b.g)
+            color: Qt.rgba(b.c.r, b.c.g, b.c.b, (gar.brutalUi ? 0.22 : 0.15) * b.g)
         }
 
         Rectangle {
@@ -139,7 +174,7 @@ Item {
             width: b.width * 2.1
             height: width
             radius: width / 2
-            color: Qt.rgba(b.c.r, b.c.g, b.c.b, 0.32 * b.g)
+            color: Qt.rgba(b.c.r, b.c.g, b.c.b, (gar.brutalUi ? 0.42 : 0.32) * b.g)
         }
 
         Rectangle {
@@ -148,8 +183,12 @@ Item {
             width: b.width
             height: b.height - y
             radius: width / 2
+            border.width: gar.brutalUi ? Math.max(1.0, 0.85 * b.u) : 0
+            border.color: gar.brutalInk
             color: b.burnt ? Qt.tint(Qt.darker(b.c, 2.4), Qt.rgba(0.2, 0.2, 0.2, 0.5))
-                 : (b.on ? Qt.lighter(b.c, 0.75 + 0.45 * b.g) : Qt.tint(Qt.darker(b.c, 1.7), Qt.rgba(0.45, 0.47, 0.5, 0.5)))
+                 : (b.on
+                     ? (gar.brutalUi ? b.c : Qt.lighter(b.c, 0.75 + 0.45 * b.g))
+                     : (gar.brutalUi ? gar.brutalCream : Qt.tint(Qt.darker(b.c, 1.7), Qt.rgba(0.45, 0.47, 0.5, 0.5))))
 
             Rectangle {
                 x: parent.width * 0.2
@@ -178,8 +217,8 @@ Item {
             height: 2.6 * b.u
             radius: 0.6 * b.u
             color: gar.wireColor
-            border.width: Math.max(0.5, 0.35 * b.u)
-            border.color: Qt.lighter(gar.wireColor, 1.6)
+            border.width: gar.brutalUi ? Math.max(0.8, 0.6 * b.u) : Math.max(0.5, 0.35 * b.u)
+            border.color: gar.brutalUi ? gar.brutalInk : Qt.lighter(gar.wireColor, 1.6)
         }
     }
 
@@ -187,8 +226,8 @@ Item {
         id: icicles
         width: gar.stableWidth
         height: 12 * gar.u
-        property color ice: Festive.snow
-        property color shade: Festive.snowShade
+        property color ice: gar.brutalUi ? gar.brutalCream : Festive.snow
+        property color shade: gar.brutalUi ? gar.brutalTeal : Festive.snowShade
         onWidthChanged: requestPaint()
         onPaint: {
             let ctx = getContext("2d");
@@ -200,17 +239,22 @@ Item {
             for (let c = 0; c < clusters.length; c++) {
                 let cx = gar.hx(clusters[c]);
                 let n = 2 + Math.floor(r() * 4);
-                ctx.fillStyle = Qt.rgba(ice.r, ice.g, ice.b, 0.55);
+                ctx.fillStyle = Qt.rgba(ice.r, ice.g, ice.b, gar.brutalUi ? 0.9 : 0.55);
                 ctx.beginPath();
                 ctx.ellipse(cx - n * 1.6 * u, -1.2 * u, n * 3.2 * u, 2.6 * u);
                 ctx.fill();
+                if (gar.brutalUi) {
+                    ctx.strokeStyle = gar.brutalInk;
+                    ctx.lineWidth = Math.max(0.8, 0.65 * u);
+                    ctx.stroke();
+                }
                 for (let i = 0; i < n; i++) {
                     let ix = cx + (i - (n - 1) / 2) * 2.4 * u + (r() - 0.5) * u;
                     let len = (2.5 + r() * 6.5) * u;
                     let w = (0.7 + r() * 0.6) * u;
                     let g = ctx.createLinearGradient(0, 0, 0, len);
-                    g.addColorStop(0, Qt.rgba(1, 1, 1, 0.85));
-                    g.addColorStop(1, Qt.rgba(shade.r, shade.g, shade.b, 0.12));
+                    g.addColorStop(0, Qt.rgba(1, 1, 1, 0.92));
+                    g.addColorStop(1, Qt.rgba(shade.r, shade.g, shade.b, gar.brutalUi ? 0.55 : 0.12));
                     ctx.beginPath();
                     ctx.moveTo(ix - w, 0);
                     ctx.quadraticCurveTo(ix - w * 0.2, len * 0.6, ix + w * 0.1, len);
@@ -218,10 +262,15 @@ Item {
                     ctx.closePath();
                     ctx.fillStyle = g;
                     ctx.fill();
+                    if (gar.brutalUi) {
+                        ctx.strokeStyle = gar.brutalInk;
+                        ctx.lineWidth = Math.max(0.7, 0.55 * u);
+                        ctx.stroke();
+                    }
                     if (r() < 0.35) {
                         ctx.beginPath();
                         ctx.arc(ix + w * 0.1, len + 0.9 * u, 0.45 * u, 0, Math.PI * 2);
-                        ctx.fillStyle = Qt.rgba(1, 1, 1, 0.6);
+                        ctx.fillStyle = gar.brutalUi ? gar.brutalYellow : Qt.rgba(1, 1, 1, 0.6);
                         ctx.fill();
                     }
                 }
@@ -235,7 +284,7 @@ Item {
         height: 16 * gar.u
         property real phase: 0
         property bool lit: gar.lit
-        property color warm: Qt.tint(Festive.cream, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.35))
+        property color warm: gar.brutalUi ? gar.brutalYellow : Qt.tint(Festive.cream, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.35))
         Timer {
             interval: 110
             repeat: true
@@ -250,7 +299,7 @@ Item {
             if (gar.span <= 0) return;
             let u = gar.u;
             let hooks = gar.fairyHooks, sags = gar.fairySags, hy = gar.fairyHookY;
-            ctx.strokeStyle = Qt.rgba(0.72, 0.5, 0.32, 0.55);
+            ctx.strokeStyle = gar.brutalUi ? Qt.rgba(0.08, 0.08, 0.09, 0.7) : Qt.rgba(0.72, 0.5, 0.32, 0.55);
             ctx.lineWidth = Math.max(0.6, 0.45 * u);
             ctx.beginPath();
             for (let x = gar.hx(0); x <= gar.hx(1); x += 3 * u) {
@@ -266,16 +315,16 @@ Item {
                     let bri = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(phase * Math.PI * 2 * 3 - i * 0.55 + (i % 7) * 0.9));
                     ctx.beginPath();
                     ctx.arc(x, y, 2.3 * u, 0, Math.PI * 2);
-                    ctx.fillStyle = Qt.rgba(warm.r, warm.g, warm.b, 0.22 * bri);
+                    ctx.fillStyle = Qt.rgba(warm.r, warm.g, warm.b, (gar.brutalUi ? 0.32 : 0.22) * bri);
                     ctx.fill();
                     ctx.beginPath();
-                    ctx.arc(x, y, 0.75 * u, 0, Math.PI * 2);
-                    ctx.fillStyle = Qt.rgba(1, 0.97, 0.88, 0.35 + 0.65 * bri);
+                    ctx.arc(x, y, 0.85 * u, 0, Math.PI * 2);
+                    ctx.fillStyle = gar.brutalUi ? gar.brutalYellow : Qt.rgba(1, 0.97, 0.88, 0.35 + 0.65 * bri);
                     ctx.fill();
                 } else {
                     ctx.beginPath();
-                    ctx.arc(x, y, 0.65 * u, 0, Math.PI * 2);
-                    ctx.fillStyle = Qt.rgba(0.85, 0.78, 0.66, 0.4);
+                    ctx.arc(x, y, 0.7 * u, 0, Math.PI * 2);
+                    ctx.fillStyle = gar.brutalUi ? gar.brutalInk : Qt.rgba(0.85, 0.78, 0.66, 0.4);
                     ctx.fill();
                 }
                 i++;
@@ -287,13 +336,13 @@ Item {
         id: strands
         width: gar.stableWidth
         height: 24 * gar.u
-        property color gold: Festive.gold
-        property color red: Festive.red
-        property color green: Festive.green
-        property color blue: Festive.blue
-        property color snow: Festive.snow
+        property color gold: gar.brutalUi ? gar.brutalYellow : Festive.gold
+        property color red: gar.brutalUi ? gar.brutalCoral : Festive.red
+        property color green: gar.brutalUi ? gar.brutalTeal : Festive.green
+        property color blue: gar.brutalUi ? gar.brutalPurple : Festive.blue
+        property color snow: gar.brutalUi ? gar.brutalCream : Festive.snow
         property color shade: Festive.snowShade
-        property color cream: Festive.cream
+        property color cream: gar.brutalUi ? gar.brutalCream : Festive.cream
         onWidthChanged: requestPaint()
         onGoldChanged: requestPaint()
         onRedChanged: requestPaint()
@@ -310,7 +359,7 @@ Item {
             for (let i = 0; i < th.length - 1; i++) {
                 let a = gar.hx(th[i]), b = gar.hx(th[i + 1]);
                 let col = tinselColors[i % tinselColors.length];
-                let light = Qt.lighter(col, 1.45), dark = Qt.darker(col, 1.6);
+                let light = Qt.lighter(col, 1.45), dark = gar.brutalUi ? gar.brutalInk : Qt.darker(col, 1.6);
                 let groups = [[], [], []], glints = [], clumps = [];
                 for (let x = a; x <= b; x += 0.7 * u) {
                     let p = gar.swag(th, ts, thy, Math.min(x, b - 0.01));
@@ -357,7 +406,7 @@ Item {
             let pa = gar.hx(0.60), pb = gar.hx(0.79);
             let pSag = 12 * u, phy = 3.5 * u;
             function pop(x) { let t = (x - pa) / (pb - pa); return { y: phy + pSag * 4 * t * (1 - t) }; }
-            ctx.strokeStyle = Qt.rgba(cream.r, cream.g, cream.b, 0.5);
+            ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : Qt.rgba(cream.r, cream.g, cream.b, 0.5);
             ctx.lineWidth = Math.max(0.5, 0.35 * u);
             ctx.beginPath();
             for (let x = pa; x <= pb; x += 2 * u) { let p = pop(x); if (x === pa) ctx.moveTo(x, p.y); else ctx.lineTo(x, p.y); }
@@ -369,14 +418,14 @@ Item {
                 if (pattern < 0.28) {
                     let rg = ctx.createRadialGradient(x - 0.4 * u, p.y - 0.4 * u, 0.1 * u, x, p.y, 1.2 * u);
                     rg.addColorStop(0, Qt.lighter(red, 1.4));
-                    rg.addColorStop(1, Qt.darker(red, 1.5));
+                    rg.addColorStop(1, gar.brutalUi ? gar.brutalInk : Qt.darker(red, 1.5));
                     ctx.fillStyle = rg;
                     ctx.beginPath();
                     ctx.arc(x, p.y, 1.15 * u, 0, Math.PI * 2);
                     ctx.fill();
                 } else {
                     for (let q = 0; q < 3; q++) {
-                        ctx.fillStyle = q === 2 ? Qt.rgba(0.93, 0.86, 0.68, 1) : cream;
+                        ctx.fillStyle = q === 2 ? (gar.brutalUi ? gar.brutalYellow : Qt.rgba(0.93, 0.86, 0.68, 1)) : cream;
                         ctx.beginPath();
                         ctx.arc(x + (r() - 0.5) * 1.4 * u, p.y + (r() - 0.5) * 1.4 * u, (0.6 + r() * 0.45) * u, 0, Math.PI * 2);
                         ctx.fill();
@@ -396,15 +445,20 @@ Item {
                 ctx.translate(x, y);
                 ctx.rotate(ang);
                 let col = linkColors[li % linkColors.length];
-                ctx.strokeStyle = col;
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : col;
                 if (li % 2 === 0) {
                     ctx.lineWidth = Math.max(0.6, 0.7 * u);
                     ctx.beginPath();
                     ctx.ellipse(-1.9 * u, -1.1 * u, 3.8 * u, 2.2 * u);
                     ctx.stroke();
                 } else {
-                    ctx.fillStyle = Qt.darker(col, 1.25);
+                    ctx.fillStyle = col;
                     ctx.fillRect(-1.9 * u, -0.45 * u, 3.8 * u, 0.9 * u);
+                    if (gar.brutalUi) {
+                        ctx.strokeStyle = gar.brutalInk;
+                        ctx.lineWidth = Math.max(0.5, 0.45 * u);
+                        ctx.strokeRect(-1.9 * u, -0.45 * u, 3.8 * u, 0.9 * u);
+                    }
                 }
                 ctx.restore();
                 li++;
@@ -420,7 +474,7 @@ Item {
                 if (first) { ctx.moveTo(x, p.y); first = false; } else ctx.lineTo(x, p.y);
             }
             ctx.stroke();
-            ctx.strokeStyle = Qt.lighter(gar.wireColor, 1.5);
+            ctx.strokeStyle = gar.brutalUi ? gar.brutalYellow : Qt.lighter(gar.wireColor, 1.5);
             ctx.lineWidth = Math.max(0.4, 0.3 * u);
             ctx.stroke();
 
@@ -453,7 +507,7 @@ Item {
                 ctx.translate(x, y);
                 ctx.scale(u, u);
                 if (tails) {
-                    ctx.fillStyle = Qt.darker(col, 1.3);
+                    ctx.fillStyle = gar.brutalUi ? col : Qt.darker(col, 1.3);
                     ctx.beginPath();
                     ctx.moveTo(-0.5, 0.5); ctx.lineTo(-2.6, 7.5); ctx.lineTo(-1.2, 6.6); ctx.lineTo(-0.3, 8); ctx.lineTo(0, 1);
                     ctx.moveTo(0.5, 0.5); ctx.lineTo(2.2, 6.2); ctx.lineTo(1.0, 5.6); ctx.lineTo(0.4, 6.8); ctx.lineTo(0, 1);
@@ -464,8 +518,8 @@ Item {
                 ctx.moveTo(0, 0); ctx.bezierCurveTo(-2, -3.4, -5.6, -2.4, -4.6, 0.6); ctx.bezierCurveTo(-4, 2.2, -1.5, 1.3, 0, 0);
                 ctx.moveTo(0, 0); ctx.bezierCurveTo(2, -3.4, 5.6, -2.4, 4.6, 0.6); ctx.bezierCurveTo(4, 2.2, 1.5, 1.3, 0, 0);
                 ctx.fill();
-                ctx.strokeStyle = Qt.darker(col, 1.7);
-                ctx.lineWidth = 0.45;
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : Qt.darker(col, 1.7);
+                ctx.lineWidth = gar.brutalUi ? 0.75 : 0.45;
                 ctx.stroke();
                 ctx.beginPath();
                 ctx.moveTo(-3.2, -0.6); ctx.quadraticCurveTo(-2, -1.6, -0.8, -0.4);
@@ -474,7 +528,7 @@ Item {
                 ctx.stroke();
                 ctx.beginPath();
                 ctx.arc(0, 0, 1.2, 0, Math.PI * 2);
-                ctx.fillStyle = Qt.lighter(col, 1.15);
+                ctx.fillStyle = gar.brutalUi ? gar.brutalCream : Qt.lighter(col, 1.15);
                 ctx.fill();
                 ctx.restore();
             }
@@ -488,8 +542,8 @@ Item {
                 ctx.beginPath();
                 ctx.ellipse(-1.6, 0, 3.2, 5.4);
                 ctx.fill();
-                ctx.strokeStyle = "#8a6038";
-                ctx.lineWidth = 0.45;
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : "#8a6038";
+                ctx.lineWidth = gar.brutalUi ? 0.65 : 0.45;
                 for (let row = 0; row < 4; row++) {
                     for (let k = -1; k <= 1; k++) {
                         ctx.beginPath();
@@ -508,7 +562,7 @@ Item {
                 ctx.save();
                 ctx.translate(x, y);
                 ctx.scale(u, u);
-                let leaf = Qt.lighter(green, 1.3);
+                let leaf = gar.brutalUi ? gar.brutalTeal : Qt.lighter(green, 1.3);
                 function lf(ang) {
                     ctx.save();
                     ctx.rotate(ang);
@@ -518,12 +572,12 @@ Item {
                     ctx.quadraticCurveTo(-1.4, 2.6, 0, 0);
                     ctx.fillStyle = leaf;
                     ctx.fill();
-                    ctx.strokeStyle = Qt.darker(leaf, 1.6);
-                    ctx.lineWidth = 0.35;
+                    ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : Qt.darker(leaf, 1.6);
+                    ctx.lineWidth = gar.brutalUi ? 0.65 : 0.35;
                     ctx.stroke();
                     ctx.restore();
                 }
-                ctx.strokeStyle = "#7a5a34";
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : "#7a5a34";
                 ctx.lineWidth = 0.5;
                 ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 2.4); ctx.stroke();
                 lf(0.55); lf(-0.5); lf(0.1);
@@ -549,13 +603,13 @@ Item {
             bow(gar.hx(th[4]), hookY, gold, true);
             bow(gar.hx(th[5]), hookY, green, false);
             pinecone(gar.hx(th[6]), hookY + 2.6 * u, -0.2);
-            bow(gar.hx(th[7]), hookY, Qt.darker(red, 1.3), true);
+            bow(gar.hx(th[7]), hookY, gar.brutalUi ? gar.brutalPurple : Qt.darker(red, 1.3), true);
 
             for (let i = 0; i < wh.length; i++) {
                 let x = gar.hx(wh[i]);
                 ctx.beginPath();
                 ctx.arc(x, why * u, 0.8 * u, 0, Math.PI * 2);
-                ctx.fillStyle = "#b8a37a";
+                ctx.fillStyle = gar.brutalUi ? gar.brutalYellow : "#b8a37a";
                 ctx.fill();
             }
         }
@@ -598,30 +652,36 @@ Item {
         }
 
         Canvas {
+            id: baubleCanvas
             anchors.fill: parent
-            property color glass: Festive.blue
-            property color gold: Festive.gold
+            property color glass: gar.brutalUi ? gar.brutalPurple : Festive.blue
+            property color gold: gar.brutalUi ? gar.brutalYellow : Festive.gold
             onGlassChanged: requestPaint()
             onPaint: {
                 let ctx = getContext("2d");
                 ctx.reset();
                 let u = gar.u;
                 ctx.scale(u, u);
-                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.55);
-                ctx.lineWidth = 0.35;
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : Qt.rgba(1, 1, 1, 0.55);
+                ctx.lineWidth = gar.brutalUi ? 0.6 : 0.35;
                 ctx.beginPath(); ctx.moveTo(3.5, 0); ctx.lineTo(3.5, 4.4); ctx.stroke();
                 ctx.fillStyle = gold;
                 ctx.fillRect(2.5, 4.2, 2, 1.4);
-                ctx.fillStyle = Qt.darker(gold, 1.4);
+                ctx.fillStyle = gar.brutalUi ? gar.brutalInk : Qt.darker(gold, 1.4);
                 ctx.fillRect(2.5, 5.2, 2, 0.4);
                 let rg = ctx.createRadialGradient(2.4, 7.4, 0.3, 3.5, 8.8, 3.4);
                 rg.addColorStop(0, Qt.lighter(glass, 1.6));
                 rg.addColorStop(0.55, glass);
-                rg.addColorStop(1, Qt.darker(glass, 2.0));
+                rg.addColorStop(1, gar.brutalUi ? gar.brutalInk : Qt.darker(glass, 2.0));
                 ctx.fillStyle = rg;
                 ctx.beginPath();
                 ctx.arc(3.5, 8.9, 3.3, 0, Math.PI * 2);
                 ctx.fill();
+                if (gar.brutalUi) {
+                    ctx.strokeStyle = gar.brutalInk;
+                    ctx.lineWidth = 0.75;
+                    ctx.stroke();
+                }
                 ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.85);
                 ctx.lineWidth = 0.3;
                 for (let k = 0; k < 3; k++) {
@@ -657,18 +717,19 @@ Item {
         }
 
         Canvas {
+            id: stockingCanvas
             anchors.fill: parent
-            property color red: Festive.red
-            property color green: Festive.green
-            property color gold: Festive.gold
+            property color red: gar.brutalUi ? gar.brutalCoral : Festive.red
+            property color green: gar.brutalUi ? gar.brutalTeal : Festive.green
+            property color gold: gar.brutalUi ? gar.brutalYellow : Festive.gold
             onRedChanged: requestPaint()
             onPaint: {
                 let ctx = getContext("2d");
                 ctx.reset();
                 let u = gar.u;
                 ctx.scale(u, u);
-                ctx.strokeStyle = gold;
-                ctx.lineWidth = 0.4;
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : gold;
+                ctx.lineWidth = gar.brutalUi ? 0.65 : 0.4;
                 ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(2.6, 1.6); ctx.stroke();
                 ctx.beginPath();
                 ctx.moveTo(1, 3);
@@ -681,9 +742,14 @@ Item {
                 ctx.closePath();
                 let g = ctx.createLinearGradient(1, 0, 8, 0);
                 g.addColorStop(0, Qt.lighter(red, 1.15));
-                g.addColorStop(1, Qt.darker(red, 1.4));
+                g.addColorStop(1, gar.brutalUi ? red : Qt.darker(red, 1.4));
                 ctx.fillStyle = g;
                 ctx.fill();
+                if (gar.brutalUi) {
+                    ctx.strokeStyle = gar.brutalInk;
+                    ctx.lineWidth = 0.75;
+                    ctx.stroke();
+                }
                 ctx.fillStyle = green;
                 ctx.beginPath();
                 ctx.moveTo(6.6, 9.2); ctx.quadraticCurveTo(8.7, 9.6, 8.4, 11); ctx.quadraticCurveTo(8.1, 12.4, 6.4, 12.3); ctx.quadraticCurveTo(7.4, 10.8, 6.6, 9.2);
@@ -691,8 +757,8 @@ Item {
                 ctx.beginPath();
                 ctx.moveTo(1, 9.6); ctx.quadraticCurveTo(1.1, 11.2, 2.8, 11.7); ctx.lineTo(3, 10.4); ctx.closePath();
                 ctx.fill();
-                ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.7);
-                ctx.lineWidth = 0.3;
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : Qt.rgba(1, 1, 1, 0.7);
+                ctx.lineWidth = gar.brutalUi ? 0.5 : 0.3;
                 ctx.beginPath();
                 for (let i = 0; i < 4; i++) { ctx.moveTo(1.8 + i * 1.0, 5.6); ctx.lineTo(2.3 + i * 1.0, 6.2); ctx.lineTo(2.8 + i * 1.0, 5.6); }
                 ctx.stroke();
@@ -700,13 +766,18 @@ Item {
                 ctx.beginPath();
                 ctx.arc(3.2, 8.2, 0.55, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.fillStyle = Festive.cream;
+                ctx.fillStyle = gar.brutalUi ? gar.brutalCream : Festive.cream;
                 for (let i = 0; i < 7; i++) {
                     ctx.beginPath();
                     ctx.arc(0.9 + i * 0.8, 3.2 + (i % 2) * 0.3, 1.15, 0, Math.PI * 2);
                     ctx.fill();
                 }
                 ctx.fillRect(0.6, 1.9, 5.2, 1.6);
+                if (gar.brutalUi) {
+                    ctx.strokeStyle = gar.brutalInk;
+                    ctx.lineWidth = 0.6;
+                    ctx.strokeRect(0.6, 1.9, 5.2, 1.6);
+                }
             }
         }
     }
@@ -739,8 +810,11 @@ Item {
         }
 
         Canvas {
+            id: birdCanvas
             anchors.fill: parent
-            property color breast: Qt.tint(Festive.red, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.45))
+            property color breast: gar.brutalUi
+                ? gar.brutalCoral
+                : Qt.tint(Festive.red, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.45))
             onBreastChanged: requestPaint()
             onPaint: {
                 let ctx = getContext("2d");
@@ -758,6 +832,11 @@ Item {
                 ctx.beginPath();
                 ctx.ellipse(2.4, 2.6, 6.6, 5.4);
                 ctx.fill();
+                if (gar.brutalUi) {
+                    ctx.strokeStyle = gar.brutalInk;
+                    ctx.lineWidth = 0.65;
+                    ctx.stroke();
+                }
                 ctx.beginPath();
                 ctx.arc(3.4, 3.0, 2.2, 0, Math.PI * 2);
                 ctx.fill();
@@ -765,7 +844,7 @@ Item {
                 ctx.beginPath();
                 ctx.ellipse(2.3, 3.4, 3.4, 3.6);
                 ctx.fill();
-                ctx.fillStyle = "#f1ebe0";
+                ctx.fillStyle = gar.brutalUi ? gar.brutalCream : "#f1ebe0";
                 ctx.beginPath();
                 ctx.ellipse(3.4, 6.0, 3.2, 2.0);
                 ctx.fill();
@@ -773,7 +852,7 @@ Item {
                 ctx.beginPath();
                 ctx.ellipse(5.2, 3.8, 3.6, 2.4);
                 ctx.fill();
-                ctx.fillStyle = "#e2a23a";
+                ctx.fillStyle = gar.brutalUi ? gar.brutalYellow : "#e2a23a";
                 ctx.beginPath();
                 ctx.moveTo(1.4, 2.6); ctx.lineTo(0.1, 3.2); ctx.lineTo(1.4, 3.5); ctx.closePath();
                 ctx.fill();
@@ -785,7 +864,7 @@ Item {
                 ctx.beginPath();
                 ctx.arc(2.55, 2.35, 0.15, 0, Math.PI * 2);
                 ctx.fill();
-                ctx.strokeStyle = "#c58a3a";
+                ctx.strokeStyle = gar.brutalUi ? gar.brutalInk : "#c58a3a";
                 ctx.lineWidth = 0.4;
                 ctx.beginPath();
                 ctx.moveTo(4.2, 7.6); ctx.lineTo(4.0, 8.6);

@@ -244,8 +244,10 @@ Item {
     Item {
         id: dockBgWrapper
         anchors.fill: parent
-        opacity: dockWindow.dockOpacity
-        layer.enabled: dockWindow.dockOpacity < 1.0
+        // Keep the christmas layer visible when the panel background is off
+        // (decorations are promised "with or without background").
+        opacity: (Festive.decorations && dockWindow.dockChristmasDecor) ? 1.0 : dockWindow.dockOpacity
+        layer.enabled: dockBgWrapper.opacity < 1.0
 
         MouseArea {
             anchors.fill: parent
@@ -273,7 +275,7 @@ Item {
                 id: dockChristmasUnderLoader
                 anchors.fill: parent
                 z: 0
-                active: Festive.decorations && dockWindow.dockChristmasDecor && dockWindow.dockBackground
+                active: Festive.decorations && dockWindow.dockChristmasDecor
                 sourceComponent: Component {
                     DockChristmasUnder {
                         dockWindow: containerRoot.dockWindow
@@ -539,7 +541,7 @@ Item {
         id: dockChristmasOverLoader
         anchors.fill: parent
         z: 10
-        active: Festive.decorations && dockWindow.dockChristmasDecor && dockWindow.dockBackground
+        active: Festive.decorations && dockWindow.dockChristmasDecor
         opacity: dockContentClipper.opacity
         visible: dockContentClipper.visible
         sourceComponent: Component {

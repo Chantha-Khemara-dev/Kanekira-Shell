@@ -2,15 +2,42 @@ import QtQuick
 import QtQuick.Layouts
 import "../../"
 import "../"
+import "../buttons"
 
 Item {
     id: editor
+
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { editor.brutalCfgRev++; }
+        function onSettingsLoaded() { editor.brutalCfgRev++; }
+        function onRawSettingsChanged() { editor.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void editor.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(editor.rootObj ? editor.rootObj.s(2) : 2))
 
     required property var rootObj
     property var items: []
     property var lists: []
     property int columns: Math.max(1, lists.length)
-    property real boxRadius: ThemeBackend.clampedBorderRadius
+    property real boxRadius: editor.isBrutal ? editor.rootObj.s(9) : ThemeBackend.clampedBorderRadius
 
     signal edited(var result)
 
@@ -210,7 +237,11 @@ Item {
                 Layout.preferredWidth: 1
                 Layout.fillHeight: true
                 implicitHeight: Math.max(editor.rootObj.s(68), titleText.implicitHeight + flowList.implicitHeight + editor.rootObj.s(30))
-                color: boxGlass.active ? "transparent" : Qt.alpha(ThemeBackend.base, 0.7)
+                color: editor.isBrutal
+                    ? editor.brutalCream
+                    : (boxGlass.active ? "transparent" : Qt.alpha(ThemeBackend.base, 0.7))
+                border.width: editor.isBrutal ? editor.brutalBorder : 0
+                border.color: editor.isBrutal ? editor.brutalInk : "transparent"
                 radius: editor.boxRadius
                 clip: true
 
@@ -246,6 +277,7 @@ Item {
 
                 GlassFill {
                     id: boxGlass
+                    visible: !editor.isBrutal
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: ThemeBackend.base
@@ -261,8 +293,8 @@ Item {
                     text: box.spec.title || ""
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: editor.rootObj.s(11)
-                    font.weight: Font.Medium
-                    color: ThemeBackend.subtext0
+                    font.weight: editor.isBrutal ? Font.Black : Font.Medium
+                    color: editor.isBrutal ? editor.brutalInkSub : ThemeBackend.subtext0
                 }
 
                 DropArea {
@@ -323,9 +355,11 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 visible: chip.isPlaceholder
-                                color: ThemeBackend.subtext0
-                                opacity: 0.15
-                                radius: ThemeBackend.borderRadius
+                                color: editor.isBrutal ? Qt.alpha(editor.brutalYellow, 0.45) : ThemeBackend.subtext0
+                                opacity: editor.isBrutal ? 1.0 : 0.15
+                                border.width: editor.isBrutal ? 1.5 : 0
+                                border.color: editor.isBrutal ? editor.brutalInk : "transparent"
+                                radius: editor.isBrutal ? editor.rootObj.s(7) : ThemeBackend.borderRadius
                             }
 
                             Item {
@@ -345,7 +379,7 @@ Item {
                                         target: floatWrapper
                                         width: chip.btnWidth
                                         height: editor.rootObj.s(32)
-                                        opacity: 0.9
+                                        opacity: 0.95
                                         scale: 1.05
                                     }
                                 }
@@ -355,9 +389,11 @@ Item {
                                     anchors.fill: parent
                                     buttonText: chip.info.label || chip.chipId
                                     buttonIcon: chip.info.icon || ""
-                                    accentColor: ThemeBackend.surface0
-                                    textColor: ThemeBackend.text
-                                    cornerRadius: ThemeBackend.borderRadius
+                                    accentColor: editor.isBrutal
+                                        ? (dragArea.containsMouse ? editor.brutalYellow : editor.brutalCreamAlt)
+                                        : ThemeBackend.surface0
+                                    textColor: editor.isBrutal ? editor.brutalInk : ThemeBackend.text
+                                    cornerRadius: editor.isBrutal ? editor.rootObj.s(7) : ThemeBackend.borderRadius
                                     horizontalPadding: editor.rootObj.s(12)
                                     iconFontSize: editor.rootObj.s(15)
                                     textFontSize: editor.rootObj.s(12)
@@ -366,6 +402,7 @@ Item {
                                 MouseArea {
                                     id: dragArea
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     drag.target: floatWrapper
                                     cursorShape: Qt.OpenHandCursor
                                     onPressed: {

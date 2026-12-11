@@ -8,6 +8,32 @@ Item {
     id: root
     Layout.fillWidth: true
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void root.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     readonly property bool isSettingsGroup: true
 
     property var rootObj: null
@@ -51,9 +77,9 @@ Item {
     property string icon: ""
     property int iconSize: 32
     property int iconFontSize: 16
-    property real iconCornerRadius: ThemeBackend.borderRadius
-    property color iconAccentColor: ThemeBackend.surface0
-    property color iconTextColor: ThemeBackend.onColor(iconAccentColor)
+    property real iconCornerRadius: root.isBrutal ? root.s(8) : ThemeBackend.borderRadius
+    property color iconAccentColor: root.isBrutal ? Qt.alpha(root.brutalYellow, 0.28) : ThemeBackend.surface0
+    property color iconTextColor: root.isBrutal ? root.brutalInk : ThemeBackend.onColor(iconAccentColor)
 
     property string title: ""
     property string description: ""
@@ -92,6 +118,17 @@ Item {
         searchKeywords: ""
         searchable: false
 
+        baseColor: root.isBrutal ? root.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.52)
+        borderColor: root.isBrutal ? root.brutalInk : ThemeBackend.subtleBorder(0.06)
+        borderWidth: root.isBrutal ? root.brutalBorder : 1
+        // Inside a blob the header fills the blob edge-to-edge: square corners
+        // in brutal (blob's own radius rounds the section corners and clips),
+        // otherwise the rounded cutouts leak black edge ticks at row joins.
+        cornerRadius: root.isBrutal
+            ? ((headerRow.blobPlacement.inBlob && !headerRow.blobPlacement.nested) ? 0 : root.s(9))
+            : root.s(12)
+        onLightBackground: root.isBrutal
+
         icon: root.icon
         iconSize: root.iconSize
         iconFontSize: root.iconFontSize
@@ -104,7 +141,7 @@ Item {
         fontFamily: root.fontFamily
         titlePixelSize: root.titlePixelSize
         descriptionPixelSize: root.descriptionPixelSize
-        titleBold: root.titleBold
+        titleBold: root.titleBold || root.isBrutal
         titleColor: root.titleColor
         descriptionColor: root.descriptionColor
         wrapText: root.wrapText
@@ -147,9 +184,11 @@ Item {
                     anchors.bottom: parent.bottom
                     anchors.topMargin: root.s(2)
                     anchors.bottomMargin: root.s(2)
-                    width: Math.max(1, root.s(2))
+                    width: root.isBrutal ? Math.max(1.5, root.s(1.5)) : Math.max(1, root.s(2))
                     radius: root.s(1)
-                    color: Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.7)
+                    color: root.isBrutal
+                        ? Qt.alpha(root.brutalInk, 0.5)
+                        : Qt.rgba(ThemeBackend.surface2.r, ThemeBackend.surface2.g, ThemeBackend.surface2.b, 0.7)
                 }
             }
 

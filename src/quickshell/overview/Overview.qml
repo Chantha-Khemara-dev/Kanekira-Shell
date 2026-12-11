@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import "../"
+import "../reusables"
 
 Scope {
     id: root
@@ -449,14 +450,14 @@ Scope {
                                                         width: parent.width - root.s(14)
                                                         spacing: root.s(5)
 
-                                                        Image {
+                                                        ThemedIcon {
                                                             id: appIco
                                                             Layout.alignment: Qt.AlignHCenter
                                                             Layout.preferredWidth: Math.min(root.s(30), Math.max(root.s(18), winTile.height * 0.28))
                                                             Layout.preferredHeight: Layout.preferredWidth
-                                                            source: winTile.modelData.appClass ? Quickshell.iconPath(winTile.modelData.appClass.toLowerCase(), true) : ""
+                                                            iconName: winTile.modelData.appClass ? winTile.modelData.appClass.toLowerCase() : ""
                                                             fillMode: Image.PreserveAspectFit
-                                                            visible: status === Image.Ready
+                                                            visible: appIco.isReady
                                                         }
 
                                                         Text {

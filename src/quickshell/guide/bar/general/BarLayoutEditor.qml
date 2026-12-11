@@ -10,11 +10,14 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: barConfigCol.implicitHeight + rootObj.s(24)
-    radius: ThemeBackend.borderRadius
-    color: gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+    radius: editor.tab.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: editor.tab.isBrutal ? editor.tab.brutalBorder : 0
+    border.color: editor.tab.brutalInk
+    color: editor.tab.isBrutal ? editor.tab.brutalCreamAlt : (gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
 
     GlassFill {
         id: gf1
+        allowed: !editor.tab.isBrutal
         anchors.fill: parent
         radius: parent.radius
         tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -33,6 +36,7 @@ Rectangle {
 
             IconButton {
                 enabled: false
+                decorative: true
                 size: rootObj.s(32)
                 Layout.preferredWidth: rootObj.s(32)
                 Layout.preferredHeight: rootObj.s(32)
@@ -53,13 +57,13 @@ Rectangle {
                     text: I18n.t("guide.bar.config.title")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(13)
-                    color: ThemeBackend.text
+                    color: editor.tab.isBrutal ? editor.tab.brutalInk : ThemeBackend.text
                 }
                 Text {
                     text: I18n.t("guide.bar.config.desc")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(11)
-                    color: ThemeBackend.subtext0
+                    color: editor.tab.isBrutal ? editor.tab.brutalInkSub : ThemeBackend.subtext0
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                 }

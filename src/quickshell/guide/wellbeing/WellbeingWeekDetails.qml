@@ -28,15 +28,17 @@ Item {
             active: weekAppList.moving || weekAppList.movingVertically
             width: rootObj.s(4)
             policy: ScrollBar.AsNeeded
-            contentItem: Rectangle { implicitWidth: rootObj.s(4); radius: rootObj.s(2); color: ThemeBackend.surface2 }
+            contentItem: Rectangle { implicitWidth: rootObj.s(4); radius: rootObj.s(2); color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.35) : ThemeBackend.surface2 }
         }
 
         delegate: Rectangle {
             id: weekAppDelegateCard
             width: ListView.view.width
             height: rootObj.s(52)
-            radius: ThemeBackend.borderRadius
-            color: gfWeekRow.active ? "transparent" : (weekRowMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.45) : Qt.alpha(ThemeBackend.surface0, 0.4))
+            radius: details.tab.wbCardRadius
+            border.width: details.tab.wbCardBorderWidth
+            border.color: details.tab.wbCardBorder
+            color: gfWeekRow.active ? "transparent" : (ThemeBackend.brutalUi ? (weekRowMa.containsMouse ? Qt.lighter(details.tab.wbCardBg, 1.04) : details.tab.wbCardBg) : (weekRowMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.45) : Qt.alpha(ThemeBackend.surface0, 0.4)))
 
             Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -44,6 +46,7 @@ Item {
 
             GlassFill {
                 id: gfWeekRow
+                allowed: !ThemeBackend.brutalUi
                 anchors.fill: parent
                 radius: parent.radius
                 tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -80,10 +83,13 @@ Item {
                     Layout.preferredHeight: rootObj.s(32)
                     Layout.alignment: Qt.AlignVCenter
                     radius: Math.round(rootObj.s(32) * 0.28)
-                    color: gf11.active ? "transparent" : ThemeBackend.surface0
+                    border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+                    border.color: ThemeBackend.brutalInk
+                    color: gf11.active ? "transparent" : (ThemeBackend.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.surface0)
 
                     GlassFill {
                         id: gf11
+                        allowed: !ThemeBackend.brutalUi
                         anchors.fill: parent
                         radius: parent.radius
                         tintColor: ThemeBackend.surface0
@@ -144,10 +150,11 @@ Item {
                             Rectangle {
                                 anchors.fill: parent
                                 radius: rootObj.s(5)
-                                color: pbTrack2.active ? "transparent" : ThemeBackend.surface1
+                                color: pbTrack2.active ? "transparent" : (ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.16) : ThemeBackend.surface1)
 
                                 GlassFill {
                                     id: pbTrack2
+                                    allowed: !ThemeBackend.brutalUi
                                     anchors.fill: parent
                                     radius: parent.radius
                                     tintColor: ThemeBackend.surface1

@@ -18,6 +18,31 @@ Popup {
     property var rootObj
     property string search: ""
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { pickerPopup.brutalCfgRev++; }
+        function onSettingsLoaded() { pickerPopup.brutalCfgRev++; }
+        function onRawSettingsChanged() { pickerPopup.brutalCfgRev++; }
+    }
+
+    readonly property bool brutalUi: {
+        void pickerPopup.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(pickerPopup.s(2)))
+
     readonly property int maxRows: 7
     readonly property var appById: {
         let map = {};
@@ -74,11 +99,18 @@ Popup {
     }
 
     background: Rectangle {
-        radius: ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24
-        color: pickerGlass.active ? "transparent" : ThemeBackend.base
+        radius: pickerPopup.brutalUi
+            ? pickerPopup.s(12)
+            : (ThemeBackend.borderRadius <= 16 ? ThemeBackend.borderRadius * 1.5 : 24)
+        color: pickerPopup.brutalUi
+            ? pickerPopup.brutalCream
+            : (pickerGlass.active ? "transparent" : ThemeBackend.base)
+        border.width: pickerPopup.brutalUi ? pickerPopup.brutalBorder : 0
+        border.color: pickerPopup.brutalUi ? pickerPopup.brutalInk : "transparent"
 
         GlassFill {
             id: pickerGlass
+            visible: !pickerPopup.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: ThemeBackend.base
@@ -98,12 +130,12 @@ Popup {
                 Layout.fillWidth: true
                 Layout.preferredHeight: pickerPopup.s(34)
                 placeholderText: I18n.t("guide.dock.picker.search")
-                baseColor: ThemeBackend.surface0
-                accentColor: ThemeBackend.mauve
-                textColor: ThemeBackend.text
-                subTextColor: ThemeBackend.subtext0
-                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
-                cornerRadius: ThemeBackend.borderRadius
+                baseColor: pickerPopup.brutalUi ? pickerPopup.brutalCreamAlt : ThemeBackend.surface0
+                accentColor: pickerPopup.brutalUi ? pickerPopup.brutalPurple : ThemeBackend.mauve
+                textColor: pickerPopup.brutalUi ? pickerPopup.brutalInk : ThemeBackend.text
+                subTextColor: pickerPopup.brutalUi ? "#3d352e" : ThemeBackend.subtext0
+                borderColor: pickerPopup.brutalUi ? pickerPopup.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                cornerRadius: pickerPopup.brutalUi ? pickerPopup.s(7) : ThemeBackend.borderRadius
                 fontPixelSize: pickerPopup.s(11)
                 showClearButton: true
                 onTextEdited: function(newText) { pickerPopup.search = newText; }
@@ -117,10 +149,12 @@ Popup {
             ClickButton {
                 implicitHeight: pickerPopup.s(34)
                 maxWidth: pickerPopup.s(70)
-                cornerRadius: ThemeBackend.borderRadius
+                cornerRadius: pickerPopup.brutalUi ? pickerPopup.s(7) : ThemeBackend.borderRadius
                 buttonText: I18n.t("guide.dock.picker.done")
-                accentColor: ThemeBackend.mauve
-                textColor: ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust
+                accentColor: pickerPopup.brutalUi ? pickerPopup.brutalPurple : ThemeBackend.mauve
+                textColor: pickerPopup.brutalUi
+                    ? pickerPopup.brutalInk
+                    : (ThemeBackend.liquidGlass ? ThemeBackend.text : ThemeBackend.crust)
                 textFontSize: pickerPopup.s(11)
                 onClicked: pickerPopup.close()
             }
@@ -128,8 +162,8 @@ Popup {
 
         Rectangle {
             Layout.fillWidth: true
-            height: 1
-            color: Qt.alpha(ThemeBackend.surface1, 0.3)
+            height: pickerPopup.brutalUi ? pickerPopup.brutalBorder : 1
+            color: pickerPopup.brutalUi ? pickerPopup.brutalInk : Qt.alpha(ThemeBackend.surface1, 0.3)
         }
 
         Item {
@@ -148,6 +182,7 @@ Popup {
 
                 GlassLens {
                     id: pickerLens
+                    visible: !pickerPopup.brutalUi
                     z: -1
                     targetX: pickerList.hoverItem ? pickerList.hoverItem.x : 0
                     targetY: pickerList.hoverItem ? pickerList.hoverItem.y : 0
@@ -169,7 +204,7 @@ Popup {
                     contentItem: Rectangle {
                         implicitWidth: pickerPopup.s(4)
                         radius: pickerPopup.s(2)
-                        color: ThemeBackend.surface2
+                        color: pickerPopup.brutalUi ? pickerPopup.brutalInk : ThemeBackend.surface2
                     }
                 }
 
@@ -182,12 +217,24 @@ Popup {
                     readonly property bool isAdded: modelData.enabled
                     readonly property bool pressed: rowMa.pressed
                     readonly property bool lensWanted: rowMa.containsMouse
-                    readonly property color contentOnAdded: rowGlass.active ? ThemeBackend.text : ThemeBackend.crust
+                    readonly property color contentOnAdded: pickerPopup.brutalUi
+                        ? pickerPopup.brutalInk
+                        : (rowGlass.active ? ThemeBackend.text : ThemeBackend.crust)
 
                     width: pickerList.width - pickerPopup.s(6)
                     height: pickerPopup.s(44)
-                    radius: ThemeBackend.borderRadius
-                    color: rowGlass.active ? "transparent" : (isAdded ? ThemeBackend.mauve : ((rowMa.containsMouse && !pickerLens.glassActive) ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.surface0, 0.25)))
+                    radius: pickerPopup.brutalUi ? pickerPopup.s(8) : ThemeBackend.borderRadius
+                    color: pickerPopup.brutalUi
+                        ? (isAdded
+                            ? pickerPopup.brutalYellow
+                            : (rowMa.containsMouse ? "#ffffff" : pickerPopup.brutalCreamAlt))
+                        : (rowGlass.active
+                            ? "transparent"
+                            : (isAdded
+                                ? ThemeBackend.mauve
+                                : ((rowMa.containsMouse && !pickerLens.glassActive) ? Qt.alpha(ThemeBackend.surface1, 0.4) : Qt.alpha(ThemeBackend.surface0, 0.25))))
+                    border.width: pickerPopup.brutalUi ? pickerPopup.brutalBorder : 0
+                    border.color: pickerPopup.brutalUi ? pickerPopup.brutalInk : "transparent"
 
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -201,6 +248,7 @@ Popup {
 
                     GlassFill {
                         id: rowGlass
+                        visible: !pickerPopup.brutalUi
                         anchors.fill: parent
                         radius: parent.radius
                         allowed: row.isAdded || (rowMa.containsMouse && !pickerLens.glassActive)
@@ -221,11 +269,18 @@ Popup {
                             implicitWidth: pickerPopup.s(28)
                             implicitHeight: pickerPopup.s(28)
                             Layout.alignment: Qt.AlignVCenter
-                            radius: Math.round(pickerPopup.s(28) * 0.28)
-                            color: iconGlass.active ? "transparent" : (row.isAdded ? Qt.tint(ThemeBackend.surface0, Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)) : ThemeBackend.surface0)
+                            radius: pickerPopup.brutalUi ? pickerPopup.s(6) : Math.round(pickerPopup.s(28) * 0.28)
+                            color: pickerPopup.brutalUi
+                                ? (row.isAdded ? pickerPopup.brutalPurple : pickerPopup.brutalTeal)
+                                : (iconGlass.active
+                                    ? "transparent"
+                                    : (row.isAdded ? Qt.tint(ThemeBackend.surface0, Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)) : ThemeBackend.surface0))
+                            border.width: pickerPopup.brutalUi ? 1.6 : 0
+                            border.color: pickerPopup.brutalInk
 
                             GlassFill {
                                 id: iconGlass
+                                visible: !pickerPopup.brutalUi
                                 anchors.fill: parent
                                 radius: parent.radius
                                 forceClear: row.isAdded
@@ -238,7 +293,9 @@ Popup {
                                 text: row.modelData.icon !== "" ? row.modelData.icon : "󰏘"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: pickerPopup.s(14)
-                                color: row.isAdded ? (rowGlass.active ? ThemeBackend.text : ThemeBackend.mauve) : ThemeBackend.text
+                                color: pickerPopup.brutalUi
+                                    ? pickerPopup.brutalInk
+                                    : (row.isAdded ? (rowGlass.active ? ThemeBackend.text : ThemeBackend.mauve) : ThemeBackend.text)
                             }
                         }
 
@@ -251,8 +308,10 @@ Popup {
                                 text: row.modelData.name
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: pickerPopup.s(11)
-                                font.weight: row.isAdded ? Font.Bold : Font.Medium
-                                color: row.isAdded ? row.contentOnAdded : ThemeBackend.text
+                                font.weight: (row.isAdded || pickerPopup.brutalUi) ? Font.Bold : Font.Medium
+                                color: pickerPopup.brutalUi
+                                    ? pickerPopup.brutalInk
+                                    : (row.isAdded ? row.contentOnAdded : ThemeBackend.text)
                                 elide: Text.ElideRight
                                 Layout.fillWidth: true
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -262,7 +321,9 @@ Popup {
                                 text: row.modelData.outputs.length > 0 ? row.modelData.outputs[0] : row.modelData.id
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: pickerPopup.s(9)
-                                color: row.isAdded ? row.contentOnAdded : ThemeBackend.subtext0
+                                color: pickerPopup.brutalUi
+                                    ? "#3d352e"
+                                    : (row.isAdded ? row.contentOnAdded : ThemeBackend.subtext0)
                                 opacity: row.isAdded ? 0.9 : 0.85
                                 elide: Text.ElideMiddle
                                 Layout.fillWidth: true
@@ -292,7 +353,7 @@ Popup {
                         text: AppTheming.loaded ? I18n.t("guide.dock.picker.empty") : I18n.t("guide.theme.apps.loading")
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: pickerPopup.s(11)
-                        color: ThemeBackend.subtext0
+                        color: pickerPopup.brutalUi ? pickerPopup.brutalInk : ThemeBackend.subtext0
                     }
                 }
             }

@@ -15,6 +15,7 @@ ShellOverlayWindow {
     focusTarget: card
 
     readonly property var detail: CommunityPresets.popupDetail
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property string viewState: CommunityPresets.popupState
     readonly property bool fileMode: CommunityPresets.popupMode === "file"
     readonly property var fileInfo: CommunityPresets.popupFile
@@ -106,7 +107,7 @@ ShellOverlayWindow {
     Rectangle {
         anchors.fill: parent
         color: "black"
-        opacity: 0.55 * popup.reveal
+        opacity: popup.brutalUi ? 0.0 : 0.55 * popup.reveal
     }
 
     MouseArea {
@@ -120,7 +121,9 @@ ShellOverlayWindow {
         anchors.centerIn: parent
         width: Math.min(popup.s(980), popup.width - popup.s(48))
         height: Math.max(heroColumn.implicitHeight + popup.s(24) * 2, cardLayout.implicitHeight + popup.s(20) * 2)
-        color: ThemeBackend.base
+        color: popup.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.base
+        border.width: popup.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
         radius: ThemeBackend.clampedBorderRadius
         opacity: popup.reveal
         scale: 0.94 + 0.06 * popup.reveal
@@ -128,9 +131,10 @@ ShellOverlayWindow {
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.4)
-            shadowVerticalOffset: popup.s(4)
-            shadowBlur: 0.5
+            shadowColor: popup.brutalUi ? ThemeBackend.brutalInk : Qt.rgba(0, 0, 0, 0.4)
+            shadowVerticalOffset: popup.brutalUi ? popup.s(6) : popup.s(4)
+            shadowHorizontalOffset: popup.brutalUi ? popup.s(6) : 0
+            shadowBlur: popup.brutalUi ? 0.0 : 0.5
         }
 
         MouseArea {
@@ -234,7 +238,7 @@ ShellOverlayWindow {
                     Layout.fillWidth: true
                     Layout.topMargin: popup.s(22)
                     text: I18n.t("guide.general.presets.community.install.title", "Install this preset?")
-                    color: ThemeBackend.subtext0
+                    color: popup.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: popup.s(12)
                     font.weight: Font.Medium
@@ -247,7 +251,7 @@ ShellOverlayWindow {
                     Layout.topMargin: popup.s(4)
                     visible: popup.detail !== null
                     text: popup.detail ? popup.detail.name : ""
-                    color: ThemeBackend.text
+                    color: popup.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: popup.s(26)
                     font.weight: Font.DemiBold
@@ -267,7 +271,7 @@ ShellOverlayWindow {
                     Layout.topMargin: popup.s(6)
                     visible: popup.fileMode && popup.detail !== null
                     text: I18n.t("guide.general.presets.community.from_file", "From a file")
-                    color: ThemeBackend.subtext0
+                    color: popup.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: popup.s(13)
                     horizontalAlignment: I18n.textAlignment
@@ -352,7 +356,7 @@ ShellOverlayWindow {
                     Text {
                         Layout.fillWidth: true
                         text: popup.detail && popup.detail.author ? popup.detail.author.login : ""
-                        color: ThemeBackend.subtext1
+                        color: popup.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext1
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: popup.s(14)
                         font.weight: Font.Medium
@@ -386,7 +390,7 @@ ShellOverlayWindow {
 
                         Text {
                             text: popup.detail ? I18n.t("guide.general.presets.community.downloads", { count: popup.detail.downloads || 0 }) : ""
-                            color: ThemeBackend.text
+                            color: popup.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: popup.s(12)
                         }
@@ -583,7 +587,7 @@ ShellOverlayWindow {
 
                     Text {
                         text: popup.applying ? I18n.t("guide.general.presets.community.install.applying", "Applying preset") : I18n.t("guide.general.presets.community.installing", "Installing")
-                        color: ThemeBackend.text
+                        color: popup.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: popup.s(14)
                         font.bold: true

@@ -281,6 +281,10 @@ function scoreEntry(entry, rawQuery, tokens, preNormQ, preCompactQ) {
     return avg;
 }
 
+function brutalHighlightColor(isSelected) {
+    return isSelected ? "#141417" : "#6d28d9";
+}
+
 function escapeHtml(text) {
     return String(text || "")
         .replace(/&/g, "&amp;")
@@ -289,7 +293,7 @@ function escapeHtml(text) {
         .replace(/"/g, "&quot;");
 }
 
-function highlightMatch(text, queryOrTokens, color) {
+function highlightMatch(text, queryOrTokens, color, isBrutal, isSelected) {
     let raw = String(text || "");
     if (!raw) return "";
     let tokens = Array.isArray(queryOrTokens) ? queryOrTokens : tokenize(queryOrTokens).filter(t => t.length >= 2);
@@ -320,11 +324,15 @@ function highlightMatch(text, queryOrTokens, color) {
 
     let out = "";
     let pos = 0;
-    let col = String(color || "#cba6f7");
+    let col = isBrutal ? brutalHighlightColor(Boolean(isSelected)) : String(color || "#cba6f7");
     for (let i = 0; i < merged.length; i++) {
         let r = merged[i];
         if (r[0] > pos) out += escapeHtml(raw.slice(pos, r[0]));
-        out += "<font color=\"" + col + "\">" + escapeHtml(raw.slice(r[0], r[1])) + "</font>";
+        if (isBrutal) {
+            out += "<b><font color=\"" + col + "\">" + escapeHtml(raw.slice(r[0], r[1])) + "</font></b>";
+        } else {
+            out += "<font color=\"" + col + "\">" + escapeHtml(raw.slice(r[0], r[1])) + "</font>";
+        }
         pos = r[1];
     }
     if (pos < raw.length) out += escapeHtml(raw.slice(pos));

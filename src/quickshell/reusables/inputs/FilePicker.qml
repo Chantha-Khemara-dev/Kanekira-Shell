@@ -18,7 +18,7 @@ Popup {
     x: parent && parent.width > 0 ? Math.max(0, Math.round((parent.width - width) / 2)) : 0
     y: parent && parent.height > 0 ? Math.max(0, Math.round((parent.height - height) / 2)) : 0
     modal: true
-    dim: true
+    dim: !pickerRoot.brutalUi
     z: 300000
     property real preferredWidth: Scaler.s(960)
     property real preferredHeight: Scaler.s(640)
@@ -30,6 +30,7 @@ Popup {
     closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutsideParent
 
     property var rootObj
+    readonly property bool brutalUi: ThemeBackend.brutalUi
     property var nameFilters: ["*"]
     property string titleText: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.title") : ""
     property string doneButtonText: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.done") : "Done"
@@ -265,14 +266,17 @@ Popup {
     }
 
     background: Rectangle {
-        color: ThemeBackend.base
+        color: pickerRoot.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.base
         radius: pickerRoot.crLarge
+        border.width: pickerRoot.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.4)
-            shadowVerticalOffset: Scaler.s(4)
-            shadowBlur: 0.5
+            shadowColor: pickerRoot.brutalUi ? ThemeBackend.brutalInk : Qt.rgba(0, 0, 0, 0.4)
+            shadowVerticalOffset: pickerRoot.brutalUi ? Scaler.s(6) : Scaler.s(4)
+            shadowHorizontalOffset: pickerRoot.brutalUi ? Scaler.s(6) : 0
+            shadowBlur: pickerRoot.brutalUi ? 0.0 : 0.5
         }
     }
 
@@ -283,7 +287,7 @@ Popup {
             Layout.fillWidth: true
             Text {
                 text: pickerRoot.titleText
-                color: ThemeBackend.text
+                color: pickerRoot.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: Scaler.s(16)
                 font.weight: Font.Bold
@@ -356,7 +360,7 @@ Popup {
                                     z: 1
 
                                     property bool isActive: pickerRoot.currentPlaceIndex === index
-                                    color: isActive ? "transparent" : (placeMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.5) : "transparent")
+                                    color: pickerRoot.brutalUi ? (isActive ? Qt.alpha(ThemeBackend.brutalPurple, 0.35) : (placeMa.containsMouse ? ThemeBackend.brutalCreamAlt : "transparent")) : (isActive ? "transparent" : (placeMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.5) : "transparent"))
 
                                     Behavior on color {
                                         ColorAnimation { duration: 150 }
@@ -386,7 +390,7 @@ Popup {
                                                 text: modelData.icon
                                                 font.family: ThemeBackend.iconFont
                                                 font.pixelSize: Scaler.s(16)
-                                                color: parent.parent.parent.isActive ? ThemeBackend.crust : (placeMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
+                                                color: pickerRoot.brutalUi ? (parent.parent.parent.isActive ? ThemeBackend.brutalInk : (placeMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub)) : (parent.parent.parent.isActive ? ThemeBackend.crust : (placeMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0))
 
                                                 Behavior on color {
                                                     ColorAnimation { duration: 150 }
@@ -399,7 +403,7 @@ Popup {
                                             font.family: ThemeBackend.fontFamily
                                             font.weight: parent.parent.isActive ? Font.Bold : Font.Medium
                                             font.pixelSize: Scaler.s(13)
-                                            color: parent.parent.isActive ? ThemeBackend.crust : (placeMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
+                                            color: pickerRoot.brutalUi ? (parent.parent.isActive ? ThemeBackend.brutalInk : (placeMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub)) : (parent.parent.isActive ? ThemeBackend.crust : (placeMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0))
                                             Layout.fillWidth: true
                                             Layout.alignment: Qt.AlignVCenter
                                             elide: Text.ElideRight
@@ -461,7 +465,7 @@ Popup {
                         Layout.minimumWidth: Scaler.s(50)
                         Layout.preferredHeight: pickerRoot.toolbarHeight
                         radius: pickerRoot.crSmall
-                        color: ThemeBackend.surface0
+                        color: pickerRoot.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.surface0
                         clip: true
 
                         Flickable {
@@ -512,7 +516,7 @@ Popup {
 
                                         Text {
                                             text: "󰅂"
-                                            color: ThemeBackend.surface2
+                                            color: pickerRoot.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.surface2
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: Scaler.s(14)
                                             visible: index > 0
@@ -524,7 +528,7 @@ Popup {
                                             height: pickerRoot.toolbarHeight - Scaler.s(6)
                                             width: bcTxt.implicitWidth + Scaler.s(14)
                                             radius: Scaler.s(6)
-                                            color: isCurrent ? ThemeBackend.surface1 : (bcMa.containsMouse ? ThemeBackend.surface0 : "transparent")
+                                            color: pickerRoot.brutalUi ? (isCurrent ? ThemeBackend.brutalCreamAlt : (bcMa.containsMouse ? ThemeBackend.brutalCream : "transparent")) : (isCurrent ? ThemeBackend.surface1 : (bcMa.containsMouse ? ThemeBackend.surface0 : "transparent"))
                                             anchors.verticalCenter: parent.verticalCenter
 
                                             Text {
@@ -532,7 +536,7 @@ Popup {
                                                 anchors.centerIn: parent
                                                 text: modelData.name
                                                 font.family: ThemeBackend.fontFamily
-                                                color: parent.isCurrent ? ThemeBackend.mauve : (bcMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
+                                                color: pickerRoot.brutalUi ? (parent.isCurrent ? ThemeBackend.brutalPurple : (bcMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub)) : (parent.isCurrent ? ThemeBackend.mauve : (bcMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0))
                                                 font.pixelSize: Scaler.s(12)
                                             }
 
@@ -556,7 +560,7 @@ Popup {
                         Layout.minimumWidth: Scaler.s(34)
                         Layout.maximumWidth: Scaler.s(34)
                         radius: pickerRoot.crSmall
-                        color: gridModeBtnMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0
+                        color: pickerRoot.brutalUi ? (gridModeBtnMa.containsMouse ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt) : (gridModeBtnMa.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0)
                         border.width: 1
                         border.color: Qt.rgba(1, 1, 1, 0.08)
 
@@ -565,7 +569,7 @@ Popup {
                             text: pickerRoot.gridMode ? "󰕲" : "󰕰"
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: Scaler.s(16)
-                            color: pickerRoot.gridMode ? ThemeBackend.mauve : ThemeBackend.text
+                            color: pickerRoot.brutalUi ? (pickerRoot.gridMode ? ThemeBackend.brutalPurple : ThemeBackend.brutalInk) : (pickerRoot.gridMode ? ThemeBackend.mauve : ThemeBackend.text)
                         }
 
                         MouseArea {
@@ -583,7 +587,7 @@ Popup {
                         Layout.minimumWidth: Scaler.s(84)
                         Layout.maximumWidth: Scaler.s(84)
                         radius: pickerRoot.crSmall
-                        color: ThemeBackend.surface0
+                        color: pickerRoot.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.surface0
                         clip: true
 
                         Toggle {
@@ -643,14 +647,14 @@ Popup {
                     Layout.fillHeight: true
                     Layout.minimumWidth: 0
                     Layout.preferredWidth: 0
-                    color: ThemeBackend.surface0
+                    color: pickerRoot.brutalUi ? ThemeBackend.brutalCreamAlt : ThemeBackend.surface0
                     radius: pickerRoot.crMedium
                     clip: true
 
                     Text {
                         anchors.centerIn: parent
                         text: typeof I18n !== "undefined" ? I18n.t("guide.file_picker.not_found") : "No files found"
-                        color: ThemeBackend.subtext0
+                        color: pickerRoot.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                         font.pixelSize: Scaler.s(14)
                         font.family: ThemeBackend.fontFamily
                         visible: folderModel.count === 0
@@ -701,7 +705,7 @@ Popup {
                                     text: fileIsDir ? "󰉋" : "󰋩"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: Scaler.s(16)
-                                    color: fileIsDir ? ThemeBackend.blue : ThemeBackend.text
+                                    color: pickerRoot.brutalUi ? (fileIsDir ? Qt.darker(ThemeBackend.blue, 1.35) : ThemeBackend.brutalInk) : (fileIsDir ? ThemeBackend.blue : ThemeBackend.text)
                                 }
 
                                 Text {
@@ -714,7 +718,7 @@ Popup {
                                     }
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: Scaler.s(13)
-                                    color: ThemeBackend.text
+                                    color: pickerRoot.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                 }
@@ -788,7 +792,7 @@ Popup {
                                 anchors.fill: parent
                                 anchors.margins: Scaler.s(4)
                                 radius: pickerRoot.crSmall + Scaler.s(2)
-                                color: tileCardMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(0, 0, 0, 0.22)
+                                color: pickerRoot.brutalUi ? (tileCardMa.containsMouse ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt) : (tileCardMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(0, 0, 0, 0.22))
                                 border.width: gridTile.isSelected ? 2 : 1
                                 border.color: gridTile.isSelected
                                     ? ThemeBackend.mauve
@@ -846,7 +850,7 @@ Popup {
                                         text: gridTile.fileIsDir ? "󰉋" : "󰈔"
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: Scaler.s(34)
-                                        color: gridTile.fileIsDir ? ThemeBackend.blue : ThemeBackend.subtext0
+                                        color: pickerRoot.brutalUi ? (gridTile.fileIsDir ? Qt.darker(ThemeBackend.blue, 1.35) : ThemeBackend.brutalInkSub) : (gridTile.fileIsDir ? ThemeBackend.blue : ThemeBackend.subtext0)
                                     }
 
                                     Text {
@@ -855,7 +859,7 @@ Popup {
                                         text: gridTile.displayName
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: Scaler.s(11)
-                                        color: ThemeBackend.text
+                                        color: pickerRoot.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                         elide: Text.ElideMiddle
                                         maximumLineCount: 2
                                         wrapMode: Text.WrapAnywhere
@@ -954,7 +958,7 @@ Popup {
                     }
                     return typeof I18n !== "undefined" ? I18n.t("guide.file_picker.no_file_selected") : "No file selected";
                 }
-                color: pickerRoot.selectedFileName !== "" ? ThemeBackend.text : ThemeBackend.subtext0
+                color: pickerRoot.brutalUi ? (pickerRoot.selectedFileName !== "" ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (pickerRoot.selectedFileName !== "" ? ThemeBackend.text : ThemeBackend.subtext0)
                 font.pixelSize: Scaler.s(14)
                 font.family: ThemeBackend.fontFamily
                 elide: Text.ElideRight

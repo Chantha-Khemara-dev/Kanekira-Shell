@@ -13,10 +13,16 @@ GuideTab {
     property alias weekAppListModel: weekAppListModel
     property alias weekListModel: weekListModel
 
-    readonly property color textMain: ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.text
-    readonly property color textSub: ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.subtext0
-    readonly property color textDim: ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.overlay0
-    readonly property color textAccent: ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.mauve
+    readonly property color textMain: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : (ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.text)
+    readonly property color textSub: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : (ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.subtext0)
+    readonly property color textDim: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : (ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.overlay0)
+    readonly property color textAccent: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : (ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.mauve)
+
+    // Neo-Brutal card tokens shared by every wellbeing sub-view.
+    readonly property color wbCardBg: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.4)
+    readonly property color wbCardBorder: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : "transparent"
+    readonly property int wbCardBorderWidth: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2)) : 0
+    readonly property int wbCardRadius: ThemeBackend.brutalUi ? (rootObj ? rootObj.s(9) : 9) : ThemeBackend.borderRadius
 
     readonly property var monthNames: [
         I18n.t("guide.wellbeing.months.january"),

@@ -43,8 +43,10 @@ Rectangle {
 
     Layout.fillWidth: true
     implicitHeight: maxBtnSize + rootObj.s(28)
-    radius: ThemeBackend.borderRadius
-    color: Qt.alpha(ThemeBackend.base, 0.45)
+    radius: editor.tab.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: editor.tab.isBrutal ? editor.tab.brutalBorder : 0
+    border.color: editor.tab.brutalInk
+    color: editor.tab.isBrutal ? editor.tab.brutalCreamAlt : Qt.alpha(ThemeBackend.base, 0.45)
 
     Text {
         anchors.centerIn: parent
@@ -52,7 +54,7 @@ Rectangle {
         text: I18n.t("guide.bar.dock.apps.empty", "No applications configured for the bar dock")
         font.family: ThemeBackend.fontFamily
         font.pixelSize: rootObj.s(12)
-        color: ThemeBackend.subtext0
+        color: editor.tab.isBrutal ? editor.tab.brutalInkSub : ThemeBackend.subtext0
     }
 
     Repeater {

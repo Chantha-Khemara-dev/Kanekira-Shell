@@ -22,7 +22,93 @@ Item {
     property color textColor: ThemeBackend.onColor(accentColor)
     property real bgOpacity: 1.0
     property real glassShadow: 1
-    readonly property color displayTextColor: (ThemeBackend.liquidGlass && (0.2126 * textColor.r + 0.7152 * textColor.g + 0.0722 * textColor.b) < 0.5) ? ThemeBackend.text : textColor
+    // Decorative icon chip (label, not a button): enabled stays false so it
+    // never takes clicks/hover, but it must NOT render as a disabled button.
+    // Without this, brutal mode painted every such chip "#3d352e" at 50%
+    // opacity, ignoring the caller's accentColor/textColor entirely.
+    property bool decorative: false
+    readonly property bool visuallyEnabled: root.enabled || root.decorative
+    readonly property color displayTextColor: root.decorative
+        ? root.textColor
+        : (root.brutalUi
+            ? ((0.2126 * brutalBgColor.r + 0.7152 * brutalBgColor.g + 0.0722 * brutalBgColor.b) > 0.55 ? "#141417" : "#fff8f0")
+            : ((ThemeBackend.liquidGlass && (0.2126 * textColor.r + 0.7152 * textColor.g + 0.0722 * textColor.b) < 0.5) ? ThemeBackend.text : textColor))
+
+    property int brutalCfgRev: 0
+
+    function _readBrutalFlag(rev) {
+        var _ = rev;
+        if (typeof Config === "undefined" || !Config) return false;
+        var opts = Config.options;
+        var raw;
+        if (opts) {
+            var gVal = (opts.general && opts.general.brutalUi !== undefined) ? opts.general.brutalUi : undefined;
+            var tVal = (opts.theme && opts.theme.brutalUi !== undefined) ? opts.theme.brutalUi : undefined;
+            raw = (gVal !== undefined) ? gVal : tVal;
+        }
+        if (raw === undefined && typeof Config.getSetting === "function") {
+            var gen = Config.getSetting("general", {}) || {};
+            var thm = Config.getSetting("theme", {}) || {};
+            raw = (gen.brutalUi !== undefined) ? gen.brutalUi : thm.brutalUi;
+        }
+        if (typeof raw === "function") {
+            try { raw = raw(); } catch (e) { raw = false; }
+        }
+        return Boolean(raw);
+    }
+
+    readonly property bool brutalUi: _readBrutalFlag(root.brutalCfgRev)
+    readonly property int brutalBorder: root.brutalUi ? 2 : 0
+    readonly property int brutalRadius: root.brutalUi ? Math.min(root.cornerRadius, 4) : root.cornerRadius
+    readonly property int brutalShadowOffset: root.brutalUi ? (btnMa.pressed ? 1 : (root.isHoveredOrHighlighted ? 4 : 3)) : 0
+
+    readonly property color brutalBaseSurface: {
+        var a = String(root.accentColor).toLowerCase();
+        if (a.indexOf("ff6b6b") !== -1) return "#ff6b6b";
+        if (a.indexOf("4ecdc4") !== -1) return "#4ecdc4";
+        if (a.indexOf("a370f7") !== -1) return "#a370f7";
+        if (a.indexOf("fee440") !== -1) return "#fee440";
+        var lum = 0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b;
+        return lum < 0.32 ? "#fdf6ee" : "#fff8f0";
+    }
+
+    readonly property color brutalBgColor: {
+        if (root.decorative) {
+            // Decorative accents are often translucent pastels (e.g.
+            // Qt.alpha(accent, 0.28)) meant to blend over the cream card.
+            // The brutal hard-shadow sits behind the whole chip, so a
+            // translucent face would blend over black and render near-black.
+            // Pre-blend over the cream card color and return opaque.
+            var c = root.accentColor;
+            if (c.a >= 0.999) return c;
+            var bg = Qt.color("#fdf6ee");
+            // Boost translucent accents so the chip keeps a visible color
+            // instead of blending away to near-cream.
+            var a = Math.min(1.0, c.a * 2.4);
+            return Qt.rgba(c.r * a + bg.r * (1 - a),
+                           c.g * a + bg.g * (1 - a),
+                           c.b * a + bg.b * (1 - a), 1.0);
+        }
+        if (!root.enabled) return "#3d352e";
+        if (btnMa.pressed) return "#ff6b6b";
+        if (root.action_highlight) return "#fee440";
+        if (btnMa.containsMouse) return "#a370f7";
+        return root.brutalBaseSurface;
+    }
+
+    readonly property color brutalBorderColor: {
+        if (!root.visuallyEnabled) return "#3d352e";
+        if (root.isHoveredOrHighlighted || btnMa.pressed) return "#141417";
+        return "#3d352e";
+    }
+
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
+    }
 
     activeFocusOnTab: root.enabled
     Keys.onPressed: (event) => {
@@ -61,12 +147,29 @@ Item {
         }
 
         Rectangle {
+            id: brutalShadow
+            visible: root.brutalUi
+            anchors.fill: parent
+            anchors.leftMargin: root.brutalShadowOffset
+            anchors.topMargin: root.brutalShadowOffset
+            anchors.rightMargin: -root.brutalShadowOffset
+            anchors.bottomMargin: -root.brutalShadowOffset
+            radius: root.brutalRadius
+            color: "#141417"
+            opacity: (root.visuallyEnabled ? 1.0 : 0.45) * root.bgOpacity
+        }
+
+        Rectangle {
             id: btnShape
             anchors.fill: parent
-            radius: root.cornerRadius
-            clip: !glass.active
-            color: ThemeBackend.liquidGlass ? "transparent" : (!root.enabled ? root.accentColor : (btnMa.pressed ? Qt.darker(root.accentColor, 1.12) : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.accentColor, 1.12) : root.accentColor)))
-            opacity: (root.enabled ? 1.0 : 0.5) * root.bgOpacity
+            radius: root.brutalUi ? root.brutalRadius : root.cornerRadius
+            clip: root.brutalUi ? true : !glass.active
+            border.width: root.brutalUi ? root.brutalBorder : 0
+            border.color: root.brutalUi ? root.brutalBorderColor : "transparent"
+            color: root.brutalUi
+                ? root.brutalBgColor
+                : (ThemeBackend.liquidGlass ? "transparent" : (!root.visuallyEnabled ? root.accentColor : (btnMa.pressed ? Qt.darker(root.accentColor, 1.12) : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.accentColor, 1.12) : root.accentColor))))
+            opacity: (root.visuallyEnabled ? 1.0 : 0.5) * root.bgOpacity
 
             Behavior on color { ColorAnimation { duration: 150 } }
             Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -74,12 +177,12 @@ Item {
             GlassFill {
                 id: glass
                 anchors.fill: parent
-                allowed: parent.opacity > 0.005
+                allowed: !root.brutalUi && parent.opacity > 0.005
                 shadow: root.glassShadow
                 press: btnMa.pressed ? 1 : (root.isHoveredOrHighlighted ? 0.25 : 0)
                 pulse: Math.min(1, root.flashOpacity * 2.5)
                 Behavior on press { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-                radius: root.cornerRadius
+                radius: root.brutalUi ? root.brutalRadius : root.cornerRadius
                 tintColor: root.accentColor
                 tintAmount: btnMa.pressed ? 0.55 : (root.isHoveredOrHighlighted ? 0.42 : 0.3)
                 Behavior on tintAmount { NumberAnimation { duration: 150 } }
@@ -93,16 +196,17 @@ Item {
             text: root.buttonIcon
             font.family: root.iconFont
             font.pixelSize: root.iconFontSize
+            font.bold: root.brutalUi
             color: root.displayTextColor
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            opacity: root.enabled ? 1.0 : 0.5
+            opacity: root.visuallyEnabled ? 1.0 : 0.5
         }
 
         Rectangle {
             anchors.fill: parent
-            radius: root.cornerRadius
-            color: "#ffffff"
+            radius: root.brutalUi ? root.brutalRadius : root.cornerRadius
+            color: root.brutalUi ? "#4ecdc4" : "#ffffff"
             opacity: root.flashOpacity
             visible: !glass.active && root.flashOpacity > 0.001
             PropertyAnimation on opacity { id: btnFlashAnim; to: 0; duration: 400; easing.type: Easing.OutExpo }

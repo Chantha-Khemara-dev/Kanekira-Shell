@@ -363,7 +363,7 @@ Item {
                             }
                             Text {
                                 text: modelData.lbl
-                                color: ThemeBackend.overlay1 || "#7f849c"
+                                color: ThemeBackend.subtext0 || "#a6adc8"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(9.5)
                                 font.bold: true

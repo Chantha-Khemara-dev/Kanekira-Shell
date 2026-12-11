@@ -13,6 +13,33 @@ Rectangle {
 
     signal picked()
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { tile.brutalCfgRev++; }
+        function onSettingsLoaded() { tile.brutalCfgRev++; }
+        function onRawSettingsChanged() { tile.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void tile.brutalCfgRev;
+        if (tile.tab && tile.tab.isBrutal !== undefined) return Boolean(tile.tab.isBrutal);
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+
     readonly property var rootObj: tab.rootObj
     readonly property var fx: tab.effect(transitionId)
     readonly property int typeIndex: Wallpaper.transitionIds.indexOf(transitionId)
@@ -23,14 +50,22 @@ Rectangle {
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     implicitHeight: innerCol.implicitHeight + rootObj.s(16)
-    radius: ThemeBackend.borderRadius
+    radius: tile.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: tile.isBrutal ? tile.brutalBorder : 0
+    border.color: tile.isBrutal ? tile.brutalInk : "transparent"
     clip: true
 
-    color: ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed && tile.interactive
-        ? Qt.darker(ThemeBackend.surface0, 1.15)
-        : (selected
-            ? (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
-            : (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
+    color: tile.isBrutal
+        ? (mouse.pressed && tile.interactive
+            ? Qt.darker(tile.brutalYellow, 1.08)
+            : (selected
+                ? (hovered ? "#ffffff" : tile.brutalYellow)
+                : (hovered ? "#ffffff" : tile.brutalCreamAlt)))
+        : (ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed && tile.interactive
+            ? Qt.darker(ThemeBackend.surface0, 1.15)
+            : (selected
+                ? (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
+                : (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0))))
     Behavior on color { ColorAnimation { duration: 150 } }
 
     scale: ((mouse.pressed && tile.interactive) ? 0.985 : (hovered ? 1.015 : 1.0)) * tile.popScale
@@ -38,6 +73,7 @@ Rectangle {
 
     GlassFill {
         id: glass
+        visible: !tile.isBrutal
         anchors.fill: parent
         radius: parent.radius
         tintColor: ThemeBackend.surface0
@@ -52,7 +88,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         radius: parent.radius
-        color: "#ffffff"
+        color: tile.isBrutal ? tile.brutalYellow : "#ffffff"
         opacity: tile.flashOpacity
         visible: !glass.active
         PropertyAnimation on opacity { id: flashAnim; to: 0; duration: 400; easing.type: Easing.OutExpo }
@@ -146,7 +182,9 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: tile.rootObj.s(8)
         spacing: tile.rootObj.s(8)
-        opacity: (tile.interactive && !tile.selected) ? (tile.hovered ? 0.7 : 0.4) : 1.0
+        opacity: tile.isBrutal
+            ? ((tile.interactive && !tile.selected) ? (tile.hovered ? 0.92 : 0.72) : 1.0)
+            : ((tile.interactive && !tile.selected) ? (tile.hovered ? 0.7 : 0.4) : 1.0)
         Behavior on opacity { NumberAnimation { duration: 150 } }
 
         Item {
@@ -157,7 +195,7 @@ Rectangle {
             Rectangle {
                 id: tileMask
                 anchors.fill: parent
-                radius: ThemeBackend.borderRadius
+                radius: tile.isBrutal ? tile.rootObj.s(7) : ThemeBackend.borderRadius
                 color: "black"
                 visible: false
                 layer.enabled: true
@@ -190,8 +228,8 @@ Rectangle {
                         anchors.fill: parent
                         gradient: Gradient {
                             orientation: Gradient.Horizontal
-                            GradientStop { position: 0.0; color: ThemeBackend.mauve }
-                            GradientStop { position: 1.0; color: ThemeBackend.blue }
+                            GradientStop { position: 0.0; color: tile.isBrutal ? tile.brutalPurple : ThemeBackend.mauve }
+                            GradientStop { position: 1.0; color: tile.isBrutal ? tile.brutalTeal : ThemeBackend.blue }
                         }
                     }
 
@@ -222,8 +260,9 @@ Rectangle {
                     Rectangle {
                         anchors.fill: parent
                         gradient: Gradient {
-                            GradientStop { position: 0.0; color: ThemeBackend.surface1 }
-                            GradientStop { position: 1.0; color: ThemeBackend.crust }
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: tile.isBrutal ? tile.brutalCream : ThemeBackend.surface1 }
+                            GradientStop { position: 1.0; color: tile.isBrutal ? tile.brutalCreamAlt : ThemeBackend.crust }
                         }
                     }
 
@@ -232,7 +271,7 @@ Rectangle {
                         text: "󰸉"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: tile.rootObj.s(26)
-                        color: Qt.alpha(ThemeBackend.text, 0.25)
+                        color: tile.isBrutal ? Qt.alpha(tile.brutalInk, 0.35) : Qt.alpha(ThemeBackend.text, 0.25)
                     }
                 }
 
@@ -262,10 +301,18 @@ Rectangle {
                     property real transitionType: tile.typeIndex
                     property vector2d origin: Qt.vector2d(tile.originX, tile.originY)
                     property vector4d params: Qt.vector4d(tile.typeIndex === 8 ? tile.hexSize : (tile.vertical ? 1.0 : 0.0), tile.direction, tile.seed, 1.0)
-                    property color tint: ThemeBackend.mauve
+                    property color tint: tile.isBrutal ? tile.brutalPurple : ThemeBackend.mauve
 
                     fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/transitions/wallpaper_transition.frag.qsb"
                 }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: tile.isBrutal ? tile.rootObj.s(7) : ThemeBackend.borderRadius
+                color: "transparent"
+                border.width: tile.isBrutal ? Math.max(1.5, Math.round(tile.rootObj.s(1.6))) : 0
+                border.color: tile.isBrutal ? tile.brutalInk : "transparent"
             }
         }
 
@@ -277,8 +324,8 @@ Rectangle {
             text: tile.tab.transitionName(tile.transitionId)
             font.family: ThemeBackend.fontFamily
             font.pixelSize: tile.rootObj.s(13)
-            font.weight: Font.Bold
-            color: ThemeBackend.text
+            font.weight: tile.isBrutal ? Font.Black : Font.Bold
+            color: tile.isBrutal ? tile.brutalInk : ThemeBackend.text
             elide: Text.ElideRight
         }
     }

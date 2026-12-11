@@ -12,11 +12,14 @@ Rectangle {
 
     Layout.fillWidth: true
     clip: true
-    radius: ThemeBackend.borderRadius
-    color: widgetCardGlass1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+    radius: ThemeBackend.brutalUi ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj.s(2))) : 0
+    border.color: ThemeBackend.brutalInk
+    color: widgetCardGlass1.active ? "transparent" : (ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.4))
 
     GlassFill {
         id: widgetCardGlass1
+        allowed: !ThemeBackend.brutalUi
         anchors.fill: parent
         radius: parent.radius
         tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -54,7 +57,7 @@ Rectangle {
                     text: "(" + monWidgetCard.widgetsList.length + " " + (monWidgetCard.widgetsList.length === 1 ? I18n.t("widgets.redactor.widget_singular", "widget") : I18n.t("widgets.redactor.widgets_plural", "widgets")) + ")"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: rootObj.s(11)
-                    color: ThemeBackend.subtext0
+                    color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                 }
             }
 
@@ -111,8 +114,8 @@ Rectangle {
 
         Rectangle {
             Layout.fillWidth: true
-            height: 1
-            color: Qt.alpha(ThemeBackend.surface1, 0.3)
+            height: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 1
+            color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface1, 0.3)
         }
 
         Loader {
@@ -171,7 +174,7 @@ Rectangle {
                 text: I18n.t("widgets.redactor.no_widgets_active", "No widgets configured for this screen")
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: rootObj.s(12)
-                color: ThemeBackend.subtext0
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
             }
         }
     }

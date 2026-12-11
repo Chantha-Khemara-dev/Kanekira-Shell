@@ -15,6 +15,27 @@ Item {
     visible: false
     focus: true
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void root.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     readonly property bool isGuidePopup: true
     property var hostWindow: null
     // SettingsWindow (FloatingWindow) sets this: Liquid Glass is popup-only,
@@ -733,6 +754,7 @@ Item {
         { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml" },
 
         // System & Core
+        { id: "Popup", key: "popup", name: "Popup", icon: "󰈟", separatorBefore: true, file: "PopupTab.qml" },
         { id: "GeneralMain", key: "general", name: "General", icon: "󰒓", separatorBefore: true, file: "general/GeneralTab.qml" },
         { id: "DisplayGeneral", key: "display", name: "Display", icon: "󰍹", file: "display/DisplayMainTab.qml" },
         { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml" },
@@ -1303,12 +1325,15 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: ThemeBackend.clampedBorderRadius
-            color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92)
-            border.width: 1
-            border.color: ThemeBackend.subtleBorder(0.10)
+            radius: root.isBrutal ? root.s(12) : ThemeBackend.clampedBorderRadius
+            color: root.isBrutal
+                ? root.brutalCream
+                : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92)
+            border.width: root.isBrutal ? root.brutalBorder : 1
+            border.color: root.isBrutal ? root.brutalInk : ThemeBackend.subtleBorder(0.10)
 
             WallpaperBlur {
+                visible: !root.isBrutal
                 z: -1
                 anchors.fill: parent
                 radius: parent.radius

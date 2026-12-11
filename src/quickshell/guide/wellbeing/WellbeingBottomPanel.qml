@@ -47,8 +47,10 @@ Item {
                 id: appDelegateCard
                 width: appList.width
                 height: rootObj.s(52)
-                radius: ThemeBackend.borderRadius
-                color: gfRow.active ? "transparent" : (rowMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.45) : Qt.alpha(ThemeBackend.surface0, 0.4))
+                radius: bottomPanel.tab.wbCardRadius
+                border.width: bottomPanel.tab.wbCardBorderWidth
+                border.color: bottomPanel.tab.wbCardBorder
+                color: gfRow.active ? "transparent" : (ThemeBackend.brutalUi ? (rowMa.containsMouse ? Qt.lighter(bottomPanel.tab.wbCardBg, 1.04) : bottomPanel.tab.wbCardBg) : (rowMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.45) : Qt.alpha(ThemeBackend.surface0, 0.4)))
 
                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -56,6 +58,7 @@ Item {
 
                 GlassFill {
                     id: gfRow
+                    allowed: !ThemeBackend.brutalUi
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -92,10 +95,13 @@ Item {
                         Layout.preferredHeight: rootObj.s(32)
                         Layout.alignment: Qt.AlignVCenter
                         radius: Math.round(rootObj.s(32) * 0.28)
-                        color: gf6.active ? "transparent" : ThemeBackend.surface0
+                        border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(rootObj.s(1.6))) : 0
+                        border.color: ThemeBackend.brutalInk
+                        color: gf6.active ? "transparent" : (ThemeBackend.brutalUi ? ThemeBackend.brutalCream : ThemeBackend.surface0)
 
                         GlassFill {
                             id: gf6
+                            allowed: !ThemeBackend.brutalUi
                             anchors.fill: parent
                             radius: parent.radius
                             tintColor: ThemeBackend.surface0
@@ -156,10 +162,11 @@ Item {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: rootObj.s(5)
-                                    color: pbTrack1.active ? "transparent" : ThemeBackend.surface1
+                                    color: pbTrack1.active ? "transparent" : (ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.16) : ThemeBackend.surface1)
 
                                     GlassFill {
                                         id: pbTrack1
+                                        allowed: !ThemeBackend.brutalUi
                                         anchors.fill: parent
                                         radius: parent.radius
                                         tintColor: ThemeBackend.surface1
@@ -214,11 +221,14 @@ Item {
     Rectangle {
         id: appChartCard
         anchors.fill: parent
-        radius: ThemeBackend.borderRadius
-        color: gf7.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)
+        radius: bottomPanel.tab.wbCardRadius
+        border.width: bottomPanel.tab.wbCardBorderWidth
+        border.color: bottomPanel.tab.wbCardBorder
+        color: gf7.active ? "transparent" : bottomPanel.tab.wbCardBg
 
         GlassFill {
             id: gf7
+            allowed: !ThemeBackend.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)
@@ -241,6 +251,7 @@ Item {
 
                 IconButton {
                     enabled: false
+                    decorative: true
                     size: rootObj.s(22)
                     Layout.preferredWidth: rootObj.s(22)
                     Layout.preferredHeight: rootObj.s(22)

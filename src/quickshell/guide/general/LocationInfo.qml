@@ -71,11 +71,14 @@ Popup {
     }
 
     background: Rectangle {
-        radius: locationInfoRoot.cr
-        color: gf1.active ? "transparent" : ThemeBackend.base
+        radius: ThemeBackend.brutalUi ? locationInfoRoot.s(9) : locationInfoRoot.cr
+        border.width: ThemeBackend.brutalUi ? 2 : 0
+        border.color: ThemeBackend.brutalInk
+        color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : (gf1.active ? "transparent" : ThemeBackend.base)
 
         GlassFill {
             id: gf1
+            allowed: !ThemeBackend.brutalUi
             anchors.fill: parent
             radius: parent.radius
             tintColor: ThemeBackend.base
@@ -90,9 +93,9 @@ Popup {
             Layout.fillWidth: true
             Text {
                 text: typeof I18n !== "undefined" ? I18n.t("guide.general.location.popup_title") : "Location Information"
-                color: ThemeBackend.text
                 font.pixelSize: locationInfoRoot.s(16)
                 font.weight: Font.Bold
+                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                 Layout.fillWidth: true
             }
             CloseButton {
@@ -107,16 +110,19 @@ Popup {
         Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            color: gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.55)
+            border.width: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(locationInfoRoot.s(1.6))) : 0
+            border.color: ThemeBackend.brutalInk
+            color: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : (gf2.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.55))
 
             GlassFill {
                 id: gf2
+                allowed: !ThemeBackend.brutalUi
                 anchors.fill: parent
                 radius: parent.radius
                 tintColor: Qt.alpha(ThemeBackend.surface0, 0.55)
                 tintAmount: 0.25
             }
-            radius: locationInfoRoot.cr
+            radius: ThemeBackend.brutalUi ? locationInfoRoot.s(8) : locationInfoRoot.cr
 
             Flickable {
                 anchors.fill: parent
@@ -151,7 +157,7 @@ Popup {
                                     text: modelData.label
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: locationInfoRoot.s(12)
-                                    color: ThemeBackend.text
+                                    color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
                                     Layout.preferredWidth: locationInfoRoot.s(140)
                                     elide: Text.ElideRight
                                 }
@@ -160,7 +166,7 @@ Popup {
                                     text: modelData.value
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: locationInfoRoot.s(12)
-                                    color: ThemeBackend.subtext0
+                                    color: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                                     Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignRight
                                     elide: Text.ElideRight
@@ -171,8 +177,8 @@ Popup {
                                 Layout.fillWidth: true
                                 Layout.leftMargin: locationInfoRoot.s(14)
                                 Layout.rightMargin: locationInfoRoot.s(14)
-                                Layout.preferredHeight: 1
-                                color: Qt.alpha(ThemeBackend.surface1, 0.4)
+                                Layout.preferredHeight: ThemeBackend.brutalUi ? Math.max(1.5, Math.round(locationInfoRoot.s(1.6))) : 1
+                                color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface1, 0.4)
                                 visible: index < locRepeater.count - 1
                             }
                         }

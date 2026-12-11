@@ -166,7 +166,7 @@ GuideTab {
                     iconFontSize: rootObj.s(14)
                     textFontSize: rootObj.s(12)
                     accentColor: selected ? ThemeBackend.mauve : ThemeBackend.surface0
-                    textColor: selected ? ThemeBackend.crust : ThemeBackend.text
+                    textColor: selected ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                     onClicked: stylesTabRoot.selectType(modelData)
                 }
             }

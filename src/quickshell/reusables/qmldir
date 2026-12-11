@@ -13,6 +13,7 @@ FillButton 1.0 buttons/FillButton.qml
 IconButton 1.0 buttons/IconButton.qml
 
 FlipIcon 1.0 display/FlipIcon.qml
+ThemedIcon 1.0 display/ThemedIcon.qml
 ImageBox 1.0 display/ImageBox.qml
 BoundedImage 1.0 display/BoundedImage.qml
 SettledCanvas 1.0 display/SettledCanvas.qml

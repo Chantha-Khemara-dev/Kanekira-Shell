@@ -2,6 +2,7 @@ import QtQuick
 import Qt5Compat.GraphicalEffects
 import Quickshell
 import "../../"
+import "../../reusables"
 
 // Live dock preview used inside the redactor desktop card.
 // Mirrors the real DockContainer geometry/style from Config.rawSettings.dock
@@ -87,19 +88,6 @@ Item {
     // ---------------------------------------------------------------------
     // Apps: pinned list from config + running windows from WindowTracker.
     // ---------------------------------------------------------------------
-
-    function iconSource(ic) {
-        if (!ic) return "";
-        ic = String(ic);
-        if (ic.startsWith("file://") || ic.startsWith("image://") || ic.startsWith("http://") || ic.startsWith("https://")) return ic;
-        if (ic.startsWith("/")) return "file://" + ic;
-        let baseName = ic.replace(/\.(png|svg|xpm|ico)$/i, "");
-        if (typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
-            let resolved = Quickshell.iconPath(ic) || Quickshell.iconPath(baseName);
-            if (resolved && resolved.length > 0) return resolved.startsWith("/") ? ("file://" + resolved) : resolved;
-        }
-        return "image://icon/" + baseName;
-    }
 
     readonly property var pinnedApps: {
         let _ = configRevision;
@@ -348,7 +336,7 @@ Item {
                     color: Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity)
                 }
 
-                Image {
+                ThemedIcon {
                     id: appIcon
                     anchors.fill: parent
                     anchors.margins: root.s(Math.round(root.effectiveElementSize * 0.14))
@@ -357,17 +345,13 @@ Item {
                     asynchronous: true
                     smooth: true
                     mipmap: true
-                    property bool failedLoad: false
-                    visible: source !== "" && status === Image.Ready && !failedLoad && !root.tintIcons
-                    source: root.iconSource(modelData.icon)
-                    onStatusChanged: {
-                        if (status === Image.Error) failedLoad = true;
-                    }
+                    iconName: modelData.icon || ""
+                    visible: appIcon.isReady && !root.tintIcons
                 }
 
                 Loader {
                     anchors.fill: appIcon
-                    active: root.tintIcons && appIcon.source !== "" && appIcon.status === Image.Ready && !appIcon.failedLoad
+                    active: root.tintIcons && appIcon.isReady
                     sourceComponent: Item {
                         Desaturate {
                             id: desaturatedIcon
@@ -386,7 +370,7 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    visible: appIcon.source === "" || appIcon.failedLoad || appIcon.status !== Image.Ready
+                    visible: !appIcon.isReady
                     text: modelData.name ? String(modelData.name).charAt(0).toUpperCase() : "?"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(Math.round(root.effectiveElementSize * 0.42))

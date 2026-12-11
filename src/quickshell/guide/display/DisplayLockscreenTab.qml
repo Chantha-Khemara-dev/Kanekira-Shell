@@ -26,7 +26,7 @@ DisplayLockscreenState {
             contentItem: Rectangle {
                 implicitWidth: rootObj.s(4)
                 radius: rootObj.s(2)
-                color: ThemeBackend.surface2
+                color: ThemeBackend.brutalUi ? Qt.alpha(ThemeBackend.brutalInk, 0.35) : ThemeBackend.surface2
             }
         }
 

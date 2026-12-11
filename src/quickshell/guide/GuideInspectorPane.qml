@@ -11,6 +11,38 @@ Rectangle {
     id: inspector
     required property var popup
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { inspector.brutalCfgRev++; }
+        function onSettingsLoaded() { inspector.brutalCfgRev++; }
+        function onRawSettingsChanged() { inspector.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void inspector.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
+    function brutalIconGlyphColor(col) {
+        if (!col) return inspector.brutalInk;
+        return Qt.darker(col, 1.55);
+    }
+
     function s(val) { return popup ? popup.s(val) : Scaler.s(val); }
 
     function titleCase(str) {
@@ -70,19 +102,21 @@ Rectangle {
     clip: true
     // Keep the pane readable over the wallpaper/desktop widgets. Normal "blur"
     // mode is handled by Hyprland's native layerrule, so no fake wallpaper blur.
-    color: ThemeBackend.liquidGlass ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, Math.max(0.82, ThemeBackend.elementOpacity))
-    topRightRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
-    bottomRightRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
-    topLeftRadius: I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
-    bottomLeftRadius: I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
+    color: inspector.isBrutal
+        ? inspector.brutalCream
+        : (ThemeBackend.liquidGlass ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, Math.max(0.82, ThemeBackend.elementOpacity)))
+    topRightRadius: !I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0
+    bottomRightRadius: !I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0
+    topLeftRadius: I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0
+    bottomLeftRadius: I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0
 
-    // Left hairline divider
+    // Left hairline / brutal divider
     Rectangle {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
-        width: 1
-        color: ThemeBackend.subtleBorder(0.08)
+        width: inspector.isBrutal ? inspector.brutalBorder : 1
+        color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.subtleBorder(0.08)
     }
 
     ColumnLayout {
@@ -102,14 +136,18 @@ Rectangle {
                 width: s(38)
                 height: s(38)
                 radius: s(19)
-                color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.45)
+                color: inspector.isBrutal
+                    ? Qt.alpha(inspector.brutalPurple, 0.24)
+                    : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.2)
+                border.width: inspector.isBrutal ? inspector.brutalBorder : 1
+                border.color: inspector.isBrutal
+                    ? inspector.brutalInk
+                    : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.45)
 
                 Item {
                     id: avatarMask
                     anchors.fill: parent
-                    anchors.margins: 1
+                    anchors.margins: inspector.isBrutal ? 2 : 1
                     visible: false
                     layer.enabled: true
                     Rectangle {
@@ -121,7 +159,7 @@ Rectangle {
 
                 Item {
                     anchors.fill: parent
-                    anchors.margins: 1
+                    anchors.margins: inspector.isBrutal ? 2 : 1
                     visible: avatarImg.status === Image.Ready
                     layer.enabled: true
                     layer.effect: MultiEffect {
@@ -144,7 +182,7 @@ Rectangle {
                     text: "󰀄"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: s(18)
-                    color: ThemeBackend.mauve
+                    color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.mauve
                 }
 
                 MouseArea {
@@ -161,14 +199,15 @@ Rectangle {
                     text: inspector.greetingText
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: s(10)
-                    color: ThemeBackend.subtext0
+                    font.weight: inspector.isBrutal ? Font.Bold : Font.Normal
+                    color: inspector.isBrutal ? inspector.brutalInkSub : ThemeBackend.subtext0
                 }
                 Text {
                     text: inspector.userName
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: s(13)
-                    font.bold: true
-                    color: ThemeBackend.text
+                    font.weight: inspector.isBrutal ? Font.Black : Font.Bold
+                    color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.text
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -176,17 +215,18 @@ Rectangle {
                     text: Qt.formatDate(new Date(), "ddd dd MMM")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: s(10)
-                    color: ThemeBackend.subtext0
+                    font.weight: inspector.isBrutal ? Font.Bold : Font.Normal
+                    color: inspector.isBrutal ? inspector.brutalInkSub : ThemeBackend.subtext0
                 }
             }
 
             IconButton {
                 size: s(32)
-                cornerRadius: s(16)
+                cornerRadius: inspector.isBrutal ? s(8) : s(16)
                 buttonIcon: "󰂚"
                 iconFontSize: s(15)
-                accentColor: ThemeBackend.subtleFill(0.07)
-                textColor: ThemeBackend.text
+                accentColor: inspector.isBrutal ? inspector.brutalYellow : ThemeBackend.subtleFill(0.07)
+                textColor: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.text
                 onClicked: inspector.popup.gotoTab("notifications")
             }
         }
@@ -199,14 +239,15 @@ Rectangle {
                 text: "Yours"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(10)
-                color: ThemeBackend.subtext0
+                font.weight: inspector.isBrutal ? Font.Bold : Font.Normal
+                color: inspector.isBrutal ? inspector.brutalInkSub : ThemeBackend.subtext0
             }
             Text {
                 text: "Overview"
                 font.family: ThemeBackend.fontFamily
                 font.pixelSize: s(15)
-                font.bold: true
-                color: ThemeBackend.text
+                font.weight: inspector.isBrutal ? Font.Black : Font.Bold
+                color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.text
             }
         }
 
@@ -225,7 +266,7 @@ Rectangle {
                 // Stretch rows to the visible area so there is no dead gap,
                 // but keep scrolling when there is not enough room.
                 height: Math.max(summaryFlick.height, implicitHeight)
-                spacing: s(2)
+                spacing: inspector.isBrutal ? s(5) : s(2)
 
                 Repeater {
                     model: inspector.summaryRows
@@ -237,8 +278,12 @@ Rectangle {
                         Layout.minimumHeight: s(40)
                         Layout.preferredHeight: s(44)
                         implicitHeight: s(44)
-                        radius: s(10)
-                        color: rowHover.containsMouse ? ThemeBackend.subtleFill(0.07) : ThemeBackend.subtleFill(0.025)
+                        radius: inspector.isBrutal ? s(8) : s(10)
+                        color: inspector.isBrutal
+                            ? (rowHover.containsMouse ? "#ffffff" : inspector.brutalCreamAlt)
+                            : (rowHover.containsMouse ? ThemeBackend.subtleFill(0.07) : ThemeBackend.subtleFill(0.025))
+                        border.width: inspector.isBrutal ? Math.max(1.5, Math.round(s(1.6))) : 0
+                        border.color: inspector.isBrutal ? inspector.brutalInk : "transparent"
                         Behavior on color { ColorAnimation { duration: 110 } }
 
                         RowLayout {
@@ -251,13 +296,15 @@ Rectangle {
                                 width: s(28)
                                 height: s(28)
                                 radius: s(8)
-                                color: modelData.color
+                                color: inspector.isBrutal ? Qt.alpha(modelData.color, 0.28) : modelData.color
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.icon
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: s(14)
-                                    color: ThemeBackend.onColor(modelData.color)
+                                    color: inspector.isBrutal
+                                        ? inspector.brutalIconGlyphColor(modelData.color)
+                                        : ThemeBackend.onColor(modelData.color)
                                 }
                             }
 
@@ -269,8 +316,8 @@ Rectangle {
                                     text: modelData.title
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(11)
-                                    font.bold: true
-                                    color: ThemeBackend.text
+                                    font.weight: inspector.isBrutal ? Font.Black : Font.Bold
+                                    color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.text
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -278,7 +325,8 @@ Rectangle {
                                     text: modelData.val
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: s(10)
-                                    color: ThemeBackend.subtext0
+                                    font.weight: inspector.isBrutal ? Font.Bold : Font.Normal
+                                    color: inspector.isBrutal ? inspector.brutalInkSub : ThemeBackend.subtext0
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
@@ -291,7 +339,10 @@ Rectangle {
                                 text: modelData.num
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: s(10)
-                                color: rowHover.containsMouse ? ThemeBackend.mauve : ThemeBackend.overlay1
+                                font.weight: inspector.isBrutal ? Font.Black : Font.Normal
+                                color: inspector.isBrutal
+                                    ? (rowHover.containsMouse ? inspector.brutalPurple : inspector.brutalInk)
+                                    : (rowHover.containsMouse ? ThemeBackend.mauve : ThemeBackend.overlay1)
                                 Behavior on color { ColorAnimation { duration: 110 } }
                             }
                         }
@@ -312,10 +363,12 @@ Rectangle {
         Rectangle {
             Layout.fillWidth: true
             implicitHeight: s(58)
-            radius: s(12)
-            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.72)
-            border.width: 1
-            border.color: ThemeBackend.subtleBorder(0.10)
+            radius: inspector.isBrutal ? s(9) : s(12)
+            color: inspector.isBrutal
+                ? inspector.brutalCreamAlt
+                : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.72)
+            border.width: inspector.isBrutal ? inspector.brutalBorder : 1
+            border.color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.subtleBorder(0.10)
 
             RowLayout {
                 anchors.fill: parent
@@ -326,15 +379,15 @@ Rectangle {
                     width: s(36)
                     height: s(36)
                     radius: s(9)
-                    color: Qt.alpha(ThemeBackend.mauve, 0.18)
-                    border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
+                    color: inspector.isBrutal ? Qt.alpha(inspector.brutalPurple, 0.28) : Qt.alpha(ThemeBackend.mauve, 0.18)
+                    border.width: inspector.isBrutal ? Math.max(1.5, Math.round(s(1.5))) : 1
+                    border.color: inspector.isBrutal ? inspector.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.35)
                     Text {
                         anchors.centerIn: parent
                         text: "󰎈"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(17)
-                        color: ThemeBackend.mauve
+                        color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.mauve
                     }
                 }
 
@@ -346,8 +399,8 @@ Rectangle {
                         text: (inspector.activePlayer && inspector.activePlayer.trackTitle) ? inspector.activePlayer.trackTitle : "Nothing playing"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(11)
-                        font.bold: true
-                        color: ThemeBackend.text
+                        font.weight: inspector.isBrutal ? Font.Black : Font.Bold
+                        color: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.text
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -355,7 +408,8 @@ Rectangle {
                         text: (inspector.activePlayer && inspector.activePlayer.trackArtist) ? inspector.activePlayer.trackArtist : "Play some music"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: s(10)
-                        color: ThemeBackend.subtext0
+                        font.weight: inspector.isBrutal ? Font.Bold : Font.Normal
+                        color: inspector.isBrutal ? inspector.brutalInkSub : ThemeBackend.subtext0
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -364,11 +418,11 @@ Rectangle {
                 IconButton {
                     visible: inspector.activePlayer !== null
                     size: s(28)
-                    cornerRadius: s(14)
+                    cornerRadius: inspector.isBrutal ? s(7) : s(14)
                     buttonIcon: (inspector.activePlayer && inspector.activePlayer.isPlaying) ? "󰏤" : "󰐊"
                     iconFontSize: s(13)
-                    accentColor: ThemeBackend.subtleFill(0.1)
-                    textColor: ThemeBackend.text
+                    accentColor: inspector.isBrutal ? inspector.brutalYellow : ThemeBackend.subtleFill(0.1)
+                    textColor: inspector.isBrutal ? inspector.brutalInk : ThemeBackend.text
                     onClicked: if (inspector.activePlayer) inspector.activePlayer.togglePlaying()
                 }
             }

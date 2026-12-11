@@ -53,8 +53,8 @@ Item {
     readonly property int lift: 1
     readonly property int radius: px(isCompact ? 7 : 9)
     readonly property int inner: Math.max(1, radius - border)
-    readonly property int hPad: px(isCompact ? 8 : 10)
-    readonly property int segH: px(isCompact ? 24 : 28) - border * 2
+    readonly property int hPad: px(isCompact ? 9 : 12)
+    readonly property int segH: px(isCompact ? 27 : 32) - border * 2
 
     readonly property int vSegW: Math.max(
         px(isCompact ? 28 : 32),
@@ -109,7 +109,7 @@ Item {
             // 1. ប្រអប់ icon នាឡិកា (តែផ្ដេក)
             Rectangle {
                 visible: root.showIcon
-                width: root.segH + root.px(2)
+                width: root.segH + root.px(4)
                 height: root.segH
                 color: root.coral
                 topLeftRadius: root.inner
@@ -126,7 +126,7 @@ Item {
                     border.color: root.ink
                     antialiasing: true
 
-                    readonly property int isCompactSize: root.isCompact ? 12 : 14
+                    readonly property int isCompactSize: root.isCompact ? 14 : 17
                     readonly property int hand: Math.max(1, root.px(1.5))
 
                     Rectangle { // ទ្រនិចបញ្ឈរ
@@ -163,7 +163,7 @@ Item {
                     color: root.ink
                     font.family: root.uiFont
                     font.pixelSize: root.px(root.isVertical ? (root.isCompact ? 10 : 11)
-                                                            : (root.isCompact ? 12 : 14))
+                                                            : (root.isCompact ? 13 : 15))
                     font.weight: Font.Bold
                     font.features: { "tnum": 1 } // លេខទទឹងស្មើគ្នា មិនញ័រពេលប្ដូរ
                 }
@@ -186,7 +186,7 @@ Item {
                     text: root.dateStr
                     color: root.ink
                     font.family: root.uiFont
-                    font.pixelSize: root.px(root.isCompact ? 10 : 11)
+                    font.pixelSize: root.px(root.isCompact ? 11 : 12)
                     font.weight: Font.Bold
                     font.letterSpacing: 0.5
                 }

@@ -8,6 +8,32 @@ Rectangle {
     id: root
     Layout.fillWidth: true
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
+    }
+
+    readonly property bool isBrutal: {
+        void root.brutalCfgRev;
+        if (typeof Config === "undefined") return false;
+        const gen = Config.getSetting("general", {}) || {};
+        const thm = Config.getSetting("theme", {}) || {};
+        return Boolean(gen.brutalUi || thm.brutalUi);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     property var rootObj: null
 
     readonly property var effectiveRootObj: {
@@ -378,11 +404,29 @@ Rectangle {
         return false;
     }
 
-    property real cornerRadius: root.s(12)
-    property color baseColor: root.inBlob ? (root.blobPlacement.nested ? Qt.alpha(ThemeBackend.surface1, 0.32) : "transparent") : Qt.alpha(ThemeBackend.surface0, 0.52)
-    property color hoverColor: Qt.alpha(ThemeBackend.surface1, 0.5)
-    property color borderColor: root.inBlob ? "transparent" : ThemeBackend.subtleBorder(0.06)
-    property int borderWidth: root.inBlob ? 0 : 1
+    // In brutal mode, rows inside a blob get square corners: their rounded
+    // corner cutouts would reveal the blob's ink border behind them as
+    // small black triangles along both edges at every row boundary. The
+    // blob's own radius still rounds the section corners (blob clips).
+    property real cornerRadius: root.isBrutal
+        ? ((root.inBlob && !root.blobPlacement.nested) ? 0 : root.s(9))
+        : root.s(12)
+    property color baseColor: root.isBrutal
+        ? (root.inBlob && !root.blobPlacement.nested ? root.brutalCream : root.brutalCreamAlt)
+        : (root.inBlob ? (root.blobPlacement.nested ? Qt.alpha(ThemeBackend.surface1, 0.32) : "transparent") : Qt.alpha(ThemeBackend.surface0, 0.52))
+    // Callers often pass their own baseColor for standard glass mode. In
+    // brutal mode those dark tints must not override the cream surface, so
+    // the actual fill always resolves through this effective value.
+    readonly property color effectiveBaseColor: root.isBrutal
+        ? (root.inBlob && !root.blobPlacement.nested ? root.brutalCream : root.brutalCreamAlt)
+        : root.baseColor
+    property color hoverColor: root.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
+    property color borderColor: root.isBrutal
+        ? root.brutalInk
+        : (root.inBlob ? "transparent" : ThemeBackend.subtleBorder(0.06))
+    property int borderWidth: root.isBrutal
+        ? (root.blobPlacement.nested ? Math.max(1.5, Math.round(root.s(1.6))) : root.brutalBorder)
+        : (root.inBlob ? 0 : 1)
 
     property real horizontalPadding: root.s(14)
     property real verticalPadding: root.s(12)
@@ -393,21 +437,30 @@ Rectangle {
     property real bottomSpacing: root.s(12)
 
     readonly property var _m3Palette: ["#89b4fa", "#cba6f7", "#94e2d5", "#a6e3a1", "#fab387", "#f5c2e7", "#74c7ec", "#f9e2af"]
-    readonly property color _autoAccent: {
+    readonly property int _accentHash: {
         const t = String(root.title || root.icon || "a");
         let h = 0;
         for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) & 0x7fffffff;
-        let baseAccent = Qt.color(_m3Palette[h % _m3Palette.length]);
+        return h;
+    }
+    readonly property color _autoAccent: {
+        let baseAccent = Qt.color(_m3Palette[root._accentHash % _m3Palette.length]);
         return ThemeBackend.isLight ? Qt.darker(baseAccent, 1.85) : baseAccent;
     }
+    // Undarkened palette color: used as the solid chip background on light
+    // (brutal) surfaces so every row icon keeps its own vivid color instead
+    // of washing out to grey (double-darkened + 0.28 alpha over cream).
+    readonly property color _vividAccent: Qt.color(_m3Palette[root._accentHash % _m3Palette.length])
 
     property string icon: ""
     property bool showIcon: icon !== ""
     property int iconSize: 32
     property int iconFontSize: 15
-    property real iconCornerRadius: root.s(root.iconSize) / 2
-    property color iconAccentColor: Qt.alpha(root._autoAccent, ThemeBackend.isLight ? 0.14 : 0.18)
-    property color iconTextColor: root._autoAccent
+    property real iconCornerRadius: root.isBrutal ? root.s(8) : (root.s(root.iconSize) / 2)
+    property color iconAccentColor: root.isBrutal
+        ? Qt.alpha(root._autoAccent, 0.28)
+        : Qt.alpha(root._autoAccent, ThemeBackend.isLight ? 0.14 : 0.18)
+    property color iconTextColor: root.isBrutal ? Qt.darker(root._autoAccent, 1.55) : root._autoAccent
     property bool iconInteractive: false
 
     property string title: ""
@@ -418,6 +471,13 @@ Rectangle {
     property bool titleBold: false
     property color titleColor: ThemeBackend.text
     property color descriptionColor: ThemeBackend.subtext0
+    // Set when this row sits on a forced light surface (e.g. Neo-Brutal cream
+    // cards) while the shell color theme may be dark: titleColor /
+    // descriptionColor (ThemeBackend.text/subtext0) would be light-on-light,
+    // so the title, description, icon chip and divider switch to ink tones.
+    property bool onLightBackground: root.isBrutal
+    property color lightBackgroundInk: "#141417"
+    property color lightBackgroundSubInk: "#3d352e"
     property bool wrapText: false
 
     property Component titleBadge: null
@@ -440,7 +500,7 @@ Rectangle {
 
     radius: root.cornerRadius
     readonly property color stateColor: {
-        let base = (root.clickable && cardMa.containsMouse) ? root.hoverColor : root.baseColor;
+        let base = (root.clickable && cardMa.containsMouse) ? root.hoverColor : root.effectiveBaseColor;
         if (root.dimmed) base = Qt.alpha(base, base.a * 0.5);
         if (root.highlightFlash > 0.001) {
             let k = root.dimmed ? 0.2 : 0.16;
@@ -455,7 +515,7 @@ Rectangle {
         }
         return base;
     }
-    readonly property bool glassActive: rowGlassLoader.item !== null && rowGlassLoader.item.active
+    readonly property bool glassActive: !root.isBrutal && rowGlassLoader.item !== null && rowGlassLoader.item.active
     color: root.glassActive ? (root.highlightFlash > 0.001 ? Qt.alpha(ThemeBackend.mauve, root.highlightFlash * 0.12) : "transparent") : stateColor
     clip: true
 
@@ -466,7 +526,7 @@ Rectangle {
     Loader {
         id: rowGlassLoader
         anchors.fill: parent
-        active: !root.inBlob || root.blobPlacement.nested
+        active: !root.isBrutal && (!root.inBlob || root.blobPlacement.nested)
         sourceComponent: GlassFill {
             radius: root.cornerRadius
             tintColor: ThemeBackend.surface0
@@ -523,12 +583,13 @@ Rectangle {
                 Layout.alignment: Qt.AlignVCenter
                 sourceComponent: IconButton {
                     enabled: root.iconInteractive
+                    decorative: !root.iconInteractive
                     size: root.s(root.iconSize)
                     cornerRadius: root.iconCornerRadius
                     buttonIcon: root.icon
                     iconFontSize: root.s(root.iconFontSize)
-                    accentColor: root.dimmed ? ThemeBackend.surface1 : root.iconAccentColor
-                    textColor: root.dimmed ? ThemeBackend.subtext0 : root.iconTextColor
+                    accentColor: root.dimmed ? ThemeBackend.surface1 : (root.onLightBackground ? root._vividAccent : root.iconAccentColor)
+                    textColor: root.dimmed ? ThemeBackend.subtext0 : (root.onLightBackground ? Qt.darker(root._vividAccent, 1.55) : root.iconTextColor)
                     onClicked: root.iconClicked()
                 }
             }
@@ -561,8 +622,9 @@ Rectangle {
                         text: root.title
                         font.family: root.fontFamily
                         font.pixelSize: root.s(root.titlePixelSize)
-                        font.bold: root.titleBold
-                        color: root.dimmed ? ThemeBackend.subtext0 : root.titleColor
+                        font.bold: root.titleBold || root.isBrutal
+                        font.weight: root.isBrutal ? Font.Black : (root.titleBold ? Font.Bold : Font.Normal)
+                        color: root.dimmed ? ThemeBackend.subtext0 : (root.onLightBackground ? root.lightBackgroundInk : root.titleColor)
                         horizontalAlignment: I18n.textAlignment
                         elide: root.wrapText ? Text.ElideNone : Text.ElideRight
                         wrapMode: root.wrapText ? Text.WordWrap : Text.NoWrap
@@ -588,11 +650,12 @@ Rectangle {
                     text: root.effectiveDescription
                     font.family: root.fontFamily
                     font.pixelSize: root.s(root.descriptionPixelSize)
-                    color: root.dimmed ? ThemeBackend.subtext0 : root.descriptionColor
+                    font.weight: root.isBrutal ? Font.Bold : Font.Normal
+                    color: root.dimmed ? ThemeBackend.subtext0 : (root.onLightBackground ? root.lightBackgroundSubInk : root.descriptionColor)
                     horizontalAlignment: I18n.textAlignment
                     elide: Text.ElideRight
                     maximumLineCount: root.wrapText ? 99 : 2
-                    wrapMode: Text.WordWrap
+                    wrapMode: root.wrapText ? Text.WordWrap : Text.NoWrap
                     visible: text !== ""
                 }
             }
@@ -615,8 +678,8 @@ Rectangle {
         Rectangle {
             id: dividerLine
             Layout.fillWidth: true
-            height: 1
-            color: root.dividerColor
+            height: root.isBrutal ? Math.max(1.5, Math.round(root.s(1.5))) : 1
+            color: root.onLightBackground ? Qt.alpha(root.lightBackgroundInk, 0.25) : root.dividerColor
             visible: root.showDivider && bottomCol.children.length > 0
         }
 
@@ -635,9 +698,9 @@ Rectangle {
         anchors.right: parent.right
         anchors.leftMargin: root.horizontalPadding
         anchors.rightMargin: root.horizontalPadding
-        height: 1
-        color: root.dividerColor
-        visible: root.blobDividerVisible
+        height: root.isBrutal ? Math.max(1.5, Math.round(root.s(1.5))) : 1
+        color: root.onLightBackground ? Qt.alpha(root.lightBackgroundInk, 0.25) : root.dividerColor
+        visible: !root.isBrutal && root.blobDividerVisible
     }
 
     MouseArea {

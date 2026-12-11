@@ -39,22 +39,22 @@ GuideTab {
                     Layout.fillWidth: true
                     height: s(36)
                     radius: s(12)
-                    color: active ? modelData.accent : (pHov.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0)
-                    border.width: 1
-                    border.color: active ? modelData.accent : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+                    color: ThemeBackend.brutalUi ? (active ? modelData.accent : (pHov.containsMouse ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt)) : (active ? modelData.accent : (pHov.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0))
+                    border.width: ThemeBackend.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+                    border.color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : (active ? modelData.accent : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1))
 
                     RowLayout {
                         anchors.centerIn: parent
                         spacing: s(6)
                         Text {
                             text: pill.modelData.icon
-                            color: pill.active ? ThemeBackend.crust : pill.modelData.accent
+                            color: ThemeBackend.brutalUi ? (pill.active ? ThemeBackend.brutalInk : Qt.darker(pill.modelData.accent, 1.35)) : (pill.active ? ThemeBackend.crust : pill.modelData.accent)
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: s(14)
                         }
                         Text {
                             text: pill.modelData.label
-                            color: pill.active ? ThemeBackend.crust : ThemeBackend.text
+                            color: pill.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text)
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: s(11.5)
                             font.bold: pill.active

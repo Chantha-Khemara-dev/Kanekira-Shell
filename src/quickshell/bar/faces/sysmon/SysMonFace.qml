@@ -22,7 +22,7 @@ BarFaceBase {
 
     // Neo-Brutalism design tokens
     readonly property color brutalInk: "#141417"
-    readonly property color brutalCream: "#fff8f0"
+    readonly property color brutalCream: ThemeBackend.brutalCream
     readonly property real brutalBorder: Math.max(1.5, s(1.8))
     readonly property real brutalShadow: Math.max(2, Math.round(s(isCompact ? 2 : 2.5)))
     readonly property real brutalRadius: s(isCompact ? 5.5 : 6.5)

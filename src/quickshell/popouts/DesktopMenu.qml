@@ -55,18 +55,54 @@ PanelWindow {
     property bool isNightLightActive: false
 
     property int configRevision: 0
+
+    readonly property bool isBrutal: {
+        let _rev = configRevision;
+        if (typeof Config === "undefined" || !Config) return false;
+        let opts = Config.options;
+        let raw;
+        if (opts) {
+            let gVal = (opts.general && opts.general.brutalUi !== undefined) ? opts.general.brutalUi : undefined;
+            let tVal = (opts.theme && opts.theme.brutalUi !== undefined) ? opts.theme.brutalUi : undefined;
+            raw = (gVal !== undefined) ? gVal : tVal;
+        }
+        if (raw === undefined && typeof Config.getSetting === "function") {
+            let gen = Config.getSetting("general", {}) || {};
+            let thm = Config.getSetting("theme", {}) || {};
+            raw = (gen.brutalUi !== undefined) ? gen.brutalUi : thm.brutalUi;
+        }
+        if (typeof raw === "function") {
+            try { raw = raw(); } catch (e) { raw = false; }
+        }
+        return Boolean(raw);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: Math.max(2, Math.round(s(2)))
+
     property string popupStyle: {
         let _revision = configRevision;
         let cfg = (typeof Config !== "undefined") ? (Config.getSetting("desktopMenu", {}) || {}) : {};
         return cfg.style === "soft" || cfg.style === "solid" ? cfg.style : "glass";
     }
     property color popupSectionColor: {
+        if (isBrutal) return brutalCream;
         if (popupStyle === "solid") return Qt.alpha(menuBackgroundColor, 0.97);
         if (popupStyle === "soft") return Qt.alpha(menuBackgroundColor, 0.74);
         return ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity));
     }
-    property color popupBorderColor: Qt.alpha(ThemeBackend.text, popupStyle === "solid" ? 0.18 : (popupStyle === "soft" ? 0.15 : 0.10))
-    property bool popupBlurEnabled: popupStyle !== "solid"
+    property color popupBorderColor: isBrutal
+        ? brutalInk
+        : Qt.alpha(ThemeBackend.text, popupStyle === "solid" ? 0.18 : (popupStyle === "soft" ? 0.15 : 0.10))
+    property int popupBorderWidth: isBrutal ? brutalBorder : 1
+    property bool popupBlurEnabled: !isBrutal && popupStyle !== "solid"
 
     Connections {
         target: DesktopMenuController
@@ -81,6 +117,9 @@ PanelWindow {
     Connections {
         target: (typeof Config !== "undefined") ? Config : null
         ignoreUnknownSignals: true
+        function onSettingsChanged() {
+            desktopMenuWindow.configRevision++;
+        }
         function onSettingsLoaded() {
             desktopMenuWindow.configRevision++;
             desktopMenuWindow.updateNightLightState();
@@ -98,12 +137,14 @@ PanelWindow {
 
     property real cornerRadius: {
         let dummy = configRevision;
+        if (isBrutal) return s(9);
         return (typeof ThemeBackend !== "undefined" && ThemeBackend.borderRadius !== undefined && ThemeBackend.borderRadius !== null)
             ? ThemeBackend.borderRadius
             : s(12);
     }
 
     property color menuBackgroundColor: {
+        if (isBrutal) return brutalCream;
         if (typeof ThemeBackend !== "undefined" && ThemeBackend.base) {
             return ThemeBackend.base;
         }
@@ -111,6 +152,7 @@ PanelWindow {
     }
 
     property color buttonColor: {
+        if (isBrutal) return brutalCreamAlt;
         if (typeof ThemeBackend !== "undefined" && ThemeBackend.surface0) {
             return ThemeBackend.surface0;
         }
@@ -118,6 +160,7 @@ PanelWindow {
     }
 
     property color primaryButtonColor: {
+        if (isBrutal) return brutalYellow;
         if (typeof ThemeBackend !== "undefined" && ThemeBackend.primary) {
             return ThemeBackend.primary;
         }
@@ -128,13 +171,17 @@ PanelWindow {
     }
 
     property color primaryTextColor: {
+        if (isBrutal) return brutalInk;
         if (typeof ThemeBackend !== "undefined" && ThemeBackend.base) {
             return ThemeBackend.base;
         }
         return "#1e1e2e";
     }
 
-    property real menuWidth: s(214)
+    readonly property color rowTextColor: isBrutal ? brutalInk : ThemeBackend.text
+    readonly property real rowBgOpacity: isBrutal ? 0.0 : ThemeBackend.elementOpacity
+
+    property real menuWidth: s(228)
     property real menuHeight: contentCol.implicitHeight
     property real menuOffset: s(3)
 
@@ -218,7 +265,6 @@ PanelWindow {
         }
         isNightLightActive = target;
 
-        // Global toggle: warm right now with the configured warmth, regardless of the schedule window
         if (typeof Gamma !== "undefined" && typeof Gamma.setEnabled === "function") {
             Gamma.setEnabled("", target);
         }
@@ -350,7 +396,7 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                spacing: desktopMenuWindow.s(2)
+                spacing: desktopMenuWindow.isBrutal ? desktopMenuWindow.s(6) : desktopMenuWindow.s(2)
 
                 // ================= DESKTOP MODE (Top Icon Bar) =================
                 RowLayout {
@@ -367,10 +413,10 @@ PanelWindow {
                     Rectangle {
                         id: iconButtonsBox
                         Layout.preferredWidth: desktopMenuWindow.menuWidth
-                        Layout.preferredHeight: iconRow.implicitHeight + desktopMenuWindow.s(8)
+                        Layout.preferredHeight: iconRow.implicitHeight + (desktopMenuWindow.isBrutal ? desktopMenuWindow.s(12) : desktopMenuWindow.s(8))
                         color: desktopMenuWindow.popupSectionColor
                         radius: desktopMenuWindow.cornerRadius
-                        border.width: 1
+                        border.width: desktopMenuWindow.popupBorderWidth
                         border.color: desktopMenuWindow.popupBorderColor
                         clip: true
 
@@ -384,18 +430,20 @@ PanelWindow {
                         Row {
                             id: iconRow
                             anchors.centerIn: parent
-                            spacing: desktopMenuWindow.s(4)
+                            anchors.horizontalCenterOffset: desktopMenuWindow.isBrutal ? -desktopMenuWindow.s(1) : 0
+                            anchors.verticalCenterOffset: desktopMenuWindow.isBrutal ? -desktopMenuWindow.s(1) : 0
+                            spacing: desktopMenuWindow.isBrutal ? desktopMenuWindow.s(5) : desktopMenuWindow.s(4)
 
                             IconButton {
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
+                                width: desktopMenuWindow.s(36)
+                                height: desktopMenuWindow.s(34)
                                 size: height
-                                cornerRadius: desktopMenuWindow.s(8)
+                                cornerRadius: desktopMenuWindow.s(7)
                                 accentColor: desktopMenuWindow.primaryButtonColor
-                                bgOpacity: ThemeBackend.elementOpacity
+                                bgOpacity: desktopMenuWindow.isBrutal ? 1.0 : ThemeBackend.elementOpacity
                                 textColor: desktopMenuWindow.primaryTextColor
                                 buttonIcon: "󰒝"
-                                iconFontSize: desktopMenuWindow.s(16)
+                                iconFontSize: desktopMenuWindow.s(15)
                                 onClicked: {
                                     desktopMenuWindow.shuffleWallpaper();
                                     DesktopMenuController.hide();
@@ -404,34 +452,36 @@ PanelWindow {
 
                             IconButton {
                                 id: nightLightBtn
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
+                                width: desktopMenuWindow.s(36)
+                                height: desktopMenuWindow.s(34)
                                 size: height
-                                cornerRadius: desktopMenuWindow.s(8)
+                                cornerRadius: desktopMenuWindow.s(7)
                                 accentColor: desktopMenuWindow.isNightLightActive
-                                    ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.peach) ? ThemeBackend.peach : "#fab387")
+                                    ? (desktopMenuWindow.isBrutal ? desktopMenuWindow.brutalTeal : ((typeof ThemeBackend !== "undefined" && ThemeBackend.peach) ? ThemeBackend.peach : "#fab387"))
                                     : desktopMenuWindow.buttonColor
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: desktopMenuWindow.isNightLightActive
-                                    ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.crust) ? ThemeBackend.crust : ((typeof ThemeBackend !== "undefined" && ThemeBackend.base) ? ThemeBackend.base : "#1e1e2e"))
-                                    : ((typeof ThemeBackend !== "undefined" && ThemeBackend.text) ? ThemeBackend.text : "#cdd6f4")
+                                bgOpacity: desktopMenuWindow.isBrutal ? 1.0 : ThemeBackend.elementOpacity
+                                textColor: desktopMenuWindow.isBrutal
+                                    ? desktopMenuWindow.brutalInk
+                                    : (desktopMenuWindow.isNightLightActive
+                                        ? ((typeof ThemeBackend !== "undefined" && ThemeBackend.crust) ? ThemeBackend.crust : ((typeof ThemeBackend !== "undefined" && ThemeBackend.base) ? ThemeBackend.base : "#1e1e2e"))
+                                        : ((typeof ThemeBackend !== "undefined" && ThemeBackend.text) ? ThemeBackend.text : "#cdd6f4"))
                                 buttonIcon: "󰖔"
                                 iconOffsetY: -1
-                                iconFontSize: desktopMenuWindow.s(16)
+                                iconFontSize: desktopMenuWindow.s(15)
                                 onClicked: desktopMenuWindow.toggleNightLight()
                             }
 
                             IconButton {
                                 id: screenshotBtn
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
+                                width: desktopMenuWindow.s(36)
+                                height: desktopMenuWindow.s(34)
                                 size: height
-                                cornerRadius: desktopMenuWindow.s(8)
+                                cornerRadius: desktopMenuWindow.s(7)
                                 accentColor: desktopMenuWindow.buttonColor
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: ThemeBackend.text
+                                bgOpacity: desktopMenuWindow.isBrutal ? 1.0 : ThemeBackend.elementOpacity
+                                textColor: desktopMenuWindow.rowTextColor
                                 buttonIcon: "󰄀"
-                                iconFontSize: desktopMenuWindow.s(16)
+                                iconFontSize: desktopMenuWindow.s(15)
                                 onClicked: {
                                     DesktopMenuController.hide();
                                     Quickshell.execDetached(["serpantinum", "screenshot"]);
@@ -440,15 +490,15 @@ PanelWindow {
 
                             IconButton {
                                 id: reloadBtn
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
+                                width: desktopMenuWindow.s(36)
+                                height: desktopMenuWindow.s(34)
                                 size: height
-                                cornerRadius: desktopMenuWindow.s(8)
+                                cornerRadius: desktopMenuWindow.s(7)
                                 accentColor: desktopMenuWindow.buttonColor
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: ThemeBackend.text
+                                bgOpacity: desktopMenuWindow.isBrutal ? 1.0 : ThemeBackend.elementOpacity
+                                textColor: desktopMenuWindow.rowTextColor
                                 buttonIcon: "󰑐"
-                                iconFontSize: desktopMenuWindow.s(16)
+                                iconFontSize: desktopMenuWindow.s(15)
                                 onClicked: {
                                     DesktopMenuController.hide();
                                     reloadTimer.restart();
@@ -457,15 +507,15 @@ PanelWindow {
 
                             IconButton {
                                 id: lockBtn
-                                width: desktopMenuWindow.s(38)
-                                height: desktopMenuWindow.s(36)
+                                width: desktopMenuWindow.s(36)
+                                height: desktopMenuWindow.s(34)
                                 size: height
-                                cornerRadius: desktopMenuWindow.s(8)
+                                cornerRadius: desktopMenuWindow.s(7)
                                 accentColor: desktopMenuWindow.buttonColor
-                                bgOpacity: ThemeBackend.elementOpacity
-                                textColor: ThemeBackend.text
+                                bgOpacity: desktopMenuWindow.isBrutal ? 1.0 : ThemeBackend.elementOpacity
+                                textColor: desktopMenuWindow.rowTextColor
                                 buttonIcon: ""
-                                iconFontSize: desktopMenuWindow.s(16)
+                                iconFontSize: desktopMenuWindow.s(15)
                                 onClicked: desktopMenuWindow.lockScreen()
                             }
                         }
@@ -485,7 +535,7 @@ PanelWindow {
                     height: widgetMenuCol.implicitHeight + desktopMenuWindow.s(12)
                     color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
-                    border.width: 1
+                    border.width: desktopMenuWindow.popupBorderWidth
                     border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
@@ -504,21 +554,24 @@ PanelWindow {
                         anchors.margins: desktopMenuWindow.s(6)
                         spacing: desktopMenuWindow.s(6)
 
-                        // 1. Drag Handle Header Bar (ជំនួសប៊ូតុងចំណុច ៦ ធម្មតា)
                         Rectangle {
                             id: dragHandle
                             width: parent.width
                             height: desktopMenuWindow.s(34)
                             radius: desktopMenuWindow.s(8)
-                            color: dragMa.pressed
-                                ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28)
-                                : (dragMa.containsMouse
-                                    ? Qt.alpha(ThemeBackend.text, 0.10)
-                                    : Qt.alpha(ThemeBackend.text, 0.05))
-                            border.width: 1
-                            border.color: dragMa.pressed
-                                ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.5)
-                                : Qt.alpha(ThemeBackend.text, 0.08)
+                            color: desktopMenuWindow.isBrutal
+                                ? (dragMa.pressed ? desktopMenuWindow.brutalCoral : (dragMa.containsMouse ? desktopMenuWindow.brutalYellow : desktopMenuWindow.brutalCreamAlt))
+                                : (dragMa.pressed
+                                    ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28)
+                                    : (dragMa.containsMouse
+                                        ? Qt.alpha(ThemeBackend.text, 0.10)
+                                        : Qt.alpha(ThemeBackend.text, 0.05)))
+                            border.width: desktopMenuWindow.isBrutal ? 1.5 : 1
+                            border.color: desktopMenuWindow.isBrutal
+                                ? desktopMenuWindow.brutalInk
+                                : (dragMa.pressed
+                                    ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.5)
+                                    : Qt.alpha(ThemeBackend.text, 0.08))
 
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Behavior on border.color { ColorAnimation { duration: 150 } }
@@ -529,7 +582,6 @@ PanelWindow {
                                 anchors.rightMargin: desktopMenuWindow.s(10)
                                 spacing: desktopMenuWindow.s(8)
 
-                                // Grip dots (6 dots)
                                 Item {
                                     Layout.preferredWidth: desktopMenuWindow.s(12)
                                     Layout.preferredHeight: desktopMenuWindow.s(16)
@@ -541,9 +593,11 @@ PanelWindow {
                                             width: desktopMenuWindow.s(3)
                                             height: desktopMenuWindow.s(3)
                                             radius: width / 2
-                                            color: dragMa.pressed
-                                                ? desktopMenuWindow.primaryButtonColor
-                                                : Qt.alpha(ThemeBackend.text, 0.65)
+                                            color: desktopMenuWindow.isBrutal
+                                                ? desktopMenuWindow.brutalInk
+                                                : (dragMa.pressed
+                                                    ? desktopMenuWindow.primaryButtonColor
+                                                    : Qt.alpha(ThemeBackend.text, 0.65))
                                             x: (index % 2) * desktopMenuWindow.s(6)
                                             y: Math.floor(index / 2) * desktopMenuWindow.s(6)
                                         }
@@ -552,18 +606,20 @@ PanelWindow {
 
                                 Text {
                                     text: dragMa.pressed ? "Moving widget..." : "Drag to move"
-                                    color: dragMa.pressed
-                                        ? desktopMenuWindow.primaryButtonColor
-                                        : Qt.alpha(ThemeBackend.text, 0.85)
+                                    color: desktopMenuWindow.isBrutal
+                                        ? desktopMenuWindow.brutalInk
+                                        : (dragMa.pressed
+                                            ? desktopMenuWindow.primaryButtonColor
+                                            : Qt.alpha(ThemeBackend.text, 0.85))
                                     font.pixelSize: desktopMenuWindow.s(12)
-                                    font.weight: Font.Medium
+                                    font.weight: desktopMenuWindow.isBrutal ? Font.Bold : Font.Medium
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                 }
 
                                 Text {
                                     text: "󰆾"
-                                    color: Qt.alpha(ThemeBackend.text, 0.45)
+                                    color: desktopMenuWindow.isBrutal ? desktopMenuWindow.brutalInk : Qt.alpha(ThemeBackend.text, 0.45)
                                     font.pixelSize: desktopMenuWindow.s(13)
                                 }
                             }
@@ -615,70 +671,70 @@ PanelWindow {
                             }
                         }
 
-                        // Divider ស្តើង
                         Rectangle {
                             width: parent.width - desktopMenuWindow.s(8)
                             height: 1
                             anchors.horizontalCenter: parent.horizontalCenter
-                            color: Qt.alpha(ThemeBackend.text, 0.08)
+                            color: desktopMenuWindow.isBrutal ? Qt.alpha(desktopMenuWindow.brutalInk, 0.25) : Qt.alpha(ThemeBackend.text, 0.08)
                         }
 
-                        // 2. Open Redactor (ប៊ូតុងគោល - Primary Highlight)
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(32)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰏫"
                             iconFontSize: desktopMenuWindow.s(15)
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Edit in Redactor"
-                            accentColor: Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.22)
+                            accentColor: desktopMenuWindow.isBrutal ? desktopMenuWindow.brutalYellow : Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.22)
                             bgOpacity: 1.0
-                            textColor: desktopMenuWindow.primaryButtonColor
+                            textColor: desktopMenuWindow.isBrutal ? desktopMenuWindow.brutalInk : desktopMenuWindow.primaryButtonColor
                             onClicked: {
                                 desktopMenuWindow.openRedactor(DesktopMenuController.targetWidgetId);
                             }
                         }
 
-                        // 3. Widget Settings
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(32)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰒓"
                             iconFontSize: desktopMenuWindow.s(15)
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Widget Settings"
-                            accentColor: Qt.alpha(ThemeBackend.text, 0.06)
-                            bgOpacity: 1.0
-                            textColor: ThemeBackend.text
+                            accentColor: desktopMenuWindow.buttonColor
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 desktopMenuWindow.openGuide("display_widgets");
                             }
                         }
 
-                        // 4. Delete Widget (Destructive Red)
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(32)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰆴"
                             iconFontSize: desktopMenuWindow.s(15)
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Remove Widget"
-                            accentColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.red)
-                                ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.16)
-                                : "#452026"
+                            accentColor: desktopMenuWindow.isBrutal
+                                ? desktopMenuWindow.brutalCoral
+                                : ((typeof ThemeBackend !== "undefined" && ThemeBackend.red)
+                                    ? Qt.rgba(ThemeBackend.red.r, ThemeBackend.red.g, ThemeBackend.red.b, 0.16)
+                                    : "#452026")
                             bgOpacity: 1.0
-                            textColor: (typeof ThemeBackend !== "undefined" && ThemeBackend.red)
-                                ? ThemeBackend.red
-                                : "#f38ba8"
+                            textColor: desktopMenuWindow.isBrutal
+                                ? desktopMenuWindow.brutalInk
+                                : ((typeof ThemeBackend !== "undefined" && ThemeBackend.red)
+                                    ? ThemeBackend.red
+                                    : "#f38ba8")
                             onClicked: {
                                 let wId = DesktopMenuController.targetWidgetId;
                                 if (wId) {
@@ -693,18 +749,14 @@ PanelWindow {
                     }
                 }
 
-
                 Rectangle {
                     id: clickButtonsBox
-                    // Every row left in here is desktop-only now: the widget
-                    // mode's "Open Redactor" row was removed as a duplicate
-                    // of the old pencil button, replaced by the drag grip.
                     visible: !desktopMenuWindow.isWidgetMode
                     width: parent.width
                     height: clickButtonsCol.implicitHeight + desktopMenuWindow.s(8)
                     color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
-                    border.width: 1
+                    border.width: desktopMenuWindow.popupBorderWidth
                     border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
@@ -727,7 +779,7 @@ PanelWindow {
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰸉"
@@ -742,8 +794,8 @@ PanelWindow {
                                 return "Select Wallpaper";
                             }
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 let dir = (typeof Caching !== "undefined" && Caching.serpantinumDir) ? Caching.serpantinumDir : "";
@@ -756,19 +808,24 @@ PanelWindow {
                         }
 
                         ClickButton {
+                            readonly property bool glyphActive: (typeof Wallpaper !== "undefined" && Wallpaper.glyphsMode)
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰝘"
                             iconFontSize: desktopMenuWindow.s(15)
                             textFontSize: desktopMenuWindow.s(12)
-                            buttonText: (typeof Wallpaper !== "undefined" && Wallpaper.glyphsMode) ? "Glyph Art: On" : "Glyph Art: Off"
-                            accentColor: (typeof Wallpaper !== "undefined" && Wallpaper.glyphsMode) ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28) : desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            buttonText: glyphActive ? "Glyph Art: On" : "Glyph Art: Off"
+                            accentColor: glyphActive
+                                ? (desktopMenuWindow.isBrutal ? desktopMenuWindow.brutalTeal : Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28))
+                                : desktopMenuWindow.buttonColor
+                            bgOpacity: glyphActive
+                                ? (desktopMenuWindow.isBrutal ? 1.0 : ThemeBackend.elementOpacity)
+                                : desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 if (typeof Wallpaper !== "undefined") Wallpaper.toggleGlyphsMode();
@@ -779,7 +836,7 @@ PanelWindow {
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰕰"
@@ -794,8 +851,8 @@ PanelWindow {
                                 return "Widget Redactor";
                             }
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 desktopMenuWindow.openRedactor("");
                             }
@@ -805,7 +862,7 @@ PanelWindow {
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰕮"
@@ -813,8 +870,8 @@ PanelWindow {
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Edit shell layout"
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 ShellLayoutEditorController.toggle();
@@ -825,7 +882,7 @@ PanelWindow {
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰏘"
@@ -840,8 +897,8 @@ PanelWindow {
                                 return "Theme";
                             }
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 desktopMenuWindow.openGuide("theme");
                             }
@@ -856,7 +913,7 @@ PanelWindow {
                     height: quickAppsCol.implicitHeight + desktopMenuWindow.s(8)
                     color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
-                    border.width: 1
+                    border.width: desktopMenuWindow.popupBorderWidth
                     border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
@@ -878,7 +935,7 @@ PanelWindow {
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰆍"
@@ -886,8 +943,8 @@ PanelWindow {
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Open in Terminal"
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 Quickshell.execDetached(["kitty", "--single-instance"]);
@@ -897,7 +954,7 @@ PanelWindow {
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰉋"
@@ -905,8 +962,8 @@ PanelWindow {
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Open File Manager"
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 Quickshell.execDetached(["nautilus"]);
@@ -916,7 +973,7 @@ PanelWindow {
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰍹"
@@ -924,8 +981,8 @@ PanelWindow {
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Display & Project"
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/display-switcher"]);
@@ -936,14 +993,12 @@ PanelWindow {
 
                 Rectangle {
                     id: settingsBox
-                    // In widget mode the pill above already carries the gear
-                    // (widget settings), so this box only shows on the desktop.
                     visible: !desktopMenuWindow.isWidgetMode
                     width: parent.width
                     height: settingsCol.implicitHeight + desktopMenuWindow.s(8)
                     color: desktopMenuWindow.popupSectionColor
                     radius: desktopMenuWindow.cornerRadius
-                    border.width: 1
+                    border.width: desktopMenuWindow.popupBorderWidth
                     border.color: desktopMenuWindow.popupBorderColor
                     clip: true
 
@@ -965,7 +1020,7 @@ PanelWindow {
                         ClickButton {
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰒓"
@@ -980,8 +1035,8 @@ PanelWindow {
                                 return "Settings";
                             }
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 if (desktopMenuWindow.isWidgetMode) {
                                     desktopMenuWindow.openGuide("display_widgets");
@@ -995,7 +1050,7 @@ PanelWindow {
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰖳"
@@ -1003,8 +1058,8 @@ PanelWindow {
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Switch to Windows 11"
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "win11"]);
@@ -1015,7 +1070,7 @@ PanelWindow {
                             visible: !desktopMenuWindow.isWidgetMode
                             width: parent.width
                             height: desktopMenuWindow.s(30)
-                            cornerRadius: desktopMenuWindow.s(8)
+                            cornerRadius: desktopMenuWindow.s(7)
                             contentAlignment: Qt.AlignLeft
                             horizontalPadding: desktopMenuWindow.s(10)
                             buttonIcon: "󰔉"
@@ -1023,8 +1078,8 @@ PanelWindow {
                             textFontSize: desktopMenuWindow.s(12)
                             buttonText: "Switch to Caelestia"
                             accentColor: desktopMenuWindow.buttonColor
-                            bgOpacity: ThemeBackend.elementOpacity
-                            textColor: ThemeBackend.text
+                            bgOpacity: desktopMenuWindow.rowBgOpacity
+                            textColor: desktopMenuWindow.rowTextColor
                             onClicked: {
                                 DesktopMenuController.hide();
                                 Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/hypr-mode-toggle.sh", "caelestia"]);

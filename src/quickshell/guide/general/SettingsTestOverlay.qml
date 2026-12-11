@@ -58,9 +58,9 @@ PanelWindow {
         width: switcherRow.implicitWidth + 16
         height: 44
         radius: 14
-        color: Qt.alpha(ThemeBackend.base, Math.max(0.82, ThemeBackend.elementOpacity))
-        border.width: 1
-        border.color: ThemeBackend.subtleBorder(0.14)
+        color: ThemeBackend.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, Math.max(0.82, ThemeBackend.elementOpacity))
+        border.width: ThemeBackend.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+        border.color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.subtleBorder(0.14)
         clip: true
 
         WallpaperBlur { z: -1; surfaceEnabled: overlay.visible }
@@ -83,11 +83,12 @@ PanelWindow {
                     width: chipRow.implicitWidth + 20
                     height: 32
                     radius: 10
-                    color: active ? Qt.alpha(ThemeBackend.mauve, 0.24)
+                    color: ThemeBackend.brutalUi ? (active ? ThemeBackend.mauve : (chipMa.containsMouse ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt))
+                        : (active ? Qt.alpha(ThemeBackend.mauve, 0.24)
                         : chipMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.65)
-                        : Qt.alpha(ThemeBackend.surface0, 0.5)
-                    border.width: 1
-                    border.color: active ? ThemeBackend.mauve : ThemeBackend.subtleBorder(0.08)
+                        : Qt.alpha(ThemeBackend.surface0, 0.5))
+                    border.width: ThemeBackend.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+                    border.color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : (active ? ThemeBackend.mauve : ThemeBackend.subtleBorder(0.08))
 
                     Row {
                         id: chipRow
@@ -98,7 +99,7 @@ PanelWindow {
                             text: modelData.icon
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: 14
-                            color: active ? ThemeBackend.mauve : ThemeBackend.text
+                            color: ThemeBackend.brutalUi ? (active ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (active ? ThemeBackend.mauve : ThemeBackend.text)
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
@@ -106,7 +107,7 @@ PanelWindow {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: 12
                             font.bold: active
-                            color: active ? ThemeBackend.mauve : ThemeBackend.text
+                            color: ThemeBackend.brutalUi ? (active ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (active ? ThemeBackend.mauve : ThemeBackend.text)
                         }
                     }
 

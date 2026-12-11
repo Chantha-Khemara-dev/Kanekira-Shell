@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import "../"
+import "../../"
 
 Item {
     id: root
@@ -22,6 +23,8 @@ Item {
 
     property real cornerRadius: height / 2
     property bool enabled: true
+
+    readonly property bool brutalUi: ThemeBackend.brutalUi
 
     property bool isDragging: false
     property real keyStep: (to - from) / 20
@@ -79,7 +82,9 @@ Item {
         id: bgTrack
         anchors.fill: parent
         radius: root.cornerRadius
-        color: glass.active ? "transparent" : root.backgroundColor
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+        border.color: ThemeBackend.brutalInk
+        color: glass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : root.backgroundColor)
         opacity: root.enabled ? 1.0 : 0.5
         clip: true
 
@@ -89,6 +94,7 @@ Item {
             id: glass
             anchors.fill: parent
             radius: parent.radius
+            allowed: !root.brutalUi
             tintColor: root.backgroundColor
             tintAmount: 0.22
             press: root.isDragging ? 0.35 : 0
@@ -112,11 +118,12 @@ Item {
                 height: parent.height
                 radius: root.cornerRadius
 
+                color: "transparent"
                 gradient: Gradient {
                     orientation: Gradient.Horizontal
-                    GradientStop { position: 0.0; color: root.gradColor1; Behavior on color { ColorAnimation { duration: 500 } } }
-                    GradientStop { position: 0.5; color: root.gradColor2; Behavior on color { ColorAnimation { duration: 500 } } }
-                    GradientStop { position: 1.0; color: root.gradColor3; Behavior on color { ColorAnimation { duration: 500 } } }
+                    GradientStop { position: 0.0; color: root.brutalUi ? root.gradColor1 : root.gradColor1; Behavior on color { ColorAnimation { duration: 500 } } }
+                    GradientStop { position: 0.5; color: root.brutalUi ? root.gradColor1 : root.gradColor2; Behavior on color { ColorAnimation { duration: 500 } } }
+                    GradientStop { position: 1.0; color: root.brutalUi ? root.gradColor1 : root.gradColor3; Behavior on color { ColorAnimation { duration: 500 } } }
                 }
             }
 
@@ -125,9 +132,37 @@ Item {
                 radius: root.cornerRadius
                 color: root.glowColor
                 opacity: root.glowOpacity * 0.2
-                visible: root.glowOpacity > 0
+                visible: !root.brutalUi && root.glowOpacity > 0
             }
         }
+    }
+
+    Rectangle {
+        visible: root.brutalUi
+        readonly property real thumb: root.height + 8
+        width: thumb
+        height: thumb
+        x: Math.max(-1, Math.min(root.width - width + 7, root.width * root.animPosition - width / 2)) + 3
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 3
+        radius: width / 2
+        color: ThemeBackend.brutalInk
+    }
+
+    // Brutal thumb: solid cream circle, ink border + hard offset shadow.
+    Rectangle {
+        visible: root.brutalUi
+        readonly property real thumb: root.height + 8
+        width: thumb
+        height: thumb
+        x: Math.max(-4, Math.min(root.width - width + 4, root.width * root.animPosition - width / 2))
+        anchors.verticalCenter: parent.verticalCenter
+        radius: width / 2
+        color: ThemeBackend.brutalCream
+        border.width: ThemeBackend.brutalBorderWidth
+        border.color: ThemeBackend.brutalInk
+        scale: root.isDragging ? 1.2 : 1.0
+        Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
     }
 
     GlassFill {
@@ -138,6 +173,7 @@ Item {
         x: Math.max(-4, Math.min(root.width - thumb + 4, root.width * root.animPosition - thumb / 2))
         anchors.verticalCenter: parent.verticalCenter
         radius: thumb / 2
+        allowed: !root.brutalUi
         tintColor: root.gradColor1
         tintAmount: 0.3
         shadow: 1

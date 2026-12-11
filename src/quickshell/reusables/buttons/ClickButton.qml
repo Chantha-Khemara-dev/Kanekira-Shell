@@ -7,8 +7,70 @@ import "../"
 Item {
     id: root
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
+    }
+
+    function _readBrutalFlag(rev) {
+        var _ = rev;
+        if (typeof Config === "undefined" || !Config) return false;
+        var opts = Config.options;
+        var raw;
+        if (opts) {
+            var gVal = (opts.general && opts.general.brutalUi !== undefined) ? opts.general.brutalUi : undefined;
+            var tVal = (opts.theme && opts.theme.brutalUi !== undefined) ? opts.theme.brutalUi : undefined;
+            raw = (gVal !== undefined) ? gVal : tVal;
+        }
+        if (raw === undefined && typeof Config.getSetting === "function") {
+            var gen = Config.getSetting("general", {}) || {};
+            var thm = Config.getSetting("theme", {}) || {};
+            raw = (gen.brutalUi !== undefined) ? gen.brutalUi : thm.brutalUi;
+        }
+        if (typeof raw === "function") {
+            try { raw = raw(); } catch (e) { raw = false; }
+        }
+        return Boolean(raw);
+    }
+
+    readonly property bool brutalUi: _readBrutalFlag(root.brutalCfgRev)
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: root.brutalUi ? 2 : 0
+    readonly property int brutalShadowOffset: root.brutalUi
+        ? ((btnMa.pressed && root.enabled) ? 1 : (root.isHoveredOrHighlighted ? 4 : 3))
+        : 0
+
+    readonly property color brutalBaseSurface: {
+        var a = String(root.accentColor).toLowerCase();
+        if (a.indexOf("ff6b6b") !== -1) return root.brutalCoral;
+        if (a.indexOf("4ecdc4") !== -1) return root.brutalTeal;
+        if (a.indexOf("a370f7") !== -1) return root.brutalPurple;
+        if (a.indexOf("fee440") !== -1) return root.brutalYellow;
+        return root.brutalCreamAlt;
+    }
+
+    readonly property color brutalBgColor: {
+        if (!root.enabled) return root.brutalCreamAlt;
+        if (btnMa.pressed) return root.brutalCoral;
+        if (root.action_highlight) return root.brutalYellow;
+        if (btnMa.containsMouse) return root.brutalYellow;
+        return root.brutalBaseSurface;
+    }
+
     property int horizontalPadding: 12
     property int cornerRadius: 10
+    readonly property real effectiveRadius: root.brutalUi ? Math.min(root.cornerRadius, 8) : root.cornerRadius
 
     property string buttonText: ""
     property string subText: ""
@@ -16,7 +78,7 @@ Item {
     property string iconFont: ThemeBackend.iconFont
     property int iconFontSize: 15
     property int textFontSize: 12
-    
+
     property int maxTextWidth: 0
     property int maxWidth: 0
     property int contentAlignment: Qt.AlignHCenter
@@ -60,25 +122,47 @@ Item {
 
     property real bgOpacity: 1.0
     property real glassTintScale: 1.0
-    readonly property color displayTextColor: (glass.active && (0.2126 * textColor.r + 0.7152 * textColor.g + 0.0722 * textColor.b) < 0.5) ? ThemeBackend.text : textColor
+    readonly property color displayTextColor: root.brutalUi
+        ? root.brutalInk
+        : ((glass.active && (0.2126 * textColor.r + 0.7152 * textColor.g + 0.0722 * textColor.b) < 0.5) ? ThemeBackend.text : textColor)
     function withBgOpacity(c) { return Qt.rgba(c.r, c.g, c.b, c.a * root.bgOpacity); }
+
+    Rectangle {
+        id: brutalShadow
+        visible: root.brutalUi
+        anchors.fill: parent
+        anchors.leftMargin: root.brutalShadowOffset
+        anchors.topMargin: root.brutalShadowOffset
+        anchors.rightMargin: -root.brutalShadowOffset
+        anchors.bottomMargin: -root.brutalShadowOffset
+        radius: root.effectiveRadius
+        color: root.brutalInk
+        scale: btnShape.scale
+        opacity: (root.enabled ? 1.0 : 0.45) * root.bgOpacity
+        z: -1
+    }
 
     Rectangle {
         id: btnShape
         anchors.fill: parent
-        radius: root.cornerRadius
-        clip: !glass.active
-        color: glass.active ? "transparent" : root.withBgOpacity((btnMa.pressed && root.enabled) ? Qt.darker(root.accentColor, 1.28) : (root.isHoveredOrHighlighted ? Qt.darker(root.accentColor, 1.14) : root.accentColor))
-        opacity: 1.0
+        radius: root.effectiveRadius
+        clip: root.brutalUi ? true : !glass.active
+        border.width: root.brutalUi ? root.brutalBorder : 0
+        border.color: root.brutalUi ? root.brutalInk : "transparent"
+        color: root.brutalUi
+            ? root.withBgOpacity(root.brutalBgColor)
+            : (glass.active ? "transparent" : root.withBgOpacity((btnMa.pressed && root.enabled) ? Qt.darker(root.accentColor, 1.28) : (root.isHoveredOrHighlighted ? Qt.darker(root.accentColor, 1.14) : root.accentColor)))
+        opacity: root.enabled ? 1.0 : 0.65
 
         GlassFill {
             id: glass
+            visible: !root.brutalUi
             anchors.fill: parent
             shadow: 1
             press: (btnMa.pressed && root.enabled) ? 1 : (root.isHoveredOrHighlighted ? 0.25 : 0)
             pulse: Math.min(1, root.flashOpacity * 2.5)
             Behavior on press { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-            radius: root.cornerRadius
+            radius: root.effectiveRadius
             tintColor: root.accentColor
             tintAmount: ((btnMa.pressed && root.enabled) ? 0.55 : (root.isHoveredOrHighlighted ? 0.42 : 0.3)) * root.bgOpacity * root.glassTintScale
             Behavior on tintAmount { NumberAnimation { duration: 150 } }
@@ -128,6 +212,7 @@ Item {
                             text: root.buttonIcon
                             font.family: root.iconFont
                             font.pixelSize: root.iconFontSize
+                            font.bold: root.brutalUi
                             color: root.displayTextColor
                             Layout.alignment: Qt.AlignVCenter
                         }
@@ -143,7 +228,7 @@ Item {
                                 visible: root.buttonText !== ""
                                 text: root.buttonText
                                 font.family: ThemeBackend.fontFamily
-                                font.weight: Font.Bold
+                                font.weight: root.brutalUi ? Font.Black : Font.Bold
                                 font.pixelSize: root.textFontSize
                                 color: root.displayTextColor
                                 horizontalAlignment: root.contentAlignment === Qt.AlignHCenter ? Text.AlignHCenter : I18n.textAlignment
@@ -157,9 +242,10 @@ Item {
                                 text: root.subText
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: Math.max(10, root.textFontSize - 6)
-                                color: root.displayTextColor
+                                font.weight: root.brutalUi ? Font.Bold : Font.Normal
+                                color: root.brutalUi ? root.brutalInkSub : root.displayTextColor
                                 horizontalAlignment: root.contentAlignment === Qt.AlignHCenter ? Text.AlignHCenter : I18n.textAlignment
-                                opacity: 0.75
+                                opacity: root.brutalUi ? 0.9 : 0.75
                                 elide: Text.ElideRight
                                 Layout.maximumWidth: Math.ceil(root.maxTextWidth > 0 ? Math.min(root.maxTextWidth, root.availableTextWidth) : root.availableTextWidth) + 2
                             }
@@ -171,14 +257,13 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: root.cornerRadius
-            color: "#ffffff"
+            radius: root.effectiveRadius
+            color: root.brutalUi ? root.brutalTeal : "#ffffff"
             opacity: root.flashOpacity
             visible: !glass.active && root.flashOpacity > 0.001
             PropertyAnimation on opacity { id: btnFlashAnim; to: 0; duration: 400; easing.type: Easing.OutExpo }
         }
     }
-
 
     MouseArea {
         id: btnMa

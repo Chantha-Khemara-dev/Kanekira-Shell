@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import "../"
+import "../reusables"
 
 Scope {
     id: root
@@ -405,14 +406,14 @@ Scope {
 
                                         Item { Layout.fillHeight: true }
 
-                                        Image {
+                                        ThemedIcon {
                                             id: bigIco
                                             Layout.alignment: Qt.AlignHCenter
                                             Layout.preferredWidth: root.s(58)
                                             Layout.preferredHeight: root.s(58)
-                                            source: itemTile.modelData.appClass ? Quickshell.iconPath(itemTile.modelData.appClass.toLowerCase(), true) : ""
+                                            iconName: itemTile.modelData.appClass ? itemTile.modelData.appClass.toLowerCase() : ""
                                             fillMode: Image.PreserveAspectFit
-                                            visible: status === Image.Ready
+                                            visible: bigIco.isReady
                                         }
 
                                         Text {

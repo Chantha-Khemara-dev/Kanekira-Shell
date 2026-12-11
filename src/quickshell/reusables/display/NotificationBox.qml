@@ -799,10 +799,10 @@ Item {
                                                     color: ThemeBackend.green
                                                 }
 
-                                                Image {
+                                                ThemedIcon {
                                                     id: groupHeaderIcon
                                                     anchors.fill: parent
-                                                    source: {
+                                                    iconName: {
                                                         if (groupWrapper.customType !== "default") return "";
                                                         let ic = "";
                                                         if (typeof icon !== "undefined" && icon) {
@@ -815,11 +815,11 @@ Item {
                                                                 ic = first.appIcon || first.icon || first.iconPath || "";
                                                             }
                                                         }
-                                                        return AppMatcher.iconSource(ic);
+                                                        return ic;
                                                     }
                                                     sourceSize: Qt.size(48, 48)
                                                     fillMode: Image.PreserveAspectFit
-                                                    visible: groupWrapper.customType === "default" && status === Image.Ready && source !== "" && !AppMatcher.iconMissing(source)
+                                                    visible: groupWrapper.customType === "default" && isReady && !AppMatcher.iconMissing(source)
                                                 }
 
                                                 Text {

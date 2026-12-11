@@ -25,14 +25,18 @@ Rectangle {
     Layout.fillWidth: true
     Layout.preferredWidth: 1
     implicitHeight: innerCol.implicitHeight + rootObj.s(16)
-    radius: ThemeBackend.borderRadius
+    radius: ThemeBackend.brutalUi ? rootObj.s(9) : ThemeBackend.borderRadius
+    border.width: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj.s(2))) : 0
+    border.color: ThemeBackend.brutalInk
     clip: true
 
-    color: ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed && tile.interactive
-        ? Qt.darker(ThemeBackend.surface0, 1.15)
-        : (selected
-            ? (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
-            : (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0)))
+    color: ThemeBackend.brutalUi
+        ? (tile.selected ? ThemeBackend.brutalCream : (mouse.pressed && tile.interactive ? Qt.darker(ThemeBackend.brutalCreamAlt, 1.05) : (hovered ? Qt.lighter(ThemeBackend.brutalCreamAlt, 1.04) : ThemeBackend.brutalCreamAlt)))
+        : (ThemeBackend.liquidGlass ? "transparent" : (mouse.pressed && tile.interactive
+            ? Qt.darker(ThemeBackend.surface0, 1.15)
+            : (selected
+                ? (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.30) : ThemeBackend.stepSurface(ThemeBackend.surface0, 1.24))
+                : (hovered ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.10) : ThemeBackend.surface0))))
     Behavior on color { ColorAnimation { duration: 150 } }
 
     scale: ((mouse.pressed && tile.interactive) ? 0.985 : (hovered ? 1.015 : 1.0)) * tile.popScale
@@ -40,6 +44,7 @@ Rectangle {
 
     GlassFill {
         id: glass
+        allowed: !ThemeBackend.brutalUi
         anchors.fill: parent
         radius: parent.radius
         tintColor: ThemeBackend.surface0
@@ -341,7 +346,7 @@ Rectangle {
             font.family: ThemeBackend.fontFamily
             font.pixelSize: tile.rootObj.s(13)
             font.weight: Font.Bold
-            color: ThemeBackend.text
+            color: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.text
             elide: Text.ElideRight
         }
     }

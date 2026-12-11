@@ -9,9 +9,61 @@ Item {
     implicitWidth: root.maxWidth > 0 ? Math.min(desiredWidth, root.maxWidth) : desiredWidth
     implicitHeight: 56
 
+    property int brutalCfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.brutalCfgRev++; }
+        function onSettingsLoaded() { root.brutalCfgRev++; }
+        function onRawSettingsChanged() { root.brutalCfgRev++; }
+    }
+
+    readonly property bool brutalUi: {
+        void root.brutalCfgRev;
+        if (typeof Config === "undefined" || !Config) return false;
+        var opts = Config.options;
+        var raw;
+        if (opts) {
+            var gVal = (opts.general && opts.general.brutalUi !== undefined) ? opts.general.brutalUi : undefined;
+            var tVal = (opts.theme && opts.theme.brutalUi !== undefined) ? opts.theme.brutalUi : undefined;
+            raw = (gVal !== undefined) ? gVal : tVal;
+        }
+        if (raw === undefined && typeof Config.getSetting === "function") {
+            var gen = Config.getSetting("general", {}) || {};
+            var thm = Config.getSetting("theme", {}) || {};
+            raw = (gen.brutalUi !== undefined) ? gen.brutalUi : thm.brutalUi;
+        }
+        if (typeof raw === "function") {
+            try { raw = raw(); } catch (e) { raw = false; }
+        }
+        return Boolean(raw);
+    }
+
+    readonly property color brutalInk: "#141417"
+    readonly property color brutalInkSub: "#3d352e"
+    readonly property color brutalCream: ThemeBackend.brutalCream
+    readonly property color brutalCreamAlt: ThemeBackend.brutalCreamAlt
+    readonly property color brutalYellow: "#fee440"
+    readonly property color brutalPurple: "#a370f7"
+    readonly property color brutalTeal: "#4ecdc4"
+    readonly property color brutalCoral: "#ff6b6b"
+    readonly property int brutalBorder: 2
+    readonly property int brutalShadowOffset: root.brutalUi
+        ? (root.isTriggered ? 1 : (btnMa.pressed ? 2 : (root.isHoveredOrHighlighted ? 4 : 3)))
+        : 0
+
+    readonly property color brutalFillAccent: {
+        var a = String(root.accentColor).toLowerCase();
+        if (a.indexOf("ff6b6b") !== -1) return root.brutalCoral;
+        if (a.indexOf("4ecdc4") !== -1) return root.brutalTeal;
+        if (a.indexOf("a370f7") !== -1) return root.brutalPurple;
+        if (a.indexOf("fee440") !== -1) return root.brutalYellow;
+        return root.brutalYellow;
+    }
+
     property int horizontalPadding: 30
     property int cornerRadius: 12
-    readonly property real effectiveRadius: Math.max(0, Math.min(root.cornerRadius, Math.min(width > 0 ? width : desiredWidth, height > 0 ? height : implicitHeight) / 2))
+    readonly property real effectiveRadius: Math.max(0, Math.min(root.brutalUi ? Math.min(root.cornerRadius, 9) : root.cornerRadius, Math.min(width > 0 ? width : desiredWidth, height > 0 ? height : implicitHeight) / 2))
 
     property string buttonText: ""
     property string subText: ""
@@ -33,6 +85,22 @@ Item {
     property int fillDuration: 800
     property int autoResetTimeout: 1200
     property bool action_highlight: false
+
+    readonly property color activeRestTextColor: root.brutalUi
+        ? root.brutalInk
+        : root.restTextColor
+
+    readonly property color activeHoverTextColor: root.brutalUi
+        ? root.brutalInk
+        : root.textColor
+
+    readonly property color activeFilledTextColor: root.brutalUi
+        ? root.brutalInk
+        : root.filledTextColor
+
+    readonly property color activeAccentColor: root.brutalUi
+        ? root.brutalFillAccent
+        : root.accentColor
 
     property real iconTextWidth: buttonIcon !== "" ? iconFontSize : 0
     property real textColWidth: Math.max(buttonText !== "" ? buttonText.length * (textFontSize * 0.6) : 0, subText !== "" ? subText.length * (textFontSize * 0.4) : 0)
@@ -66,7 +134,7 @@ Item {
 
     component ButtonContent : Item {
         id: bRoot
-        property color contentTextColor: root.accentColor
+        property color contentTextColor: root.activeRestTextColor
         property real currentFill: 0.0
 
         implicitWidth: contentRow.implicitWidth
@@ -91,6 +159,7 @@ Item {
                 text: root.buttonIcon
                 font.family: ThemeBackend.iconFont
                 font.pixelSize: root.iconFontSize
+                font.bold: root.brutalUi
                 color: bRoot.contentTextColor
                 Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -122,7 +191,7 @@ Item {
                     visible: I18n.rtl && root.buttonText !== ""
                     text: root.buttonText
                     font.family: ThemeBackend.fontFamily
-                    font.weight: Font.Bold
+                    font.weight: root.brutalUi ? Font.Black : Font.Bold
                     font.pixelSize: root.textFontSize
                     color: bRoot.contentTextColor
                     horizontalAlignment: root.contentAlignment === Qt.AlignHCenter ? Text.AlignHCenter : I18n.textAlignment
@@ -201,7 +270,7 @@ Item {
                                 anchors.centerIn: parent
                                 text: charSlot.modelData === " " ? "\u00A0" : charSlot.modelData
                                 font.family: ThemeBackend.fontFamily
-                                font.weight: Font.Bold
+                                font.weight: root.brutalUi ? Font.Black : Font.Bold
                                 font.pixelSize: root.textFontSize
                                 color: bRoot.contentTextColor
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -231,9 +300,10 @@ Item {
                     text: root.subText
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: Math.max(10, root.textFontSize - 6)
+                    font.weight: root.brutalUi ? Font.Bold : Font.Normal
                     color: bRoot.contentTextColor
                     horizontalAlignment: root.contentAlignment === Qt.AlignHCenter ? Text.AlignHCenter : I18n.textAlignment
-                    opacity: 0.8
+                    opacity: root.brutalUi ? 0.9 : 0.8
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     property real subTextXInBRoot: contentRow.x + textCol.x + subTextItem.x + (subTextItem.width / 2)
@@ -259,18 +329,23 @@ Item {
     Rectangle {
         id: cardShadow
         anchors.fill: parent
-        anchors.topMargin: 2
-        anchors.bottomMargin: -2
+        anchors.leftMargin: root.brutalUi ? root.brutalShadowOffset : 0
+        anchors.topMargin: root.brutalUi ? root.brutalShadowOffset : 2
+        anchors.rightMargin: root.brutalUi ? -root.brutalShadowOffset : 0
+        anchors.bottomMargin: root.brutalUi ? -root.brutalShadowOffset : -2
         radius: root.effectiveRadius
-        color: Qt.rgba(0, 0, 0, 0.14)
-        scale: btnShape.scale
-        opacity: root.isTriggered ? 0.06 : (root.isHoveredOrHighlighted ? 0.24 : 0.14)
+        color: root.brutalUi ? root.brutalInk : Qt.rgba(0, 0, 0, 0.14)
+        scale: root.brutalUi ? 1.0 : btnShape.scale
+        opacity: root.brutalUi
+            ? (root.isTriggered ? 0.45 : 1.0) * root.bgOpacity
+            : (root.isTriggered ? 0.06 : (root.isHoveredOrHighlighted ? 0.24 : 0.14))
         z: -2
         Behavior on opacity { NumberAnimation { duration: 150 } }
     }
 
     Rectangle {
         id: cardGlowShadow
+        visible: !root.brutalUi && opacity > 0.001
         anchors.fill: parent
         anchors.topMargin: 2
         anchors.bottomMargin: -2
@@ -278,7 +353,6 @@ Item {
         color: root.accentColor
         scale: btnShape.scale
         opacity: root.isHoveredOrHighlighted && !root.isTriggered ? 0.18 : 0.0
-        visible: opacity > 0.001
         z: -2
         Behavior on opacity { NumberAnimation { duration: 250 } }
     }
@@ -287,13 +361,18 @@ Item {
         id: btnShape
         anchors.fill: parent
         radius: root.effectiveRadius
-        clip: !glass.active
-        color: glass.active ? "transparent" : Qt.alpha(root.isHoveredOrHighlighted ? root.hoverColor : root.baseColor, Math.min(1, root.bgOpacity * (root.isHoveredOrHighlighted ? root.hoverColor.a : root.baseColor.a)))
+        clip: root.brutalUi ? true : !glass.active
+        border.width: root.brutalUi ? root.brutalBorder : 0
+        border.color: root.brutalUi ? root.brutalInk : "transparent"
+        color: root.brutalUi
+            ? Qt.alpha(root.isHoveredOrHighlighted ? root.brutalCreamAlt : root.brutalCream, Math.min(1, root.bgOpacity))
+            : (glass.active ? "transparent" : Qt.alpha(root.isHoveredOrHighlighted ? root.hoverColor : root.baseColor, Math.min(1, root.bgOpacity * (root.isHoveredOrHighlighted ? root.hoverColor.a : root.baseColor.a))))
 
         Behavior on color { ColorAnimation { duration: 150 } }
 
         GlassFill {
             id: glass
+            visible: !root.brutalUi
             anchors.fill: parent
             shadow: 1
             press: (btnMa.pressed && !root.isTriggered) ? 0.6 + 0.4 * root.fillLevel : (root.isHoveredOrHighlighted ? 0.25 : 0)
@@ -333,13 +412,13 @@ Item {
             sourceComponent: Component {
                 FluidWave {
                     anchors.fill: parent
-                    radius: root.cornerRadius
+                    radius: root.effectiveRadius
                     fillLevel: root.fillLevel
                     waveAmp: btnShape.waveAmp
                     phase: btnShape.wavePhase
                     vertical: root.vertical ? 1.0 : 0.0
-                    color1: Qt.darker(root.accentColor, 1.15)
-                    color2: root.accentColor
+                    color1: root.brutalUi ? Qt.darker(root.activeAccentColor, 1.12) : Qt.darker(root.accentColor, 1.15)
+                    color2: root.activeAccentColor
                 }
             }
         }
@@ -374,7 +453,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: root.effectiveRadius
-            color: "#ffffff"
+            color: root.brutalUi ? root.brutalTeal : "#ffffff"
             opacity: root.flashOpacity
             visible: !glass.active && root.flashOpacity > 0.001
             PropertyAnimation on opacity { id: btnFlashAnim; to: 0; duration: 400; easing.type: Easing.OutExpo }
@@ -387,7 +466,7 @@ Item {
                 ButtonContent {
                     width: btnShape.width
                     height: btnShape.height
-                    contentTextColor: root.isHoveredOrHighlighted ? root.textColor : root.restTextColor
+                    contentTextColor: root.isHoveredOrHighlighted ? root.activeHoverTextColor : root.activeRestTextColor
                     currentFill: root.fillLevel
                 }
             }
@@ -399,7 +478,7 @@ Item {
             sourceComponent: Component {
                 WaveClip {
                     anchors.fill: parent
-                    radius: root.cornerRadius
+                    radius: root.effectiveRadius
                     fillLevel: root.fillLevel
                     waveAmp: btnShape.waveAmp
                     phase: btnShape.wavePhase
@@ -408,7 +487,7 @@ Item {
                     ButtonContent {
                         width: btnShape.width
                         height: btnShape.height
-                        contentTextColor: root.filledTextColor
+                        contentTextColor: root.activeFilledTextColor
                         currentFill: root.fillLevel
                     }
                 }

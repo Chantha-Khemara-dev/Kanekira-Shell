@@ -40,6 +40,8 @@ Item {
     property color activeTextColor: ThemeBackend.onColor(accentColor)
     property color subTextColor: ThemeBackend.subtext0
 
+    readonly property bool brutalUi: ThemeBackend.brutalUi
+
     property real cornerRadius: ThemeBackend.clampedBorderRadius
     property int fontPixelSize: 11
     property int iconSize: 16
@@ -360,9 +362,9 @@ Item {
         // borderColor was declared (and passed by callers) but never drawn,
         // so dropdowns rendered as flat, borderless boxes that visually
         // disappeared into dark surfaces.
-        border.width: 1
-        border.color: root.borderColor
-        color: glass.active ? "transparent" : ((root.isOpen || root.isHoveredOrHighlighted) ? root.hoverColor : root.baseColor)
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+        border.color: root.brutalUi ? ThemeBackend.brutalInk : root.borderColor
+        color: glass.active ? "transparent" : (root.brutalUi ? ((root.isOpen || root.isHoveredOrHighlighted) ? ThemeBackend.brutalCream : ThemeBackend.brutalCreamAlt) : ((root.isOpen || root.isHoveredOrHighlighted) ? root.hoverColor : root.baseColor))
         opacity: root.enabled ? 1.0 : 0.5
 
         Behavior on color { ColorAnimation { duration: 150 } }
@@ -372,6 +374,7 @@ Item {
             id: glass
             anchors.fill: parent
             radius: parent.radius
+            allowed: !root.brutalUi
             tintColor: (root.isOpen || root.isHoveredOrHighlighted) ? root.hoverColor : root.baseColor
             tintAmount: (root.isOpen || root.isHoveredOrHighlighted) ? 0.36 : 0.26
             press: btnMa.pressed ? 1 : (root.isOpen ? 0.5 : (root.isHoveredOrHighlighted ? 0.2 : 0))
@@ -401,7 +404,7 @@ Item {
                     text: root.currentValue !== "" ? root.currentValue : root.placeholderText
                     font.family: root.useOptionAsFontFamily && root.currentValue !== "" ? root.currentValue : root.fontFamily
                     font.pixelSize: root.fontPixelSize
-                    color: root.textColor
+                    color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                     horizontalAlignment: I18n.textAlignment
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
@@ -419,7 +422,7 @@ Item {
                         text: root.placeholderText
                         font.family: root.fontFamily
                         font.pixelSize: root.fontPixelSize
-                        color: root.subTextColor
+                        color: root.brutalUi ? ThemeBackend.brutalInkSub : root.subTextColor
                         opacity: (innerInput.text.length === 0 && charModel.count === 0) ? 0.45 : 0.0
                         anchors.verticalCenter: parent.verticalCenter
                         Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -494,7 +497,7 @@ Item {
                             Text {
                                 anchors.centerIn: parent
                                 text: model.char
-                                color: root.textColor
+                                color: root.brutalUi ? ThemeBackend.brutalInk : root.textColor
                                 font.family: root.fontFamily
                                 font.pixelSize: root.fontPixelSize
                             }
@@ -631,7 +634,7 @@ Item {
                         width: chevronWrapper.dotSize
                         height: chevronWrapper.dotSize
                         radius: width / 2
-                        color: root.iconColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.iconColor
                         antialiasing: true
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
@@ -644,7 +647,7 @@ Item {
                         radius: height / 2
                         transformOrigin: Item.Left
                         rotation: 40
-                        color: root.iconColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.iconColor
                         antialiasing: true
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
@@ -657,7 +660,7 @@ Item {
                         radius: height / 2
                         transformOrigin: Item.Left
                         rotation: -40
-                        color: root.iconColor
+                        color: root.brutalUi ? ThemeBackend.brutalInk : root.iconColor
                         antialiasing: true
                         Behavior on color { ColorAnimation { duration: 150 } }
                     }
@@ -747,7 +750,9 @@ Item {
             background: Rectangle {
                 id: popupBg
                 radius: Math.min(root.cornerRadius, 16)
-                color: popupGlass.active ? "transparent" : root.dropdownColor
+                border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
+                border.color: ThemeBackend.brutalInk
+                color: popupGlass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCream : root.dropdownColor)
                 layer.enabled: !ThemeBackend.liquidGlass
                 property var glassBackdropItem: root.glassBackdrop
 
@@ -755,6 +760,7 @@ Item {
                     id: popupGlass
                     anchors.fill: parent
                     radius: parent.radius
+                    allowed: !root.brutalUi
                     backdropOverride: root.glassBackdrop
                     followBackdropHover: false
                     tintColor: root.dropdownColor
@@ -955,7 +961,7 @@ Item {
                     }
                     Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutQuint } }
 
-                    color: delegateGlass.active ? "transparent" : (root.currentIndex === realIndex ? (ThemeBackend.liquidGlass ? Qt.alpha(root.accentColor, 0.28) : root.accentColor) : ((itemMa.pressed && !hoverLens.glassActive) ? Qt.darker(root.hoverColor, 1.1) : ((itemMa.containsMouse && !hoverLens.glassActive) ? root.hoverColor : "transparent")))
+                    color: delegateGlass.active ? "transparent" : (root.brutalUi ? (root.currentIndex === realIndex ? root.accentColor : ((itemMa.pressed && !hoverLens.glassActive) ? Qt.darker(ThemeBackend.brutalCreamAlt, 1.08) : ((itemMa.containsMouse && !hoverLens.glassActive) ? ThemeBackend.brutalCreamAlt : "transparent"))) : (root.currentIndex === realIndex ? (ThemeBackend.liquidGlass ? Qt.alpha(root.accentColor, 0.28) : root.accentColor) : ((itemMa.pressed && !hoverLens.glassActive) ? Qt.darker(root.hoverColor, 1.1) : ((itemMa.containsMouse && !hoverLens.glassActive) ? root.hoverColor : "transparent"))))
                     Behavior on color { ColorAnimation { duration: 150 } }
 
                     scale: itemMa.pressed ? 0.96 : ((itemMa.containsMouse && !hoverLens.glassActive) ? 1.02 : 1.0)
@@ -971,7 +977,7 @@ Item {
                         id: delegateGlass
                         anchors.fill: parent
                         radius: parent.radius
-                        allowed: delegateRect.isSelected || (itemMa.containsMouse && !hoverLens.glassActive)
+                        allowed: !root.brutalUi && (delegateRect.isSelected || (itemMa.containsMouse && !hoverLens.glassActive))
                         forceClear: true
                         backdropOverride: delegateRect.glassBackdropItem
                         followBackdropHover: false
@@ -1000,7 +1006,7 @@ Item {
                         text: modelData
                         font.family: root.useOptionAsFontFamily ? modelData : root.fontFamily
                         font.pixelSize: root.fontPixelSize
-                        color: (delegateRect.isSelected && !delegateGlass.active && !ThemeBackend.liquidGlass) ? root.activeTextColor : root.textColor
+                        color: root.brutalUi ? (delegateRect.isSelected ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInk) : ((delegateRect.isSelected && !delegateGlass.active && !ThemeBackend.liquidGlass) ? root.activeTextColor : root.textColor)
                         elide: Text.ElideRight
                         verticalAlignment: Text.AlignVCenter
                         Behavior on color { ColorAnimation { duration: 150 } }
