@@ -237,6 +237,8 @@ Item {
             "apps/scalable/" + n + ".svg", "apps/scalable/" + n + ".png",
             "apps/" + n + ".svg", "apps/" + n + ".png",
             "48x48/apps/" + n + ".svg", "48x48/apps/" + n + ".png",
+            "apps/48/" + n + ".svg", "apps/32/" + n + ".svg",
+            "32x32/apps/" + n + ".svg", "32x32/apps/" + n + ".png",
             "256x256/apps/" + n + ".svg", "256x256/apps/" + n + ".png",
             "128x128/apps/" + n + ".svg", "128x128/apps/" + n + ".png"
         ];
