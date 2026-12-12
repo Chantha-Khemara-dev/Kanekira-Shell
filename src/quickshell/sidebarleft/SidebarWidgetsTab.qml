@@ -230,7 +230,7 @@ Flickable {
             border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.22)
             gradient: Gradient {
                 GradientStop { position: 0.0; color: root.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.mauve, ThemeBackend.liquidGlass ? 0.14 : 0.16) }
-                GradientStop { position: 1.0; color: root.isBrutal ? ThemeBackend.brutalCream : root.surfaceFill(1) }
+                GradientStop { position: 1.0; color: root.isBrutal ? "#ffffff" : root.surfaceFill(1) }
             }
 
             // Neo-brutal hard offset shadow (brutal only)
@@ -498,7 +498,7 @@ Flickable {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(11)
                         font.bold: true
-                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                        color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                     }
 
                     Rectangle {
@@ -574,7 +574,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(9)
                                     font.bold: modelData.isToday
-                                    color: modelData.isToday ? ThemeBackend.crust : (root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
+                                    color: modelData.isToday ? (root.isBrutal ? "#ffffff" : ThemeBackend.crust) : (root.isBrutal ? (dayHov.containsMouse ? ThemeBackend.brutalInkSub : ThemeBackend.brutalOnCreamSub) : ThemeBackend.subtext0)
                                 }
                                 Text {
                                     Layout.alignment: Qt.AlignHCenter
@@ -582,7 +582,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(13)
                                     font.bold: modelData.isToday
-                                    color: modelData.isToday ? ThemeBackend.crust : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
+                                    color: modelData.isToday ? (root.isBrutal ? "#ffffff" : ThemeBackend.crust) : (root.isBrutal ? (dayHov.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalOnCream) : ThemeBackend.text)
                                 }
                             }
 
@@ -620,7 +620,7 @@ Flickable {
                     font.pixelSize: root.s(9)
                     font.bold: true
                     font.letterSpacing: 1.0
-                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
                 }
                 Item { Layout.fillWidth: true }
                 Text {
@@ -718,7 +718,7 @@ Flickable {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(12.5)
                                     font.bold: true
-                                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                                 }
 
                                 Item { Layout.fillWidth: true }
@@ -803,7 +803,7 @@ Flickable {
                     font.pixelSize: root.s(9)
                     font.bold: true
                     font.letterSpacing: 1.0
-                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
                 }
             }
 
@@ -928,7 +928,7 @@ Flickable {
                     font.pixelSize: root.s(9)
                     font.bold: true
                     font.letterSpacing: 1.0
-                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
                 }
                 Item { Layout.fillWidth: true }
 
@@ -1077,7 +1077,7 @@ Flickable {
                         font.pixelSize: root.s(9)
                         font.bold: true
                         font.letterSpacing: 1.0
-                        color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                        color: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
                     }
                     Item { Layout.fillWidth: true }
                     Text {
@@ -1096,7 +1096,7 @@ Flickable {
                         id: quickNoteEdit
                         placeholderText: "Type a quick note…"
                         placeholderTextColor: ThemeBackend.overlay0
-                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                        color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(12)
                         selectionColor: Qt.alpha(ThemeBackend.mauve, 0.35)

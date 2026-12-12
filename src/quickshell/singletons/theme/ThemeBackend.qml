@@ -179,6 +179,14 @@ Item {
         return Qt.tint(rgbMix, Qt.alpha(pastel, 0.82));
     }
     readonly property color brutalCreamAlt: Qt.darker(brutalCream, 1.05)
+    // Text on brutalCream/brutalCreamAlt fills (incl. the brutal sidebar
+    // panel itself): cream follows the preset hue and goes dark in dark
+    // presets, so flip ink -> white when cream luminance drops below the
+    // same 0.45 raw-weighted threshold used elsewhere for accent text.
+    readonly property color brutalOnCream: (0.2126 * brutalCream.r + 0.7152 * brutalCream.g + 0.0722 * brutalCream.b) > 0.45 ? brutalInk : "#ffffff"
+    readonly property color brutalOnCreamSub: (0.2126 * brutalCream.r + 0.7152 * brutalCream.g + 0.0722 * brutalCream.b) > 0.45 ? brutalInkSub : Qt.rgba(1, 1, 1, 0.72)
+    readonly property color brutalOnCreamAlt: (0.2126 * brutalCreamAlt.r + 0.7152 * brutalCreamAlt.g + 0.0722 * brutalCreamAlt.b) > 0.45 ? brutalInk : "#ffffff"
+    readonly property color brutalOnCreamAltSub: (0.2126 * brutalCreamAlt.r + 0.7152 * brutalCreamAlt.g + 0.0722 * brutalCreamAlt.b) > 0.45 ? brutalInkSub : Qt.rgba(1, 1, 1, 0.72)
     readonly property color brutalYellow: "#fee440"
     readonly property color brutalPurple: "#a370f7"
     readonly property color brutalTeal: "#4ecdc4"

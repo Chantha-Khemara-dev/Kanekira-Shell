@@ -379,13 +379,13 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(13)
                     font.weight: root.isBrutal ? Font.Black : Font.Bold
-                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                 }
                 Text {
                     text: "Live translation · Right-click for menu"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(9)
-                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                    color: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
                     elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
@@ -751,9 +751,9 @@ Item {
                         readOnly: true
                         text: root.loading ? "Translating…" : root.translatedText
                         placeholderText: "Translation will appear here…"
-                        placeholderTextColor: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0
+                        placeholderTextColor: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.overlay0
                         color: root.isBrutal
-                            ? (root.hasError ? ThemeBackend.brutalCoral : (root.loading ? ThemeBackend.brutalInkSub : ThemeBackend.brutalInk))
+                            ? (root.hasError ? ThemeBackend.brutalCoral : (root.loading ? ThemeBackend.brutalOnCreamSub : ThemeBackend.brutalOnCream))
                             : (root.hasError ? ThemeBackend.red : (root.loading ? ThemeBackend.subtext0 : ThemeBackend.text))
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(13.5)
@@ -856,7 +856,7 @@ Item {
             implicitHeight: root.s(28)
             radius: root.isBrutal ? root.s(5) : root.s(7)
             color: root.isBrutal
-                ? (ciMa.containsMouse ? ThemeBackend.brutalYellow : "transparent")
+                ? (ciMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
                 : (ciMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.85) : "transparent")
 
             RowLayout {
@@ -961,7 +961,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(10.5)
                     font.bold: true
-                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                 }
                 Rectangle {
                     Layout.preferredWidth: root.s(22)
@@ -1023,7 +1023,7 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(8)
                                     font.bold: true
-                                    color: root.isBrutal ? ThemeBackend.brutalInk : (selected ? ThemeBackend.text : ThemeBackend.subtext1)
+                                    color: root.isBrutal ? (selected ? ThemeBackend.brutalInk : ThemeBackend.brutalOnCream) : (selected ? ThemeBackend.text : ThemeBackend.subtext1)
                                 }
                             }
                             Text {

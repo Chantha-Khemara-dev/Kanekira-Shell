@@ -590,7 +590,7 @@ PanelWindow {
                                             text: tabBtn.modelData.icon
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: root.s(15)
-                                            color: (tabBtn.active && Festive.onFor("sidebar")) ? Festive.cream : (root.isBrutal ? (tabBtn.active || tabMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)))
+                                            color: (tabBtn.active && Festive.onFor("sidebar")) ? Festive.cream : (root.isBrutal ? (tabBtn.active || tabMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalOnCreamAltSub) : (tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)))
                                             horizontalAlignment: Text.AlignHCenter
                                             verticalAlignment: Text.AlignVCenter
                                         }
@@ -654,7 +654,7 @@ PanelWindow {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(13)
                                 font.bold: true
-                                color: root.editingSidebarTabs ? (root.isBrutal ? "#ffffff" : ThemeBackend.crust) : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0)
+                                color: root.editingSidebarTabs ? (root.isBrutal ? "#ffffff" : ThemeBackend.crust) : (root.isBrutal ? (editTabsMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalOnCreamAltSub) : ThemeBackend.subtext0)
                             }
 
                             MouseArea {
@@ -747,12 +747,12 @@ PanelWindow {
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: root.s(10)
                                         font.bold: enabledTab
-                                        color: enabledTab ? ThemeBackend.text : ThemeBackend.subtext0
+                                        color: enabledTab ? (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text) : ThemeBackend.subtext0
                                     }
                                     Text {
                                         text: enabledTab ? "✕" : "＋"
                                         font.pixelSize: root.s(9)
-                                        color: enabledTab ? ThemeBackend.subtext0 : ThemeBackend.mauve
+                                        color: enabledTab ? (root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0) : ThemeBackend.mauve
                                     }
                                 }
 

@@ -1010,7 +1010,7 @@ Item {
                     id: renameInput
                     Layout.fillWidth: true
                     text: root.currentSessionObj ? root.currentSessionObj.title : ""
-                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(11)
                     selectByMouse: true
@@ -1072,7 +1072,7 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(11)
                         font.bold: true
-                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                        color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                         Layout.fillWidth: true
                     }
                     Rectangle {
@@ -1120,7 +1120,7 @@ Item {
                         radius: root.isBrutal ? root.s(6) : root.s(7)
                         readonly property bool isCur: index === root.currentSession
                         color: root.isBrutal
-                            ? (isCur ? ThemeBackend.brutalYellow : (rowSessMa.containsMouse ? ThemeBackend.brutalCreamAlt : "#ffffff"))
+                            ? (isCur ? ThemeBackend.brutalYellow : (rowSessMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff"))
                             : (isCur ? Qt.alpha(ThemeBackend.mauve, 0.2) : (rowSessMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.45)))
                         border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
                         border.color: ThemeBackend.brutalInk
@@ -1206,7 +1206,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(11)
                     font.weight: Font.Bold
-                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1
+                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.subtext1
                 }
 
                 Flow {
@@ -1301,7 +1301,7 @@ Item {
                             : (root.ocModels.length + " models" + (root.ocSearch !== "" ? " · " + root.filteredOcModels.length + " match" : ""))
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(9)
-                        color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                        color: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
                     }
 
                     ListView {
@@ -1318,7 +1318,7 @@ Item {
                             width: ListView.view.width
                             implicitHeight: root.s(32)
                             color: root.isBrutal
-                                ? (ocModelMa.containsMouse ? ThemeBackend.brutalYellow : (root.ocSelectedModel === modelData.id ? "#ffffff" : "transparent"))
+                                ? (ocModelMa.containsMouse ? ThemeBackend.brutalYellow : (root.ocSelectedModel === modelData.id ? "#ffffff" : "#ffffff"))
                                 : (ocModelMa.containsMouse
                                     ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.9)
                                     : "transparent")
@@ -1517,7 +1517,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(13)
                     font.weight: root.isBrutal ? Font.Black : Font.Bold
-                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                 }
 
                 GridLayout {
@@ -1604,7 +1604,7 @@ Item {
                             font.pixelSize: root.s(9.5)
                             font.bold: true
                             color: root.isBrutal
-                                ? (msgItem.mine ? ThemeBackend.brutalPurple : ThemeBackend.brutalInkSub)
+                                ? (msgItem.mine ? ThemeBackend.brutalPurple : ThemeBackend.brutalOnCreamSub)
                                 : (msgItem.mine ? ThemeBackend.mauve : ThemeBackend.subtext0)
                         }
 
@@ -2020,13 +2020,13 @@ Item {
                     wrapMode: TextArea.Wrap
                     selectByMouse: true
                     background: null
-                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalOnCream : ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(13.5)
                     placeholderText: root.editingIndex >= 0
                         ? "Edit your message… (Enter to resend, Esc to cancel)"
                         : "Ask anything… (Enter to send, Shift+Enter for new line)"
-                    placeholderTextColor: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                    placeholderTextColor: root.isBrutal ? ThemeBackend.brutalOnCreamSub : ThemeBackend.subtext0
 
                     Keys.onEscapePressed: event => {
                         if (root.editingIndex >= 0) {
@@ -2250,7 +2250,7 @@ Item {
                     Layout.preferredHeight: root.s(28)
                     radius: root.isBrutal ? root.s(5) : root.s(7)
                     color: root.isBrutal
-                        ? (miMa.containsMouse ? ThemeBackend.brutalYellow : "transparent")
+                        ? (miMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
                         : (miMa.containsMouse ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18) : "transparent")
 
                     RowLayout {
