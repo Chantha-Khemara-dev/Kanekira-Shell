@@ -6,11 +6,16 @@ import Quickshell.Io
 import "../"
 import "../reusables"
 
-// Servers tab: manage Docker daemon + MySQL / MSSQL containers.
-// Design-first tab: every action shells out to the docker CLI and
-// degrades gracefully (daemon off / docker missing / not created).
-// Defaults below are dev defaults — change passwords/ports here
-// before using them for anything real.
+// Servers tab: manage database engines on this machine.
+// Auto-detects, per engine (MySQL/MariaDB, MSSQL, PostgreSQL):
+//   - a native systemd service (mysql/mariadb, mssql-server, postgresql)
+//   - or a Docker container (ours: serp-mysql/serp-mssql/serp-postgres,
+//     or any container whose image matches the engine)
+// Only engines actually detected are shown; when the Docker daemon
+// is up, undetected engines offer one-click container creation.
+// Re-probes every 4s while visible, so start/stop shows live.
+// Container-create defaults below are dev defaults — change
+// passwords/ports here before using them for anything real.
 Flickable {
     id: root
     property var sidebarRoot: null
@@ -31,44 +36,97 @@ Flickable {
     property bool busy: false
     property int refreshTick: 0
 
-    readonly property var services: [
-        { "id": "mysql", "container": "serp-mysql",
-          "runCmd": "docker run -d --name serp-mysql --restart unless-stopped -e MYSQL_ROOT_PASSWORD=serpantinum -p 3306:3306 mysql:8.0" },
-        { "id": "mssql", "container": "serp-mssql",
-          "runCmd": "docker run -d --name serp-mssql --restart unless-stopped -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Serpantinum1!' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest" }
-    ]
+    property var natives: ({})
 
-    function svcState(container) {
+    readonly property var services: [
+        { "id": "mysql", "container": "serp-mysql", "port": 3306,
+          "runCmd": "docker run -d --name serp-mysql --restart unless-stopped -e MYSQL_ROOT_PASSWORD=serpantinum -p 3306:3306 mysql:8.0" },
+        { "id": "mssql", "container": "serp-mssql", "port": 1433,
+          "runCmd": "docker run -d --name serp-mssql --restart unless-stopped -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD='Serpantinum1!' -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest" },
+        { "id": "postgres", "container": "serp-postgres", "port": 5432,
+          "runCmd": "docker run -d --name serp-postgres --restart unless-stopped -e POSTGRES_PASSWORD=serpantinum -p 5432:5432 postgres:16-alpine" }
+    ]
+    readonly property var defaultServices: ({ "mysql": "mysql", "mssql": "mssql-server", "postgres": "postgresql" })
+
+    function serviceOf(id) {
+        for (let i = 0; i < services.length; i++) if (services[i].id === id) return services[i];
+        return null;
+    }
+    function nativeOf(id) { return natives[id] || null; }
+    function containerOf(id) {
+        const svc = serviceOf(id);
+        if (svc && containers[svc.container]) return containers[svc.container];
+        for (const name in containers) {
+            const img = String(containers[name].image || "").toLowerCase();
+            if (id === "mysql" && (img.indexOf("mysql") >= 0 || img.indexOf("mariadb") >= 0)) return containers[name];
+            if (id === "mssql" && (img.indexOf("mssql/server") >= 0 || img.indexOf("sqlservr") >= 0)) return containers[name];
+            if (id === "postgres" && img.indexOf("postgres") >= 0) return containers[name];
+        }
+        return null;
+    }
+    // "native" (systemd service wins) | "docker" | "none"
+    function engineSource(id) {
+        const n = nativeOf(id);
+        if (n && n.installed) return "native";
+        if (containerOf(id)) return "docker";
+        return "none";
+    }
+    function engineState(id) {
+        const src = engineSource(id);
+        if (src === "native") return nativeOf(id).active ? "running" : "stopped";
+        if (src === "docker") return containerOf(id).state === "running" ? "running" : "stopped";
         if (!dockerInstalled) return "noDocker";
         if (!daemonUp) return "daemonDown";
-        const c = containers[container];
-        if (!c) return "absent";
-        return c.state === "running" ? "running" : "stopped";
+        return "absent";
     }
-    readonly property string daemonState: !dockerInstalled ? "noDocker" : (daemonUp ? "running" : "stopped")
-    readonly property string mysqlState: svcState("serp-mysql")
-    readonly property string mssqlState: svcState("serp-mssql")
+    function engineSubtitle(id) {
+        const src = engineSource(id);
+        const svc = serviceOf(id);
+        if (src === "native") {
+            const n = nativeOf(id);
+            return "Native · " + (n.service || defaultServices[id]) + (n.version ? " v" + n.version : "") + " · port " + svc.port;
+        }
+        if (src === "docker") {
+            const c = containerOf(id);
+            return (c.image || svc.container) + (c.ports ? " · " + c.ports : "");
+        }
+        if (id === "mysql") return "mysql:8.0 · port 3306";
+        if (id === "mssql") return "mssql/server:2022-latest · port 1433";
+        return "postgres:16-alpine · port 5432";
+    }
+    function engineInfo(id) {
+        const src = engineSource(id);
+        const svc = serviceOf(id);
+        if (src === "native") return "Native install on this machine · localhost:" + svc.port;
+        if (src === "docker") {
+            const c = containerOf(id);
+            return "Container " + c.name + (c.ports ? " · " + c.ports : " · localhost:" + svc.port);
+        }
+        if (engineState(id) === "absent") {
+            if (id === "mysql") return "Create defaults: root · serpantinum · localhost:3306";
+            if (id === "mssql") return "Create defaults: sa · Serpantinum1! · localhost:1433";
+            return "Create defaults: postgres · serpantinum · localhost:5432";
+        }
+        return "Install the engine natively (systemd service) or start Docker to create a container";
+    }
+    function engineVisible(id) {
+        return engineSource(id) !== "none" || daemonUp;
+    }
 
-    function svcPorts(container) {
-        const c = containers[container];
-        return (c && c.ports) ? c.ports : "";
-    }
-    readonly property string mysqlInfo: {
-        let _t = refreshTick;
-        if (mysqlState === "noDocker") return "Install Docker first to manage containers";
-        if (mysqlState === "daemonDown") return "Start the Docker daemon to manage this container";
-        if (mysqlState === "absent") return "Create defaults: root · serpantinum · localhost:3306";
-        const p = svcPorts("serp-mysql");
-        return p ? p : "localhost:3306";
-    }
-    readonly property string mssqlInfo: {
-        let _t = refreshTick;
-        if (mssqlState === "noDocker") return "Install Docker first to manage containers";
-        if (mssqlState === "daemonDown") return "Start the Docker daemon to manage this container";
-        if (mssqlState === "absent") return "Create defaults: sa · Serpantinum1! · localhost:1433";
-        const p = svcPorts("serp-mssql");
-        return p ? p : "localhost:1433";
-    }
+    readonly property string daemonState: !dockerInstalled ? "noDocker" : (daemonUp ? "running" : "stopped")
+    readonly property string mysqlState: engineState("mysql")
+    readonly property string mssqlState: engineState("mssql")
+    readonly property string postgresState: engineState("postgres")
+    readonly property string mysqlSubtitle: engineSubtitle("mysql")
+    readonly property string mssqlSubtitle: engineSubtitle("mssql")
+    readonly property string postgresSubtitle: engineSubtitle("postgres")
+    readonly property string mysqlInfo: engineInfo("mysql")
+    readonly property string mssqlInfo: engineInfo("mssql")
+    readonly property string postgresInfo: engineInfo("postgres")
+    readonly property bool mysqlCardVisible: engineVisible("mysql")
+    readonly property bool mssqlCardVisible: engineVisible("mssql")
+    readonly property bool postgresCardVisible: engineVisible("postgres")
+    readonly property bool anyEngineVisible: mysqlCardVisible || mssqlCardVisible || postgresCardVisible
 
     function surfaceFill(level) {
         if (isBrutal) return level === 2 ? "#ffffff" : ThemeBackend.brutalCream;
@@ -96,20 +154,30 @@ Flickable {
     }
 
     function svcToggle(id) {
-        const st = id === "mysql" ? mysqlState : mssqlState;
-        let svc = null;
-        for (let i = 0; i < services.length; i++) if (services[i].id === id) svc = services[i];
+        const svc = serviceOf(id);
         if (!svc) return;
-        if (st === "running") runAction("docker stop " + svc.container);
-        else if (st === "stopped") runAction("docker start " + svc.container);
-        else if (st === "absent") runAction(svc.runCmd);
+        const src = engineSource(id);
+        if (src === "native") {
+            const n = nativeOf(id);
+            const unit = n.service || defaultServices[id];
+            runAction("pkexec systemctl " + (n.active ? "stop " : "start ") + unit);
+            return;
+        }
+        if (src === "docker") {
+            const c = containerOf(id);
+            runAction("docker " + (c.state === "running" ? "stop " : "start ") + c.name);
+            return;
+        }
+        if (engineState(id) === "absent") runAction(svc.runCmd);
     }
 
     function svcRemove(id) {
-        let svc = null;
-        for (let i = 0; i < services.length; i++) if (services[i].id === id) svc = services[i];
-        if (svc) runAction("docker rm -f " + svc.container);
+        if (engineSource(id) !== "docker") return;
+        const c = containerOf(id);
+        if (c) runAction("docker rm -f " + c.name);
     }
+
+    function engineCanRemove(id) { return engineSource(id) === "docker"; }
 
     function notifyFail() {
         Quickshell.execDetached([
@@ -126,6 +194,23 @@ Flickable {
         id: refreshProc
         running: false
         command: ["bash", "-c",
+            "probe_native() { id=$1; shift; inst=0; act=0; used=''; def=$1; " +
+            "for s in \"$@\"; do " +
+            "if systemctl cat \"$s\" >/dev/null 2>&1; then inst=1; used=$s; fi; " +
+            "if [ \"$(systemctl is-active \"$s\" 2>/dev/null)\" = active ]; then inst=1; act=1; used=$s; fi; " +
+            "done; " +
+            "case $id in " +
+            "mysql) command -v mysqld mariadbd mysql mariadb >/dev/null 2>&1 && inst=1;; " +
+            "mssql) [ -x /opt/mssql/bin/sqlservr ] && inst=1;; " +
+            "postgres) command -v postgres psql >/dev/null 2>&1 && inst=1;; " +
+            "esac; " +
+            "[ -n \"$used\" ] || used=$def; echo \"NATIVE|$id|$inst|$act|$used\"; }; " +
+            "probe_native mysql mysql mariadb mysqld; " +
+            "probe_native mssql mssql-server; " +
+            "probe_native postgres postgresql postgresql-16 postgresql-15 postgresql-17 postgresql-14; " +
+            "v=$( (mysql --version || mariadbd --version || true) 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1); [ -n \"$v\" ] && echo \"NVER|mysql|$v\"; " +
+            "v=$(pacman -Q mssql-server 2>/dev/null | awk '{print $2}'); [ -n \"$v\" ] && echo \"NVER|mssql|$v\"; " +
+            "v=$( (postgres --version || psql --version || true) 2>/dev/null | grep -oE '[0-9]+\.[0-9]+(\.[0-9]+)?' | head -1); [ -n \"$v\" ] && echo \"NVER|postgres|$v\"; " +
             "if ! command -v docker >/dev/null 2>&1; then echo INSTALLED=0; exit 0; fi; " +
             "echo INSTALLED=1; " +
             "docker --version | sed -E 's/.*version ([0-9.]+).*/VER=\\1/'; " +
@@ -136,21 +221,32 @@ Flickable {
             onStreamFinished: {
                 let installed = false, daemon = false, ver = "";
                 let conts = {};
+                let nats = {};
                 const lines = (this.text || "").split("\n");
                 for (let i = 0; i < lines.length; i++) {
                     const ln = lines[i].trim();
                     if (ln === "INSTALLED=1") installed = true;
                     else if (ln === "DAEMON=1") daemon = true;
                     else if (ln.indexOf("VER=") === 0) ver = ln.substring(4);
-                    else if (ln.indexOf("|") > 0) {
+                    else if (ln.indexOf("NATIVE|") === 0) {
+                        const p = ln.split("|");
+                        if (p.length >= 5) nats[p[1]] = { "installed": p[2] === "1", "active": p[3] === "1", "service": p[4], "version": (nats[p[1]] && nats[p[1]].version) || "" };
+                    } else if (ln.indexOf("NVER|") === 0) {
+                        const p = ln.split("|");
+                        if (p.length >= 3) {
+                            if (!nats[p[1]]) nats[p[1]] = { "installed": true, "active": false, "service": "", "version": "" };
+                            nats[p[1]].version = p[2];
+                        }
+                    } else if (ln.indexOf("|") > 0) {
                         const parts = ln.split("|");
-                        if (parts.length >= 2) conts[parts[0]] = { "state": parts[1], "image": parts[2] || "", "ports": parts[3] || "" };
+                        if (parts.length >= 2) conts[parts[0]] = { "name": parts[0], "state": parts[1], "image": parts[2] || "", "ports": parts[3] || "" };
                     }
                 }
                 root.dockerInstalled = installed;
                 root.daemonUp = daemon;
                 root.dockerVersion = ver;
                 root.containers = conts;
+                root.natives = nats;
                 root.refreshTick++;
             }
         }
@@ -253,6 +349,7 @@ Flickable {
         required property string state
         required property string infoText
         required property bool busy
+        property bool canRemove: false
         signal mainAction()
         signal removeAction()
 
@@ -345,7 +442,7 @@ Flickable {
                     onClicked: card.mainAction()
                 }
                 ActionButton {
-                    visible: card.exists
+                    visible: card.canRemove
                     label: "Remove"
                     kind: "ghost"
                     enabledState: !card.busy
@@ -513,39 +610,71 @@ Flickable {
             }
         }
 
-        // ── MySQL container ───────────────────────────────────────
+        // ── MySQL / MariaDB (native service or Docker container) ──
         ServiceCard {
+            visible: root.mysqlCardVisible
             chipText: "MySQL"
             chipColor: "#F29111"
             chipTextColor: ThemeBackend.brutalInk
-            title: "MySQL 8"
-            subtitle: "mysql:8.0 · port 3306"
+            title: "MySQL / MariaDB"
+            subtitle: root.mysqlSubtitle
             state: root.mysqlState
             infoText: root.mysqlInfo
             busy: root.busy
+            canRemove: root.engineCanRemove("mysql")
             onMainAction: root.svcToggle("mysql")
             onRemoveAction: root.svcRemove("mysql")
         }
 
-        // ── MSSQL container ───────────────────────────────────────
+        // ── SQL Server (native mssql-server or Docker container) ──
         ServiceCard {
+            visible: root.mssqlCardVisible
             chipText: "MSSQL"
             chipColor: "#CC292B"
             chipTextColor: "#ffffff"
-            title: "SQL Server 2022"
-            subtitle: "mssql/server:2022-latest · port 1433"
+            title: "SQL Server"
+            subtitle: root.mssqlSubtitle
             state: root.mssqlState
             infoText: root.mssqlInfo
             busy: root.busy
+            canRemove: root.engineCanRemove("mssql")
             onMainAction: root.svcToggle("mssql")
             onRemoveAction: root.svcRemove("mssql")
+        }
+
+        // ── PostgreSQL (native service or Docker container) ──────
+        ServiceCard {
+            visible: root.postgresCardVisible
+            chipText: "Postgres"
+            chipColor: "#336791"
+            chipTextColor: "#ffffff"
+            title: "PostgreSQL"
+            subtitle: root.postgresSubtitle
+            state: root.postgresState
+            infoText: root.postgresInfo
+            busy: root.busy
+            canRemove: root.engineCanRemove("postgres")
+            onMainAction: root.svcToggle("postgres")
+            onRemoveAction: root.svcRemove("postgres")
+        }
+
+        Text {
+            visible: !root.anyEngineVisible
+            Layout.fillWidth: true
+            Layout.leftMargin: s(2)
+            Layout.rightMargin: s(2)
+            text: "No database engines detected on this machine. Install one natively (systemd service) or as a Docker container and it will appear here automatically."
+            font.family: ThemeBackend.fontFamily
+            font.pixelSize: s(10)
+            wrapMode: Text.WordWrap
+            color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
         }
 
         Text {
             Layout.fillWidth: true
             Layout.leftMargin: s(2)
             Layout.rightMargin: s(2)
-            text: "Create defaults (ports, dev passwords) live at the top of SidebarServersTab.qml — edit before real use."
+            text: "Detects native systemd services and Docker containers on this machine, refreshed every 4s. Container-create defaults (ports, dev passwords) live at the top of SidebarServersTab.qml — edit before real use."
             font.family: ThemeBackend.fontFamily
             font.pixelSize: s(9)
             wrapMode: Text.WordWrap
