@@ -14,6 +14,10 @@ Item {
 
     readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
+    // No song playing (song closed / paused) -> hide the wave entirely
+    // instead of leaving the solid waveFloor baseline strip on the edge.
+    readonly property bool showWave: root.previewMode || MprisController.isPlaying
+
     property real minWidth: 50
     property real minHeight: 50
     property real maxWidth: 99999
@@ -28,7 +32,7 @@ Item {
         target: Spectrum
         acquire: "registerConsumer"
         release: "unregisterConsumer"
-        wanted: root.isVisVisible
+        wanted: root.isVisVisible && root.showWave
     }
 
     Visualizer {
@@ -40,7 +44,9 @@ Item {
         rise: 0.25
         fall: 0.12
         maxLength: height * 0.92
-        waveFloor: 0.22
+        waveFloor: 0.0
+        opacity: root.showWave ? 1.0 : 0.0
+        Behavior on opacity { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
         color: Festive.onFor("widgets") ? Festive.blue : ThemeBackend.mauve
     }
 
@@ -69,7 +75,7 @@ Item {
     }
 
     Loader {
-        active: Festive.onFor("widgets")
+        active: Festive.onFor("widgets") && root.showWave
         anchors.fill: parent
         z: 5
         sourceComponent: VisualizerChristmasDecor {

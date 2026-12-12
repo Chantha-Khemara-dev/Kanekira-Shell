@@ -124,12 +124,9 @@ Item {
         for (let i = 0; i < n; i++) {
             let prev = i > 0 ? levels[i - 1] : (ring ? levels[n - 1] : levels[i]);
             let next = i < n - 1 ? levels[i + 1] : (ring ? levels[0] : levels[i]);
-            let shaped = (prev * side + levels[i] * mid + next * side) * (ring ? 1.0 : edges[i]);
-            if (!ring && root.waveFloor > 0.0) {
-                let floorLevel = Math.min(1.0, root.waveFloor);
-                if (shaped < floorLevel) shaped = floorLevel;
-            }
-            out[i] = shaped;
+            // No baseline floor: a floor renders as a solid strip/line along
+            // the edge whenever the wave is low or idle. Silence -> no wave.
+            out[i] = (prev * side + levels[i] * mid + next * side) * (ring ? 1.0 : edges[i]);
         }
         return out;
     }
