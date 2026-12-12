@@ -106,7 +106,7 @@ Item {
         radius: width / 2
         x: root.sunX - width / 2
         y: root.sunY - height / 2
-        color: root.progressColor
+        color: root.brutal ? "#ffe66d" : root.progressColor
         border.width: root.brutal ? 2 : 0
         border.color: root.ink
     }
