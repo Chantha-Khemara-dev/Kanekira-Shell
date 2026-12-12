@@ -143,6 +143,14 @@ GuideTab {
         Config.setSetting("general", current);
     }
 
+    function ensureChristmasMaster() {
+        if (popupTabRoot.christmasMasterOn) return;
+        if (typeof Config === "undefined" || !Config || !Config.dataReady) return;
+        let t = Object.assign({}, Config.getSetting("theme", {}) || {});
+        t.christmasDecorations = true;
+        Config.setSetting("theme", t);
+    }
+
     function accentForKey(name) {
         if (name === "yellow") return ThemeBackend.brutalYellow;
         if (name === "teal") return ThemeBackend.brutalTeal;
@@ -603,14 +611,12 @@ GuideTab {
                 Layout.leftMargin: rootObj.s(6)
                 Layout.rightMargin: rootObj.s(6)
                 wrapMode: Text.WordWrap
-                text: "Enable Christmas decorations in Settings > Theme first. These toggles choose where they appear."
+                text: "Christmas master switch is off (Settings > Theme). Turning a toggle on here enables Christmas decorations too."
                 font.pixelSize: rootObj.s(11)
                 color: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0
             }
 
             SettingsBlob {
-                enabled: popupTabRoot.christmasMasterOn
-                opacity: popupTabRoot.christmasMasterOn ? 1.0 : 0.45
 
                 Repeater {
                     model: popupTabRoot.christmasAreas
@@ -635,6 +641,7 @@ GuideTab {
                             handleColor: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.crust
                             handleOffColor: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             onToggled: function(c) {
+                                if (c) popupTabRoot.ensureChristmasMaster();
                                 popupTabRoot[christmasAreaRow.modelData.key] = c;
                                 popupTabRoot.updateGeneralSettings();
                             }
