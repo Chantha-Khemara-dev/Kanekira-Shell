@@ -56,7 +56,10 @@ Item {
     readonly property color fgFaint: brutal ? "#b9b4ad" : ThemeBackend.surface0
     readonly property color surf: brutal ? "#ffffff" : ThemeBackend.surface0
     readonly property color onAccent: brutal ? "#1a1a1a" : ThemeBackend.base
-    readonly property color hlColor: brutal ? "#ffe66d" : textAccent
+    readonly property color autoToday: ThemeBackend.pink
+    readonly property color autoHour: ThemeBackend.yellow
+    readonly property color autoSun: ThemeBackend.yellow
+    readonly property color hlColor: brutal ? autoHour : textAccent
 
     Shortcut {
         sequence: "Left"
@@ -111,7 +114,7 @@ Item {
         return ThemeBackend.mauve;
     }
 
-    readonly property color textAccent: brutal ? "#ff6b6b" : Qt.tint(window.timeAccent, Qt.alpha(window.fg, 0.35))
+    readonly property color textAccent: brutal ? Qt.darker(ThemeBackend.pink, 1.2) : Qt.tint(window.timeAccent, Qt.alpha(window.fg, 0.35))
 
     property bool startupComplete: false
     property real introAmbient: 0
@@ -653,8 +656,8 @@ Item {
                     id: dayCell
                     readonly property bool todayCell: isToday
                     readonly property bool hovered: dayHover.hovered
-                    readonly property color accentColor: isToday ? (Festive.onFor("calendar") ? Festive.red : window.textAccent) : "transparent"
-                    readonly property color displayTextColor: isToday ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : (isCurrentMonth ? window.fg : window.fgFaint)
+                    readonly property color accentColor: isToday ? window.autoToday : "transparent"
+                    readonly property color displayTextColor: isToday ? window.onAccent : (isCurrentMonth ? window.fg : window.fgFaint)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 1
@@ -692,7 +695,7 @@ Item {
                     id: dayCell
                     readonly property bool todayCell: isToday
                     readonly property bool hovered: dayHover.hovered
-                    readonly property color accentColor: isToday ? (Festive.onFor("calendar") ? Festive.red : window.textAccent) : (!isCurrentMonth ? window.surf : "transparent")
+                    readonly property color accentColor: isToday ? window.autoToday : (!isCurrentMonth ? window.surf : "transparent")
                     readonly property bool needsGlass: isToday || !isCurrentMonth
                     readonly property bool glassActive: dayGlassLoader.item !== null && dayGlassLoader.item.active
                     readonly property color rawTextColor: isCurrentMonth ? window.fg : window.fgMuted
@@ -1063,8 +1066,8 @@ Item {
                                 nowMin: window.currentHour * 60 + window.currentMinute
                                 sunriseText: window.todayData ? window.fmtClock(window.todayData.sunrise) : ""
                                 sunsetText: window.todayData ? window.fmtClock(window.todayData.sunset) : ""
-                                trackColor: Qt.alpha(Festive.onFor("calendar") ? Festive.gold : window.textAccent, 0.3)
-                                progressColor: Festive.onFor("calendar") ? Festive.gold : window.textAccent
+                                trackColor: Qt.alpha(window.autoSun, 0.3)
+                                progressColor: window.autoSun
                                 labelColor: window.fgMuted
                             }
 
@@ -1256,7 +1259,7 @@ Item {
                                                 radius: Math.min(window.s(16), ThemeBackend.borderRadius * 1.25)
                                                 border.width: window.brutal ? window.bw : 0
                                                 border.color: window.fg
-                                                color: hourPill.glassActive ? "transparent" : (hourPill.isHighlighted ? (Festive.onFor("calendar") ? Festive.green : window.hlColor) : (hrMa.containsMouse ? Qt.lighter(window.surf, 1.12) : window.surf))
+                                                color: hourPill.glassActive ? "transparent" : (hourPill.isHighlighted ? window.autoHour : (hrMa.containsMouse ? Qt.lighter(window.surf, 1.12) : window.surf))
                                                 Behavior on color { enabled: hourStrip.stripSettled; ColorAnimation { duration: 150 } }
 
                                                 Loader {
@@ -1268,7 +1271,7 @@ Item {
                                                             anchors.fill: parent
                                                             radius: hourPillRect.radius
                                                             forceClear: true
-                                                            tintColor: hourPill.isHighlighted ? (Festive.onFor("calendar") ? Festive.green : window.textAccent) : window.surf
+                                                            tintColor: hourPill.isHighlighted ? window.autoHour : window.surf
                                                             tintAmount: hourPill.isHighlighted ? 0.4 : 0.2
                                                             tintStrength: 1.0
                                                             press: hrMa.pressed ? 0.8 : (hrMa.containsMouse ? 0.25 : 0)
@@ -1287,7 +1290,7 @@ Item {
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Bold
                                                         font.pixelSize: window.s(10.5)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : (hrMa.containsMouse || hourPill.isHighlighted ? window.fg : window.fgMuted)
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? window.onAccent : (hrMa.containsMouse || hourPill.isHighlighted ? window.fg : window.fgMuted)
                                                         Behavior on color { enabled: hourStrip.stripSettled; ColorAnimation { duration: 150 } }
                                                     }
 
@@ -1296,7 +1299,7 @@ Item {
                                                         text: hourPill.slotData ? (hourPill.slotData.icon || (window.dayData ? window.dayData.icon : "")) : ""
                                                         font.family: ThemeBackend.fontFamily
                                                         font.pixelSize: window.s(16)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : (hourPill.slotData ? (hourPill.slotData.hex || window.fg) : window.fg)
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? window.onAccent : (hourPill.slotData ? (hourPill.slotData.hex || window.fg) : window.fg)
                                                     }
 
                                                     Text {
@@ -1305,7 +1308,7 @@ Item {
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Black
                                                         font.pixelSize: window.s(12)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : window.fg
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? window.onAccent : window.fg
                                                     }
                                                 }
 
@@ -1484,7 +1487,7 @@ Item {
                                 scale: 1.0 + 0.1 * lift
                                 transformOrigin: Item.Center
                                 visible: dayRepeater.count > 0
-                                color: dayHighlightGlass.active ? "transparent" : (window.brutal ? window.hlColor : Qt.alpha(Festive.onFor("calendar") ? Festive.red : window.textAccent, 0.2))
+                                color: dayHighlightGlass.active ? "transparent" : (window.brutal ? window.hlColor : Qt.alpha(window.autoToday, 0.2))
                                 border.width: window.brutal ? window.bw : 0
                                 border.color: window.fg
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -1493,7 +1496,7 @@ Item {
                                     id: dayHighlightGlass
                                     anchors.fill: parent
                                     radius: parent.radius
-                                    tintColor: Festive.onFor("calendar") ? Festive.red : window.textAccent
+                                    tintColor: window.autoToday
                                     tintAmount: 0.4
                                     shadow: 1
                                     press: 0.35 + 0.65 * dayHighlight.lift
