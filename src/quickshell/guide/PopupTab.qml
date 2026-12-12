@@ -113,6 +113,11 @@ GuideTab {
         { area: "wallpaper", key: "christmasWallpaper", icon: "󰸉", title: "Wallpaper Picker", description: "Christmas decorations on the Wallpaper Picker", keywords: "christmas decor festive wallpaper picker" }
     ]
 
+    property string christmasTab: "popups"
+    readonly property var christmasPopupAreas: christmasAreas.filter(function(a) { return ["calendar", "volume", "brightness", "network", "music", "airpods", "osd", "notifications"].indexOf(a.area) >= 0; })
+    readonly property var christmasPanelAreas: christmasAreas.filter(function(a) { return ["dock", "clipboard", "launcher", "wallpaper"].indexOf(a.area) >= 0; })
+    readonly property var christmasSystemAreas: christmasAreas.filter(function(a) { return ["widgets", "sidebar", "syspanel", "quickactions", "lock"].indexOf(a.area) >= 0; })
+
     property var generalSettings: Config.getSetting("general", defaultPopupSettings)
 
     readonly property var styleOptions: [
@@ -358,6 +363,257 @@ GuideTab {
                                 if (pickerRow.currentStyle !== tileWrap.modelData.id) {
                                     pickerRow.stylePicked(tileWrap.modelData.id);
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    component ChristmasMiniDemo: Item {
+        id: demoRoot
+        property bool decorOn: false
+        property string iconGlyph: ""
+
+        implicitWidth: rootObj.s(72)
+        implicitHeight: rootObj.s(44)
+
+        Rectangle {
+            visible: popupTabRoot.isBrutal
+            x: rootObj.s(3)
+            y: rootObj.s(3)
+            width: parent.width - rootObj.s(4)
+            height: parent.height - rootObj.s(4)
+            radius: rootObj.s(6)
+            color: ThemeBackend.brutalInk
+            opacity: demoRoot.decorOn ? 1.0 : 0.55
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+        }
+
+        Rectangle {
+            id: demoShell
+            x: popupTabRoot.isBrutal ? 0 : rootObj.s(1)
+            y: popupTabRoot.isBrutal ? 0 : rootObj.s(1)
+            width: parent.width - (popupTabRoot.isBrutal ? rootObj.s(4) : rootObj.s(2))
+            height: parent.height - (popupTabRoot.isBrutal ? rootObj.s(4) : rootObj.s(2))
+            radius: popupTabRoot.isBrutal ? rootObj.s(6) : rootObj.s(8)
+            color: popupTabRoot.isBrutal ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.surface0, 0.9)
+            border.width: popupTabRoot.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.8)
+            opacity: demoRoot.decorOn ? 1.0 : 0.55
+            clip: true
+
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+
+            Text {
+                anchors.centerIn: parent
+                text: demoRoot.iconGlyph
+                font.pixelSize: rootObj.s(15)
+                color: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+            }
+
+            Item {
+                anchors.fill: parent
+                visible: demoRoot.decorOn
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.leftMargin: rootObj.s(4)
+                    anchors.rightMargin: rootObj.s(4)
+                    anchors.topMargin: rootObj.s(4)
+                    height: rootObj.s(1.5)
+                    radius: height / 2
+                    color: Festive.green
+                }
+
+                Row {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.top: parent.top
+                    anchors.topMargin: rootObj.s(5.5)
+                    spacing: rootObj.s(5)
+
+                    Repeater {
+                        model: 6
+                        delegate: Rectangle {
+                            required property int index
+                            width: rootObj.s(5)
+                            height: rootObj.s(5)
+                            radius: width / 2
+                            color: {
+                                let m = index % 4;
+                                if (m === 0) return Festive.red;
+                                if (m === 1) return Festive.gold;
+                                if (m === 2) return Festive.green;
+                                return Festive.blue;
+                            }
+                        }
+                    }
+                }
+
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.bottom: parent.bottom
+                    anchors.leftMargin: rootObj.s(6)
+                    anchors.bottomMargin: rootObj.s(4)
+                    width: rootObj.s(4)
+                    height: rootObj.s(4)
+                    radius: width / 2
+                    color: Festive.snow
+                    border.width: 1
+                    border.color: Qt.alpha(ThemeBackend.blue, 0.35)
+                }
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: rootObj.s(3)
+                    width: rootObj.s(4)
+                    height: rootObj.s(4)
+                    radius: width / 2
+                    color: Festive.snow
+                    border.width: 1
+                    border.color: Qt.alpha(ThemeBackend.blue, 0.35)
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    anchors.rightMargin: rootObj.s(6)
+                    anchors.bottomMargin: rootObj.s(4)
+                    width: rootObj.s(4)
+                    height: rootObj.s(4)
+                    radius: width / 2
+                    color: Festive.snow
+                    border.width: 1
+                    border.color: Qt.alpha(ThemeBackend.blue, 0.35)
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.rightMargin: rootObj.s(6)
+                    anchors.topMargin: rootObj.s(4)
+                    width: rootObj.s(4)
+                    height: rootObj.s(4)
+                    radius: width / 2
+                    color: Festive.green
+                }
+
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.rightMargin: rootObj.s(3)
+                    anchors.topMargin: rootObj.s(3)
+                    width: rootObj.s(5)
+                    height: rootObj.s(5)
+                    radius: width / 2
+                    color: Festive.red
+                }
+            }
+        }
+    }
+
+    component ChristmasAreaRow: SettingsRow {
+        id: christmasPickerRow
+        property var areaData: ({})
+        readonly property bool areaOn: Boolean(popupTabRoot[areaData.key])
+        readonly property bool decorShown: popupTabRoot.christmasMasterOn && areaOn
+
+        rootObj: popupTabRoot.rootObj
+        settingId: "general_" + areaData.key
+        searchKeywords: areaData.keywords
+        icon: areaData.icon
+        title: areaData.title
+        description: areaData.description
+
+        RowLayout {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            spacing: rootObj.s(10)
+
+            ChristmasMiniDemo {
+                decorOn: christmasPickerRow.decorShown
+                iconGlyph: christmasPickerRow.areaData.icon || ""
+            }
+
+            Row {
+                spacing: rootObj.s(5)
+
+                Repeater {
+                    model: [
+                        { id: false, label: "Off" },
+                        { id: true,  label: "On" }
+                    ]
+
+                    delegate: Item {
+                        id: xTileWrap
+                        required property var modelData
+                        readonly property bool isOnTile: modelData.id === true
+                        readonly property bool selected: isOnTile ? christmasPickerRow.areaOn : !christmasPickerRow.areaOn
+                        readonly property color selectedFill: isOnTile
+                            ? (popupTabRoot.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.mauve)
+                            : (popupTabRoot.isBrutal ? ThemeBackend.brutalCoral : ThemeBackend.surface2)
+
+                        width: xTileLabel.implicitWidth + rootObj.s(16) + (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+                        height: rootObj.s(26) + (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+
+                        Rectangle {
+                            visible: popupTabRoot.isBrutal
+                            x: rootObj.s(2)
+                            y: rootObj.s(2)
+                            width: xTileBody.width
+                            height: xTileBody.height
+                            radius: xTileBody.radius
+                            color: ThemeBackend.brutalInk
+                        }
+
+                        Rectangle {
+                            id: xTileBody
+                            x: popupTabRoot.isBrutal ? (xTileMouse.pressed ? rootObj.s(2) : 0) : 0
+                            y: popupTabRoot.isBrutal ? (xTileMouse.pressed ? rootObj.s(2) : 0) : 0
+                            width: xTileWrap.width - (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+                            height: xTileWrap.height - (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+                            radius: popupTabRoot.isBrutal ? rootObj.s(6) : rootObj.s(7)
+                            color: popupTabRoot.isBrutal
+                                ? (xTileWrap.selected ? xTileWrap.selectedFill : (xTileMouse.containsMouse ? ThemeBackend.brutalYellow : ThemeBackend.brutalCream))
+                                : (xTileWrap.selected ? xTileWrap.selectedFill : (xTileMouse.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0))
+                            border.width: popupTabRoot.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                            border.color: popupTabRoot.isBrutal
+                                ? ThemeBackend.brutalInk
+                                : (xTileWrap.selected ? xTileWrap.selectedFill : Qt.alpha(ThemeBackend.surface2, 0.7))
+
+                            Behavior on x { NumberAnimation { duration: 70; easing.type: Easing.OutQuad } }
+                            Behavior on y { NumberAnimation { duration: 70; easing.type: Easing.OutQuad } }
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: xTileLabel
+                                anchors.centerIn: parent
+                                text: xTileWrap.modelData.label
+                                font.pixelSize: rootObj.s(11)
+                                font.weight: xTileWrap.selected || popupTabRoot.isBrutal ? Font.Bold : Font.Medium
+                                color: popupTabRoot.isBrutal
+                                    ? ThemeBackend.brutalInk
+                                    : (xTileWrap.selected && xTileWrap.isOnTile ? ThemeBackend.crust : ThemeBackend.text)
+                            }
+                        }
+
+                        MouseArea {
+                            id: xTileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (xTileWrap.selected) return;
+                                if (xTileWrap.isOnTile) {
+                                    popupTabRoot.ensureChristmasMaster();
+                                    popupTabRoot[christmasPickerRow.areaData.key] = true;
+                                } else {
+                                    popupTabRoot[christmasPickerRow.areaData.key] = false;
+                                }
+                                popupTabRoot.updateGeneralSettings();
                             }
                         }
                     }
@@ -616,36 +872,113 @@ GuideTab {
                 color: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0
             }
 
-            SettingsBlob {
+            Row {
+                Layout.leftMargin: rootObj.s(6)
+                spacing: rootObj.s(6)
 
                 Repeater {
-                    model: popupTabRoot.christmasAreas
+                    model: [
+                        { id: "popups", label: "Popups" },
+                        { id: "panels", label: "Panels" },
+                        { id: "system", label: "Widgets & System" }
+                    ]
 
-                    delegate: SettingsRow {
-                        id: christmasAreaRow
+                    delegate: Item {
+                        id: tabTileWrap
                         required property var modelData
-                        readonly property bool areaEnabled: Boolean(popupTabRoot[modelData.key])
+                        readonly property bool selected: popupTabRoot.christmasTab === modelData.id
 
-                        rootObj: popupTabRoot.rootObj
-                        settingId: "general_" + modelData.key
-                        searchKeywords: modelData.keywords
-                        icon: modelData.icon
-                        title: modelData.title
-                        description: modelData.description
+                        width: tabTileLabel.implicitWidth + rootObj.s(16) + (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+                        height: rootObj.s(26) + (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
 
-                        Toggle {
-                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                            checked: christmasAreaRow.areaEnabled
-                            accentColor: popupTabRoot.isBrutal ? ThemeBackend.brutalYellow : ThemeBackend.mauve
-                            baseColor: popupTabRoot.isBrutal ? ThemeBackend.brutalCream : ThemeBackend.surface1
-                            handleColor: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.crust
-                            handleOffColor: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
-                            onToggled: function(c) {
-                                if (c) popupTabRoot.ensureChristmasMaster();
-                                popupTabRoot[christmasAreaRow.modelData.key] = c;
-                                popupTabRoot.updateGeneralSettings();
+                        Rectangle {
+                            visible: popupTabRoot.isBrutal
+                            x: rootObj.s(2)
+                            y: rootObj.s(2)
+                            width: tabTileBody.width
+                            height: tabTileBody.height
+                            radius: tabTileBody.radius
+                            color: ThemeBackend.brutalInk
+                        }
+
+                        Rectangle {
+                            id: tabTileBody
+                            x: popupTabRoot.isBrutal ? (tabTileMouse.pressed ? rootObj.s(2) : 0) : 0
+                            y: popupTabRoot.isBrutal ? (tabTileMouse.pressed ? rootObj.s(2) : 0) : 0
+                            width: tabTileWrap.width - (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+                            height: tabTileWrap.height - (popupTabRoot.isBrutal ? rootObj.s(3) : 0)
+                            radius: popupTabRoot.isBrutal ? rootObj.s(6) : rootObj.s(7)
+                            color: popupTabRoot.isBrutal
+                                ? (tabTileWrap.selected ? ThemeBackend.brutalYellow : (tabTileMouse.containsMouse ? ThemeBackend.brutalTeal : ThemeBackend.brutalCream))
+                                : (tabTileWrap.selected ? ThemeBackend.mauve : (tabTileMouse.containsMouse ? ThemeBackend.surface1 : ThemeBackend.surface0))
+                            border.width: popupTabRoot.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                            border.color: popupTabRoot.isBrutal
+                                ? ThemeBackend.brutalInk
+                                : (tabTileWrap.selected ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.7))
+
+                            Behavior on x { NumberAnimation { duration: 70; easing.type: Easing.OutQuad } }
+                            Behavior on y { NumberAnimation { duration: 70; easing.type: Easing.OutQuad } }
+                            Behavior on color { ColorAnimation { duration: 120 } }
+
+                            Text {
+                                id: tabTileLabel
+                                anchors.centerIn: parent
+                                text: tabTileWrap.modelData.label
+                                font.pixelSize: rootObj.s(11)
+                                font.weight: tabTileWrap.selected || popupTabRoot.isBrutal ? Font.Bold : Font.Medium
+                                color: popupTabRoot.isBrutal
+                                    ? ThemeBackend.brutalInk
+                                    : (tabTileWrap.selected ? ThemeBackend.crust : ThemeBackend.text)
                             }
                         }
+
+                        MouseArea {
+                            id: tabTileMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (popupTabRoot.christmasTab !== tabTileWrap.modelData.id) {
+                                    popupTabRoot.christmasTab = tabTileWrap.modelData.id;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SettingsBlob {
+                visible: popupTabRoot.christmasTab === "popups"
+
+                Repeater {
+                    model: popupTabRoot.christmasPopupAreas
+                    delegate: ChristmasAreaRow {
+                        required property var modelData
+                        areaData: modelData
+                    }
+                }
+            }
+
+            SettingsBlob {
+                visible: popupTabRoot.christmasTab === "panels"
+
+                Repeater {
+                    model: popupTabRoot.christmasPanelAreas
+                    delegate: ChristmasAreaRow {
+                        required property var modelData
+                        areaData: modelData
+                    }
+                }
+            }
+
+            SettingsBlob {
+                visible: popupTabRoot.christmasTab === "system"
+
+                Repeater {
+                    model: popupTabRoot.christmasSystemAreas
+                    delegate: ChristmasAreaRow {
+                        required property var modelData
+                        areaData: modelData
                     }
                 }
             }
