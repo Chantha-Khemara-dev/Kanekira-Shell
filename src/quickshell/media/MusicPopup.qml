@@ -15,6 +15,22 @@ MusicEqualizerState {
     property alias bottomSectionSwitch: bottomHeader.bottomSectionSwitch
     readonly property var balanceSlider: audioViewLoader.item ? audioViewLoader.item.balanceSlider : null
     property real liveBalance: Number(eqData && eqData.balance !== undefined ? eqData.balance : 0)
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { popupRoot.cfgRev++; }
+        function onSettingsLoaded() { popupRoot.cfgRev++; }
+        function onRawSettingsChanged() { popupRoot.cfgRev++; }
+    }
+    readonly property string musicPopupStyle: {
+        let _ = popupRoot.cfgRev;
+        if (typeof Config === "undefined" || !Config) return "native";
+        let gen = Config.getSetting("general", {}) || {};
+        return String(gen.musicPopupStyle || "native");
+    }
+    readonly property bool useBrutalShell: musicPopupStyle === "brutal" || (musicPopupStyle === "native" && ThemeBackend.brutalUi)
+
     property bool _destroyed: false
     property var exitCallback: null
     property alias toAudioAnim: toAudioAnim
@@ -394,11 +410,40 @@ MusicEqualizerState {
         }
 
         Rectangle {
+            visible: popupRoot.useBrutalShell
+            x: 4
+            y: 4
+            width: parent.width - 4
+            height: parent.height - 4
+            radius: ThemeBackend.borderRadius
+            color: ThemeBackend.brutalInk
+        }
+
+        Rectangle {
             id: innerBg
             anchors.fill: parent
-            anchors.margins: ThemeBackend.liquidGlass ? 0 : popupRoot.s(3)
-            color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
-            radius: ThemeBackend.borderRadius
+            anchors.leftMargin: popupRoot.useBrutalShell ? 0 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
+            anchors.topMargin: popupRoot.useBrutalShell ? 0 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
+            anchors.rightMargin: popupRoot.useBrutalShell ? 4 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
+            anchors.bottomMargin: popupRoot.useBrutalShell ? 4 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
+            color: popupRoot.useBrutalShell
+                ? ThemeBackend.brutalCream
+                : (popupRoot.musicPopupStyle === "glass"
+                    ? Qt.alpha(ThemeBackend.base, 0.55)
+                    : (popupRoot.musicPopupStyle === "solid"
+                        ? ThemeBackend.base
+                        : (popupRoot.musicPopupStyle === "minimal"
+                            ? Qt.alpha(ThemeBackend.mantle, 0.94)
+                            : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+            radius: popupRoot.musicPopupStyle === "minimal" ? popupRoot.s(8) : ThemeBackend.borderRadius
+            border.width: popupRoot.useBrutalShell
+                ? ThemeBackend.brutalBorderWidth
+                : (popupRoot.musicPopupStyle === "glass" || popupRoot.musicPopupStyle === "minimal" ? 1 : 0)
+            border.color: popupRoot.useBrutalShell
+                ? ThemeBackend.brutalInk
+                : (popupRoot.musicPopupStyle === "glass"
+                    ? Qt.alpha(ThemeBackend.text, 0.22)
+                    : Qt.alpha(ThemeBackend.surface2, 0.6))
             readonly property Item glassBackdropItem: bgBlur
 
             WallpaperBlur {
@@ -406,7 +451,7 @@ MusicEqualizerState {
                 z: -1
                 anchors.fill: parent
                 radius: parent.radius
-                surfaceEnabled: popupRoot.active
+                surfaceEnabled: popupRoot.active && !popupRoot.useBrutalShell && popupRoot.musicPopupStyle !== "solid" && popupRoot.musicPopupStyle !== "minimal"
             }
 
             Loader {

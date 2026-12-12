@@ -31,6 +31,22 @@ Item {
     property real cornerBottomLeft: panelRadius
     property real cornerBottomRight: panelRadius
 
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { window.cfgRev++; }
+        function onSettingsLoaded() { window.cfgRev++; }
+        function onRawSettingsChanged() { window.cfgRev++; }
+    }
+    readonly property string calendarPopupStyle: {
+        let _ = window.cfgRev;
+        if (typeof Config === "undefined" || !Config) return "native";
+        let gen = Config.getSetting("general", {}) || {};
+        return String(gen.calendarPopupStyle || "native");
+    }
+    readonly property bool useBrutalShell: calendarPopupStyle === "brutal" || (calendarPopupStyle === "native" && (ThemeBackend.brutalUi || brutal))
+
     // Neo-Brutal: follows Settings > Modules > Time & date > style
     readonly property bool brutal: typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
         && Config.rawSettings.bar.timeStyle === "brutal"
@@ -531,22 +547,53 @@ Item {
     Component {
         id: bodyComp
 
-        Rectangle {
+        Item {
             id: bodyRoot
             readonly property bool calendarHovered: calHover.hovered
             readonly property int dayFontSize: window.s(11.5)
             function pokeGlass() {
                 if (calendarGlass.backdrop) calendarGlass.backdrop.pokeTrack();
             }
-            radius: window.panelRadius
-            topLeftRadius: window.cornerTopLeft
-            topRightRadius: window.cornerTopRight
-            bottomLeftRadius: window.cornerBottomLeft
-            bottomRightRadius: window.cornerBottomRight
-            color: window.backgroundColor
-            border.width: window.brutal ? window.s(3) : 0
-            border.color: window.fg
-            clip: true
+
+            Rectangle {
+                visible: window.useBrutalShell
+                x: window.s(4)
+                y: window.s(4)
+                width: parent.width - window.s(4)
+                height: parent.height - window.s(4)
+                radius: window.panelRadius
+                color: ThemeBackend.brutalInk
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.rightMargin: window.useBrutalShell ? window.s(4) : 0
+                anchors.bottomMargin: window.useBrutalShell ? window.s(4) : 0
+                radius: window.calendarPopupStyle === "minimal" ? window.s(8) : window.panelRadius
+                topLeftRadius: window.calendarPopupStyle === "minimal" ? window.s(8) : window.cornerTopLeft
+                topRightRadius: window.calendarPopupStyle === "minimal" ? window.s(8) : window.cornerTopRight
+                bottomLeftRadius: window.calendarPopupStyle === "minimal" ? window.s(8) : window.cornerBottomLeft
+                bottomRightRadius: window.calendarPopupStyle === "minimal" ? window.s(8) : window.cornerBottomRight
+                color: window.useBrutalShell
+                    ? ThemeBackend.brutalCream
+                    : (window.calendarPopupStyle === "glass"
+                        ? Qt.alpha(ThemeBackend.base, 0.55)
+                        : (window.calendarPopupStyle === "solid"
+                            ? ThemeBackend.base
+                            : (window.calendarPopupStyle === "minimal"
+                                ? Qt.alpha(ThemeBackend.mantle, 0.94)
+                                : window.backgroundColor)))
+                border.width: window.useBrutalShell
+                    ? ThemeBackend.brutalBorderWidth
+                    : (window.calendarPopupStyle === "glass" || window.calendarPopupStyle === "minimal" ? 1 : (window.brutal ? window.s(3) : 0))
+                border.color: window.useBrutalShell
+                    ? ThemeBackend.brutalInk
+                    : (window.calendarPopupStyle === "glass"
+                        ? Qt.alpha(ThemeBackend.text, 0.22)
+                        : (window.calendarPopupStyle === "minimal"
+                            ? Qt.alpha(ThemeBackend.surface2, 0.6)
+                            : window.fg))
+                clip: true
 
             Blob {
                 fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.012
@@ -1638,6 +1685,7 @@ Item {
                         popup: window
                     }
                 }
+            }
             }
         }
     }

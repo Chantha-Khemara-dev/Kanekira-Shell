@@ -649,8 +649,26 @@ HostedPanel {
     readonly property color sharedAccent: Qt.lighter(ThemeBackend.sapphire, 1.15)
     readonly property color btAccent: ThemeBackend.mauve
 
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { popupWindowRoot.cfgRev++; }
+        function onSettingsLoaded() { popupWindowRoot.cfgRev++; }
+        function onRawSettingsChanged() { popupWindowRoot.cfgRev++; }
+    }
+    readonly property string wifiPopupStyle: {
+        let _ = popupWindowRoot.cfgRev;
+        if (typeof Config === "undefined" || !Config) return "native";
+        let gen = Config.getSetting("general", {}) || {};
+        return String(gen.wifiPopupStyle || "native");
+    }
+    readonly property bool useBrutalShell: wifiPopupStyle === "brutal" || (wifiPopupStyle === "native" && ThemeBackend.brutalUi)
+
     property string activeMode: "wifi"
-    readonly property color activeColor: activeMode === "bt" ? popupWindowRoot.btAccent : popupWindowRoot.sharedAccent
+    readonly property color activeColor: useBrutalShell
+        ? (activeMode === "bt" ? ThemeBackend.brutalPurple : ThemeBackend.brutalTeal)
+        : (activeMode === "bt" ? popupWindowRoot.btAccent : popupWindowRoot.sharedAccent)
     readonly property color activeGradientSecondary: Qt.darker(popupWindowRoot.activeColor, 1.25)
 
     property var busyTasks: ({})
@@ -1647,16 +1665,44 @@ HostedPanel {
             transformOrigin: Item.Center
 
             Rectangle {
-                anchors.fill: parent
+                visible: popupWindowRoot.useBrutalShell
+                x: 4
+                y: 4
+                width: parent.width - 4
+                height: parent.height - 4
                 radius: ThemeBackend.borderRadius
-                color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                color: ThemeBackend.brutalInk
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                anchors.rightMargin: popupWindowRoot.useBrutalShell ? 4 : 0
+                anchors.bottomMargin: popupWindowRoot.useBrutalShell ? 4 : 0
+                radius: popupWindowRoot.wifiPopupStyle === "minimal" ? 8 : ThemeBackend.borderRadius
+                color: popupWindowRoot.useBrutalShell
+                    ? ThemeBackend.brutalCream
+                    : (popupWindowRoot.wifiPopupStyle === "glass"
+                        ? Qt.alpha(ThemeBackend.base, 0.55)
+                        : (popupWindowRoot.wifiPopupStyle === "solid"
+                            ? ThemeBackend.base
+                            : (popupWindowRoot.wifiPopupStyle === "minimal"
+                                ? Qt.alpha(ThemeBackend.mantle, 0.94)
+                                : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                border.width: popupWindowRoot.useBrutalShell
+                    ? ThemeBackend.brutalBorderWidth
+                    : (popupWindowRoot.wifiPopupStyle === "glass" || popupWindowRoot.wifiPopupStyle === "minimal" ? 1 : 0)
+                border.color: popupWindowRoot.useBrutalShell
+                    ? ThemeBackend.brutalInk
+                    : (popupWindowRoot.wifiPopupStyle === "glass"
+                        ? Qt.alpha(ThemeBackend.text, 0.22)
+                        : Qt.alpha(ThemeBackend.surface2, 0.6))
                 clip: true
 
                 WallpaperBlur {
                     id: bgBlur
                     z: -1
                     anchors.fill: parent
-                    surfaceEnabled: popupWindowRoot.visible
+                    surfaceEnabled: popupWindowRoot.visible && !popupWindowRoot.useBrutalShell && popupWindowRoot.wifiPopupStyle !== "solid" && popupWindowRoot.wifiPopupStyle !== "minimal"
                     topLeftRadius: parent.topLeftRadius
                     topRightRadius: parent.topRightRadius
                     bottomLeftRadius: parent.bottomLeftRadius

@@ -77,6 +77,22 @@ HostedPanel {
         }
     }
 
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { window.cfgRev++; }
+        function onSettingsLoaded() { window.cfgRev++; }
+        function onRawSettingsChanged() { window.cfgRev++; }
+    }
+    readonly property string volumePopupStyle: {
+        let _ = window.cfgRev;
+        if (typeof Config === "undefined" || !Config) return "native";
+        let gen = Config.getSetting("general", {}) || {};
+        return String(gen.volumePopupStyle || "native");
+    }
+    readonly property bool useBrutalShell: volumePopupStyle === "brutal" || (volumePopupStyle === "native" && ThemeBackend.brutalUi)
+
     property string activeTab: "outputs"
     readonly property int activeTabIndex: activeTab === "outputs" ? 0 : (activeTab === "inputs" ? 1 : 2)
 
@@ -224,18 +240,46 @@ HostedPanel {
             }
 
             Rectangle {
+                visible: window.useBrutalShell
+                x: 4
+                y: 4
+                width: parent.width - 4
+                height: parent.height - 4
+                radius: ThemeBackend.borderRadius
+                color: ThemeBackend.brutalInk
+            }
+
+            Rectangle {
                 id: panelRect
                 readonly property Item glassBackdropItem: bgBlur
                 anchors.fill: parent
-                radius: ThemeBackend.borderRadius
-                color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                anchors.rightMargin: window.useBrutalShell ? 4 : 0
+                anchors.bottomMargin: window.useBrutalShell ? 4 : 0
+                radius: window.volumePopupStyle === "minimal" ? window.s(8) : ThemeBackend.borderRadius
+                color: window.useBrutalShell
+                    ? ThemeBackend.brutalCream
+                    : (window.volumePopupStyle === "glass"
+                        ? Qt.alpha(ThemeBackend.base, 0.55)
+                        : (window.volumePopupStyle === "solid"
+                            ? ThemeBackend.base
+                            : (window.volumePopupStyle === "minimal"
+                                ? Qt.alpha(ThemeBackend.mantle, 0.94)
+                                : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                border.width: window.useBrutalShell
+                    ? ThemeBackend.brutalBorderWidth
+                    : (window.volumePopupStyle === "glass" || window.volumePopupStyle === "minimal" ? 1 : 0)
+                border.color: window.useBrutalShell
+                    ? ThemeBackend.brutalInk
+                    : (window.volumePopupStyle === "glass"
+                        ? Qt.alpha(ThemeBackend.text, 0.22)
+                        : Qt.alpha(ThemeBackend.surface2, 0.6))
                 clip: true
 
                 WallpaperBlur {
                     id: bgBlur
                     z: -1
                     anchors.fill: parent
-                    surfaceEnabled: window.visible
+                    surfaceEnabled: window.visible && !window.useBrutalShell && window.volumePopupStyle !== "solid" && window.volumePopupStyle !== "minimal"
                     topLeftRadius: parent.topLeftRadius
                     topRightRadius: parent.topRightRadius
                     bottomLeftRadius: parent.bottomLeftRadius

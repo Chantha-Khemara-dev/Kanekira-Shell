@@ -27,6 +27,22 @@ PanelWindow {
         return (typeof Scaler !== "undefined") ? Scaler.s(val) : val;
     }
 
+    property int cfgRev: 0
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { airpodsWindow.cfgRev++; }
+        function onSettingsLoaded() { airpodsWindow.cfgRev++; }
+        function onRawSettingsChanged() { airpodsWindow.cfgRev++; }
+    }
+    readonly property string airpodsPopupStyle: {
+        let _ = airpodsWindow.cfgRev;
+        if (typeof Config === "undefined" || !Config) return "native";
+        let gen = Config.getSetting("general", {}) || {};
+        return String(gen.airpodsPopupStyle || "native");
+    }
+    readonly property bool useBrutalShell: airpodsPopupStyle === "brutal" || (airpodsPopupStyle === "native" && ThemeBackend.brutalUi)
+
     readonly property bool festive: typeof Festive !== "undefined" && Festive.decorations
     readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property real cardRadius: Math.min(ThemeBackend.borderRadius || s(18), s(22))
@@ -141,16 +157,27 @@ PanelWindow {
 
     AttachedSurface {
         kind: "airpods-popup"
-        blur: true
-        visible: cardContainer.opacity > 0.01 && cardContainer.width > 0 && cardContainer.height > 0
+        blur: !airpodsWindow.useBrutalShell && airpodsWindow.airpodsPopupStyle !== "solid" && airpodsWindow.airpodsPopupStyle !== "minimal"
+        visible: !airpodsWindow.useBrutalShell && cardContainer.opacity > 0.01 && cardContainer.width > 0 && cardContainer.height > 0
         opacity: cardContainer.opacity
-        color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+        color: airpodsWindow.airpodsPopupStyle === "glass"
+            ? Qt.alpha(ThemeBackend.base, 0.55)
+            : (airpodsWindow.airpodsPopupStyle === "solid"
+                ? ThemeBackend.base
+                : (airpodsWindow.airpodsPopupStyle === "minimal"
+                    ? Qt.alpha(ThemeBackend.mantle, 0.94)
+                    : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
         rects: [{
             x: cardContainer.x,
             y: cardContainer.y + cardSlide.y,
             w: cardContainer.width,
             h: cardContainer.height,
-            r: [airpodsWindow.cardRadius, airpodsWindow.cardRadius, airpodsWindow.cardRadius, airpodsWindow.cardRadius]
+            r: [
+                airpodsWindow.airpodsPopupStyle === "minimal" ? airpodsWindow.s(8) : airpodsWindow.cardRadius,
+                airpodsWindow.airpodsPopupStyle === "minimal" ? airpodsWindow.s(8) : airpodsWindow.cardRadius,
+                airpodsWindow.airpodsPopupStyle === "minimal" ? airpodsWindow.s(8) : airpodsWindow.cardRadius,
+                airpodsWindow.airpodsPopupStyle === "minimal" ? airpodsWindow.s(8) : airpodsWindow.cardRadius
+            ]
         }]
     }
 
@@ -179,12 +206,36 @@ PanelWindow {
         }
 
         Rectangle {
+            visible: airpodsWindow.useBrutalShell
+            x: airpodsWindow.s(4)
+            y: airpodsWindow.s(4)
+            width: parent.width - airpodsWindow.s(4)
+            height: parent.height - airpodsWindow.s(4)
+            radius: airpodsWindow.cardRadius
+            color: ThemeBackend.brutalInk
+        }
+
+        Rectangle {
             id: cardBox
             anchors.fill: parent
-            radius: airpodsWindow.cardRadius
-            color: "transparent"
-            border.color: airpodsWindow.brutalUi ? ThemeBackend.brutalInk : (airpodsWindow.festive ? Qt.alpha(Festive.gold, 0.35) : Qt.alpha(ThemeBackend.text, 0.12))
-            border.width: airpodsWindow.brutalUi ? ThemeBackend.brutalBorderWidth : 1
+            anchors.rightMargin: airpodsWindow.useBrutalShell ? airpodsWindow.s(4) : 0
+            anchors.bottomMargin: airpodsWindow.useBrutalShell ? airpodsWindow.s(4) : 0
+            radius: airpodsWindow.airpodsPopupStyle === "minimal" ? airpodsWindow.s(8) : airpodsWindow.cardRadius
+            color: airpodsWindow.useBrutalShell
+                ? ThemeBackend.brutalCream
+                : (airpodsWindow.airpodsPopupStyle === "solid"
+                    ? ThemeBackend.base
+                    : (airpodsWindow.airpodsPopupStyle === "minimal"
+                        ? Qt.alpha(ThemeBackend.mantle, 0.94)
+                        : "transparent"))
+            border.color: airpodsWindow.useBrutalShell
+                ? ThemeBackend.brutalInk
+                : (airpodsWindow.airpodsPopupStyle === "glass"
+                    ? Qt.alpha(ThemeBackend.text, 0.22)
+                    : (airpodsWindow.airpodsPopupStyle === "minimal"
+                        ? Qt.alpha(ThemeBackend.surface2, 0.6)
+                        : (airpodsWindow.festive ? Qt.alpha(Festive.gold, 0.35) : Qt.alpha(ThemeBackend.text, 0.12))))
+            border.width: airpodsWindow.useBrutalShell ? ThemeBackend.brutalBorderWidth : 1
             clip: true
 
             Loader {
