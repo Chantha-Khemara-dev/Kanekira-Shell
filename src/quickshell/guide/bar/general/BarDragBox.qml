@@ -89,6 +89,7 @@ Rectangle {
         spacing: rootObj.s(8)
 
         Repeater {
+            id: pillRepeater
             model: listModel
             delegate: Item {
                 id: delegateRoot
@@ -122,6 +123,17 @@ Rectangle {
                 property int btnWidth: btn.implicitWidth
 
                 property bool isGrouped: model.groupId !== undefined && model.groupId !== ""
+                property bool isPendingGroup: dragBoxRoot.tab.pendingGroupModuleId !== "" && dragBoxRoot.tab.pendingGroupModuleId === moduleId
+                // In brutal mode ClickButton only honours 4 hard-coded fills, so map
+                // each group to one of them (stable per groupId) or grouping is invisible.
+                property string brutalGroupHex: {
+                    var s = model.groupId || "";
+                    var h = 0;
+                    for (var i = 0; i < s.length; i++) h += s.charCodeAt(i);
+                    var palette = ["#ff6b6b", "#4ecdc4", "#a370f7", "#fee440"];
+                    return palette[Math.abs(h) % palette.length];
+                }
+                property string groupColorStr: isGrouped ? (dragBoxRoot.tab.isBrutal ? brutalGroupHex : dragBoxRoot.tab.getGroupColor(model.groupId)) : ""
                 property bool showError: false
 
                 SequentialAnimation {
@@ -159,6 +171,27 @@ Rectangle {
                     Rectangle { anchors.fill: parent; color: dragBoxRoot.tab.isBrutal ? dragBoxRoot.tab.brutalInk : ThemeBackend.subtext0; opacity: 0.15; radius: ThemeBackend.borderRadius }
                 }
 
+                // Connector bar in the Flow gap to the previous pill when both
+                // belong to the same group on the same row.
+                Rectangle {
+                    readonly property bool connectedToPrev: {
+                        if (!delegateRoot.isGrouped || index <= 0) return false;
+                        var prev = listModel.get(index - 1);
+                        if (!prev || prev.groupId !== model.groupId) return false;
+                        var prevItem = pillRepeater.itemAt(index - 1);
+                        return !prevItem || Math.abs(prevItem.y - delegateRoot.y) < 1;
+                    }
+                    visible: connectedToPrev && !delegateRoot.isPlaceholder && !delegateRoot.isBeingDragged
+                    x: -rootObj.s(8)
+                    width: rootObj.s(8)
+                    y: delegateRoot.height * 0.28
+                    height: delegateRoot.height * 0.44
+                    radius: rootObj.s(2)
+                    color: delegateRoot.groupColorStr !== "" ? delegateRoot.groupColorStr : ThemeBackend.mauve
+                    border.width: dragBoxRoot.tab.isBrutal ? Math.max(1, rootObj.s(1)) : 0
+                    border.color: dragBoxRoot.tab.brutalInk
+                }
+
                 Item {
                     id: floatWrapper
                     anchors.fill: !dragArea.drag.active ? parent : undefined
@@ -188,7 +221,7 @@ Rectangle {
                         anchors.fill: parent
                         buttonText: delegateRoot.moduleLabel
                         buttonIcon: delegateRoot.moduleIcon
-                        accentColor: delegateRoot.isGrouped ? dragBoxRoot.tab.getGroupColor(model.groupId) : ThemeBackend.surface0
+                        accentColor: delegateRoot.isGrouped ? delegateRoot.groupColorStr : ThemeBackend.surface0
                         textColor: (delegateRoot.isGrouped && !ThemeBackend.liquidGlass) ? dragBoxRoot.tab.getContrastTextColor(dragBoxRoot.tab.getGroupColor(model.groupId)) : ThemeBackend.text
                         glassTintScale: delegateRoot.isGrouped ? 2.6 : 1.0
                         cornerRadius: ThemeBackend.borderRadius
@@ -253,10 +286,40 @@ Rectangle {
                     Rectangle {
                         anchors.fill: parent
                         color: ThemeBackend.mauve
-                        opacity: dragBoxRoot.tab.pendingGroupModuleId === delegateRoot.moduleId ? 0.2 : 0.0
+                        opacity: delegateRoot.isPendingGroup ? 0.35 : 0.0
                         radius: ThemeBackend.borderRadius
+                        border.width: delegateRoot.isPendingGroup ? Math.max(1.5, rootObj.s(2)) : 0
+                        border.color: ThemeBackend.mauve
                         Behavior on opacity { NumberAnimation { duration: 150 } }
                         z: 5
+                    }
+
+                    // Persistent grouped outline (visible in brutal mode too,
+                    // where the pill fill alone may not show the group colour).
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "transparent"
+                        radius: ThemeBackend.borderRadius
+                        border.width: delegateRoot.isGrouped ? Math.max(1.5, rootObj.s(2)) : 0
+                        border.color: dragBoxRoot.tab.isBrutal ? dragBoxRoot.tab.brutalInk : delegateRoot.groupColorStr
+                        visible: delegateRoot.isGrouped
+                        z: 6
+                    }
+
+                    // Group marker dot, top-right corner of grouped pills.
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.topMargin: rootObj.s(4)
+                        anchors.rightMargin: rootObj.s(4)
+                        width: rootObj.s(9)
+                        height: rootObj.s(9)
+                        radius: width / 2
+                        color: delegateRoot.groupColorStr
+                        border.width: Math.max(1, rootObj.s(1.2))
+                        border.color: dragBoxRoot.tab.isBrutal ? dragBoxRoot.tab.brutalInk : ThemeBackend.base
+                        visible: delegateRoot.isGrouped
+                        z: 7
                     }
 
                     MouseArea {
