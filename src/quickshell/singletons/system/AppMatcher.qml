@@ -149,7 +149,23 @@ Item {
     function entry(id) {
         if (Internal.isDirty()) rebuild();
         let cid = canonicalId(id);
-        return cid !== "" ? Internal.getEntry(cid) : null;
+        if (cid === "") return null;
+        let ent = Internal.getEntry(cid);
+        if (ent) return ent;
+        // NoDisplay entries (e.g. satty.desktop) are absent from
+        // DesktopEntries.applications, so the byId table misses them;
+        // fall back to heuristicLookup (matches id / exec / name /
+        // StartupWMClass). Only accept results that really are this app.
+        if (typeof DesktopEntries !== "undefined" && typeof DesktopEntries.heuristicLookup === "function") {
+            let found = null;
+            try { found = DesktopEntries.heuristicLookup(String(id)); } catch (e) { found = null; }
+            if (found && found.id) {
+                let fCid = canonicalId(found.id);
+                let fClass = normalizeKey(found.startupClass);
+                if (fCid === cid || (fClass !== "" && fClass === cid)) return found;
+            }
+        }
+        return null;
     }
 
     Component.onCompleted: {

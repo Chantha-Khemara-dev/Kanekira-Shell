@@ -169,6 +169,15 @@ DockWindowState {
                 ? String(Quickshell.iconPath("com.mojang.Minecraft") || "") : "";
             return p !== "" ? p : "com.mojang.Minecraft";
         }
+        if (id.indexOf(".") > 0 && typeof Quickshell !== "undefined" && typeof Quickshell.iconPath === "function") {
+            // iconPath(name) always returns a string (image://icon/… when the
+            // theme has no such icon); the two-arg form returns "" when the
+            // icon does not exist in the theme.
+            if (Quickshell.iconPath(id, true) === "") {
+                let tail = id.substring(id.lastIndexOf(".") + 1);
+                if (tail && tail !== id && Quickshell.iconPath(tail, true) !== "") return tail;
+            }
+        }
         return id;
     }
 
@@ -222,6 +231,16 @@ DockWindowState {
             let cid = dId !== "" ? ((typeof AppMatcher !== "undefined") ? AppMatcher.canonicalId(dId) : dId.toLowerCase()) : ((typeof AppMatcher !== "undefined") ? AppMatcher.canonicalId(rawApp) : rawApp.toLowerCase());
             if (!cid) cid = gKey;
 
+            // Reverse-domain app_ids (e.g. window app_id "com.gabm.satty" for
+            // satty.desktop) miss the direct entry lookup below; resolve()
+            // matches the tail segment / exec / name to the real desktop id.
+            let resolvedId = "";
+            if (typeof AppMatcher !== "undefined" && (dId || rawApp) && !AppMatcher.isGenericRuntime(dId || rawApp)) {
+                resolvedId = AppMatcher.resolve(dId || rawApp) || "";
+                if (resolvedId && !AppMatcher.isGenericRuntime(resolvedId))
+                    cid = AppMatcher.canonicalId(resolvedId) || cid;
+            }
+
             let isPinned = false;
             if (dId && (pinnedSet[dId] || pinnedSet[dId.toLowerCase()])) isPinned = true;
             if (!isPinned && rawApp && (pinnedSet[rawApp] || pinnedSet[rawApp.toLowerCase()])) isPinned = true;
@@ -237,8 +256,11 @@ DockWindowState {
             if (!ent && typeof AppMatcher !== "undefined" && rawApp !== "" && !AppMatcher.isGenericRuntime(rawApp)) {
                 ent = AppMatcher.entry(rawApp);
             }
+            if (!ent && typeof AppMatcher !== "undefined" && resolvedId !== "" && !AppMatcher.isGenericRuntime(resolvedId)) {
+                ent = AppMatcher.entry(resolvedId);
+            }
             let appName = ent ? (ent.name || "") : (rawApp || "App");
-            let appIcon = ent ? (ent.icon || "") : appIconFor(rawApp);
+            let appIcon = ent ? (ent.icon || "") : appIconFor(resolvedId || rawApp);
             let appComment = ent ? (ent.comment || "") : "";
             if (cid === "serpantinum-settings") {
                 appName = "Serpantinum Settings";
@@ -251,7 +273,7 @@ DockWindowState {
             candidates.push({
                 name: appName,
                 comment: appComment,
-                desktop_id: dId !== "" ? (dId.endsWith(".desktop") ? dId : (dId + ".desktop")) : (rawApp ? (rawApp + ".desktop") : cid),
+                desktop_id: ent && resolvedId ? (resolvedId.endsWith(".desktop") ? resolvedId : (resolvedId + ".desktop")) : (dId !== "" ? (dId.endsWith(".desktop") ? dId : (dId + ".desktop")) : (rawApp ? (rawApp + ".desktop") : cid)),
                 icon: appIcon,
                 canonical_id: cid,
                 is_pinned: false
