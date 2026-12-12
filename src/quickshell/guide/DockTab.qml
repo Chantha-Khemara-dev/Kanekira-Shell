@@ -174,14 +174,13 @@ GuideTab {
     Connections {
         target: userIconThemesModel
         ignoreUnknownSignals: true
-        // 2 = FolderListModel.Ready
-        function onStatusChanged() { if (userIconThemesModel.status === 2) dockTabRoot.rebuildIconThemes(); }
+        function onStatusChanged() { if (userIconThemesModel.status === FolderListModel.Ready) dockTabRoot.rebuildIconThemes(); }
     }
 
     Connections {
         target: sysIconThemesModel
         ignoreUnknownSignals: true
-        function onStatusChanged() { if (sysIconThemesModel.status === 2) dockTabRoot.rebuildIconThemes(); }
+        function onStatusChanged() { if (sysIconThemesModel.status === FolderListModel.Ready) dockTabRoot.rebuildIconThemes(); }
     }
 
     // Fallback if a scan never reports Ready (empty folder, enum drift):

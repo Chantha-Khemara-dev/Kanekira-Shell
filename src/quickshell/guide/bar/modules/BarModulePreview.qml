@@ -31,7 +31,7 @@ Rectangle {
     radius: tab.isBrutal ? rootObj.s(8) : ThemeBackend.borderRadius
     border.width: tab.isBrutal ? Math.max(2, Math.round(rootObj.s(2))) : 0
     border.color: tab.brutalInk
-    color: tab.isBrutal ? tab.brutalInk : (ThemeBackend.glassActive ? ThemeBackend.faded(ThemeBackend.base) : Qt.darker(ThemeBackend.mantle, 1.1))
+    color: tab.isBrutal ? tab.brutalCreamAlt : (ThemeBackend.glassActive ? ThemeBackend.faded(ThemeBackend.base) : Qt.darker(ThemeBackend.mantle, 1.1))
     clip: true
 
     WallpaperBlur {

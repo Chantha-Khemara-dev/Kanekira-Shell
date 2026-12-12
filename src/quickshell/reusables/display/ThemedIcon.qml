@@ -112,10 +112,28 @@ Image {
     // (Candy) otherwise take seconds per icon. Call sites that set
     // sourceSize explicitly keep their own value.
     asynchronous: true
-    sourceSize: (root.width > 0 && root.height > 0)
-        ? Qt.size(Math.min(256, Math.max(16, Math.ceil(root.width * 2))),
-                  Math.min(256, Math.max(16, Math.ceil(root.height * 2))))
-        : Qt.size(0, 0)
+    property size _rasterSize: Qt.size(0, 0)
+    function _syncRasterSize() {
+        const s = (root.width > 0 && root.height > 0)
+            ? Qt.size(Math.min(256, Math.max(16, Math.ceil(root.width * 2))),
+                      Math.min(256, Math.max(16, Math.ceil(root.height * 2))))
+            : Qt.size(0, 0);
+        if (s.width !== root._rasterSize.width || s.height !== root._rasterSize.height)
+            root._rasterSize = s;
+    }
+    // Debounced: syncing straight from width/height changes loops with
+    // layout implicit-size negotiation (sourceSize -> implicit -> layout
+    // -> width); settling first breaks the cycle and avoids spam churn.
+    Timer {
+        id: rasterSyncTimer
+        interval: 50
+        repeat: false
+        onTriggered: root._syncRasterSize()
+    }
+    onWidthChanged: rasterSyncTimer.restart()
+    onHeightChanged: rasterSyncTimer.restart()
+    Component.onCompleted: _syncRasterSize()
+    sourceSize: root._rasterSize
 
     Timer {
         running: root.loadDelayed && !root._activated

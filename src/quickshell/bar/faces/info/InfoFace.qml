@@ -19,7 +19,7 @@ Item {
     readonly property bool isVertical: orientation === "vertical"
 
     readonly property bool isCompact: module ? module.isCompact : false
-    readonly property bool isPreview: module ? Boolean(module.isPreview) : false
+    readonly property bool isPreview: module ? Boolean(module.isPreview) : (widget && widget !== root ? Boolean(widget.isPreview) : false)
     readonly property var barWindow: module ? module.barWindow : null
 
     property int configRevision: 0
