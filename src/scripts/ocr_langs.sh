@@ -67,10 +67,28 @@ PY
 }
 
 ocr_download() {
-    local code="$1" dst="$OCR_DATA_DIR/$1.traineddata"
+    local code="$1" dst="$OCR_DATA_DIR/$1.traineddata" url="$OCR_MODELS_URL/$1.traineddata"
     [ -s "$dst" ] && return 0
     mkdir -p "$OCR_DATA_DIR"
-    curl -fSL -m 600 "$OCR_MODELS_URL/$code.traineddata" -o "$dst.part" 2>/dev/null || { rm -f "$dst.part"; return 1; }
+    local total
+    total="$(curl -fsSLI -m 30 "$url" 2>/dev/null | awk 'tolower($1) == "content-length:" { v = $2 } END { print v }' | tr -d '\r')"
+    case "$total" in ''|*[!0-9]*) total=0 ;; esac
+    printf 'PROGRESS %s 0\n' "$code"
+    curl -fSL -m 600 "$url" -o "$dst.part" 2>/dev/null &
+    local pid=$! rc=0
+    while kill -0 "$pid" 2>/dev/null; do
+        local sz=0
+        [ -f "$dst.part" ] && sz="$(stat -c %s "$dst.part" 2>/dev/null || echo 0)"
+        if [ "$total" -gt 0 ]; then
+            local pct=$(( sz * 100 / total ))
+            [ "$pct" -gt 100 ] && pct=100
+            printf 'PROGRESS %s %s\n' "$code" "$pct"
+        fi
+        sleep 0.25
+    done
+    wait "$pid" || rc=$?
+    [ "$rc" -eq 0 ] || { rm -f "$dst.part"; return 1; }
+    printf 'PROGRESS %s 100\n' "$code"
     [ "$(stat -c %s "$dst.part")" -gt 1024 ] || { rm -f "$dst.part"; return 1; }
     mv "$dst.part" "$dst"
 }

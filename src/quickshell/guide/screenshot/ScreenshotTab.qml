@@ -22,6 +22,7 @@ GuideTab {
     property real lastLoadMs: 0
     property string busyCode: ""
     property string busyAction: ""
+    property int busyProgress: -1
     property string search: ""
     readonly property string defaultScreenshotDir: (Quickshell.env("XDG_PICTURES_DIR") || (Quickshell.env("HOME") + "/Pictures")) + "/Screenshots"
     property string currentScreenshotDir: defaultScreenshotDir
@@ -125,6 +126,7 @@ GuideTab {
         screenshotTabRoot.failed = false;
         screenshotTabRoot.busyCode = code;
         screenshotTabRoot.busyAction = action;
+        screenshotTabRoot.busyProgress = -1;
         opProc.command = ["bash", screenshotTabRoot.scriptPath, action, code];
         opProc.running = true;
     }
@@ -170,12 +172,23 @@ GuideTab {
 
     Process {
         id: opProc
+        stdout: SplitParser {
+            onRead: data => {
+                let line = String(data).trim();
+                if (line.indexOf("PROGRESS ") === 0) {
+                    let parts = line.split(/\s+/);
+                    let pct = parseInt(parts[2], 10);
+                    if (!isNaN(pct)) screenshotTabRoot.busyProgress = Math.max(0, Math.min(100, pct));
+                }
+            }
+        }
         onExited: function(exitCode) {
             let code = screenshotTabRoot.busyCode;
             let action = screenshotTabRoot.busyAction;
             screenshotTabRoot.failed = exitCode !== 0;
             screenshotTabRoot.busyCode = "";
             screenshotTabRoot.busyAction = "";
+            screenshotTabRoot.busyProgress = -1;
             if (exitCode === 0) screenshotTabRoot.markInstalled(code, action === "install");
         }
     }
@@ -429,7 +442,9 @@ GuideTab {
                             opacity: enabled || languageRow.isBusy ? 1.0 : 0.5
                             buttonIcon: languageRow.isBusy ? "󰦖" : (languageRow.installed ? "󰆴" : "󰇚")
                             buttonText: languageRow.isBusy
-                                ? (screenshotTabRoot.busyAction === "install" ? I18n.t("guide.screenshot.ocr.installing", "Installing...") : I18n.t("guide.screenshot.ocr.removing", "Removing..."))
+                                ? (screenshotTabRoot.busyAction === "install"
+                                    ? (screenshotTabRoot.busyProgress >= 0 ? screenshotTabRoot.busyProgress + "%" : I18n.t("guide.screenshot.ocr.installing", "Installing..."))
+                                    : I18n.t("guide.screenshot.ocr.removing", "Removing..."))
                                 : (languageRow.installed ? I18n.t("guide.screenshot.ocr.remove", "Remove") : I18n.t("guide.screenshot.ocr.install", "Install"))
                             accentColor: languageRow.installed ? ThemeBackend.surface0 : ThemeBackend.mauve
                             textColor: languageRow.installed ? ThemeBackend.text : ThemeBackend.crust
