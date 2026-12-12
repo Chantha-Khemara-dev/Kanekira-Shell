@@ -24,6 +24,7 @@ Item {
 
     property real spacing: 4
     property real minLength: 2
+    property real waveFloor: 0.0
     property real radiusRatio: 0.5
     property real opacityBase: 1.0
     property real opacityRange: 0.0
@@ -123,7 +124,12 @@ Item {
         for (let i = 0; i < n; i++) {
             let prev = i > 0 ? levels[i - 1] : (ring ? levels[n - 1] : levels[i]);
             let next = i < n - 1 ? levels[i + 1] : (ring ? levels[0] : levels[i]);
-            out[i] = (prev * side + levels[i] * mid + next * side) * (ring ? 1.0 : edges[i]);
+            let shaped = (prev * side + levels[i] * mid + next * side) * (ring ? 1.0 : edges[i]);
+            if (!ring && root.waveFloor > 0.0) {
+                let floorLevel = Math.min(1.0, root.waveFloor);
+                if (shaped < floorLevel) shaped = floorLevel;
+            }
+            out[i] = shaped;
         }
         return out;
     }

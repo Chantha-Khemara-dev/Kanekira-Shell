@@ -40,6 +40,7 @@ Item {
         rise: 0.25
         fall: 0.12
         maxLength: height * 0.92
+        waveFloor: 0.22
         color: Festive.onFor("widgets") ? Festive.blue : ThemeBackend.mauve
     }
 
