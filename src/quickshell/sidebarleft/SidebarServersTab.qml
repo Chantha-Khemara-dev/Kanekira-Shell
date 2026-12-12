@@ -35,6 +35,7 @@ Flickable {
     property var containers: ({})
     property bool busy: false
     property int refreshTick: 0
+    property string serverTab: "all"
 
     property var natives: ({})
 
@@ -339,6 +340,88 @@ Flickable {
         }
     }
 
+
+    component TabPill: Rectangle {
+        id: tabBtn
+        required property string label
+        required property bool active
+        property bool showDot: false
+        property bool dotUp: false
+        property string badgeText: ""
+        signal clicked()
+        readonly property bool brutal: ThemeBackend.brutalUi
+
+        Layout.fillWidth: true
+        implicitHeight: s(28)
+        radius: height / 2
+        border.width: brutal ? ThemeBackend.brutalBorderWidth : 1
+        border.color: brutal
+            ? ThemeBackend.brutalInk
+            : (active ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.mauve, 0.25))
+        color: active
+            ? (brutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve)
+            : (brutal
+                ? (tabMa.containsMouse ? ThemeBackend.brutalYellow : ThemeBackend.brutalCream)
+                : (tabMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.16) : ThemeBackend.surface1))
+        transform: Translate { y: tabMa.pressed ? s(1) : 0 }
+        layer.enabled: brutal
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: ThemeBackend.brutalInk
+            shadowOpacity: 1.0
+            shadowBlur: 0.0
+            shadowVerticalOffset: s(2)
+            shadowHorizontalOffset: s(2)
+        }
+
+        Row {
+            anchors.centerIn: parent
+            spacing: s(5)
+
+            Rectangle {
+                visible: tabBtn.showDot
+                anchors.verticalCenter: parent.verticalCenter
+                width: s(6)
+                height: s(6)
+                radius: width / 2
+                color: tabBtn.dotUp ? "#6ee7b7" : ThemeBackend.brutalCoral
+                border.width: tabBtn.brutal ? 1 : 0
+                border.color: ThemeBackend.brutalInk
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: tabBtn.label
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(10)
+                font.bold: true
+                color: tabBtn.active
+                    ? (tabBtn.brutal ? "#ffffff" : ThemeBackend.crust2)
+                    : (tabBtn.brutal ? ThemeBackend.brutalInk : ThemeBackend.text)
+            }
+
+            Text {
+                visible: tabBtn.badgeText !== ""
+                anchors.verticalCenter: parent.verticalCenter
+                text: tabBtn.badgeText
+                font.family: ThemeBackend.fontFamily
+                font.pixelSize: s(9)
+                font.bold: true
+                color: tabBtn.active
+                    ? (tabBtn.brutal ? "#ffffff" : ThemeBackend.crust2)
+                    : (tabBtn.brutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
+            }
+        }
+
+        MouseArea {
+            id: tabMa
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tabBtn.clicked()
+        }
+    }
+
     component ServiceCard: Rectangle {
         id: card
         required property string chipText
@@ -516,9 +599,37 @@ Flickable {
             font.bold: true
         }
 
+        // ── Category tabs ─────────────────────────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: s(6)
+
+            TabPill {
+                label: "System"
+                active: root.serverTab === "system"
+                showDot: true
+                dotUp: root.daemonUp
+                onClicked: root.serverTab = "system"
+            }
+
+            TabPill {
+                label: "SQL"
+                active: root.serverTab === "sql"
+                badgeText: String((root.mysqlCardVisible ? 1 : 0) + (root.mssqlCardVisible ? 1 : 0) + (root.postgresCardVisible ? 1 : 0))
+                onClicked: root.serverTab = "sql"
+            }
+
+            TabPill {
+                label: "All"
+                active: root.serverTab === "all"
+                onClicked: root.serverTab = "all"
+            }
+        }
+
         // ── Docker daemon card ────────────────────────────────────
         Rectangle {
             id: daemonCard
+            visible: root.serverTab === "system" || root.serverTab === "all"
             Layout.fillWidth: true
             implicitHeight: daemonInner.implicitHeight + s(24)
             radius: s(14)
@@ -612,7 +723,7 @@ Flickable {
 
         // ── MySQL / MariaDB (native service or Docker container) ──
         ServiceCard {
-            visible: root.mysqlCardVisible
+            visible: (root.serverTab === "sql" || root.serverTab === "all") && root.mysqlCardVisible
             chipText: "MySQL"
             chipColor: "#F29111"
             chipTextColor: ThemeBackend.brutalInk
@@ -628,7 +739,7 @@ Flickable {
 
         // ── SQL Server (native mssql-server or Docker container) ──
         ServiceCard {
-            visible: root.mssqlCardVisible
+            visible: (root.serverTab === "sql" || root.serverTab === "all") && root.mssqlCardVisible
             chipText: "MSSQL"
             chipColor: "#CC292B"
             chipTextColor: "#ffffff"
@@ -644,7 +755,7 @@ Flickable {
 
         // ── PostgreSQL (native service or Docker container) ──────
         ServiceCard {
-            visible: root.postgresCardVisible
+            visible: (root.serverTab === "sql" || root.serverTab === "all") && root.postgresCardVisible
             chipText: "Postgres"
             chipColor: "#336791"
             chipTextColor: "#ffffff"
@@ -659,7 +770,7 @@ Flickable {
         }
 
         Text {
-            visible: !root.anyEngineVisible
+            visible: (root.serverTab === "sql" || root.serverTab === "all") && !root.anyEngineVisible
             Layout.fillWidth: true
             Layout.leftMargin: s(2)
             Layout.rightMargin: s(2)
