@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../"
@@ -9,6 +10,7 @@ import "../reusables"
 Item {
     id: root
     property var sidebarRoot: null
+    readonly property bool isBrutal: ThemeBackend.brutalUi
     function s(val) { return Scaler.s(val); }
     function shq(v) { return "'" + String(v).replace(/'/g, "'\\''") + "'"; }
 
@@ -683,12 +685,14 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.s(32)
-                radius: root.s(9)
-                color: modBtnMa.containsMouse || root.showModelPicker
-                    ? ThemeBackend.surface1
-                    : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78)
-                border.width: 1
-                border.color: root.showModelPicker ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.09)
+                radius: root.isBrutal ? root.s(6) : root.s(9)
+                color: root.isBrutal
+                    ? (modBtnMa.containsMouse || root.showModelPicker ? ThemeBackend.brutalYellow : "#ffffff")
+                    : (modBtnMa.containsMouse || root.showModelPicker
+                        ? ThemeBackend.surface1
+                        : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : (root.showModelPicker ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.09))
 
                 RowLayout {
                     anchors.fill: parent
@@ -700,7 +704,7 @@ Item {
                         text: "󰧑"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: root.s(14)
-                        color: ThemeBackend.mauve
+                        color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve
                     }
                     Text {
                         Layout.fillWidth: true
@@ -709,14 +713,14 @@ Item {
                             : (root.provider.toUpperCase() + " · " + root.modelName)
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(11)
-                        font.weight: Font.DemiBold
-                        color: ThemeBackend.text
+                        font.weight: root.isBrutal ? Font.Bold : Font.DemiBold
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                         elide: Text.ElideRight
                     }
                     Text {
                         text: root.showModelPicker ? "▴" : "▾"
                         font.pixelSize: root.s(11)
-                        color: ThemeBackend.subtext0
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0
                     }
                 }
 
@@ -734,16 +738,18 @@ Item {
                 visible: !root.busy && root.msgCount > 0
                 implicitWidth: undoTopRow.implicitWidth + root.s(12)
                 implicitHeight: root.s(32)
-                radius: root.s(9)
-                color: undoTopMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78)
-                border.width: 1
-                border.color: undoTopMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.45) : Qt.rgba(1, 1, 1, 0.08)
+                radius: root.isBrutal ? root.s(6) : root.s(9)
+                color: root.isBrutal
+                    ? (undoTopMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                    : (undoTopMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : (undoTopMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.45) : Qt.rgba(1, 1, 1, 0.08))
                 RowLayout {
                     id: undoTopRow
                     anchors.centerIn: parent
                     spacing: root.s(4)
-                    Text { text: "󰕌"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: ThemeBackend.mauve }
-                    Text { text: "Undo"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10.5); font.bold: true; color: ThemeBackend.text }
+                    Text { text: "󰕌"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
+                    Text { text: "Undo"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10.5); font.bold: true; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text }
                 }
                 MouseArea { id: undoTopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.undoLast() }
             }
@@ -753,11 +759,13 @@ Item {
                 visible: !root.busy && root.redoStack.length > 0
                 implicitWidth: root.s(32)
                 implicitHeight: root.s(32)
-                radius: root.s(9)
-                color: redoTopMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.08)
-                Text { anchors.centerIn: parent; text: "󰑎"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: ThemeBackend.mauve }
+                radius: root.isBrutal ? root.s(6) : root.s(9)
+                color: root.isBrutal
+                    ? (redoTopMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                    : (redoTopMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(1, 1, 1, 0.08)
+                Text { anchors.centerIn: parent; text: "󰑎"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
                 MouseArea { id: redoTopMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.redoLast() }
             }
 
@@ -766,11 +774,13 @@ Item {
                 visible: root.msgCount > 0
                 implicitWidth: root.s(32)
                 implicitHeight: root.s(32)
-                radius: root.s(9)
-                color: expMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.75)
-                border.width: 1
-                border.color: Qt.rgba(1, 1, 1, 0.07)
-                Text { anchors.centerIn: parent; text: "󰆏"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: ThemeBackend.subtext1 }
+                radius: root.isBrutal ? root.s(6) : root.s(9)
+                color: root.isBrutal
+                    ? (expMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                    : (expMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.75))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(1, 1, 1, 0.07)
+                Text { anchors.centerIn: parent; text: "󰆏"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1 }
                 MouseArea { id: expMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.exportChatToClipboard() }
             }
 
@@ -778,11 +788,13 @@ Item {
             Rectangle {
                 implicitWidth: clrTxt.implicitWidth + root.s(14)
                 implicitHeight: root.s(32)
-                radius: root.s(9)
-                color: clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.75)
-                border.width: 1
-                border.color: clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.45) : Qt.rgba(1, 1, 1, 0.07)
-                Text { id: clrTxt; anchors.centerIn: parent; text: "Clear"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10.5); color: clrMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext1 }
+                radius: root.isBrutal ? root.s(6) : root.s(9)
+                color: root.isBrutal
+                    ? (clrMa.containsMouse ? ThemeBackend.brutalCoral : "#ffffff")
+                    : (clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.75))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : (clrMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.45) : Qt.rgba(1, 1, 1, 0.07))
+                Text { id: clrTxt; anchors.centerIn: parent; text: "Clear"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10.5); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : (clrMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext1) }
                 MouseArea { id: clrMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clearChat() }
             }
         }
@@ -824,12 +836,14 @@ Item {
                             height: root.s(28)
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(root.s(165), Math.max(root.s(78), sessInnerRow.implicitWidth + root.s(16)))
-                            radius: root.s(8)
-                            color: active
-                                ? Qt.alpha(ThemeBackend.mauve, 0.22)
-                                : (sessTabMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.68))
-                            border.width: 1
-                            border.color: active ? Qt.alpha(ThemeBackend.mauve, 0.55) : Qt.rgba(1, 1, 1, 0.08)
+                            radius: root.isBrutal ? root.s(6) : root.s(8)
+                            color: root.isBrutal
+                                ? (active ? ThemeBackend.brutalYellow : (sessTabMa.containsMouse ? ThemeBackend.brutalCreamAlt : "#ffffff"))
+                                : (active
+                                    ? Qt.alpha(ThemeBackend.mauve, 0.22)
+                                    : (sessTabMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.68)))
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                            border.color: root.isBrutal ? ThemeBackend.brutalInk : (active ? Qt.alpha(ThemeBackend.mauve, 0.55) : Qt.rgba(1, 1, 1, 0.08))
                             Behavior on color { ColorAnimation { duration: 120 } }
 
                             MouseArea {
@@ -865,7 +879,9 @@ Item {
                                     text: sessPill.active ? "󰻞" : "󰭹"
                                     font.family: ThemeBackend.iconFont
                                     font.pixelSize: root.s(11)
-                                    color: sessPill.active ? ThemeBackend.mauve : ThemeBackend.subtext0
+                                    color: root.isBrutal
+                                        ? (sessPill.active ? ThemeBackend.brutalInk : ThemeBackend.brutalPurple)
+                                        : (sessPill.active ? ThemeBackend.mauve : ThemeBackend.subtext0)
                                 }
 
                                 Text {
@@ -874,8 +890,8 @@ Item {
                                     text: sessPill.tabTitle
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(10.5)
-                                    font.weight: sessPill.active ? Font.DemiBold : Font.Normal
-                                    color: sessPill.active ? ThemeBackend.text : ThemeBackend.subtext1
+                                    font.weight: root.isBrutal ? (sessPill.active ? Font.Bold : Font.Medium) : (sessPill.active ? Font.DemiBold : Font.Normal)
+                                    color: root.isBrutal ? ThemeBackend.brutalInk : (sessPill.active ? ThemeBackend.text : ThemeBackend.subtext1)
                                     elide: Text.ElideRight
                                 }
 
@@ -884,13 +900,15 @@ Item {
                                     Layout.preferredWidth: root.s(17)
                                     Layout.preferredHeight: root.s(17)
                                     radius: root.s(5)
-                                    color: delTabMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.32) : "transparent"
+                                    color: root.isBrutal
+                                        ? (delTabMa.containsMouse ? ThemeBackend.brutalCoral : "transparent")
+                                        : (delTabMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.32) : "transparent")
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: "✕"
                                         font.pixelSize: root.s(9)
-                                        color: delTabMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0
+                                        color: root.isBrutal ? ThemeBackend.brutalInk : (delTabMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0)
                                     }
 
                                     MouseArea {
@@ -911,16 +929,18 @@ Item {
             Rectangle {
                 Layout.preferredHeight: root.s(28)
                 implicitWidth: newTabRow.implicitWidth + root.s(12)
-                radius: root.s(8)
-                color: sessNewMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78)
-                border.width: 1
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
+                radius: root.isBrutal ? root.s(6) : root.s(8)
+                color: root.isBrutal
+                    ? (sessNewMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                    : (sessNewMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.35)
                 RowLayout {
                     id: newTabRow
                     anchors.centerIn: parent
                     spacing: root.s(3)
-                    Text { text: "＋"; font.pixelSize: root.s(12); font.bold: true; color: ThemeBackend.mauve }
-                    Text { text: "New"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10); font.bold: true; color: ThemeBackend.mauve }
+                    Text { text: "＋"; font.pixelSize: root.s(12); font.bold: true; color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
+                    Text { text: "New"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10); font.bold: true; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve }
                 }
                 MouseArea {
                     id: sessNewMa
@@ -935,18 +955,20 @@ Item {
             Rectangle {
                 Layout.preferredWidth: root.s(28)
                 Layout.preferredHeight: root.s(28)
-                radius: root.s(8)
-                color: root.showSessionManager || sessMgrMa.containsMouse
-                    ? Qt.alpha(ThemeBackend.mauve, 0.22)
-                    : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78)
-                border.width: 1
-                border.color: root.showSessionManager ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08)
+                radius: root.isBrutal ? root.s(6) : root.s(8)
+                color: root.isBrutal
+                    ? (root.showSessionManager || sessMgrMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                    : (root.showSessionManager || sessMgrMa.containsMouse
+                        ? Qt.alpha(ThemeBackend.mauve, 0.22)
+                        : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78))
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : (root.showSessionManager ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.08))
                 Text {
                     anchors.centerIn: parent
                     text: "󰓩"
                     font.family: ThemeBackend.iconFont
                     font.pixelSize: root.s(13)
-                    color: root.showSessionManager ? ThemeBackend.mauve : ThemeBackend.subtext1
+                    color: root.isBrutal ? ThemeBackend.brutalInk : (root.showSessionManager ? ThemeBackend.mauve : ThemeBackend.subtext1)
                 }
                 MouseArea {
                     id: sessMgrMa
@@ -963,10 +985,19 @@ Item {
             visible: root.renamingSession
             Layout.fillWidth: true
             Layout.preferredHeight: root.s(32)
-            radius: root.s(8)
-            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
-            border.width: 1
-            border.color: ThemeBackend.mauve
+            radius: root.isBrutal ? root.s(6) : root.s(8)
+            color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -974,12 +1005,12 @@ Item {
                 anchors.rightMargin: root.s(6)
                 spacing: root.s(6)
 
-                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: ThemeBackend.mauve }
+                Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
                 TextInput {
                     id: renameInput
                     Layout.fillWidth: true
                     text: root.currentSessionObj ? root.currentSessionObj.title : ""
-                    color: ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(11)
                     selectByMouse: true
@@ -989,14 +1020,18 @@ Item {
                 }
                 Rectangle {
                     implicitWidth: root.s(44); implicitHeight: root.s(22); radius: root.s(6)
-                    color: ThemeBackend.mauve
-                    Text { anchors.centerIn: parent; text: "Save"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10); font.bold: true; color: ThemeBackend.crust }
+                    color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve
+                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
+                    Text { anchors.centerIn: parent; text: "Save"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10); font.bold: true; color: root.isBrutal ? "#ffffff" : ThemeBackend.crust }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.renameCurrentSession(renameInput.text) }
                 }
                 Rectangle {
                     implicitWidth: root.s(22); implicitHeight: root.s(22); radius: root.s(6)
-                    color: ThemeBackend.surface1
-                    Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: root.s(10); color: ThemeBackend.subtext0 }
+                    color: root.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                    border.color: ThemeBackend.brutalInk
+                    Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: root.s(10); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0 }
                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.renamingSession = false }
                 }
             }
@@ -1007,10 +1042,19 @@ Item {
             visible: root.showSessionManager
             Layout.fillWidth: true
             Layout.preferredHeight: sessMgrCol.implicitHeight + root.s(16)
-            radius: root.s(11)
-            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.94)
-            border.width: 1
-            border.color: Qt.alpha(ThemeBackend.mauve, 0.4)
+            radius: root.isBrutal ? root.s(6) : root.s(11)
+            color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.94)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.4)
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
+            }
 
             ColumnLayout {
                 id: sessMgrCol
@@ -1028,26 +1072,32 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(11)
                         font.bold: true
-                        color: ThemeBackend.text
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                         Layout.fillWidth: true
                     }
                     Rectangle {
                         implicitWidth: renBtnTxt.implicitWidth + root.s(10); implicitHeight: root.s(22); radius: root.s(6)
-                        color: ThemeBackend.surface1
-                        Text { id: renBtnTxt; anchors.centerIn: parent; text: "󰏫 Rename"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: ThemeBackend.text }
+                        color: root.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { id: renBtnTxt; anchors.centerIn: parent; text: "󰏫 Rename"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.renamingSession = true; root.showSessionManager = false; } }
                     }
                     Rectangle {
                         implicitWidth: clnBtnTxt.implicitWidth + root.s(10); implicitHeight: root.s(22); radius: root.s(6)
-                        color: ThemeBackend.surface1
-                        Text { id: clnBtnTxt; anchors.centerIn: parent; text: "Clean Empty"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: ThemeBackend.subtext1 }
+                        color: root.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { id: clnBtnTxt; anchors.centerIn: parent; text: "Clean Empty"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1 }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.closeEmptySessions() }
                     }
                     Rectangle {
                         visible: root.sessions.length > 1
                         implicitWidth: cloBtnTxt.implicitWidth + root.s(10); implicitHeight: root.s(22); radius: root.s(6)
-                        color: Qt.alpha(ThemeBackend.red, 0.18)
-                        Text { id: cloBtnTxt; anchors.centerIn: parent; text: "Close Others"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: ThemeBackend.red }
+                        color: root.isBrutal ? ThemeBackend.brutalCoral : Qt.alpha(ThemeBackend.red, 0.18)
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { id: cloBtnTxt; anchors.centerIn: parent; text: "Close Others"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.red }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.closeOtherSessions() }
                     }
                 }
@@ -1067,9 +1117,13 @@ Item {
                         required property int index
                         width: ListView.view.width
                         height: root.s(28)
-                        radius: root.s(7)
+                        radius: root.isBrutal ? root.s(6) : root.s(7)
                         readonly property bool isCur: index === root.currentSession
-                        color: isCur ? Qt.alpha(ThemeBackend.mauve, 0.2) : (rowSessMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.45))
+                        color: root.isBrutal
+                            ? (isCur ? ThemeBackend.brutalYellow : (rowSessMa.containsMouse ? ThemeBackend.brutalCreamAlt : "#ffffff"))
+                            : (isCur ? Qt.alpha(ThemeBackend.mauve, 0.2) : (rowSessMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.45)))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
 
                         RowLayout {
                             anchors.fill: parent
@@ -1081,7 +1135,7 @@ Item {
                                 text: (index + 1) + "."
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(10)
-                                color: ThemeBackend.subtext0
+                                color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                             }
                             Text {
                                 Layout.fillWidth: true
@@ -1089,19 +1143,21 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(10.5)
                                 font.bold: isCur
-                                color: isCur ? ThemeBackend.mauve : ThemeBackend.text
+                                color: root.isBrutal ? ThemeBackend.brutalInk : (isCur ? ThemeBackend.mauve : ThemeBackend.text)
                                 elide: Text.ElideRight
                             }
                             Text {
                                 text: ((modelData && modelData.messages) ? modelData.messages.length : 0) + " msgs"
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(9.5)
-                                color: ThemeBackend.subtext0
+                                color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                             }
                             Rectangle {
                                 Layout.preferredWidth: root.s(20); Layout.preferredHeight: root.s(20); radius: root.s(5)
-                                color: rowDelMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.28) : "transparent"
-                                Text { anchors.centerIn: parent; text: "󰆴"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: rowDelMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0 }
+                                color: root.isBrutal
+                                    ? (rowDelMa.containsMouse ? ThemeBackend.brutalCoral : "transparent")
+                                    : (rowDelMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.28) : "transparent")
+                                Text { anchors.centerIn: parent; text: "󰆴"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: root.isBrutal ? ThemeBackend.brutalInk : (rowDelMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0) }
                                 MouseArea { id: rowDelMa; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.deleteSession(index) }
                             }
                         }
@@ -1123,10 +1179,19 @@ Item {
             visible: root.showModelPicker
             Layout.fillWidth: true
             Layout.preferredHeight: pickerCol.implicitHeight + root.s(18)
-            radius: root.s(12)
-            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.94)
-            border.width: 1
-            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
+            radius: root.isBrutal ? root.s(6) : root.s(12)
+            color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.94)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
+            }
 
             ColumnLayout {
                 id: pickerCol
@@ -1141,7 +1206,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(11)
                     font.weight: Font.Bold
-                    color: ThemeBackend.subtext1
+                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1
                 }
 
                 Flow {
@@ -1155,8 +1220,12 @@ Item {
                             readonly property bool sel: root.modelName === modelData.id && root.provider === modelData.provider
                             implicitWidth: mLbl.implicitWidth + root.s(14)
                             implicitHeight: root.s(26)
-                            radius: root.s(8)
-                            color: sel ? ThemeBackend.mauve : (mMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55))
+                            radius: root.isBrutal ? root.s(6) : root.s(8)
+                            color: root.isBrutal
+                                ? (sel ? ThemeBackend.brutalPurple : (mMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff"))
+                                : (sel ? ThemeBackend.mauve : (mMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55)))
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
 
                             Text {
                                 id: mLbl
@@ -1165,7 +1234,7 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(10)
                                 font.weight: sel ? Font.Bold : Font.Normal
-                                color: sel ? ThemeBackend.crust : ThemeBackend.text
+                                color: root.isBrutal ? (sel ? "#ffffff" : ThemeBackend.brutalInk) : (sel ? ThemeBackend.crust : ThemeBackend.text)
                             }
 
                             MouseArea {
@@ -1190,16 +1259,16 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(10)
                         font.bold: true
-                        color: ThemeBackend.subtext1
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1
                     }
 
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.s(30)
-                        radius: root.s(8)
-                        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.75)
-                        border.width: 1
-                        border.color: ocSearchIn.activeFocus ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.1)
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal ? "#ffffff" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.75)
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                        border.color: root.isBrutal ? ThemeBackend.brutalInk : (ocSearchIn.activeFocus ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.1))
 
                         TextInput {
                             id: ocSearchIn
@@ -1207,7 +1276,7 @@ Item {
                             anchors.leftMargin: root.s(8)
                             anchors.rightMargin: root.s(8)
                             verticalAlignment: TextInput.AlignVCenter
-                            color: ThemeBackend.text
+                            color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(11)
                             clip: true
@@ -1218,11 +1287,12 @@ Item {
                                 verticalAlignment: Text.AlignVCenter
                                 visible: parent.text === ""
                                 text: "Search models…"
-                                color: ThemeBackend.overlay0
+                                color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0
                                 font: parent.font
                             }
                         }
                     }
+
 
                     Text {
                         Layout.fillWidth: true
@@ -1231,7 +1301,7 @@ Item {
                             : (root.ocModels.length + " models" + (root.ocSearch !== "" ? " · " + root.filteredOcModels.length + " match" : ""))
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(9)
-                        color: ThemeBackend.subtext0
+                        color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
                     }
 
                     ListView {
@@ -1247,10 +1317,14 @@ Item {
                             required property var modelData
                             width: ListView.view.width
                             implicitHeight: root.s(32)
-                            color: ocModelMa.containsMouse
-                                ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.9)
-                                : "transparent"
-                            radius: root.s(7)
+                            color: root.isBrutal
+                                ? (ocModelMa.containsMouse ? ThemeBackend.brutalYellow : (root.ocSelectedModel === modelData.id ? "#ffffff" : "transparent"))
+                                : (ocModelMa.containsMouse
+                                    ? Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.9)
+                                    : "transparent")
+                            border.width: root.isBrutal && (root.ocSelectedModel === modelData.id || ocModelMa.containsMouse) ? Math.max(1.5, root.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
+                            radius: root.isBrutal ? root.s(6) : root.s(7)
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -1263,7 +1337,9 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(10)
                                     font.bold: root.ocSelectedModel === modelData.id
-                                    color: root.ocSelectedModel === modelData.id ? ThemeBackend.mauve : ThemeBackend.text
+                                    color: root.isBrutal
+                                        ? (root.ocSelectedModel === modelData.id ? ThemeBackend.brutalPurple : ThemeBackend.brutalInk)
+                                        : (root.ocSelectedModel === modelData.id ? ThemeBackend.mauve : ThemeBackend.text)
                                     elide: Text.ElideRight
                                 }
                                 Text {
@@ -1271,7 +1347,7 @@ Item {
                                     text: modelData.id
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(8)
-                                    color: ThemeBackend.overlay0
+                                    color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1298,7 +1374,7 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(10)
                         font.bold: true
-                        color: ThemeBackend.subtext1
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1
                     }
 
                     Repeater {
@@ -1307,10 +1383,14 @@ Item {
                             required property var modelData
                             Layout.preferredHeight: root.s(24)
                             implicitWidth: lvTxt.implicitWidth + root.s(14)
-                            radius: root.s(7)
-                            color: root.ocLevel === modelData.level
-                                ? ThemeBackend.mauve
-                                : (lvMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55))
+                            radius: root.isBrutal ? root.s(6) : root.s(7)
+                            color: root.isBrutal
+                                ? (root.ocLevel === modelData.level ? ThemeBackend.brutalPurple : (lvMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff"))
+                                : (root.ocLevel === modelData.level
+                                    ? ThemeBackend.mauve
+                                    : (lvMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.55)))
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                            border.color: ThemeBackend.brutalInk
                             Text {
                                 id: lvTxt
                                 anchors.centerIn: parent
@@ -1318,7 +1398,9 @@ Item {
                                 font.family: ThemeBackend.fontFamily
                                 font.pixelSize: root.s(9)
                                 font.bold: root.ocLevel === modelData.level
-                                color: root.ocLevel === modelData.level ? ThemeBackend.crust : ThemeBackend.text
+                                color: root.isBrutal
+                                    ? (root.ocLevel === modelData.level ? "#ffffff" : ThemeBackend.brutalInk)
+                                    : (root.ocLevel === modelData.level ? ThemeBackend.crust : ThemeBackend.text)
                             }
                             MouseArea {
                                 id: lvMa
@@ -1340,10 +1422,10 @@ Item {
                     Rectangle {
                         Layout.fillWidth: true
                         Layout.preferredHeight: root.s(30)
-                        radius: root.s(8)
-                        color: Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.75)
-                        border.width: 1
-                        border.color: keyIn.activeFocus ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.1)
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal ? "#ffffff" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, 0.75)
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                        border.color: root.isBrutal ? ThemeBackend.brutalInk : (keyIn.activeFocus ? ThemeBackend.mauve : Qt.rgba(1, 1, 1, 0.1))
 
                         TextInput {
                             id: keyIn
@@ -1353,7 +1435,7 @@ Item {
                             verticalAlignment: TextInput.AlignVCenter
                             echoMode: TextInput.Password
                             text: root.apiKey
-                            color: ThemeBackend.text
+                            color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(11)
                             clip: true
@@ -1364,7 +1446,7 @@ Item {
                                 verticalAlignment: Text.AlignVCenter
                                 visible: parent.text === ""
                                 text: "Paste " + root.provider.toUpperCase() + " API key..."
-                                color: ThemeBackend.overlay0
+                                color: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.overlay0
                                 font: parent.font
                             }
                         }
@@ -1373,9 +1455,11 @@ Item {
                     Rectangle {
                         implicitWidth: gkTxt.implicitWidth + root.s(12)
                         implicitHeight: root.s(30)
-                        radius: root.s(8)
-                        color: ThemeBackend.surface1
-                        Text { id: gkTxt; anchors.centerIn: parent; text: "Get Key"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10); color: ThemeBackend.mauve }
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { id: gkTxt; anchors.centerIn: parent; text: "Get Key"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(10); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve }
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
@@ -1404,16 +1488,25 @@ Item {
 
                 Rectangle {
                     Layout.alignment: Qt.AlignHCenter
-                    width: root.s(42); height: root.s(42); radius: root.s(13)
-                    color: Qt.alpha(ThemeBackend.mauve, 0.16)
-                    border.width: 1
-                    border.color: Qt.alpha(ThemeBackend.mauve, 0.35)
+                    width: root.s(42); height: root.s(42); radius: root.isBrutal ? root.s(6) : root.s(13)
+                    color: root.isBrutal ? ThemeBackend.brutalPurple : Qt.alpha(ThemeBackend.mauve, 0.16)
+                    border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                    border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.35)
+                    layer.enabled: root.isBrutal
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: ThemeBackend.brutalInk
+                        shadowOpacity: 1.0
+                        shadowBlur: 0.0
+                        shadowVerticalOffset: root.s(3)
+                        shadowHorizontalOffset: root.s(3)
+                    }
                     Text {
                         anchors.centerIn: parent
                         text: "󰧑"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: root.s(20)
-                        color: ThemeBackend.mauve
+                        color: root.isBrutal ? "#ffffff" : ThemeBackend.mauve
                     }
                 }
 
@@ -1423,8 +1516,8 @@ Item {
                     horizontalAlignment: Text.AlignHCenter
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(13)
-                    font.bold: true
-                    color: ThemeBackend.text
+                    font.weight: root.isBrutal ? Font.Black : Font.Bold
+                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                 }
 
                 GridLayout {
@@ -1444,24 +1537,26 @@ Item {
                             required property var modelData
                             Layout.fillWidth: true
                             Layout.preferredHeight: root.s(36)
-                            radius: root.s(9)
-                            color: quickCardMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.18) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65)
-                            border.width: 1
-                            border.color: quickCardMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.45) : Qt.rgba(1, 1, 1, 0.08)
+                            radius: root.isBrutal ? root.s(6) : root.s(9)
+                            color: root.isBrutal
+                                ? (quickCardMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                                : (quickCardMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.18) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65))
+                            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                            border.color: root.isBrutal ? ThemeBackend.brutalInk : (quickCardMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.45) : Qt.rgba(1, 1, 1, 0.08))
 
                             RowLayout {
                                 anchors.fill: parent
                                 anchors.leftMargin: root.s(9)
                                 anchors.rightMargin: root.s(8)
                                 spacing: root.s(6)
-                                Text { text: modelData.icon; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: ThemeBackend.mauve }
+                                Text { text: modelData.icon; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(13); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
                                 Text {
                                     Layout.fillWidth: true
                                     text: modelData.title
                                     font.family: ThemeBackend.fontFamily
                                     font.pixelSize: root.s(10.5)
-                                    font.weight: Font.Medium
-                                    color: ThemeBackend.text
+                                    font.weight: root.isBrutal ? Font.Bold : Font.Medium
+                                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                                     elide: Text.ElideRight
                                 }
                             }
@@ -1508,7 +1603,9 @@ Item {
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(9.5)
                             font.bold: true
-                            color: msgItem.mine ? ThemeBackend.mauve : ThemeBackend.subtext0
+                            color: root.isBrutal
+                                ? (msgItem.mine ? ThemeBackend.brutalPurple : ThemeBackend.brutalInkSub)
+                                : (msgItem.mine ? ThemeBackend.mauve : ThemeBackend.subtext0)
                         }
 
                         // Inline quick action bar right on the message!
@@ -1521,13 +1618,17 @@ Item {
                                 implicitWidth: editRow.implicitWidth + root.s(8)
                                 implicitHeight: root.s(19)
                                 radius: root.s(5)
-                                color: editBtnMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
+                                color: root.isBrutal
+                                    ? (editBtnMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                                    : (editBtnMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7))
+                                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                border.color: ThemeBackend.brutalInk
                                 Row {
                                     id: editRow
                                     anchors.centerIn: parent
                                     spacing: root.s(3)
-                                    Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: ThemeBackend.mauve }
-                                    Text { text: "Edit"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); color: ThemeBackend.text }
+                                    Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve }
+                                    Text { text: "Edit"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text }
                                 }
                                 MouseArea {
                                     id: editBtnMa
@@ -1544,13 +1645,17 @@ Item {
                                 implicitWidth: retryRow.implicitWidth + root.s(8)
                                 implicitHeight: root.s(19)
                                 radius: root.s(5)
-                                color: retryBtnMa.containsMouse ? Qt.alpha(ThemeBackend.blue, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
+                                color: root.isBrutal
+                                    ? (retryBtnMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                                    : (retryBtnMa.containsMouse ? Qt.alpha(ThemeBackend.blue, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7))
+                                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                border.color: ThemeBackend.brutalInk
                                 Row {
                                     id: retryRow
                                     anchors.centerIn: parent
                                     spacing: root.s(3)
-                                    Text { text: "󰑐"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: ThemeBackend.blue }
-                                    Text { text: msgItem.mine ? "Retry" : "Regen"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); color: ThemeBackend.text }
+                                    Text { text: "󰑐"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue }
+                                    Text { text: msgItem.mine ? "Retry" : "Regen"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text }
                                 }
                                 MouseArea {
                                     id: retryBtnMa
@@ -1566,8 +1671,12 @@ Item {
                                 implicitWidth: root.s(20)
                                 implicitHeight: root.s(19)
                                 radius: root.s(5)
-                                color: copyBtnMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
-                                Text { anchors.centerIn: parent; text: "󰆏"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: ThemeBackend.subtext1 }
+                                color: root.isBrutal
+                                    ? (copyBtnMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                                    : (copyBtnMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7))
+                                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                border.color: ThemeBackend.brutalInk
+                                Text { anchors.centerIn: parent; text: "󰆏"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1 }
                                 MouseArea {
                                     id: copyBtnMa
                                     anchors.fill: parent
@@ -1577,14 +1686,19 @@ Item {
                                 }
                             }
 
+
                             // Undo to here button (User messages)
                             Rectangle {
                                 visible: msgItem.mine && !root.busy
                                 implicitWidth: root.s(20)
                                 implicitHeight: root.s(19)
                                 radius: root.s(5)
-                                color: undoHereMa.containsMouse ? Qt.alpha(ThemeBackend.yellow, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
-                                Text { anchors.centerIn: parent; text: "󰕌"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: ThemeBackend.yellow }
+                                color: root.isBrutal
+                                    ? (undoHereMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                                    : (undoHereMa.containsMouse ? Qt.alpha(ThemeBackend.yellow, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7))
+                                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                border.color: ThemeBackend.brutalInk
+                                Text { anchors.centerIn: parent; text: "󰕌"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.yellow }
                                 MouseArea {
                                     id: undoHereMa
                                     anchors.fill: parent
@@ -1600,8 +1714,12 @@ Item {
                                 implicitWidth: root.s(20)
                                 implicitHeight: root.s(19)
                                 radius: root.s(5)
-                                color: delMsgMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7)
-                                Text { anchors.centerIn: parent; text: "󰆴"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: delMsgMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0 }
+                                color: root.isBrutal
+                                    ? (delMsgMa.containsMouse ? ThemeBackend.brutalCoral : "#ffffff")
+                                    : (delMsgMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.25) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7))
+                                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                                border.color: ThemeBackend.brutalInk
+                                Text { anchors.centerIn: parent; text: "󰆴"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? (delMsgMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalCoral) : (delMsgMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0) }
                                 MouseArea {
                                     id: delMsgMa
                                     anchors.fill: parent
@@ -1619,14 +1737,27 @@ Item {
                         Layout.alignment: msgItem.mine ? Qt.AlignRight : Qt.AlignLeft
                         Layout.preferredWidth: Math.min(msgList.width - root.s(36), Math.max(root.s(110), msgText.implicitWidth + root.s(24)))
                         implicitHeight: msgText.implicitHeight + root.s(18)
-                        radius: root.s(12)
-                        color: msgItem.mine
-                            ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.22)
-                            : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78)
-                        border.width: 1
-                        border.color: msgItem.mine
-                            ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.42)
-                            : Qt.rgba(1, 1, 1, 0.08)
+                        radius: root.isBrutal ? root.s(6) : root.s(12)
+                        color: root.isBrutal
+                            ? (msgItem.mine ? ThemeBackend.brutalPurple : "#ffffff")
+                            : (msgItem.mine
+                                ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.22)
+                                : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.78))
+                        border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                        border.color: root.isBrutal
+                            ? ThemeBackend.brutalInk
+                            : (msgItem.mine
+                                ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.42)
+                                : Qt.rgba(1, 1, 1, 0.08))
+                        layer.enabled: root.isBrutal && !msgItem.mine
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: ThemeBackend.brutalInk
+                            shadowOpacity: 1.0
+                            shadowBlur: 0.0
+                            shadowVerticalOffset: root.s(3)
+                            shadowHorizontalOffset: root.s(3)
+                        }
 
                         TextEdit {
                             id: msgText
@@ -1636,7 +1767,7 @@ Item {
                             readOnly: true
                             selectByMouse: true
                             wrapMode: TextEdit.Wrap
-                            color: ThemeBackend.text
+                            color: root.isBrutal ? (msgItem.mine ? "#ffffff" : ThemeBackend.brutalInk) : ThemeBackend.text
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(12)
                         }
@@ -1665,32 +1796,34 @@ Item {
                 visible: root.editingIndex >= 0
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.s(26)
-                radius: root.s(8)
-                color: Qt.alpha(ThemeBackend.mauve, 0.16)
-                border.width: 1
-                border.color: Qt.alpha(ThemeBackend.mauve, 0.45)
+                radius: root.isBrutal ? root.s(6) : root.s(8)
+                color: root.isBrutal ? ThemeBackend.brutalYellow : Qt.alpha(ThemeBackend.mauve, 0.16)
+                border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.45)
 
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: root.s(8)
                     anchors.rightMargin: root.s(6)
                     spacing: root.s(6)
-                    Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: ThemeBackend.mauve }
+                    Text { text: "󰏫"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve }
                     Text {
                         Layout.fillWidth: true
                         text: "Editing message #" + (root.editingIndex + 1) + " · Enter to resend"
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: root.s(10)
                         font.bold: true
-                        color: ThemeBackend.mauve
+                        color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve
                         elide: Text.ElideRight
                     }
                     Rectangle {
                         implicitWidth: cancelEdTxt.implicitWidth + root.s(10)
                         implicitHeight: root.s(18)
                         radius: root.s(5)
-                        color: ThemeBackend.surface1
-                        Text { id: cancelEdTxt; anchors.centerIn: parent; text: "Cancel"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); color: ThemeBackend.text }
+                        color: root.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { id: cancelEdTxt; anchors.centerIn: parent; text: "Cancel"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.cancelEdit() }
                     }
                 }
@@ -1702,17 +1835,18 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: thinkTxt.implicitWidth + root.s(22)
                 implicitHeight: root.s(26)
-                radius: root.s(13)
-                color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.14)
-                border.width: 1
-                border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.38)
+                radius: root.isBrutal ? root.s(6) : root.s(13)
+                color: root.isBrutal ? "#ffffff" : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.14)
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.38)
                 Text {
                     id: thinkTxt
                     anchors.centerIn: parent
                     text: "󰧑  Thinking…"
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(10)
-                    color: ThemeBackend.mauve
+                    font.bold: root.isBrutal
+                    color: root.isBrutal ? ThemeBackend.brutalPurple : ThemeBackend.mauve
                 }
             }
 
@@ -1722,10 +1856,10 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 implicitWidth: toastTxt.implicitWidth + root.s(20)
                 implicitHeight: root.s(24)
-                radius: root.s(12)
-                color: Qt.alpha(ThemeBackend.green, 0.16)
-                border.width: 1
-                border.color: Qt.alpha(ThemeBackend.green, 0.4)
+                radius: root.isBrutal ? root.s(6) : root.s(12)
+                color: root.isBrutal ? ThemeBackend.brutalTeal : Qt.alpha(ThemeBackend.green, 0.16)
+                border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.green, 0.4)
                 Text {
                     id: toastTxt
                     anchors.centerIn: parent
@@ -1733,7 +1867,7 @@ Item {
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(10)
                     font.bold: true
-                    color: ThemeBackend.green
+                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.green
                 }
             }
         }
@@ -1743,25 +1877,26 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: root.s(28)
             visible: root.attachedFile !== ""
-            radius: root.s(8)
-            color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.14)
-            border.width: 1
-            border.color: Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.35)
+            radius: root.isBrutal ? root.s(6) : root.s(8)
+            color: root.isBrutal ? ThemeBackend.brutalYellow : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.14)
+            border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+            border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.35)
             RowLayout {
                 anchors.fill: parent
                 anchors.leftMargin: root.s(8)
                 anchors.rightMargin: root.s(8)
                 spacing: root.s(6)
-                Text { text: "󰈊"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: ThemeBackend.mauve }
+                Text { text: "󰈊"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(12); color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve }
                 Text {
                     Layout.fillWidth: true
                     text: root.attachedFile.split("/").pop()
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(10)
-                    color: ThemeBackend.text
+                    font.bold: root.isBrutal
+                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     elide: Text.ElideRight
                 }
-                Text { text: "✕"; font.pixelSize: root.s(10); color: ThemeBackend.subtext0 }
+                Text { text: "✕"; font.pixelSize: root.s(10); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0 }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
@@ -1794,16 +1929,18 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         implicitWidth: pInRow.implicitWidth + root.s(12)
                         radius: root.s(6)
-                        color: act ? Qt.alpha(ThemeBackend.mauve, 0.22) : (pMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65))
-                        border.width: 1
-                        border.color: act ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.rgba(1, 1, 1, 0.06)
+                        color: root.isBrutal
+                            ? (act ? ThemeBackend.brutalPurple : (pMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff"))
+                            : (act ? Qt.alpha(ThemeBackend.mauve, 0.22) : (pMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65)))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                        border.color: root.isBrutal ? ThemeBackend.brutalInk : (act ? Qt.alpha(ThemeBackend.mauve, 0.5) : Qt.rgba(1, 1, 1, 0.06))
 
                         Row {
                             id: pInRow
                             anchors.centerIn: parent
                             spacing: root.s(4)
-                            Text { text: modelData.icon; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: act ? ThemeBackend.mauve : ThemeBackend.subtext0 }
-                            Text { text: modelData.label; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); font.bold: act; color: act ? ThemeBackend.text : ThemeBackend.subtext1 }
+                            Text { text: modelData.icon; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? (act ? "#ffffff" : ThemeBackend.brutalPurple) : (act ? ThemeBackend.mauve : ThemeBackend.subtext0) }
+                            Text { text: modelData.label; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); font.bold: act || root.isBrutal; color: root.isBrutal ? (act ? "#ffffff" : ThemeBackend.brutalInk) : (act ? ThemeBackend.text : ThemeBackend.subtext1) }
                         }
                         MouseArea {
                             id: pMa
@@ -1821,16 +1958,18 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: clipChipRow.implicitWidth + root.s(12)
                     radius: root.s(6)
-                    color: clipChipMa.containsMouse ? Qt.alpha(ThemeBackend.teal, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65)
-                    border.width: 1
-                    border.color: Qt.rgba(1, 1, 1, 0.06)
+                    color: root.isBrutal
+                        ? (clipChipMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                        : (clipChipMa.containsMouse ? Qt.alpha(ThemeBackend.teal, 0.22) : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.65))
+                    border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 1
+                    border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(1, 1, 1, 0.06)
 
                     Row {
                         id: clipChipRow
                         anchors.centerIn: parent
                         spacing: root.s(4)
-                        Text { text: "󰅇"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: ThemeBackend.teal }
-                        Text { text: "@Clipboard"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); color: ThemeBackend.subtext1 }
+                        Text { text: "󰅇"; font.family: ThemeBackend.iconFont; font.pixelSize: root.s(10); color: root.isBrutal ? (clipChipMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalTeal) : ThemeBackend.teal }
+                        Text { text: "@Clipboard"; font.family: ThemeBackend.fontFamily; font.pixelSize: root.s(9.5); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext1 }
                     }
                     MouseArea {
                         id: clipChipMa
@@ -1848,13 +1987,24 @@ Item {
             Layout.fillWidth: true
             Layout.minimumHeight: root.s(102)
             implicitHeight: composerCol.implicitHeight + root.s(4)
-            radius: root.s(14)
-            color: Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
-            border.width: 1
-            border.color: root.editingIndex >= 0
-                ? ThemeBackend.mauve
-                : (inputBox.activeFocus ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.6) : Qt.rgba(1, 1, 1, 0.1))
+            radius: root.isBrutal ? root.s(6) : root.s(14)
+            color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
+            border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+            border.color: root.isBrutal
+                ? (root.editingIndex >= 0 ? ThemeBackend.brutalPurple : ThemeBackend.brutalInk)
+                : (root.editingIndex >= 0
+                    ? ThemeBackend.mauve
+                    : (inputBox.activeFocus ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.6) : Qt.rgba(1, 1, 1, 0.1)))
             Behavior on border.color { ColorAnimation { duration: 120 } }
+            layer.enabled: root.isBrutal
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: ThemeBackend.brutalInk
+                shadowOpacity: 1.0
+                shadowBlur: 0.0
+                shadowVerticalOffset: root.s(3)
+                shadowHorizontalOffset: root.s(3)
+            }
 
             ColumnLayout {
                 id: composerCol
@@ -1870,13 +2020,13 @@ Item {
                     wrapMode: TextArea.Wrap
                     selectByMouse: true
                     background: null
-                    color: ThemeBackend.text
+                    color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(13.5)
                     placeholderText: root.editingIndex >= 0
                         ? "Edit your message… (Enter to resend, Esc to cancel)"
                         : "Ask anything… (Enter to send, Shift+Enter for new line)"
-                    placeholderTextColor: ThemeBackend.subtext0
+                    placeholderTextColor: root.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
 
                     Keys.onEscapePressed: event => {
                         if (root.editingIndex >= 0) {
@@ -1900,9 +2050,13 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: root.s(28)
                         Layout.preferredHeight: root.s(28)
-                        radius: root.s(8)
-                        color: attachMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7)
-                        Text { anchors.centerIn: parent; text: "＋"; font.pixelSize: root.s(14); color: ThemeBackend.mauve }
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal
+                            ? (attachMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff")
+                            : (attachMa.containsMouse ? ThemeBackend.surface1 : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
+                        Text { anchors.centerIn: parent; text: "＋"; font.pixelSize: root.s(14); font.bold: root.isBrutal; color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve }
                         MouseArea {
                             id: attachMa
                             anchors.fill: parent
@@ -1916,17 +2070,22 @@ Item {
                     Rectangle {
                         Layout.preferredHeight: root.s(28)
                         implicitWidth: modelPillTxt.implicitWidth + root.s(14)
-                        radius: root.s(8)
-                        color: root.showModelPicker
-                            ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)
-                            : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7)
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal
+                            ? (root.showModelPicker ? ThemeBackend.brutalYellow : "#ffffff")
+                            : (root.showModelPicker
+                                ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)
+                                : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         Text {
                             id: modelPillTxt
                             anchors.centerIn: parent
                             text: root.composerModelLabel + "  ▾"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(10)
-                            color: ThemeBackend.text
+                            font.bold: root.isBrutal
+                            color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
                             elide: Text.ElideRight
                         }
                         MouseArea {
@@ -1936,20 +2095,24 @@ Item {
                         }
                     }
 
+
                     // OpenCode Level pill
                     Rectangle {
                         visible: root.provider === "opencode"
                         Layout.preferredHeight: root.s(28)
                         implicitWidth: levelPillTxt.implicitWidth + root.s(12)
-                        radius: root.s(8)
-                        color: Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7)
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal ? "#ffffff" : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7)
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         Text {
                             id: levelPillTxt
                             anchors.centerIn: parent
                             text: (root.ocLevel === 1 ? "High" : "Normal") + "  ▾"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(10)
-                            color: root.ocLevel === 1 ? ThemeBackend.mauve : ThemeBackend.subtext0
+                            font.bold: root.isBrutal
+                            color: root.isBrutal ? (root.ocLevel === 1 ? ThemeBackend.brutalPurple : ThemeBackend.brutalInk) : (root.ocLevel === 1 ? ThemeBackend.mauve : ThemeBackend.subtext0)
                         }
                         MouseArea {
                             anchors.fill: parent
@@ -1963,15 +2126,20 @@ Item {
                         visible: inputBox.text !== ""
                         Layout.preferredHeight: root.s(28)
                         implicitWidth: clrInTxt.implicitWidth + root.s(10)
-                        radius: root.s(8)
-                        color: clrInMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.2) : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7)
+                        radius: root.isBrutal ? root.s(6) : root.s(8)
+                        color: root.isBrutal
+                            ? (clrInMa.containsMouse ? ThemeBackend.brutalCoral : "#ffffff")
+                            : (clrInMa.containsMouse ? Qt.alpha(ThemeBackend.red, 0.2) : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.7))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : 0
+                        border.color: ThemeBackend.brutalInk
                         Text {
                             id: clrInTxt
                             anchors.centerIn: parent
                             text: "✕ Clear"
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(9.5)
-                            color: clrInMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0
+                            font.bold: root.isBrutal
+                            color: root.isBrutal ? ThemeBackend.brutalInk : (clrInMa.containsMouse ? ThemeBackend.red : ThemeBackend.subtext0)
                         }
                         MouseArea {
                             id: clrInMa
@@ -1991,19 +2159,32 @@ Item {
                     Rectangle {
                         Layout.preferredWidth: root.s(36)
                         Layout.preferredHeight: root.s(36)
-                        radius: root.s(10)
-                        color: root.busy
-                            ? (sendMa.containsMouse ? Qt.rgba(0.95, 0.4, 0.4, 0.35) : Qt.rgba(0.95, 0.4, 0.4, 0.22))
-                            : (sendMa.containsMouse ? Qt.lighter(ThemeBackend.mauve, 1.12) : ThemeBackend.mauve)
-                        border.width: root.busy ? 1 : 0
-                        border.color: Qt.rgba(0.95, 0.4, 0.4, 0.5)
+                        radius: root.isBrutal ? root.s(6) : root.s(10)
+                        color: root.isBrutal
+                            ? (root.busy ? ThemeBackend.brutalCoral : (sendMa.containsMouse ? ThemeBackend.brutalYellow : ThemeBackend.brutalPurple))
+                            : (root.busy
+                                ? (sendMa.containsMouse ? Qt.rgba(0.95, 0.4, 0.4, 0.35) : Qt.rgba(0.95, 0.4, 0.4, 0.22))
+                                : (sendMa.containsMouse ? Qt.lighter(ThemeBackend.mauve, 1.12) : ThemeBackend.mauve))
+                        border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : (root.busy ? 1 : 0)
+                        border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(0.95, 0.4, 0.4, 0.5)
+                        layer.enabled: root.isBrutal
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: ThemeBackend.brutalInk
+                            shadowOpacity: 1.0
+                            shadowBlur: 0.0
+                            shadowVerticalOffset: root.s(2)
+                            shadowHorizontalOffset: root.s(2)
+                        }
                         Text {
                             anchors.centerIn: parent
                             text: root.busy ? "■" : (root.editingIndex >= 0 ? "󰄬" : "󰒊")
                             font.family: root.busy ? ThemeBackend.fontFamily : ThemeBackend.iconFont
                             font.pixelSize: root.s(root.busy ? 14 : 16)
-                            font.bold: root.busy
-                            color: root.busy ? "#ff8a8a" : ThemeBackend.crust
+                            font.bold: root.busy || root.isBrutal
+                            color: root.isBrutal
+                                ? (root.busy || sendMa.containsMouse ? ThemeBackend.brutalInk : "#ffffff")
+                                : (root.busy ? "#ff8a8a" : ThemeBackend.crust)
                         }
                         MouseArea {
                             id: sendMa
@@ -2032,10 +2213,19 @@ Item {
         y: root.msgMenuY
         width: root.s(178)
         implicitHeight: menuCol.implicitHeight + root.s(8)
-        radius: root.s(10)
-        color: ThemeBackend.surface1
-        border.width: 1
-        border.color: Qt.rgba(1, 1, 1, 0.14)
+        radius: root.isBrutal ? root.s(6) : root.s(10)
+        color: root.isBrutal ? ThemeBackend.brutalCream : ThemeBackend.surface1
+        border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
+        border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(1, 1, 1, 0.14)
+        layer.enabled: root.isBrutal
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: ThemeBackend.brutalInk
+            shadowOpacity: 1.0
+            shadowBlur: 0.0
+            shadowVerticalOffset: root.s(3)
+            shadowHorizontalOffset: root.s(3)
+        }
         z: 101
 
         ColumnLayout {
@@ -2058,8 +2248,10 @@ Item {
                     visible: !modelData.userOnly || root.msgMenuRole === "user"
                     Layout.fillWidth: true
                     Layout.preferredHeight: root.s(28)
-                    radius: root.s(7)
-                    color: miMa.containsMouse ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18) : "transparent"
+                    radius: root.isBrutal ? root.s(5) : root.s(7)
+                    color: root.isBrutal
+                        ? (miMa.containsMouse ? ThemeBackend.brutalYellow : "transparent")
+                        : (miMa.containsMouse ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18) : "transparent")
 
                     RowLayout {
                         anchors.fill: parent
@@ -2070,14 +2262,19 @@ Item {
                             text: modelData.icon
                             font.family: ThemeBackend.iconFont
                             font.pixelSize: root.s(12)
-                            color: modelData.danger ? "#ff8a8a" : ThemeBackend.mauve
+                            color: root.isBrutal
+                                ? (modelData.danger ? ThemeBackend.brutalCoral : ThemeBackend.brutalPurple)
+                                : (modelData.danger ? "#ff8a8a" : ThemeBackend.mauve)
                         }
                         Text {
                             Layout.fillWidth: true
                             text: modelData.label
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: root.s(10.5)
-                            color: modelData.danger ? "#ff8a8a" : ThemeBackend.text
+                            font.bold: root.isBrutal
+                            color: root.isBrutal
+                                ? (modelData.danger ? ThemeBackend.brutalCoral : ThemeBackend.brutalInk)
+                                : (modelData.danger ? "#ff8a8a" : ThemeBackend.text)
                         }
                     }
 
