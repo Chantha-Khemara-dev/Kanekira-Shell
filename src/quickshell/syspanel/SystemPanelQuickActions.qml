@@ -46,6 +46,7 @@ Item {
         for (let i = 0; i < toggleLayout.length; i++) {
             let item = toggleLayout[i];
             if (!item) continue;
+            if (item.id === "warp" && !warpInstalled && !panel.editMode) continue;
             if (panel.editMode || !item.hidden) {
                 out.push({ id: item.id, hidden: Boolean(item.hidden), layoutIdx: i });
             }
@@ -175,6 +176,8 @@ Item {
         easyEffectsCheck.running = true;
         warpCheck.running = false;
         warpCheck.running = true;
+        warpProbe.running = false;
+        warpProbe.running = true;
         hotspotCheck.running = false;
         hotspotCheck.running = true;
         gameModeCheck.running = false;
@@ -309,6 +312,7 @@ Item {
 
     // Background process checks for EasyEffects, WARP, Hotspot, GameMode
     property bool easyEffectsActive: false
+    property bool warpInstalled: false
     property bool warpConnected: false
     property bool warpDaemonRunning: true
     property bool hotspotActive: false
@@ -322,6 +326,15 @@ Item {
         running: false
         command: ["pgrep", "-x", "easyeffects"]
         onExited: (code) => { view.easyEffectsActive = (code === 0); }
+    }
+
+    Process {
+        id: warpProbe
+        running: false
+        command: ["bash", "-c", "command -v warp-cli"]
+        stdout: StdioCollector {
+            onStreamFinished: { view.warpInstalled = ((this.text || "").trim().length > 0); }
+        }
     }
 
     Process {
@@ -352,7 +365,7 @@ Item {
                     "--urgency", "normal",
                     "--",
                     "Cloudflare WARP",
-                    "Could not toggle warp-svc / warp-cli."
+                    "Could not toggle Cloudflare VPN (warp-svc / warp-cli)."
                 ]);
             }
             warpPollDelay.restart();
@@ -504,8 +517,8 @@ Item {
                     active: view.warpConnected,
                     icon: "󰅟",
                     tip: view.warpDaemonRunning
-                        ? ("WARP: " + (view.warpConnected ? "Connected" : "Off"))
-                        : "WARP (warp-svc stopped)",
+                        ? ("VPN (Cloudflare): " + (view.warpConnected ? "Connected" : "Off"))
+                        : "VPN (Cloudflare) · warp-svc stopped",
                     accent: view.panel.isBrutal ? ThemeBackend.brutalTeal : ThemeBackend.blue
                 };
             case "coffee":
