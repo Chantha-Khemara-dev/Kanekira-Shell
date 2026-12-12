@@ -93,6 +93,24 @@ PanelWindow {
     // ទុកចន្លោះ 10px ដើម្បីឱ្យពន្លឺ Glow ជុំវិញកងមិនដាច់គែម Window
     readonly property real auraMargin: 10
 
+    // Panel placement: keep the panel inside the screen so the compositor
+    // doesn't clamp an overflowing surface (which shifted centered content
+    // ~5px away from the bottom/right edge). Content is positioned by its
+    // center relative to the (possibly shifted) panel origin instead of
+    // anchors.centerIn, so the visual box stays exactly at animX/animY —
+    // flush to the edge when the widget itself is flush.
+    readonly property bool _rotated90: ((Math.round(wRotation || 0) % 180) !== 0)
+    readonly property real _visualW: _rotated90 ? effectiveHeight : effectiveWidth
+    readonly property real _visualH: _rotated90 ? effectiveWidth : effectiveHeight
+    readonly property real _panelW: _visualW + (auraMargin * 2)
+    readonly property real _panelH: _visualH + (auraMargin * 2)
+    readonly property real _screenW: (screen && screen.width > 0) ? screen.width : 0
+    readonly property real _screenH: (screen && screen.height > 0) ? screen.height : 0
+    readonly property real _panelX: Math.min(animX - auraMargin, _screenW > 0 ? (_screenW - _panelW) : (animX - auraMargin))
+    readonly property real _panelY: Math.min(animY - auraMargin, _screenH > 0 ? (_screenH - _panelH) : (animY - auraMargin))
+    readonly property real _contentCenterX: animX - _panelX + (_visualW / 2)
+    readonly property real _contentCenterY: animY - _panelY + (_visualH / 2)
+
     readonly property bool isSelected: typeof DesktopMenuController !== "undefined"
         && DesktopMenuController.isVisible
         && DesktopMenuController.mode === "widget"
@@ -176,11 +194,11 @@ PanelWindow {
 
     anchors.top: true
     anchors.left: true
-    margins.left: animX - root.auraMargin
-    margins.top: animY - root.auraMargin
+    margins.left: root._panelX
+    margins.top: root._panelY
 
-    implicitWidth: ((Math.round(wRotation || 0) % 180 === 0) ? effectiveWidth : effectiveHeight) + (root.auraMargin * 2)
-    implicitHeight: ((Math.round(wRotation || 0) % 180 === 0) ? effectiveHeight : effectiveWidth) + (root.auraMargin * 2)
+    implicitWidth: root._panelW
+    implicitHeight: root._panelH
 
     Component.onCompleted: {
         Qt.callLater(() => {
@@ -246,7 +264,8 @@ PanelWindow {
         id: contentContainer
         width: root.effectiveWidth
         height: root.effectiveHeight
-        anchors.centerIn: parent
+        x: root._contentCenterX - (width / 2)
+        y: root._contentCenterY - (height / 2)
         rotation: root.wRotation || 0
         opacity: root.wOpacity
 
@@ -398,7 +417,8 @@ PanelWindow {
 
         width: root.effectiveWidth + (ringGap * 2)
         height: root.effectiveHeight + (ringGap * 2)
-        anchors.centerIn: parent
+        x: root._contentCenterX - (width / 2)
+        y: root._contentCenterY - (height / 2)
         rotation: root.wRotation || 0
         visible: opacity > 0.001
         opacity: root.isSelected ? 1.0 : 0.0
