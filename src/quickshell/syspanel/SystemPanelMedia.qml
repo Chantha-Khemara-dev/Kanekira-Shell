@@ -71,7 +71,7 @@ Rectangle {
         tintAmount: 0.24
     }
 
-    // Soft blurred artwork tint behind Bento song card
+    // Full-bleed artwork behind Bento song card
     Image {
         id: mediaBackdrop
         anchors.fill: parent
@@ -79,20 +79,32 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
-        opacity: 0.24
-        layer.enabled: visible
+        opacity: 1.0
+        layer.enabled: false
         layer.effect: MultiEffect {
-            blurEnabled: true
+            blurEnabled: false
             blur: 0.72
             blurMax: 32
         }
     }
 
-    // Soft colour wash keeps album art present without competing with the
-    // song title and controls, especially on bright wallpapers.
+    // Dark scrim over full-bleed artwork in Bento mode for readable white overlay text
     Rectangle {
         anchors.fill: parent
-        visible: mediaCard.bentoMode
+        visible: mediaBackdrop.visible
+        radius: mediaCard.radius
+        clip: true
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.35) }
+            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
+        }
+    }
+
+    // Fallback light wash when Bento mode has no album artwork
+    Rectangle {
+        anchors.fill: parent
+        visible: mediaCard.bentoMode && !mediaBackdrop.visible
         radius: mediaCard.radius
         clip: true
         gradient: Gradient {
@@ -106,131 +118,236 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: panel.s(10)
 
-        GridLayout {
+        // Bento full-bleed bottom-anchored overlay
+        ColumnLayout {
             anchors.fill: parent
-            columns: mediaCard.bentoMode ? 1 : 2
-            columnSpacing: panel.s(10)
-            rowSpacing: panel.s(6)
+            visible: mediaCard.bentoMode
+            spacing: panel.s(4)
 
-            // Artwork (+ Track title inline when Bento compact mode)
+            Item {
+                Layout.fillHeight: true
+            }
+
             RowLayout {
-                Layout.fillWidth: !mediaCard.bentoMode ? false : true
-                Layout.alignment: mediaCard.bentoMode ? Qt.AlignTop : Qt.AlignVCenter
-                spacing: panel.s(8)
+                Layout.fillWidth: true
+                spacing: panel.s(4)
 
-                Rectangle {
-                    id: artBox
-                    Layout.preferredWidth: mediaCard.bentoMode ? panel.s(54) : panel.s(74)
-                    Layout.preferredHeight: mediaCard.bentoMode ? panel.s(54) : panel.s(74)
-                    Layout.alignment: Qt.AlignVCenter
-                    radius: mediaCard.bentoMode ? panel.s(12) : panel.cardRadius
-                    color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
-                    clip: true
-                    border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : panel.s(1)
-                    border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(mediaCard.musicAccent, 0.6)
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: (player && player.identity && player.identity.toLowerCase().indexOf("spotify") !== -1) ? "󰓇" : "󰎈"
-                        font.family: ThemeBackend.iconFont
-                        font.pixelSize: mediaCard.bentoMode ? panel.s(22) : panel.s(28)
-                        color: mediaCard.musicAccent
-                        visible: !mediaCard.isMediaActive || !MprisController.artUrl || artImg.status !== Image.Ready
-                    }
-
-                    Rectangle {
-                        id: artMask
-                        anchors.fill: parent
-                        radius: parent.radius
-                        visible: false
-                        layer.enabled: true
-                    }
-
-                    Item {
-                        anchors.fill: parent
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            maskEnabled: true
-                            maskSource: artMask
-                        }
-
-                        BoundedImage {
-                            id: artImg
-                            anchors.fill: parent
-                            source: mediaCard.resolvedArtUrl
-                            fillMode: Image.PreserveAspectCrop
-                            opacity: (mediaCard.isMediaActive && status === Image.Ready && MprisController.artUrl !== "") ? 1.0 : 0.0
-                            Behavior on opacity { NumberAnimation { duration: 250 } }
-                        }
-                    }
+                MarqueeText {
+                    Layout.fillWidth: true
+                    text: mediaCard.isMediaActive ? (MprisController.trackTitle || "Unknown Track") : "Nothing Playing"
+                    color: mediaBackdrop.visible ? "#ffffff" : (panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
+                    font.family: ThemeBackend.fontFamily
+                    font.weight: Font.Bold
+                    font.pixelSize: panel.s(12)
+                    marqueeSpacing: panel.s(20)
+                    active: mediaCard.isMediaActive
                 }
 
-                // Track info shown beside small artwork in Bento mode
-                ColumnLayout {
-                    visible: mediaCard.bentoMode
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: panel.s(1)
-
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: panel.s(4)
-
-                        MarqueeText {
-                            Layout.fillWidth: true
-                            text: mediaCard.isMediaActive ? (MprisController.trackTitle || "Unknown Track") : "Nothing Playing"
-                            color: panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
-                            font.family: ThemeBackend.fontFamily
-                            font.weight: Font.Bold
-                            font.pixelSize: panel.s(11)
-                            marqueeSpacing: panel.s(20)
-                            active: mediaCard.isMediaActive
-                        }
-
-                        Rectangle {
-                            visible: !!(player && player.identity)
-                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                            implicitWidth: sourceLabel.implicitWidth + panel.s(12)
-                            implicitHeight: sourceLabel.implicitHeight + panel.s(4)
-                            radius: height / 2
-                            color: panel.isBrutal ? "#ffffff" : Qt.alpha(mediaCard.musicAccent, 0.14)
-                            border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 1
-                            border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(mediaCard.musicAccent, 0.28)
-
-                            Text {
-                                id: sourceLabel
-                                anchors.centerIn: parent
-                                text: (player && player.identity) ? player.identity : ""
-                                font.family: ThemeBackend.fontFamily
-                                font.pixelSize: panel.s(8)
-                                font.weight: Font.DemiBold
-                                color: panel.isBrutal ? ThemeBackend.brutalInk : mediaCard.musicAccent
-                                elide: Text.ElideRight
-                                maximumLineCount: 1
-                            }
-                        }
-                    }
+                Rectangle {
+                    visible: !!(player && player.identity)
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                    implicitWidth: sourceLabelBento.implicitWidth + panel.s(12)
+                    implicitHeight: sourceLabelBento.implicitHeight + panel.s(4)
+                    radius: height / 2
+                    color: mediaBackdrop.visible ? Qt.rgba(0, 0, 0, 0.45) : (panel.isBrutal ? "#ffffff" : Qt.alpha(mediaCard.musicAccent, 0.14))
+                    border.width: mediaBackdrop.visible ? 1 : (panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : 1)
+                    border.color: mediaBackdrop.visible ? Qt.rgba(1, 1, 1, 0.28) : (panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(mediaCard.musicAccent, 0.28))
 
                     Text {
-                        Layout.fillWidth: true
-                        text: mediaCard.isMediaActive ? (MprisController.trackArtist || "Unknown Artist") : "Tap play or open music"
+                        id: sourceLabelBento
+                        anchors.centerIn: parent
+                        text: (player && player.identity) ? player.identity : ""
                         font.family: ThemeBackend.fontFamily
-                        font.weight: Font.Medium
-                        font.pixelSize: panel.s(9)
-                        color: panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0
+                        font.pixelSize: panel.s(8)
+                        font.weight: Font.DemiBold
+                        color: mediaBackdrop.visible ? "#ffffff" : (panel.isBrutal ? ThemeBackend.brutalInk : mediaCard.musicAccent)
                         elide: Text.ElideRight
+                        maximumLineCount: 1
                     }
                 }
             }
 
-            // Track details (hidden in Bento because already beside artBox), seek bar, and playback buttons
+            Text {
+                Layout.fillWidth: true
+                text: mediaCard.isMediaActive ? (MprisController.trackArtist || "Unknown Artist") : "Tap play or open music"
+                font.family: ThemeBackend.fontFamily
+                font.weight: Font.Medium
+                font.pixelSize: panel.s(9.5)
+                color: mediaBackdrop.visible ? Qt.rgba(1, 1, 1, 0.85) : (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
+                elide: Text.ElideRight
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: panel.s(4)
+                visible: mediaCard.isMediaActive && player && player.length > 0
+
+                Text {
+                    text: mediaCard.isMediaActive && player ? mediaCard.formatTime(MprisController.livePosition) : "00:00"
+                    font.family: ThemeBackend.fontFamily
+                    font.weight: Font.Bold
+                    font.pixelSize: panel.s(8)
+                    color: mediaBackdrop.visible ? "#ffffff" : (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
+                WavySeekBar {
+                    id: progBarBento
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: panel.s(14)
+                    Layout.maximumHeight: panel.s(14)
+                    Layout.minimumWidth: 0
+                    Layout.alignment: Qt.AlignVCenter
+                    from: 0.0
+                    to: (player && player.length > 0) ? player.length : 100.0
+                    value: MprisController.livePosition
+                    playing: player ? player.isPlaying : false
+                    waveColor: mediaBackdrop.visible ? "#ffffff" : mediaCard.musicAccent
+
+                    property bool seekPending: false
+
+                    Timer {
+                        id: seekTimerBento
+                        interval: 1000
+                        onTriggered: progBarBento.seekPending = false
+                    }
+
+                    Connections {
+                        target: MprisController
+                        function onLivePositionChanged() {
+                            if (!progBarBento.isDragging && !progBarBento.seekPending) {
+                                progBarBento.value = MprisController.livePosition;
+                            }
+                        }
+                    }
+
+                    onMoved: val => {
+                        if (player && player.canSeek) {
+                            progBarBento.seekPending = true;
+                            seekTimerBento.restart();
+                            progBarBento.value = val;
+                            player.position = val;
+                        }
+                    }
+                }
+
+                Text {
+                    text: mediaCard.isMediaActive && player ? mediaCard.formatTime(player.length) : "00:00"
+                    font.family: ThemeBackend.fontFamily
+                    font.weight: Font.Bold
+                    font.pixelSize: panel.s(8)
+                    color: mediaBackdrop.visible ? "#ffffff" : (panel.isBrutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
+                    Layout.alignment: Qt.AlignVCenter
+                }
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignHCenter
+                spacing: panel.s(12)
+
+                IconButton {
+                    Layout.preferredWidth: panel.s(24)
+                    Layout.preferredHeight: panel.s(24)
+                    cornerRadius: panel.s(6)
+                    buttonIcon: "󰒮"
+                    iconFontSize: panel.s(12)
+                    accentColor: mediaBackdrop.visible ? Qt.rgba(0, 0, 0, 0.35) : ThemeBackend.surface1
+                    textColor: mediaBackdrop.visible ? "#ffffff" : (panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0))
+                    onClicked: {
+                        MprisController.previousForPlayer(player);
+                    }
+                }
+
+                IconButton {
+                    Layout.preferredWidth: panel.s(28)
+                    Layout.preferredHeight: panel.s(28)
+                    cornerRadius: panel.s(8)
+                    buttonIcon: (mediaCard.isMediaActive && MprisController.isPlaying) ? "󰏤" : "󰐊"
+                    iconFontSize: panel.s(14)
+                    accentColor: mediaCard.musicAccent
+                    textColor: ThemeBackend.crust
+                    onClicked: {
+                        if (player) MprisController.safeTogglePlaying(player);
+                        else Quickshell.execDetached(["spotify"]);
+                    }
+                }
+
+                IconButton {
+                    Layout.preferredWidth: panel.s(24)
+                    Layout.preferredHeight: panel.s(24)
+                    cornerRadius: panel.s(6)
+                    buttonIcon: "󰒭"
+                    iconFontSize: panel.s(12)
+                    accentColor: mediaBackdrop.visible ? Qt.rgba(0, 0, 0, 0.35) : ThemeBackend.surface1
+                    textColor: mediaBackdrop.visible ? "#ffffff" : (panel.isBrutal ? (isHoveredOrHighlighted ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (isHoveredOrHighlighted ? ThemeBackend.text : ThemeBackend.subtext0))
+                    onClicked: {
+                        MprisController.nextForPlayer(player);
+                    }
+                }
+            }
+        }
+
+        // Non-bento wide layout
+        GridLayout {
+            anchors.fill: parent
+            visible: !mediaCard.bentoMode
+            columns: 2
+            columnSpacing: panel.s(10)
+            rowSpacing: panel.s(6)
+
+            Rectangle {
+                id: artBox
+                Layout.preferredWidth: panel.s(74)
+                Layout.preferredHeight: panel.s(74)
+                Layout.alignment: Qt.AlignVCenter
+                radius: panel.cardRadius
+                color: panel.isBrutal ? "#ffffff" : ThemeBackend.surface1
+                clip: true
+                border.width: panel.isBrutal ? Math.max(1.5, panel.s(1.6)) : panel.s(1)
+                border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(mediaCard.musicAccent, 0.6)
+
+                Text {
+                    anchors.centerIn: parent
+                    text: (player && player.identity && player.identity.toLowerCase().indexOf("spotify") !== -1) ? "󰓇" : "󰎈"
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: panel.s(28)
+                    color: mediaCard.musicAccent
+                    visible: !mediaCard.isMediaActive || !MprisController.artUrl || artImg.status !== Image.Ready
+                }
+
+                Rectangle {
+                    id: artMask
+                    anchors.fill: parent
+                    radius: parent.radius
+                    visible: false
+                    layer.enabled: true
+                }
+
+                Item {
+                    anchors.fill: parent
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: artMask
+                    }
+
+                    BoundedImage {
+                        id: artImg
+                        anchors.fill: parent
+                        source: mediaCard.resolvedArtUrl
+                        fillMode: Image.PreserveAspectCrop
+                        opacity: (mediaCard.isMediaActive && status === Image.Ready && MprisController.artUrl !== "") ? 1.0 : 0.0
+                        Behavior on opacity { NumberAnimation { duration: 250 } }
+                    }
+                }
+            }
+
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 spacing: panel.s(4)
 
                 RowLayout {
-                    visible: !mediaCard.bentoMode
                     Layout.fillWidth: true
                     spacing: panel.s(6)
 
@@ -272,12 +389,6 @@ Rectangle {
                     }
                 }
 
-                Item {
-                    visible: mediaCard.bentoMode && !(mediaCard.isMediaActive && player && player.length > 0)
-                    Layout.fillHeight: true
-                }
-
-                // Progress SeekBar
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: panel.s(4)
@@ -342,7 +453,6 @@ Rectangle {
                     }
                 }
 
-                // Media Control Buttons Row
                 RowLayout {
                     Layout.alignment: Qt.AlignHCenter
                     spacing: panel.s(12)
