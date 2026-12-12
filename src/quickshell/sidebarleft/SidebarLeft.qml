@@ -137,6 +137,7 @@ PanelWindow {
         { id: "media",     icon: "󰎆", label: "Music",      file: "SidebarMediaTab.qml" },
         { id: "tools",     icon: "󰖷", label: "Tools",      file: "SidebarToolsTab.qml" },
         { id: "software",  icon: "󰏖", label: "Software",   file: "SidebarSoftwareTab.qml" },
+        { id: "servers",   icon: "󰁌", label: "Servers",    file: "SidebarServersTab.qml" },
         { id: "todo",      icon: "󰄲", label: "Notes",      file: "SidebarTodoTab.qml" }
     ]
 
