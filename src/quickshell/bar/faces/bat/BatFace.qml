@@ -18,13 +18,49 @@ BarPillFaceBase {
     readonly property color moduleAccent: themeAccent("bat")
 
     property string batStyle: String(readSetting("batStyle", "bat.style", "classic"))
-    readonly property bool isBrutalStyle: batStyle === "brutal"
+    readonly property bool isShinchanExplicit: batStyle === "shinchan"
+        || batStyle === "brutal-shinchan"
+        || batStyle === "shinchan-cheek"
+        || batStyle === "shinchan-action"
+        || batStyle === "shinchan-chocobi"
+        || batStyle === "shinchan-pajama"
+        || batStyle === "shinchan-auto"
+    readonly property bool isBrutalStyle: batStyle === "brutal" || isShinchanExplicit
     readonly property bool isBrutalCartridge: batStyle === "brutal-cartridge"
     readonly property bool isBrutalVolt: batStyle === "brutal-volt"
     readonly property bool isAnyBrutal: isBrutalStyle || isBrutalCartridge || isBrutalVolt
     readonly property bool isPillStyle: batStyle === "pill"
     readonly property bool isOutlineStyle: batStyle === "outline"
     readonly property bool usesWaveAnim: !root.isDesktop && !root.isAnyBrutal && (batStyle === "classic" || batStyle === "minimal" || batStyle === "christmas")
+
+    // Shin-chan 3D pose state (Right-click on battery to cycle styles live!)
+    readonly property var shinchanPoses: ["cheek", "action", "chocobi", "pajama", "auto"]
+    property string configuredShinchanPose: String(readSetting("batShinchanPose", "bat.shinchanPose", "cheek"))
+    property int shinchanPoseIdx: {
+        if (batStyle === "shinchan-cheek") return 0;
+        if (batStyle === "shinchan-action") return 1;
+        if (batStyle === "shinchan-chocobi") return 2;
+        if (batStyle === "shinchan-pajama") return 3;
+        if (batStyle === "shinchan-auto") return 4;
+        const idx = shinchanPoses.indexOf(configuredShinchanPose);
+        return idx >= 0 ? idx : 0;
+    }
+
+    readonly property string selectedShinchanMode: shinchanPoses[Math.max(0, Math.min(shinchanPoses.length - 1, shinchanPoseIdx))]
+    readonly property string activeShinchanPose: {
+        if (selectedShinchanMode !== "auto") return selectedShinchanMode;
+        if (isCharging) return "action";
+        if (batCap <= 20) return "pajama";
+        if (batCap >= 85) return "chocobi";
+        return "cheek";
+    }
+
+    function cycleShinchanPose() {
+        shinchanPoseIdx = (shinchanPoseIdx + 1) % shinchanPoses.length;
+        if (typeof Sounds !== "undefined" && typeof Sounds.playSfx === "function") {
+            Sounds.playSfx("system/quick_click.wav");
+        }
+    }
 
     property bool showPercent: Boolean(readSetting("batShowPercent", "bat.showPercent", true))
     property bool showIcon: Boolean(readSetting("batShowIcon", "bat.showIcon", true))
@@ -127,6 +163,9 @@ BarPillFaceBase {
         if (isCharging) return "#6ee7b7";
         if (batCap <= 15) return "#ff6b6b";
         if (batCap <= 25) return "#fee440";
+        if (activeShinchanPose === "action") return "#7cc6fe";
+        if (activeShinchanPose === "chocobi") return "#86efac";
+        if (activeShinchanPose === "pajama") return "#a5f3fc";
         return ThemeBackend.luma(root.moduleAccent) < 0.45
             ? Qt.tint("#fff8f0", Qt.alpha(root.moduleAccent, 0.55))
             : root.moduleAccent;
@@ -188,11 +227,621 @@ BarPillFaceBase {
         Behavior on color { ColorAnimation { duration: 150 } }
     }
 
-    // Reusable crisp rounded-corner fill gauge for Neo-Brutal battery
+    // 3D Cel-Shaded Pop-Out Anime Shin-chan Sticker with 4 Styles ("cheek", "action", "chocobi", "pajama")
+    component ShinchanAnime3D: Canvas {
+        id: shinCanvas
+        property string pose: root.activeShinchanPose
+        property bool hovered: false
+        property bool pressed: false
+        property bool charging: root.isCharging
+        property bool lowBat: root.batLow
+        property real stretch: hovered ? 1.0 : 0.0
+        property real bobPhase: 0.0
+        property real popBoost: 0.0
+
+        Behavior on stretch { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+
+        onPoseChanged: {
+            popAnim.restart();
+            requestPaint();
+        }
+
+        SequentialAnimation {
+            id: popAnim
+            NumberAnimation { target: shinCanvas; property: "popBoost"; from: 0.0; to: 1.0; duration: 110; easing.type: Easing.OutQuad }
+            NumberAnimation { target: shinCanvas; property: "popBoost"; to: 0.0; duration: 240; easing.type: Easing.OutBack }
+        }
+
+        SequentialAnimation on bobPhase {
+            running: root.visible && (shinCanvas.charging || shinCanvas.pose === "pajama")
+            loops: Animation.Infinite
+            NumberAnimation { from: 0.0; to: 1.0; duration: shinCanvas.pose === "pajama" ? 1150 : 520; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 1.0; to: 0.0; duration: shinCanvas.pose === "pajama" ? 1150 : 520; easing.type: Easing.InOutSine }
+        }
+
+        antialiasing: true
+        scale: (pressed ? 0.94 : (hovered ? 1.08 : 1.0)) + popBoost * 0.14
+        rotation: pressed ? -4 : (hovered ? -5 : 0)
+        Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
+        Behavior on rotation { NumberAnimation { duration: 170; easing.type: Easing.OutBack } }
+
+        onStretchChanged: requestPaint()
+        onBobPhaseChanged: requestPaint()
+        onChargingChanged: requestPaint()
+        onLowBatChanged: requestPaint()
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Component.onCompleted: requestPaint()
+
+        function drawDieCutSilhouette(ctx, p, st) {
+            ctx.beginPath();
+            if (p === "cheek") {
+                ctx.moveTo(15, 44);
+                ctx.bezierCurveTo(15, 13, 55, 5, 72, 26);
+                ctx.quadraticCurveTo(88, 30, 102 + st, 37);
+                ctx.quadraticCurveTo(96 + st, 49, 75, 59);
+                ctx.lineTo(75, 78);
+                ctx.quadraticCurveTo(64, 96, 48, 92);
+                ctx.lineTo(35, 97);
+                ctx.quadraticCurveTo(21, 95, 22, 82);
+                ctx.lineTo(13, 72);
+                ctx.quadraticCurveTo(5, 65, 13, 55);
+                ctx.closePath();
+            } else if (p === "action") {
+                ctx.moveTo(18, 46);
+                ctx.bezierCurveTo(18, 12, 48, 4, 62, 6);
+                ctx.lineTo(70, 2);
+                ctx.lineTo(76, 13);
+                ctx.bezierCurveTo(94, 22, 95, 54, 78, 66);
+                ctx.lineTo(94, 72);
+                ctx.lineTo(80, 86);
+                ctx.quadraticCurveTo(54, 96, 26, 86);
+                ctx.quadraticCurveTo(14, 74, 18, 46);
+                ctx.closePath();
+            } else if (p === "chocobi") {
+                ctx.moveTo(18, 44);
+                ctx.bezierCurveTo(18, 13, 62, 7, 79, 28);
+                ctx.quadraticCurveTo(92, 34, 106, 42);
+                ctx.lineTo(106, 74);
+                ctx.quadraticCurveTo(84, 92, 54, 92);
+                ctx.quadraticCurveTo(22, 92, 18, 72);
+                ctx.closePath();
+            } else {
+                // pajama
+                ctx.moveTo(18, 46);
+                ctx.bezierCurveTo(18, 14, 62, 8, 80, 30);
+                ctx.quadraticCurveTo(100, 36, 98, 56);
+                ctx.quadraticCurveTo(88, 86, 54, 92);
+                ctx.quadraticCurveTo(22, 92, 18, 72);
+                ctx.closePath();
+            }
+        }
+
+        function drawCheekPose(ctx, st, ink, skinGrad) {
+            const mouthDark = "#8a383a";
+            const tonguePink = "#e07a88";
+            const shirtRed = "#e04848";
+            const shortsYellow = "#fce35c";
+            const shoeTan = "#f3ce88";
+
+            // Legs & Shoes
+            ctx.fillStyle = skinGrad;
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 3.6;
+
+            ctx.beginPath();
+            ctx.moveTo(29, 82); ctx.lineTo(29, 91); ctx.lineTo(36, 91); ctx.lineTo(36, 82);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = shoeTan;
+            ctx.beginPath();
+            ctx.moveTo(27, 90);
+            ctx.quadraticCurveTo(23, 96, 33, 97);
+            ctx.quadraticCurveTo(39, 96, 37, 90);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.moveTo(57, 77); ctx.lineTo(65, 83); ctx.lineTo(59, 89); ctx.lineTo(52, 83);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            ctx.fillStyle = shoeTan;
+            ctx.beginPath();
+            ctx.moveTo(52, 85);
+            ctx.quadraticCurveTo(47, 91, 56, 93);
+            ctx.quadraticCurveTo(63, 92, 60, 86);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Yellow Shorts
+            ctx.fillStyle = shortsYellow;
+            ctx.beginPath();
+            ctx.moveTo(22, 72); ctx.lineTo(66, 68); ctx.lineTo(70, 78);
+            ctx.quadraticCurveTo(60, 84, 52, 81); ctx.lineTo(46, 80);
+            ctx.quadraticCurveTo(36, 87, 21, 82);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Red Shirt with 3D shade
+            const shirtGrad = ctx.createLinearGradient(22, 56, 66, 76);
+            shirtGrad.addColorStop(0, "#f25c5c");
+            shirtGrad.addColorStop(1, "#c43535");
+            ctx.fillStyle = shirtGrad;
+            ctx.beginPath();
+            ctx.moveTo(21, 61); ctx.lineTo(62, 56); ctx.lineTo(67, 71);
+            ctx.quadraticCurveTo(44, 78, 21, 74);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Left Ear
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.moveTo(19, 41);
+            ctx.bezierCurveTo(9, 41, 8, 56, 17, 59);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // 3D Cel-Shaded Potato Head + Stretched Cheek
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.moveTo(17, 42);
+            ctx.bezierCurveTo(17, 13, 55, 5, 70, 26);
+            ctx.quadraticCurveTo(84, 30, 96 + st, 35);
+            ctx.quadraticCurveTo(85, 50, 60, 60);
+            ctx.quadraticCurveTo(35, 68, 16, 61);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // 3D Forehead Specular Rim Light
+            ctx.fillStyle = "rgba(255, 255, 255, 0.45)";
+            ctx.beginPath();
+            ctx.ellipse(52, 18, 11, 4.5, 0.25, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Hair Cap + 3D sheen
+            ctx.fillStyle = ink;
+            ctx.beginPath();
+            ctx.moveTo(17, 42);
+            ctx.bezierCurveTo(16, 15, 43, 6, 56, 11);
+            ctx.quadraticCurveTo(38, 17, 27, 30);
+            ctx.quadraticCurveTo(22, 36, 17, 42);
+            ctx.closePath(); ctx.fill();
+
+            ctx.strokeStyle = "rgba(255,255,255,0.28)";
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.arc(36, 22, 11, Math.PI * 1.15, Math.PI * 1.55);
+            ctx.stroke();
+
+            // Thick Eyebrows
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 6.2;
+            ctx.beginPath();
+            ctx.moveTo(27, 28); ctx.lineTo(35, 19); ctx.lineTo(44, 26);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(50, 22); ctx.lineTo(55, 13); ctx.lineTo(64, 19);
+            ctx.stroke();
+
+            // Wavy Eyes + Pupils
+            ctx.lineWidth = 2.9;
+            ctx.beginPath();
+            ctx.moveTo(26, 38.5);
+            ctx.quadraticCurveTo(30, 35.5, 34, 37.5);
+            ctx.quadraticCurveTo(38.5, 38.5, 43, 33.5);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(49, 32);
+            ctx.quadraticCurveTo(54, 33, 58, 29.5);
+            ctx.quadraticCurveTo(62, 27, 66, 26.5);
+            ctx.stroke();
+
+            ctx.fillStyle = ink;
+            ctx.beginPath(); ctx.arc(38, 38.5, 2.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(56, 33, 2.3, 0, Math.PI * 2); ctx.fill();
+
+            // Nostrils
+            ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(43, 45.5, 2.4, Math.PI * 0.7, Math.PI * 1.45); ctx.stroke();
+            ctx.beginPath(); ctx.arc(46.5, 45.5, 1.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(56.5, 42.5, 1.4, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(59, 41.5, 2.4, -Math.PI * 0.45, Math.PI * 0.35); ctx.stroke();
+
+            // Stretched Mouth
+            ctx.fillStyle = mouthDark;
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 3.2;
+            ctx.beginPath();
+            ctx.moveTo(13, 63); ctx.lineTo(95 + st, 36.5);
+            ctx.lineTo(95 + st, 41); ctx.lineTo(14, 67.5);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // 3D Glossy Pink Tongue
+            const tongueWag = stretch * 2.4;
+            const tGrad = ctx.createLinearGradient(50, 48, 74, 72);
+            tGrad.addColorStop(0, "#f299a7");
+            tGrad.addColorStop(1, "#c75d6d");
+            ctx.fillStyle = tGrad;
+            ctx.lineWidth = 3.4;
+            ctx.beginPath();
+            ctx.moveTo(49, 53);
+            ctx.bezierCurveTo(51, 67, 63 + tongueWag, 75, 72 + tongueWag, 67);
+            ctx.bezierCurveTo(79 + tongueWag, 60, 72, 48, 66, 46);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Gloss dot on tongue
+            ctx.fillStyle = "rgba(255, 255, 255, 0.55)";
+            ctx.beginPath();
+            ctx.ellipse(66 + tongueWag * 0.5, 57, 3.2, 5.0, -0.35, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(57.5, 49.5); ctx.lineTo(62.5 + tongueWag * 0.4, 58.5);
+            ctx.stroke();
+
+            // Hands
+            ctx.fillStyle = skinGrad;
+            ctx.lineWidth = 3.3;
+            ctx.beginPath(); ctx.arc(11.5, 66, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.arc(99 + st, 38.5, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        function drawActionPose(ctx, st, ink, skinGrad) {
+            // Flowing Red Hero Scarf
+            const scarfWave = st * 0.9;
+            ctx.fillStyle = "#ef4444";
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 3.4;
+            ctx.beginPath();
+            ctx.moveTo(64, 66);
+            ctx.quadraticCurveTo(84, 62 - scarfWave, 96 + scarfWave * 0.4, 72);
+            ctx.quadraticCurveTo(82, 82, 66, 78);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Action Kamen Blue/White Suit Body
+            const suitGrad = ctx.createLinearGradient(26, 62, 74, 92);
+            suitGrad.addColorStop(0, "#60a5fa");
+            suitGrad.addColorStop(1, "#2563eb");
+            ctx.fillStyle = suitGrad;
+            ctx.beginPath();
+            ctx.moveTo(28, 66); ctx.lineTo(74, 66); ctx.lineTo(79, 89);
+            ctx.quadraticCurveTo(52, 95, 24, 89);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Yellow Hero Belt
+            ctx.fillStyle = "#fee440";
+            ctx.fillRect(28, 79, 46, 7);
+            ctx.strokeRect(28, 79, 46, 7);
+
+            // Red Collar Scarf wrap
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.ellipse(51, 68, 22, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Shin-chan Lower Face (Cheeks & Big Grin)
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.moveTo(22, 42);
+            ctx.bezierCurveTo(22, 72, 84, 72, 84, 42);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Chubby Hero Cheek Bulge
+            ctx.fillStyle = "rgba(255, 130, 145, 0.35)";
+            ctx.beginPath(); ctx.ellipse(34, 54, 6.5, 4.0, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(72, 54, 6.5, 4.0, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Confident Hero Laughing Mouth ("Bahaha!")
+            ctx.fillStyle = "#991b1b";
+            ctx.beginPath();
+            ctx.moveTo(42, 54);
+            ctx.quadraticCurveTo(54, 52, 66, 54);
+            ctx.quadraticCurveTo(63, 66, 54, 66);
+            ctx.quadraticCurveTo(45, 66, 42, 54);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Action Kamen 3D Helmet Dome
+            const helmGrad = ctx.createRadialGradient(42, 18, 4, 53, 30, 38);
+            helmGrad.addColorStop(0, "#ffffff");
+            helmGrad.addColorStop(0.55, "#e0f2fe");
+            helmGrad.addColorStop(1, "#60a5fa");
+            ctx.fillStyle = helmGrad;
+            ctx.beginPath();
+            ctx.moveTo(20, 44);
+            ctx.bezierCurveTo(18, 8, 86, 8, 86, 44);
+            ctx.quadraticCurveTo(53, 49, 20, 44);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Yellow Lightning Fin Crest on Top
+            ctx.fillStyle = "#fee440";
+            ctx.beginPath();
+            ctx.moveTo(52, 4); ctx.lineTo(61, 18); ctx.lineTo(48, 22); ctx.lineTo(44, 14);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Red-rimmed Glossy 3D Visor Goggles
+            ctx.fillStyle = "#ef4444";
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(24, 27, 58, 19, 9) : ctx.rect(24, 27, 58, 19);
+            ctx.fill(); ctx.stroke();
+
+            const visorGrad = ctx.createLinearGradient(28, 30, 78, 44);
+            visorGrad.addColorStop(0, "#38bdf8");
+            visorGrad.addColorStop(0.5, "#1e3a8a");
+            visorGrad.addColorStop(1, "#0f172a");
+            ctx.fillStyle = visorGrad;
+            ctx.beginPath();
+            ctx.roundRect ? ctx.roundRect(28, 30, 50, 13, 6) : ctx.rect(28, 30, 50, 13);
+            ctx.fill(); ctx.stroke();
+
+            // Glossy 3D Visor Reflection Slash
+            ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+            ctx.beginPath();
+            ctx.moveTo(35, 32); ctx.lineTo(46, 32); ctx.lineTo(40, 41); ctx.lineTo(32, 41);
+            ctx.closePath(); ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(52, 32); ctx.lineTo(57, 32); ctx.lineTo(52, 41); ctx.lineTo(48, 41);
+            ctx.closePath(); ctx.fill();
+        }
+
+        function drawChocobiPose(ctx, st, ink, skinGrad) {
+            // Red Shirt Body
+            const shirtGrad = ctx.createLinearGradient(22, 62, 72, 92);
+            shirtGrad.addColorStop(0, "#f25c5c");
+            shirtGrad.addColorStop(1, "#c43535");
+            ctx.fillStyle = shirtGrad;
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(26, 65); ctx.lineTo(74, 65); ctx.lineTo(78, 90);
+            ctx.quadraticCurveTo(50, 96, 22, 90);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Left Ear
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.arc(21, 44, 7.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Potato Head with Plump Happy Cheek
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.moveTo(21, 42);
+            ctx.bezierCurveTo(21, 11, 66, 7, 79, 30);
+            ctx.bezierCurveTo(91, 38, 88, 66, 64, 68);
+            ctx.bezierCurveTo(38, 72, 20, 62, 21, 42);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Hair Cap
+            ctx.fillStyle = ink;
+            ctx.beginPath();
+            ctx.moveTo(21, 41);
+            ctx.bezierCurveTo(20, 14, 52, 8, 65, 16);
+            ctx.quadraticCurveTo(44, 19, 31, 32);
+            ctx.closePath(); ctx.fill();
+
+            // Thick Happy Eyebrows
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 5.6;
+            ctx.beginPath(); ctx.moveTo(31, 26); ctx.lineTo(40, 21); ctx.lineTo(48, 26); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(56, 25); ctx.lineTo(64, 20); ctx.lineTo(72, 25); ctx.stroke();
+
+            // Big Sparkly Anime Eyes
+            ctx.fillStyle = ink;
+            ctx.beginPath(); ctx.arc(41, 37, 5.5, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(64, 36, 5.5, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(39.5, 35, 2.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(43, 39, 1.1, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(62.5, 34, 2.3, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(66, 38, 1.1, 0, Math.PI * 2); ctx.fill();
+
+            // Rosy 3D Blush
+            ctx.fillStyle = "rgba(255, 107, 130, 0.45)";
+            ctx.beginPath(); ctx.ellipse(32, 46, 6.2, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.ellipse(73, 45, 6.2, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Big Joyful Open Mouth
+            ctx.fillStyle = "#e05a68";
+            ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.ellipse(53, 53, 9.5, 8.0 + st * 0.2, 0, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Green 3D Chocobi Hexagon Box Held Up on Right
+            const bx = 91;
+            const by = 58 - st * 0.8;
+            ctx.fillStyle = "#4ade80";
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 3.0;
+            ctx.beginPath();
+            ctx.moveTo(bx - 12, by - 14);
+            ctx.lineTo(bx + 12, by - 14);
+            ctx.lineTo(bx + 15, by + 13);
+            ctx.lineTo(bx - 15, by + 13);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Pink Chocobi Star Emblem
+            ctx.fillStyle = "#f472b6";
+            ctx.beginPath();
+            ctx.arc(bx, by, 5.8, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Hand holding Chocobi
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath(); ctx.arc(bx - 12, by + 10, 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        function drawPajamaPose(ctx, st, ink, skinGrad) {
+            // Iconic Mint Green Pajama Top with Geometric Shapes
+            const pjGrad = ctx.createLinearGradient(22, 64, 76, 94);
+            pjGrad.addColorStop(0, "#a7f3d0");
+            pjGrad.addColorStop(1, "#5eead4");
+            ctx.fillStyle = pjGrad;
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.moveTo(24, 65); ctx.lineTo(74, 65); ctx.lineTo(78, 91);
+            ctx.quadraticCurveTo(50, 96, 20, 91);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Pajama Pattern (Yellow triangle, Pink circle, Blue square)
+            ctx.fillStyle = "#fee440";
+            ctx.beginPath(); ctx.moveTo(35, 74); ctx.lineTo(41, 83); ctx.lineTo(29, 83); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#fb7185";
+            ctx.beginPath(); ctx.arc(54, 78, 4.2, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#60a5fa";
+            ctx.fillRect(64, 74, 7, 7);
+
+            // Ear
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath(); ctx.arc(21, 45, 7.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Head
+            ctx.fillStyle = skinGrad;
+            ctx.beginPath();
+            ctx.moveTo(21, 43);
+            ctx.bezierCurveTo(21, 13, 66, 8, 79, 31);
+            ctx.bezierCurveTo(91, 40, 88, 67, 63, 69);
+            ctx.bezierCurveTo(38, 72, 20, 63, 21, 43);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+
+            // Hair
+            ctx.fillStyle = ink;
+            ctx.beginPath();
+            ctx.moveTo(21, 41);
+            ctx.bezierCurveTo(20, 14, 52, 8, 65, 16);
+            ctx.quadraticCurveTo(44, 19, 31, 32);
+            ctx.closePath(); ctx.fill();
+
+            // Sleepy Droopy Eyebrows
+            ctx.strokeStyle = ink;
+            ctx.lineWidth = 5.4;
+            ctx.beginPath(); ctx.moveTo(30, 30); ctx.lineTo(46, 26); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(56, 26); ctx.lineTo(72, 30); ctx.stroke();
+
+            // Closed Sleepy Curved Eyes ("u u")
+            ctx.lineWidth = 3.1;
+            ctx.beginPath(); ctx.arc(39, 39, 6.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+            ctx.beginPath(); ctx.arc(64, 39, 6.2, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+
+            // Tiny Sleepy "o" Mouth
+            ctx.fillStyle = "#e07a88";
+            ctx.beginPath(); ctx.arc(52, 56, 4.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+            // Animated 3D Glossy Sleep Bubble expanding from nose!
+            const bubR = 8.0 + bobPhase * 4.2 + st * 0.4;
+            const bubX = 76 + bubR * 0.45;
+            const bubY = 47 + bubR * 0.15;
+            const bubGrad = ctx.createRadialGradient(bubX - bubR * 0.35, bubY - bubR * 0.35, 1.5, bubX, bubY, bubR);
+            bubGrad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+            bubGrad.addColorStop(0.55, "rgba(165, 243, 252, 0.72)");
+            bubGrad.addColorStop(1, "rgba(56, 189, 248, 0.85)");
+            ctx.fillStyle = bubGrad;
+            ctx.strokeStyle = "#0369a1";
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.arc(bubX, bubY, bubR, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+
+            // Bubble specular highlight
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(bubX - bubR * 0.32, bubY - bubR * 0.32, Math.max(1.8, bubR * 0.24), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        onPaint: {
+            const ctx = getContext("2d");
+            ctx.reset();
+            ctx.clearRect(0, 0, width, height);
+            if (width <= 0 || height <= 0) return;
+
+            const sx = width / 120.0;
+            const sy = height / 110.0;
+            const sc = Math.min(sx, sy);
+            const ox = (width - 120.0 * sc) * 0.5;
+            const oy = (height - 110.0 * sc) * 0.5;
+
+            const st = stretch * 7.5;
+            const bobY = charging ? (-bobPhase * 3.0) : (pose === "pajama" ? Math.sin(bobPhase * Math.PI) * 1.2 : 0.0);
+            const ink = "#2b1b16";
+
+            ctx.save();
+            ctx.translate(ox, oy + bobY * sc);
+            ctx.scale(sc, sc);
+            ctx.lineJoin = "round";
+            ctx.lineCap = "round";
+
+            // PASS 1: 3D Floating Drop Shadow cast onto battery
+            ctx.save();
+            ctx.translate(4.5, 5.5);
+            drawDieCutSilhouette(ctx, pose, st);
+            ctx.fillStyle = "rgba(20, 20, 23, 0.78)";
+            ctx.fill();
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = "rgba(20, 20, 23, 0.78)";
+            ctx.stroke();
+            ctx.restore();
+
+            // PASS 2: Thick White 3D Die-Cut Vinyl Sticker Outline
+            drawDieCutSilhouette(ctx, pose, st);
+            ctx.fillStyle = "#fffdf7";
+            ctx.fill();
+            ctx.lineWidth = 11;
+            ctx.strokeStyle = "#fffdf7";
+            ctx.stroke();
+
+            // Subtle crisp outer rim on sticker
+            ctx.lineWidth = 2.4;
+            ctx.strokeStyle = "#141417";
+            ctx.stroke();
+
+            // PASS 3: 3D Cel-Shaded Skin Gradient & Selected Shin-chan Pose
+            const skinGrad = ctx.createRadialGradient(44, 24, 6, 52, 44, 48);
+            skinGrad.addColorStop(0, "#ffeadb");
+            skinGrad.addColorStop(0.65, "#fbd5bc");
+            skinGrad.addColorStop(1, "#e5b092");
+
+            if (pose === "action") {
+                drawActionPose(ctx, st, ink, skinGrad);
+            } else if (pose === "chocobi") {
+                drawChocobiPose(ctx, st, ink, skinGrad);
+            } else if (pose === "pajama") {
+                drawPajamaPose(ctx, st, ink, skinGrad);
+            } else {
+                drawCheekPose(ctx, st, ink, skinGrad);
+            }
+
+            // PASS 4: Floating 3D Status Accent (Charging Bolt / Low-Bat Sweat)
+            if (charging) {
+                ctx.fillStyle = "#fee440";
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = 2.4;
+                ctx.beginPath();
+                ctx.moveTo(95, 5); ctx.lineTo(86, 17); ctx.lineTo(92, 17);
+                ctx.lineTo(88, 28); ctx.lineTo(100, 14); ctx.lineTo(94, 14);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            } else if (lowBat) {
+                ctx.fillStyle = "#38bdf8";
+                ctx.strokeStyle = ink;
+                ctx.lineWidth = 2.2;
+                ctx.beginPath();
+                ctx.moveTo(85, 11);
+                ctx.quadraticCurveTo(92, 20, 85, 25);
+                ctx.quadraticCurveTo(78, 20, 85, 11);
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+            }
+
+            ctx.restore();
+        }
+    }
+
+    // Reusable crisp rounded-corner fill gauge for Neo-Brutal battery (with 3D glossy cel-shading option)
     component BrutalBatGauge: Canvas {
         id: gaugeCanvas
         property real fillRatio: root.batRatio
         property bool verticalFill: false
+        property bool cel3d: false
         property real cornerRadius: 6
         property real borderWidth: 2
         property color baseColor: "#fff8f0"
@@ -224,6 +873,7 @@ BarPillFaceBase {
         onBaseColorChanged: requestPaint()
         onFillColorChanged: requestPaint()
         onInkColorChanged: requestPaint()
+        onCel3dChanged: requestPaint()
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         Component.onCompleted: requestPaint()
@@ -252,6 +902,15 @@ BarPillFaceBase {
                     const fh = h * fillRatio;
                     const fy = inset + (h - fh);
                     ctx.fillRect(inset, fy, w, fh);
+
+                    if (cel3d) {
+                        // Left glossy highlight & right 3D depth shade
+                        ctx.fillStyle = "rgba(255, 255, 255, 0.34)";
+                        ctx.fillRect(inset + 2, fy + 2, Math.max(2, w * 0.22), Math.max(0, fh - 4));
+                        ctx.fillStyle = "rgba(20, 20, 23, 0.14)";
+                        ctx.fillRect(inset + w - Math.max(2, w * 0.18), fy, Math.max(2, w * 0.18), fh);
+                    }
+
                     if (fillRatio < 0.985 && fh > 2) {
                         ctx.strokeStyle = cssColor(inkColor);
                         ctx.lineWidth = 1.4;
@@ -263,6 +922,15 @@ BarPillFaceBase {
                 } else {
                     const fw = w * fillRatio;
                     ctx.fillRect(inset, inset, fw, h);
+
+                    if (cel3d) {
+                        // Top glossy 3D anime shine bar & bottom depth bevel
+                        ctx.fillStyle = "rgba(255, 255, 255, 0.38)";
+                        ctx.fillRect(inset + 2, inset + 2, Math.max(0, fw - 4), Math.max(2, h * 0.24));
+                        ctx.fillStyle = "rgba(20, 20, 23, 0.14)";
+                        ctx.fillRect(inset, inset + h - Math.max(2.5, h * 0.18), fw, Math.max(2.5, h * 0.18));
+                    }
+
                     if (fillRatio < 0.985 && fw > 2) {
                         ctx.strokeStyle = cssColor(inkColor);
                         ctx.lineWidth = 1.4;
@@ -278,7 +946,7 @@ BarPillFaceBase {
         }
     }
 
-    // 1. Neo-Brutalism sticker battery (Top / Horizontal Bar)
+    // 1. 3D Pop-Out Anime Shin-chan Battery (Top / Horizontal Bar)
     Component {
         id: topBrutalComponent
 
@@ -286,26 +954,33 @@ BarPillFaceBase {
             id: brutalBatWrap
             readonly property var pill: null
             property bool initAnimTrigger: root.isPreview
+            clip: false
 
             readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
             readonly property real liftSpace: 1
+            readonly property real topPopSpace: root.isDesktop ? 0 : s(root.isCompact ? 3 : 4)
             readonly property real borderSize: Math.max(1.6, s(2))
             readonly property real cornerRadius: s(root.lockLook ? 8 : (root.isCompact ? 5.5 : 6.5))
-            readonly property real hPad: s(root.isCompact ? 7 : 9)
+            readonly property real hPad: s(root.isCompact ? 5 : 7)
             readonly property real extraSpace: shadowOffset + liftSpace
             readonly property real capW: root.isDesktop ? 0 : s(root.isCompact ? 3.5 : 4.5)
-            readonly property real capH: Math.round(plateH * 0.42)
+            readonly property real capH: Math.round(plateH * 0.44)
 
             readonly property color inkColor: "#141417"
             readonly property color baseCream: brutalBatMouse.containsMouse ? "#ffffff" : "#fff8f0"
             readonly property color fillCol: brutalBatMouse.containsMouse ? Qt.lighter(root.brutalFillColor, 1.05) : root.brutalFillColor
             readonly property string shownIcon: (!root.isDesktop && root.isCharging) ? "󱐋" : root.batIcon
 
+            readonly property real plateH: Math.max(s(19), root.pillHeight - extraSpace - topPopSpace)
+            readonly property real shinSize: Math.max(s(24), root.pillHeight + s(2))
+            readonly property real shinW: Math.round(shinSize * 1.08)
+            readonly property real shinReserveW: (root.effectiveShowIcon && !root.isDesktop) ? Math.round(shinW * 0.82) : 0
+
             TextMetrics {
                 id: brutalBatIconMetrics
                 font.family: ThemeBackend.iconFont
-                font.pixelSize: root.isDesktop ? s(root.isCompact ? 14 : 15) : s(root.isCompact ? 12 : 13)
-                text: root.effectiveShowIcon ? brutalBatWrap.shownIcon : ""
+                font.pixelSize: root.isDesktop ? s(root.isCompact ? 14 : 15) : s(root.isCompact ? 10.5 : 11.5)
+                text: root.isDesktop ? brutalBatWrap.shownIcon : ((!root.isDesktop && root.isCharging) ? "󱐋" : "")
             }
 
             TextMetrics {
@@ -316,16 +991,16 @@ BarPillFaceBase {
                 text: (!root.isDesktop && root.effectiveShowPercent) ? "100%" : ""
             }
 
-            readonly property real iconW: root.effectiveShowIcon ? Math.ceil(brutalBatIconMetrics.advanceWidth) : 0
+            readonly property real desktopIconW: (root.effectiveShowIcon && root.isDesktop) ? Math.ceil(brutalBatIconMetrics.advanceWidth) : 0
+            readonly property real chargeBoltW: (!root.isDesktop && root.isCharging) ? Math.ceil(brutalBatIconMetrics.advanceWidth) + s(2) : 0
             readonly property real textW: (!root.isDesktop && root.effectiveShowPercent) ? Math.ceil(brutalBatPctMetrics.advanceWidth) : 0
-            readonly property real contentGap: (root.effectiveShowIcon && !root.isDesktop && root.effectiveShowPercent) ? s(4.5) : 0
-            readonly property real minPlateW: root.isDesktop ? s(root.isCompact ? 24 : 26) : s(root.isCompact ? 46 : 52)
-            readonly property real plateW: Math.max(minPlateW, hPad * 2 + iconW + contentGap + textW)
-            readonly property real plateH: Math.max(s(20), root.pillHeight - extraSpace)
+            readonly property real contentGap: (shinReserveW > 0 && !root.isDesktop && root.effectiveShowPercent) ? s(4) : 0
+            readonly property real minPlateW: root.isDesktop ? s(root.isCompact ? 24 : 26) : s(root.isCompact ? 56 : 64)
+            readonly property real plateW: Math.max(minPlateW, hPad * 2 + shinReserveW + desktopIconW + contentGap + chargeBoltW + textW)
 
             implicitHeight: root.pillHeight
             height: root.pillHeight
-            implicitWidth: plateW + capW + extraSpace
+            implicitWidth: plateW + capW + extraSpace + s(2)
             width: implicitWidth
             Behavior on width { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
 
@@ -346,19 +1021,21 @@ BarPillFaceBase {
             }
             Behavior on opacity { NumberAnimation { duration: 360; easing.type: Easing.OutCubic } }
 
+            // 3D Hard Offset Shadow beneath Battery Plate
             Rectangle {
-                x: brutalBatWrap.liftSpace + brutalBatWrap.shadowOffset
-                y: brutalBatWrap.liftSpace + brutalBatWrap.shadowOffset
+                x: brutalBatWrap.liftSpace + brutalBatWrap.shadowOffset + s(2)
+                y: brutalBatWrap.topPopSpace + brutalBatWrap.liftSpace + brutalBatWrap.shadowOffset
                 width: brutalBatWrap.plateW
                 height: brutalBatWrap.plateH
                 radius: brutalBatWrap.cornerRadius
                 color: brutalBatWrap.inkColor
             }
 
+            // 3D Battery Positive Terminal Cap
             Rectangle {
                 visible: !root.isDesktop
-                x: brutalBatWrap.plateShift + brutalBatWrap.plateW - 1
-                y: brutalBatWrap.plateShift + Math.round((brutalBatWrap.plateH - brutalBatWrap.capH) / 2)
+                x: brutalBatWrap.plateShift + s(2) + brutalBatWrap.plateW - 1
+                y: brutalBatWrap.topPopSpace + brutalBatWrap.plateShift + Math.round((brutalBatWrap.plateH - brutalBatWrap.capH) / 2)
                 width: brutalBatWrap.capW + 1
                 height: brutalBatWrap.capH
                 radius: s(1.8)
@@ -368,11 +1045,14 @@ BarPillFaceBase {
                 Behavior on y { NumberAnimation { duration: brutalBatMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
             }
 
+            // Battery 3D Body Plate
             Item {
-                x: brutalBatWrap.plateShift
-                y: brutalBatWrap.plateShift
+                id: batPlateBody
+                x: brutalBatWrap.plateShift + s(2)
+                y: brutalBatWrap.topPopSpace + brutalBatWrap.plateShift
                 width: brutalBatWrap.plateW
                 height: brutalBatWrap.plateH
+                clip: false
 
                 Behavior on x { NumberAnimation { duration: brutalBatMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
                 Behavior on y { NumberAnimation { duration: brutalBatMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
@@ -381,6 +1061,7 @@ BarPillFaceBase {
                     anchors.fill: parent
                     fillRatio: root.isDesktop ? 1.0 : root.batRatio
                     verticalFill: false
+                    cel3d: true
                     cornerRadius: brutalBatWrap.cornerRadius
                     borderWidth: brutalBatWrap.borderSize
                     baseColor: brutalBatWrap.baseCream
@@ -388,36 +1069,66 @@ BarPillFaceBase {
                     inkColor: brutalBatWrap.inkColor
                 }
 
-                Row {
-                    anchors.centerIn: parent
-                    spacing: brutalBatWrap.contentGap
-
-                    Text {
-                        visible: root.effectiveShowIcon
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: brutalBatWrap.shownIcon
-                        font.family: ThemeBackend.iconFont
-                        font.pixelSize: root.isDesktop ? s(root.isCompact ? 14 : 15) : s(root.isCompact ? 12 : 13)
-                        color: brutalBatWrap.inkColor
-                    }
-
-                    Text {
-                        visible: !root.isDesktop && root.effectiveShowPercent
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: root.batPercent
-                        font.family: ThemeBackend.fontFamily
-                        font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
-                        font.weight: Font.Black
-                        color: brutalBatWrap.inkColor
-                    }
-                }
-
+                // Battery Border Frame
                 Rectangle {
                     anchors.fill: parent
                     radius: brutalBatWrap.cornerRadius
                     color: "transparent"
                     border.width: brutalBatWrap.borderSize
                     border.color: brutalBatWrap.inkColor
+                }
+
+                // Desktop Power Icon (when Desktop mode)
+                Text {
+                    visible: root.effectiveShowIcon && root.isDesktop
+                    anchors.centerIn: parent
+                    text: brutalBatWrap.shownIcon
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: s(root.isCompact ? 14 : 15)
+                    color: brutalBatWrap.inkColor
+                }
+
+                // Percentage + Charging Bolt (positioned cleanly on the right of 3D Shin-chan)
+                Row {
+                    visible: !root.isDesktop && root.effectiveShowPercent
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.right: parent.right
+                    anchors.rightMargin: brutalBatWrap.hPad
+                    spacing: s(2)
+
+                    Text {
+                        visible: root.isCharging
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "󱐋"
+                        font.family: ThemeBackend.iconFont
+                        font.pixelSize: s(root.isCompact ? 10 : 11)
+                        color: brutalBatWrap.inkColor
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.batPercent
+                        font.family: ThemeBackend.fontFamily
+                        font.pixelSize: s(root.isCompact ? 10.5 : 11.5)
+                        font.weight: Font.Black
+                        font.features: { "tnum": 1 }
+                        color: brutalBatWrap.inkColor
+                    }
+                }
+
+                // 3D Pop-Out Shin-chan Sticker Perched ABOVE & OVER the Left Edge of the Battery!
+                ShinchanAnime3D {
+                    visible: root.effectiveShowIcon && !root.isDesktop
+                    z: 6
+                    x: -s(2)
+                    y: -brutalBatWrap.topPopSpace - s(2)
+                    width: brutalBatWrap.shinW
+                    height: brutalBatWrap.shinSize
+                    pose: root.activeShinchanPose
+                    hovered: brutalBatMouse.containsMouse
+                    pressed: brutalBatMouse.pressed
+                    charging: root.isCharging
+                    lowBat: root.batLow
                 }
             }
 
@@ -426,13 +1137,20 @@ BarPillFaceBase {
                 anchors.fill: parent
                 hoverEnabled: true
                 enabled: !root.isPreview
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.togglePanel("system")
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        root.cycleShinchanPose();
+                    } else {
+                        root.togglePanel("system");
+                    }
+                }
             }
         }
     }
 
-    // 1b. Neo-Brutalism sticker battery (Side / Vertical Bar)
+    // 1b. 3D Pop-Out Anime Shin-chan Battery (Side / Vertical Bar)
     Component {
         id: sideBrutalComponent
 
@@ -440,6 +1158,7 @@ BarPillFaceBase {
             id: brutalBatSide
             readonly property var pill: null
             property bool initAnimTrigger: root.isPreview
+            clip: false
 
             readonly property real shadowOffset: Math.max(2, Math.round(s(root.isCompact ? 2 : 3)))
             readonly property real liftSpace: 1
@@ -454,11 +1173,11 @@ BarPillFaceBase {
             readonly property color fillCol: brutalSideBatMouse.containsMouse ? Qt.lighter(root.brutalFillColor, 1.05) : root.brutalFillColor
             readonly property string shownIcon: (!root.isDesktop && root.isCharging) ? "󱐋" : root.batIcon
 
-            readonly property real plateW: s(root.isCompact ? (root.isDesktop ? 24 : 22) : (root.isDesktop ? 26 : 24))
-            readonly property real plateH: root.isDesktop ? plateW : s(root.isCompact ? 32 : 36)
+            readonly property real plateW: s(root.isCompact ? (root.isDesktop ? 24 : 26) : (root.isDesktop ? 26 : 30))
+            readonly property real plateH: root.isDesktop ? plateW : s(root.isCompact ? 38 : 44)
 
             implicitWidth: plateW + extraSpace
-            implicitHeight: plateH + capH + extraSpace
+            implicitHeight: plateH + capH + extraSpace + s(4)
             width: implicitWidth
             height: implicitHeight
 
@@ -481,7 +1200,7 @@ BarPillFaceBase {
 
             Rectangle {
                 x: brutalBatSide.liftSpace + brutalBatSide.shadowOffset
-                y: brutalBatSide.capH + brutalBatSide.liftSpace + brutalBatSide.shadowOffset
+                y: s(4) + brutalBatSide.capH + brutalBatSide.liftSpace + brutalBatSide.shadowOffset
                 width: brutalBatSide.plateW
                 height: brutalBatSide.plateH
                 radius: brutalBatSide.cornerRadius
@@ -491,7 +1210,7 @@ BarPillFaceBase {
             Rectangle {
                 visible: !root.isDesktop
                 x: brutalBatSide.plateShift + Math.round((brutalBatSide.plateW - brutalBatSide.capW) / 2)
-                y: brutalBatSide.plateShift
+                y: s(4) + brutalBatSide.plateShift
                 width: brutalBatSide.capW
                 height: brutalBatSide.capH + 1
                 radius: s(1.5)
@@ -503,9 +1222,10 @@ BarPillFaceBase {
 
             Item {
                 x: brutalBatSide.plateShift
-                y: brutalBatSide.capH + brutalBatSide.plateShift
+                y: s(4) + brutalBatSide.capH + brutalBatSide.plateShift
                 width: brutalBatSide.plateW
                 height: brutalBatSide.plateH
+                clip: false
 
                 Behavior on x { NumberAnimation { duration: brutalSideBatMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
                 Behavior on y { NumberAnimation { duration: brutalSideBatMouse.pressed ? 55 : 95; easing.type: Easing.OutCubic } }
@@ -514,23 +1234,12 @@ BarPillFaceBase {
                     anchors.fill: parent
                     fillRatio: root.isDesktop ? 1.0 : root.batRatio
                     verticalFill: true
+                    cel3d: true
                     cornerRadius: brutalBatSide.cornerRadius
                     borderWidth: brutalBatSide.borderSize
                     baseColor: brutalBatSide.baseCream
                     fillColor: brutalBatSide.fillCol
                     inkColor: brutalBatSide.inkColor
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: root.effectiveShowIcon || (!root.isDesktop && root.effectiveShowPercent)
-                    text: root.effectiveShowIcon ? brutalBatSide.shownIcon : root.batCap.toString()
-                    font.family: root.effectiveShowIcon ? ThemeBackend.iconFont : ThemeBackend.fontFamily
-                    font.pixelSize: root.effectiveShowIcon
-                        ? (root.isDesktop ? s(root.isCompact ? 13 : 14) : s(root.isCompact ? 11.5 : 12.5))
-                        : s(root.isCompact ? 8.5 : 9.5)
-                    font.weight: root.effectiveShowIcon ? Font.Normal : Font.Black
-                    color: brutalBatSide.inkColor
                 }
 
                 Rectangle {
@@ -540,6 +1249,42 @@ BarPillFaceBase {
                     border.width: brutalBatSide.borderSize
                     border.color: brutalBatSide.inkColor
                 }
+
+                // 3D Pop-Out Shin-chan Perched on Top of Vertical Battery
+                ShinchanAnime3D {
+                    visible: root.effectiveShowIcon && !root.isDesktop
+                    z: 6
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: -s(6)
+                    width: brutalBatSide.plateW + s(2)
+                    height: Math.round(width * 0.94)
+                    pose: root.activeShinchanPose
+                    hovered: brutalSideBatMouse.containsMouse
+                    pressed: brutalSideBatMouse.pressed
+                    charging: root.isCharging
+                    lowBat: root.batLow
+                }
+
+                Text {
+                    visible: !root.isDesktop && root.effectiveShowPercent
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: s(3)
+                    text: root.batCap.toString()
+                    font.family: ThemeBackend.fontFamily
+                    font.pixelSize: s(root.isCompact ? 8.5 : 9.5)
+                    font.weight: Font.Black
+                    color: brutalBatSide.inkColor
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    visible: root.isDesktop && root.effectiveShowIcon
+                    text: brutalBatSide.shownIcon
+                    font.family: ThemeBackend.iconFont
+                    font.pixelSize: s(root.isCompact ? 13 : 14)
+                    color: brutalBatSide.inkColor
+                }
             }
 
             MouseArea {
@@ -547,8 +1292,15 @@ BarPillFaceBase {
                 anchors.fill: parent
                 hoverEnabled: true
                 enabled: !root.isPreview
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.togglePanel("system")
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        root.cycleShinchanPose();
+                    } else {
+                        root.togglePanel("system");
+                    }
+                }
             }
         }
     }
