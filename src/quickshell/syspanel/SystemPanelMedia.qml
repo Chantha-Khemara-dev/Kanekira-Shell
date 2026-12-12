@@ -76,6 +76,19 @@ Rectangle {
     Item {
         anchors.fill: parent
         clip: true
+        layer.enabled: mediaBackdrop.visible
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: backdropMask
+        }
+
+        Rectangle {
+            id: backdropMask
+            anchors.fill: parent
+            radius: mediaCard.radius
+            visible: false
+            layer.enabled: true
+        }
 
     Image {
         id: mediaBackdrop
