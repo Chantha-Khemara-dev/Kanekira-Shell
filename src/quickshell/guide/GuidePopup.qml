@@ -754,7 +754,7 @@ Item {
         { id: "GeneralWeather", key: "general_weather", name: "Weather", icon: "󰖕", file: "general/GeneralWeatherTab.qml" },
 
         // System & Core
-        { id: "Popup", key: "popup", name: "Popup", icon: "󰈟", separatorBefore: true, file: "PopupTab.qml" },
+        { id: "Popup", key: "popup", name: "Popup", icon: "󰈟", file: "PopupTab.qml" },
         { id: "GeneralMain", key: "general", name: "General", icon: "󰒓", separatorBefore: true, file: "general/GeneralTab.qml" },
         { id: "DisplayGeneral", key: "display", name: "Display", icon: "󰍹", file: "display/DisplayMainTab.qml" },
         { id: "GeneralPresets", key: "general_presets", name: "Presets", icon: "󰆓", file: "general/GeneralPresetsTab.qml" },
