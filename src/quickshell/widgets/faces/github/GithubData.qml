@@ -37,7 +37,7 @@ Item {
     }
 
     function getColorForLevel(lvl) {
-        let accent = Festive.decorations
+        let accent = Festive.onFor("widgets")
             ? Festive.green
             : ((typeof ThemeBackend !== "undefined" && ThemeBackend.green) ? ThemeBackend.green : Qt.color("#a6e3a1"));
         let baseSurface = (typeof ThemeBackend !== "undefined" && ThemeBackend.surface1) ? ThemeBackend.surface1 : Qt.color("#313244");

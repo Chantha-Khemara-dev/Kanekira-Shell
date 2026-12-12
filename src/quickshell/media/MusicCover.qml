@@ -21,8 +21,8 @@ Item {
     property real artRadius: availableRadius * 0.86
     property real maxBarHeight: availableRadius - artRadius
     property real barWidth: Math.max(root.s(2), (2 * Math.PI * artRadius) / root.barCount * 0.65)
-    readonly property color discAccent: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
-    readonly property color hubAccent: Festive.decorations ? Festive.gold : (ThemeBackend.mauve || "#cba6f7")
+    readonly property color discAccent: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+    readonly property color hubAccent: Festive.onFor("music") ? Festive.gold : (ThemeBackend.mauve || "#cba6f7")
 
     Item {
         id: discAndVisGroup
@@ -67,7 +67,7 @@ Item {
             width: (coverHost.artRadius * 2) + (coverHost.maxBarHeight * 2.2)
             height: width
             radius: width / 2
-            color: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+            color: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
             opacity: (root.targetPlayer && root.targetPlayer.isPlaying) ? (0.005 + (root.bassLevel * 0.035)) : 0.0
             scale: 0.985 + (root.bassLevel * 0.0375)
 
@@ -91,7 +91,7 @@ Item {
             width: (coverHost.artRadius * 2) + (coverHost.maxBarHeight * 1.5)
             height: width
             radius: width / 2
-            color: Festive.decorations ? Festive.gold : (ThemeBackend.mauve || "#cba6f7")
+            color: Festive.onFor("music") ? Festive.gold : (ThemeBackend.mauve || "#cba6f7")
             opacity: (root.targetPlayer && root.targetPlayer.isPlaying) ? (0.01 + (root.kickLevel * 0.055)) : 0.0
             scale: 0.992 + (root.kickLevel * 0.02625)
 
@@ -117,7 +117,7 @@ Item {
             visible: root.active
             active: root.spectrumRegistered
             count: root.barCount
-            color: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+            color: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
             mirrored: false
             curve: 1.15
             threshold: 0.0
@@ -165,7 +165,7 @@ Item {
                 color: ThemeBackend.surface1 || "#45475a"
                 border.width: discContainer.borderWidth
                 border.color: (root.targetPlayer && root.targetPlayer.isPlaying)
-                    ? (Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7"))
+                    ? (Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7"))
                     : (ThemeBackend.overlay0 || "#6c7086")
                 Behavior on border.color { ColorAnimation { duration: 500 } }
 
@@ -346,7 +346,7 @@ Item {
             Loader {
                 z: 10
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("music")
                 sourceComponent: Component {
                     MusicCoverChristmasDecor {
                         root: coverHost.root

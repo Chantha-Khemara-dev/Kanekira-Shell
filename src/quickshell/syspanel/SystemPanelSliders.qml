@@ -115,7 +115,7 @@ Rectangle {
 
             Loader {
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("syspanel")
                 sourceComponent: Component {
                     SystemPanelControlGlow {
                         panel: slidersBox.panel
@@ -138,8 +138,8 @@ Rectangle {
                 showValueBubble: true
                 valueFormatter: function(v) { return Math.round(v); }
                 value: row.externalValue
-                backgroundColor: Festive.decorations ? Qt.darker(Festive.red, 1.75) : (slidersBox.panel.isBrutal ? "#ffffff" : ThemeBackend.surface1)
-                readonly property color activeCol: Festive.decorations
+                backgroundColor: Festive.onFor("syspanel") ? Qt.darker(Festive.red, 1.75) : (slidersBox.panel.isBrutal ? "#ffffff" : ThemeBackend.surface1)
+                readonly property color activeCol: Festive.onFor("syspanel")
                     ? (row.muted ? row.festiveMutedAccent : row.festiveAccent)
                     : (row.muted ? ThemeBackend.surface2 : row.baseAccent)
                 accentColor: activeCol
@@ -149,9 +149,9 @@ Rectangle {
                 cornerRadius: slidersBox.panel.s(6)
                 handleSize: slidersBox.panel.s(22)
 
-                handleColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(row.baseAccent, 1.15))
-                handleHoverColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(row.baseAccent, 1.5))
-                handleDragColor: Festive.decorations ? Festive.cream : (row.muted ? ThemeBackend.text : ThemeBackend.stepSurface(row.baseAccent, 1.45))
+                handleColor: Festive.onFor("syspanel") ? Festive.cream : (row.muted ? ThemeBackend.overlay0 : ThemeBackend.stepSurface(row.baseAccent, 1.15))
+                handleHoverColor: Festive.onFor("syspanel") ? Festive.cream : (row.muted ? ThemeBackend.subtext0 : ThemeBackend.stepSurface(row.baseAccent, 1.5))
+                handleDragColor: Festive.onFor("syspanel") ? Festive.cream : (row.muted ? ThemeBackend.text : ThemeBackend.stepSurface(row.baseAccent, 1.45))
                 handleBorderColor: slidersBox.panel.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(0, 0, 0, 0.2)
 
                 onDragStarted: {
@@ -177,7 +177,7 @@ Rectangle {
 
             Loader {
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("syspanel")
                 sourceComponent: Component {
                     SystemPanelSliderChristmasDecor {
                         panel: slidersBox.panel

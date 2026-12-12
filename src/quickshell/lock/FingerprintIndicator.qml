@@ -17,9 +17,9 @@ Item {
     readonly property bool tintGlyph: look === "ring" || look === "pulse" || shaderLook
     readonly property bool halted: status === "blocked" || status === "error"
     readonly property bool pulsing: status === "ready" || status === "hold"
-    readonly property bool christmasRunning: Festive.decorations && fp.visible
+    readonly property bool christmasRunning: Festive.onFor("lock") && fp.visible
     readonly property color accent: {
-        if (Festive.decorations) {
+        if (Festive.onFor("lock")) {
             switch (status) {
             case "success": return Festive.green;
             case "failed":
@@ -170,7 +170,7 @@ Item {
             width: restRing.width
             height: width
             radius: width / 2
-            color: Festive.decorations ? Festive.red : ThemeBackend.red
+            color: Festive.onFor("lock") ? Festive.red : ThemeBackend.red
             opacity: 0
             visible: fp.look !== "scanner"
 
@@ -401,7 +401,7 @@ Item {
             }
         }
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("lock")
             anchors.fill: parent
             z: 5
             sourceComponent: FingerprintChristmasDecor {
@@ -420,7 +420,7 @@ Item {
             z: 10
 
             property vector2d itemSize: Qt.vector2d(width, height)
-            property color accentColor: Festive.decorations ? Festive.green : ThemeBackend.green
+            property color accentColor: Festive.onFor("lock") ? Festive.green : ThemeBackend.green
             property vector4d params: Qt.vector4d(fp.successT, 2.0, 0.0, 0.0)
 
             fragmentShader: "file://" + Caching.serpantinumDir + "/assets/shaders/lock/fingerprint_success.frag.qsb"
@@ -473,7 +473,7 @@ Item {
                 width: fp.glyphSize * 0.1
                 height: width
                 radius: width / 2
-                color: used ? (Festive.decorations ? Festive.red : ThemeBackend.red) : ThemeBackend.surface2
+                color: used ? (Festive.onFor("lock") ? Festive.red : ThemeBackend.red) : ThemeBackend.surface2
                 opacity: used ? 1.0 : 0.55
                 scale: used ? 1.0 : 0.8
 

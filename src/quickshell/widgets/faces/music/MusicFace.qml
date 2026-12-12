@@ -44,7 +44,7 @@ Item {
 
     property bool previewMode: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real decorU: Math.max(0.5, Math.min(root.width, root.height) / 140)
 
     property real minWidth: 150
@@ -138,7 +138,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             sourceComponent: Rectangle {
                 radius: bgContainer.radius
@@ -179,7 +179,7 @@ Item {
                 spacing: root.barSpacing
                 rise: 0.5
                 fall: 0.5
-                color: Festive.decorations ? Festive.red : ThemeBackend.mauve
+                color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
 
                 maxLength: height * 0.85 * 0.55
                 opacityBase: 0.08
@@ -238,7 +238,7 @@ Item {
                 }
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     z: 5
                     sourceComponent: Item {
@@ -335,7 +335,7 @@ Item {
                         Layout.minimumHeight: 0
 
                         Loader {
-                            active: Festive.decorations
+                            active: Festive.onFor("widgets")
                             anchors.fill: parent
                             z: -1
                             sourceComponent: WidgetControlGlow {
@@ -352,14 +352,14 @@ Item {
                             cornerRadius: Math.max(4, root.btnSize * 0.2)
                             buttonIcon: (root.isMediaActive && MprisController.isPlaying) ? "󰏤" : "󰐊"
                             iconFontSize: root.iconSize
-                            accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.35)) : ThemeBackend.surface1
+                            accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.35)) : ThemeBackend.surface1
                             bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
-                            textColor: Festive.decorations ? (isHoveredOrHighlighted ? Festive.gold : ((root.isMediaActive && MprisController.isPlaying) ? Festive.gold : Festive.snow)) : (isHoveredOrHighlighted ? ThemeBackend.green : ThemeBackend.text)
+                            textColor: Festive.onFor("widgets") ? (isHoveredOrHighlighted ? Festive.gold : ((root.isMediaActive && MprisController.isPlaying) ? Festive.gold : Festive.snow)) : (isHoveredOrHighlighted ? ThemeBackend.green : ThemeBackend.text)
                             onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
                         }
 
                         Loader {
-                            active: Festive.decorations
+                            active: Festive.onFor("widgets")
                             anchors.fill: parent
                             z: 10
                             sourceComponent: WidgetControlOver {
@@ -424,10 +424,10 @@ Item {
                             to: root.player ? root.player.length : 100.0
                             value: MprisController.livePosition
                             playing: root.player ? root.player.isPlaying : false
-                            waveColor: Festive.decorations ? Festive.red : ThemeBackend.mauve
+                            waveColor: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
 
                             Loader {
-                                active: Festive.decorations
+                                active: Festive.onFor("widgets")
                                 anchors.fill: parent
                                 z: 10
                                 sourceComponent: MusicSeekCapDecor {
@@ -480,7 +480,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 20
             sourceComponent: Item {

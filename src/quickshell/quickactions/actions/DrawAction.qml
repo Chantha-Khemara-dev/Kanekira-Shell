@@ -15,7 +15,7 @@ Item {
 
     property bool isActiveTab: typeof isCurrentTarget !== "undefined" ? isCurrentTarget : true
     readonly property bool widgetVisible: parent !== null && parent.visible !== undefined ? parent.visible : true
-    readonly property bool christmasRunning: Festive.decorations && root.widgetVisible && root.isActiveTab
+    readonly property bool christmasRunning: Festive.onFor("quickactions") && root.widgetVisible && root.isActiveTab
 
     property string iconFont: ThemeBackend.iconFont
     property string safeActiveEdge: typeof activeEdge !== "undefined" ? activeEdge : "left"
@@ -73,14 +73,14 @@ Item {
     property color themeBaseColor: ThemeBackend.base
     
     property color panelBgColor: {
-        let base = Festive.decorations ? Qt.tint(themeBaseColor, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : themeBaseColor;
+        let base = Festive.onFor("quickactions") ? Qt.tint(themeBaseColor, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : themeBaseColor;
         return Qt.rgba(base.r, base.g, base.b, ThemeBackend.glassActive ? ThemeBackend.elementOpacity : 0.85);
     }
     property color popupBgColor: {
-        let base = Festive.decorations ? Qt.tint(themeBaseColor, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14)) : themeBaseColor;
+        let base = Festive.onFor("quickactions") ? Qt.tint(themeBaseColor, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14)) : themeBaseColor;
         return Qt.rgba(base.r, base.g, base.b, ThemeBackend.glassActive ? ThemeBackend.elementOpacity : 0.98);
     }
-    property color panelBorderColor: Festive.decorations ? Qt.alpha(Festive.gold, 0.3) : Qt.rgba(baseTextColor.r, baseTextColor.g, baseTextColor.b, 0.15)
+    property color panelBorderColor: Festive.onFor("quickactions") ? Qt.alpha(Festive.gold, 0.3) : Qt.rgba(baseTextColor.r, baseTextColor.g, baseTextColor.b, 0.15)
 
     property real minZoom: 0.1
     property real maxZoom: 5.0
@@ -592,7 +592,7 @@ Item {
             anchors.fill: parent
             z: 4
             enabled: false
-            active: Festive.decorations
+            active: Festive.onFor("quickactions")
             sourceComponent: Component {
                 Item {
                     anchors.fill: parent
@@ -649,7 +649,7 @@ Item {
                 Loader {
                     anchors.centerIn: parent
                     z: -2
-                    active: Festive.decorations
+                    active: Festive.onFor("quickactions")
                     sourceComponent: Component {
                         FloatingControlGlow {
                             readonly property real cu: Math.max(0.5, zoomPill.height / 36)
@@ -684,7 +684,7 @@ Item {
                         buttonIcon: "\uF068"
                         iconFontSize: root.s(14)
                         accentColor: isHoveredOrHighlighted ? ThemeBackend.surface0 : "transparent"
-                        textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
+                        textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
                         onClicked: cameraRig.zoomBy(1.0 / 1.25)
                     }
 
@@ -695,7 +695,7 @@ Item {
                             color: zoomResetMouse.containsMouse ? ThemeBackend.surface0 : "transparent"
                         }
                         Text {
-                            anchors.centerIn: parent; text: Math.round(zoomContainer.scale * 100) + "%"; font.pixelSize: s(12); color: Festive.decorations && zoomResetMouse.containsMouse ? Festive.gold : root.baseTextColor; font.bold: true
+                            anchors.centerIn: parent; text: Math.round(zoomContainer.scale * 100) + "%"; font.pixelSize: s(12); color: Festive.onFor("quickactions") && zoomResetMouse.containsMouse ? Festive.gold : root.baseTextColor; font.bold: true
                         }
                         MouseArea {
                             id: zoomResetMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
@@ -714,7 +714,7 @@ Item {
                         buttonIcon: "\uF067"
                         iconFontSize: root.s(14)
                         accentColor: isHoveredOrHighlighted ? ThemeBackend.surface0 : "transparent"
-                        textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
+                        textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
                         onClicked: cameraRig.zoomBy(1.25)
                     }
                 }
@@ -722,7 +722,7 @@ Item {
                 Loader {
                     anchors.fill: parent
                     z: 2
-                    active: Festive.decorations
+                    active: Festive.onFor("quickactions")
                     sourceComponent: Component {
                         FloatingButtonChristmasDecor {
                             anchors.fill: parent
@@ -741,7 +741,7 @@ Item {
                 buttonIcon: "\uF019"
                 iconFontSize: root.s(14)
                 accentColor: isHoveredOrHighlighted ? ThemeBackend.surface0 : root.panelBgColor
-                textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
+                textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
                 onClicked: {
                     var outDir = root.picturesDir !== "" ? root.picturesDir : "/tmp";
                     Quickshell.execDetached(["mkdir", "-p", outDir]);
@@ -758,7 +758,7 @@ Item {
                 Loader {
                     anchors.centerIn: parent
                     z: -1
-                    active: Festive.decorations
+                    active: Festive.onFor("quickactions")
                     sourceComponent: Component {
                         FloatingControlGlow {
                             readonly property real cu: Math.max(0.5, exportDrawBtn.height / 36)
@@ -779,7 +779,7 @@ Item {
                 Loader {
                     anchors.fill: parent
                     z: 2
-                    active: Festive.decorations
+                    active: Festive.onFor("quickactions")
                     sourceComponent: Component {
                         WidgetControlOver {
                             detailKind: "star"
@@ -799,7 +799,7 @@ Item {
                 buttonIcon: "\uF0C5"
                 iconFontSize: root.s(14)
                 accentColor: isHoveredOrHighlighted ? ThemeBackend.surface0 : root.panelBgColor
-                textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
+                textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
                 onClicked: {
                     var tempPath = Caching.getRunDir("quickactions") + "/drawing_clip.png";
                     root.exportDrawing(tempPath, function(success) {
@@ -815,7 +815,7 @@ Item {
                 Loader {
                     anchors.fill: parent
                     z: 2
-                    active: Festive.decorations
+                    active: Festive.onFor("quickactions")
                     sourceComponent: Component {
                         WidgetControlOver {
                             detailKind: ""
@@ -845,7 +845,7 @@ Item {
             Loader {
                 anchors.centerIn: parent
                 z: -2
-                active: Festive.decorations && root.showSizeConfig
+                active: Festive.onFor("quickactions") && root.showSizeConfig
                 sourceComponent: Component {
                     FloatingControlGlow {
                         readonly property real cu: Math.max(0.5, sizeConfigPopup.height / 48)
@@ -865,7 +865,7 @@ Item {
             Loader {
                 anchors.fill: parent
                 z: 2
-                active: Festive.decorations && root.showSizeConfig
+                active: Festive.onFor("quickactions") && root.showSizeConfig
                 sourceComponent: Component {
                     WidgetControlOver {
                         detailKind: "holly"
@@ -893,27 +893,27 @@ Item {
                 Text {
                     text: root.currentTool === "eraser" ? "\uF12D" : (root.currentTool === "brush" ? "\uF1FC" : "\uF040")
                     font.family: root.iconFont
-                    color: Festive.decorations ? Festive.gold : root.baseTextColor
+                    color: Festive.onFor("quickactions") ? Festive.gold : root.baseTextColor
                     font.pixelSize: s(16)
-                    opacity: Festive.decorations ? 0.92 : 0.7
+                    opacity: Festive.onFor("quickactions") ? 0.92 : 0.7
                 }
 
                 Rectangle {
                     Layout.fillWidth: true
                     height: s(6)
                     radius: s(3)
-                    color: Festive.decorations ? Qt.alpha(Qt.darker(Festive.red, 1.7), 0.55) : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
+                    color: Festive.onFor("quickactions") ? Qt.alpha(Qt.darker(Festive.red, 1.7), 0.55) : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1)
                     
                     Rectangle {
                         id: sizeSliderFill
                         width: parent.width * root.currentSizeRatio
                         height: parent.height
                         radius: parent.radius
-                        color: Festive.decorations ? Festive.green : ThemeBackend.mauve
+                        color: Festive.onFor("quickactions") ? Festive.green : ThemeBackend.mauve
 
                         Loader {
                             anchors.fill: parent
-                            active: Festive.decorations
+                            active: Festive.onFor("quickactions")
                             sourceComponent: Component {
                                 FloatingCandyStripes {
                                     anchors.fill: parent
@@ -928,16 +928,16 @@ Item {
                         id: sizeSliderHandle
                         width: s(18); height: s(18)
                         radius: width/2
-                        color: Festive.decorations ? Festive.red : ThemeBackend.mauve
-                        border.width: Festive.decorations ? root.s(1.6) : 0
-                        border.color: Festive.decorations ? Festive.gold : "transparent"
+                        color: Festive.onFor("quickactions") ? Festive.red : ThemeBackend.mauve
+                        border.width: Festive.onFor("quickactions") ? root.s(1.6) : 0
+                        border.color: Festive.onFor("quickactions") ? Festive.gold : "transparent"
                         x: (parent.width * root.currentSizeRatio) - (width/2)
                         anchors.verticalCenter: parent.verticalCenter
 
                         Loader {
                             anchors.centerIn: parent
                             z: -1
-                            active: Festive.decorations
+                            active: Festive.onFor("quickactions")
                             sourceComponent: Component {
                                 FloatingControlGlow {
                                     readonly property real cu: Math.max(0.5, sizeSliderHandle.height / 18)
@@ -977,8 +977,8 @@ Item {
                     height: s(28)
                     color: ThemeBackend.surface0
                     radius: ThemeBackend.borderRadius
-                    border.width: Festive.decorations ? 1 : 0
-                    border.color: Festive.decorations ? Qt.alpha(Festive.gold, 0.35) : "transparent"
+                    border.width: Festive.onFor("quickactions") ? 1 : 0
+                    border.color: Festive.onFor("quickactions") ? Qt.alpha(Festive.gold, 0.35) : "transparent"
                     
                     TextInput {
                         anchors.fill: parent
@@ -1053,7 +1053,7 @@ Item {
             Loader {
                 anchors.fill: parent
                 z: 2
-                active: Festive.decorations && root.showColorPicker
+                active: Festive.onFor("quickactions") && root.showColorPicker
                 sourceComponent: Component {
                     Item {
                         anchors.fill: parent
@@ -1276,8 +1276,8 @@ Item {
                         height: s(28)
                         color: ThemeBackend.surface0
                         radius: ThemeBackend.borderRadius
-                        border.width: Festive.decorations ? 1 : 0
-                        border.color: Festive.decorations ? Qt.alpha(Festive.gold, 0.35) : "transparent"
+                        border.width: Festive.onFor("quickactions") ? 1 : 0
+                        border.color: Festive.onFor("quickactions") ? Qt.alpha(Festive.gold, 0.35) : "transparent"
                         
                         TextInput {
                             id: hexInput
@@ -1316,7 +1316,7 @@ Item {
             Loader {
                 anchors.centerIn: parent
                 z: -2
-                active: Festive.decorations
+                active: Festive.onFor("quickactions")
                 sourceComponent: Component {
                     FloatingControlGlow {
                         readonly property real cu: Math.max(0.5, toolbar.height / 40)
@@ -1342,7 +1342,7 @@ Item {
             Loader {
                 anchors.fill: parent
                 z: 5
-                active: Festive.decorations
+                active: Festive.onFor("quickactions")
                 sourceComponent: Component {
                     Item {
                         anchors.fill: parent
@@ -1404,7 +1404,7 @@ Item {
                     iconFontSize: root.s(14)
                     enabled: root.canUndo
                     accentColor: isHoveredOrHighlighted && root.canUndo ? ThemeBackend.surface0 : "transparent"
-                    textColor: Festive.decorations && isHoveredOrHighlighted && root.canUndo ? Festive.gold : root.baseTextColor
+                    textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted && root.canUndo ? Festive.gold : root.baseTextColor
                     onClicked: root.undo()
                 }
 
@@ -1416,7 +1416,7 @@ Item {
                     iconFontSize: root.s(14)
                     enabled: root.canRedo
                     accentColor: isHoveredOrHighlighted && root.canRedo ? ThemeBackend.surface0 : "transparent"
-                    textColor: Festive.decorations && isHoveredOrHighlighted && root.canRedo ? Festive.gold : root.baseTextColor
+                    textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted && root.canRedo ? Festive.gold : root.baseTextColor
                     onClicked: root.redo()
                 }
 
@@ -1436,13 +1436,13 @@ Item {
                         y: 0
                         height: s(32)
                         radius: ThemeBackend.borderRadius
-                        color: Festive.decorations ? Festive.green : ThemeBackend.surface1
+                        color: Festive.onFor("quickactions") ? Festive.green : ThemeBackend.surface1
                         z: 0
 
                         Loader {
                             anchors.centerIn: parent
                             z: -1
-                            active: Festive.decorations
+                            active: Festive.onFor("quickactions")
                             sourceComponent: Component {
                                 FloatingControlGlow {
                                     readonly property real cu: Math.max(0.5, toolsActiveHighlight.height / 32)
@@ -1462,7 +1462,7 @@ Item {
                         Loader {
                             anchors.fill: parent
                             z: 2
-                            active: Festive.decorations
+                            active: Festive.onFor("quickactions")
                             sourceComponent: Component {
                                 WidgetControlOver {
                                     detailKind: ""
@@ -1518,7 +1518,7 @@ Item {
                                 buttonIcon: modelData.icon
                                 iconFontSize: root.s(14)
                                 accentColor: isHoveredOrHighlighted && root.currentTool !== modelData.id ? ThemeBackend.surface0 : "transparent"
-                                textColor: root.currentTool === modelData.id ? (Festive.decorations ? Festive.cream : ThemeBackend.mauve) : root.baseTextColor
+                                textColor: root.currentTool === modelData.id ? (Festive.onFor("quickactions") ? Festive.cream : ThemeBackend.mauve) : root.baseTextColor
                                 action_highlight: root.currentTool === modelData.id
                                 onClicked: {
                                     if (modelData.id === "pen" || modelData.id === "brush" || modelData.id === "eraser") {
@@ -1560,14 +1560,14 @@ Item {
                             height: s(26)
                             radius: width / 2
                             color: root.primaryColor
-                            border.width: Festive.decorations && root.activeColorSlot === 0 ? root.s(1.6) : 0
-                            border.color: Festive.decorations ? Festive.gold : "transparent"
+                            border.width: Festive.onFor("quickactions") && root.activeColorSlot === 0 ? root.s(1.6) : 0
+                            border.color: Festive.onFor("quickactions") ? Festive.gold : "transparent"
                             anchors.verticalCenter: parent.verticalCenter
 
                             Loader {
                                 anchors.fill: parent
                                 z: 2
-                                active: Festive.decorations
+                                active: Festive.onFor("quickactions")
                                 sourceComponent: Component {
                                     Item {
                                         anchors.fill: parent
@@ -1619,7 +1619,7 @@ Item {
                             buttonIcon: "\uF0EC"
                             iconFontSize: root.s(12)
                             accentColor: isHoveredOrHighlighted ? ThemeBackend.surface0 : "transparent"
-                            textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
+                            textColor: Festive.onFor("quickactions") && isHoveredOrHighlighted ? Festive.gold : root.baseTextColor
                             anchors.verticalCenter: parent.verticalCenter
                             onClicked: {
                                 let temp = root.primaryHSV;
@@ -1634,14 +1634,14 @@ Item {
                             height: s(26)
                             radius: width / 2
                             color: root.secondaryColor
-                            border.width: Festive.decorations && root.activeColorSlot === 1 ? root.s(1.6) : 0
-                            border.color: Festive.decorations ? Festive.gold : "transparent"
+                            border.width: Festive.onFor("quickactions") && root.activeColorSlot === 1 ? root.s(1.6) : 0
+                            border.color: Festive.onFor("quickactions") ? Festive.gold : "transparent"
                             anchors.verticalCenter: parent.verticalCenter
 
                             Loader {
                                 anchors.fill: parent
                                 z: 2
-                                active: Festive.decorations
+                                active: Festive.onFor("quickactions")
                                 sourceComponent: Component {
                                     Item {
                                         anchors.fill: parent
@@ -1701,8 +1701,8 @@ Item {
                     cornerRadius: ThemeBackend.borderRadius
                     buttonIcon: "\uF1F8"
                     iconFontSize: root.s(14)
-                    accentColor: isHoveredOrHighlighted ? (Festive.decorations ? Qt.alpha(Festive.red, 0.22) : ThemeBackend.surface0) : "transparent"
-                    textColor: Festive.decorations ? Festive.red : ThemeBackend.red
+                    accentColor: isHoveredOrHighlighted ? (Festive.onFor("quickactions") ? Qt.alpha(Festive.red, 0.22) : ThemeBackend.surface0) : "transparent"
+                    textColor: Festive.onFor("quickactions") ? Festive.red : ThemeBackend.red
                     onClicked: {
                         root.commitAction({ type: "clear" });
                         drawCanvas._clearPending = true;

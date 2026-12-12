@@ -59,8 +59,8 @@ Item {
     }
     readonly property var loc: Qt.locale(I18n.qtLocaleName)
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
-    readonly property color accent: Festive.decorations ? Festive.red : ThemeBackend.mauve
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
+    readonly property color accent: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
 
     readonly property real chipRadius: Math.min(root.u(12), Math.max(root.u(5), ThemeBackend.borderRadius))
     readonly property string weekday: root.loc.standaloneDayName(root.today.getDay(), Locale.LongFormat).toUpperCase()
@@ -102,7 +102,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             opacity: root.surfaceOpacity
             anchors.fill: parent
             sourceComponent: Rectangle {
@@ -153,7 +153,7 @@ Item {
                 }
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     sourceComponent: Item {
                         id: hatHost
@@ -185,7 +185,7 @@ Item {
                     Layout.fillWidth: true
                     text: root.weekday
                     elide: Text.ElideRight
-                    color: Festive.decorations ? Festive.green : ThemeBackend.mauve
+                    color: Festive.onFor("widgets") ? Festive.green : ThemeBackend.mauve
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: Math.max(8, header.hu(14.3))
                     font.weight: Font.Bold
@@ -212,13 +212,13 @@ Item {
                         implicitWidth: yearText.implicitWidth + header.hu(20.8)
                         implicitHeight: yearText.implicitHeight + header.hu(10.4)
                         radius: Math.min(height / 2, root.chipRadius)
-                        color: Qt.alpha(Festive.decorations ? Festive.gold : ThemeBackend.mauve, 0.18)
+                        color: Qt.alpha(Festive.onFor("widgets") ? Festive.gold : ThemeBackend.mauve, 0.18)
 
                         Text {
                             id: yearText
                             anchors.centerIn: parent
                             text: root.today.getFullYear()
-                            color: Festive.decorations ? Festive.gold : ThemeBackend.mauve
+                            color: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.mauve
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: Math.max(8, header.hu(15.6))
                             font.weight: Font.Bold
@@ -288,7 +288,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: WidgetCardDecor {

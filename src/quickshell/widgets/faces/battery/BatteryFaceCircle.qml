@@ -28,11 +28,11 @@ Item {
     readonly property int batCapacity: (UPower.displayDevice.ready && hasBattery) ? Math.round(UPower.displayDevice.percentage * 100) : 0
     readonly property bool isCharging: hasBattery && UPower.displayDevice.ready && (UPower.displayDevice.state === UPowerDeviceState.Charging || UPower.displayDevice.state === UPowerDeviceState.FullyCharged)
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     readonly property color batColor: {
         if (!hasBattery) return ThemeBackend.subtext0;
-        if (Festive.decorations) {
+        if (Festive.onFor("widgets")) {
             if (isCharging) return Festive.green;
             if (batCapacity <= 20) return Festive.red;
             return Festive.blue;
@@ -78,7 +78,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: WidgetBaubleAccent {

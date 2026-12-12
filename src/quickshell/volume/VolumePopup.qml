@@ -122,9 +122,9 @@ HostedPanel {
         return Festive.gold;
     }
 
-    readonly property color displayTabColor: Festive.decorations ? festiveTabColor : tabColor
+    readonly property color displayTabColor: Festive.onFor("volume") ? festiveTabColor : tabColor
     readonly property color festiveTabInk: activeTab === "outputs" ? Festive.cream : Qt.darker(festiveTabColor, 3.8)
-    readonly property color displayMuteColor: Festive.decorations ? Festive.red : ThemeBackend.red
+    readonly property color displayMuteColor: Festive.onFor("volume") ? Festive.red : ThemeBackend.red
 
     readonly property string activeOutputName: Audio.activeOutputName
     onActiveOutputNameChanged: {
@@ -289,7 +289,7 @@ HostedPanel {
                 Loader {
                     z: 0
                     anchors.fill: parent
-                    active: Festive.decorations
+                    active: Festive.onFor("volume")
                     sourceComponent: Component {
                         VolumeChristmasUnder {
                             popup: window
@@ -341,7 +341,7 @@ HostedPanel {
                             Loader {
                                 z: -1
                                 anchors.centerIn: parent
-                                active: Festive.decorations
+                                active: Festive.onFor("volume")
                                 sourceComponent: Component {
                                     VolumeControlGlow {
                                         targetWidth: centralCore.width
@@ -406,9 +406,9 @@ HostedPanel {
                                 id: centralCore
                                 anchors.fill: parent
                                 radius: ThemeBackend.borderRadius
-                                color: coreGlass.active ? "transparent" : (Festive.decorations ? Qt.tint(ThemeBackend.base, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.10)) : ThemeBackend.base)
+                                color: coreGlass.active ? "transparent" : (Festive.onFor("volume") ? Qt.tint(ThemeBackend.base, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.10)) : ThemeBackend.base)
                                 border.color: window.activeMute ? window.displayMuteColor : ThemeBackend.stepSurface(window.displayTabColor, 1.1)
-                                border.width: (coreGlass.active || Festive.decorations) ? 0 : 2
+                                border.width: (coreGlass.active || Festive.onFor("volume")) ? 0 : 2
                                 clip: !coreGlass.active
                                 Behavior on border.color { ColorAnimation { duration: 250 } }
 
@@ -517,7 +517,7 @@ HostedPanel {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.weight: Font.Black
                                                 font.pixelSize: window.s(26)
-                                                color: coreGlass.active ? ThemeBackend.text : (Festive.decorations ? (window.activeMute ? Festive.cream : window.festiveTabInk) : ThemeBackend.onColor(window.activeMute ? window.displayMuteColor : window.displayTabColor))
+                                                color: coreGlass.active ? ThemeBackend.text : (Festive.onFor("volume") ? (window.activeMute ? Festive.cream : window.festiveTabInk) : ThemeBackend.onColor(window.activeMute ? window.displayMuteColor : window.displayTabColor))
                                                 text: window.activeMute ? I18n.t("volumepopup.mute") : window.activeVol + "%"
                                             }
                                         }
@@ -546,7 +546,7 @@ HostedPanel {
                             Loader {
                                 z: 5
                                 anchors.fill: parent
-                                active: Festive.decorations
+                                active: Festive.onFor("volume")
                                 sourceComponent: Component {
                                     VolumeCoreChristmasDecor {
                                         popup: window
@@ -606,7 +606,7 @@ HostedPanel {
 
                                     Loader {
                                         anchors.centerIn: mainVolSlider
-                                        active: Festive.decorations
+                                        active: Festive.onFor("volume")
                                         sourceComponent: Component {
                                             VolumeControlGlow {
                                                 targetWidth: mainVolSlider.width
@@ -630,31 +630,31 @@ HostedPanel {
                                         from: 0.0
                                         to: 100.0
                                         value: window.activeVol
-                                        backgroundColor: Festive.decorations ? Qt.darker(Festive.red, 1.85) : ThemeBackend.surface1
+                                        backgroundColor: Festive.onFor("volume") ? Qt.darker(Festive.red, 1.85) : ThemeBackend.surface1
                                         accentColor: window.activeMute
-                                            ? (Festive.decorations ? Qt.darker(Festive.red, 1.45) : ThemeBackend.surface2)
-                                            : (Festive.decorations ? Festive.green : window.tabColor)
+                                            ? (Festive.onFor("volume") ? Qt.darker(Festive.red, 1.45) : ThemeBackend.surface2)
+                                            : (Festive.onFor("volume") ? Festive.green : window.tabColor)
                                         gradColor1: window.activeMute
-                                            ? (Festive.decorations ? Qt.darker(Festive.red, 1.45) : ThemeBackend.surface2)
-                                            : (Festive.decorations ? Festive.green : window.tabColor)
+                                            ? (Festive.onFor("volume") ? Qt.darker(Festive.red, 1.45) : ThemeBackend.surface2)
+                                            : (Festive.onFor("volume") ? Festive.green : window.tabColor)
                                         gradColor2: window.activeMute
-                                            ? (Festive.decorations ? Qt.darker(Festive.red, 1.35) : ThemeBackend.surface2)
-                                            : (Festive.decorations ? Qt.lighter(Festive.green, 1.08) : ThemeBackend.stepSurface(window.tabColor, 1.05))
+                                            ? (Festive.onFor("volume") ? Qt.darker(Festive.red, 1.35) : ThemeBackend.surface2)
+                                            : (Festive.onFor("volume") ? Qt.lighter(Festive.green, 1.08) : ThemeBackend.stepSurface(window.tabColor, 1.05))
                                         gradColor3: window.activeMute
-                                            ? (Festive.decorations ? Qt.darker(Festive.red, 1.25) : ThemeBackend.surface2)
-                                            : (Festive.decorations ? Qt.lighter(Festive.green, 1.15) : ThemeBackend.stepSurface(window.tabColor, 1.10))
+                                            ? (Festive.onFor("volume") ? Qt.darker(Festive.red, 1.25) : ThemeBackend.surface2)
+                                            : (Festive.onFor("volume") ? Qt.lighter(Festive.green, 1.15) : ThemeBackend.stepSurface(window.tabColor, 1.10))
                                         cornerRadius: window.s(5)
                                         handleSize: window.s(18)
 
                                         handleColor: window.activeMute
-                                            ? (Festive.decorations ? Festive.snowShade : ThemeBackend.overlay0)
-                                            : (Festive.decorations ? Festive.cream : ThemeBackend.stepSurface(window.tabColor, 1.15))
+                                            ? (Festive.onFor("volume") ? Festive.snowShade : ThemeBackend.overlay0)
+                                            : (Festive.onFor("volume") ? Festive.cream : ThemeBackend.stepSurface(window.tabColor, 1.15))
                                         handleHoverColor: window.activeMute
-                                            ? (Festive.decorations ? Festive.snow : ThemeBackend.subtext0)
-                                            : (Festive.decorations ? Festive.snow : ThemeBackend.stepSurface(window.tabColor, 1.5))
+                                            ? (Festive.onFor("volume") ? Festive.snow : ThemeBackend.subtext0)
+                                            : (Festive.onFor("volume") ? Festive.snow : ThemeBackend.stepSurface(window.tabColor, 1.5))
                                         handleDragColor: window.activeMute
-                                            ? (Festive.decorations ? Festive.snow : ThemeBackend.text)
-                                            : (Festive.decorations ? Festive.gold : ThemeBackend.stepSurface(window.tabColor, 1.45))
+                                            ? (Festive.onFor("volume") ? Festive.snow : ThemeBackend.text)
+                                            : (Festive.onFor("volume") ? Festive.gold : ThemeBackend.stepSurface(window.tabColor, 1.45))
                                         handleBorderColor: Qt.rgba(0, 0, 0, 0.2)
 
                                         onMoved: (val) => {
@@ -665,7 +665,7 @@ HostedPanel {
 
                                     Loader {
                                         anchors.fill: mainVolSlider
-                                        active: Festive.decorations
+                                        active: Festive.onFor("volume")
                                         sourceComponent: Component {
                                             VolumeSliderChristmasDecor {
                                                 popup: window
@@ -702,7 +702,7 @@ HostedPanel {
 
                         Loader {
                             anchors.centerIn: tabSwitch
-                            active: Festive.decorations
+                            active: Festive.onFor("volume")
                             sourceComponent: Component {
                                 VolumeControlGlow {
                                     targetWidth: tabSwitch.width
@@ -724,12 +724,12 @@ HostedPanel {
                             options: [I18n.t("volumepopup.tabs.outputs"), I18n.t("volumepopup.tabs.inputs"), I18n.t("volumepopup.tabs.streams")]
                             currentIndex: window.activeTabIndex
                             cornerRadius: ThemeBackend.borderRadius
-                            baseColor: Festive.decorations
+                            baseColor: Festive.onFor("volume")
                                 ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14))
                                 : ThemeBackend.surface0
                             accentColor: window.displayTabColor
                             textColor: ThemeBackend.subtext0
-                            activeTextColor: Festive.decorations ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)
+                            activeTextColor: Festive.onFor("volume") ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)
                             fontPixelSize: window.s(12)
 
                             onValueChanged: function(index, value) {
@@ -748,7 +748,7 @@ HostedPanel {
 
                         Loader {
                             anchors.fill: tabSwitch
-                            active: Festive.decorations
+                            active: Festive.onFor("volume")
                             sourceComponent: Component {
                                 FestivePillDecor {
                                     radius: tabSwitch.cornerRadius
@@ -934,7 +934,7 @@ HostedPanel {
                                     ? "transparent"
                                     : (isActiveNode
                                         ? window.displayTabColor
-                                        : (Festive.decorations
+                                        : (Festive.onFor("volume")
                                             ? Qt.tint(isHovered ? ThemeBackend.surface1 : ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, isHovered ? 0.12 : 0.08))
                                             : (isHovered ? ThemeBackend.surface1 : ThemeBackend.surface0)))
                                 Behavior on color { ColorAnimation { duration: 250 } }
@@ -977,7 +977,7 @@ HostedPanel {
 
                                         Text {
                                             font.family: ThemeBackend.iconFont; font.pixelSize: window.s(18)
-                                            color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)) : ThemeBackend.text
+                                            color: isActiveNode && !delegateGlass.active ? (Festive.onFor("volume") ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)) : ThemeBackend.text
                                             Behavior on color { ColorAnimation { duration: 250 } }
                                             text: {
                                                 if (window.activeTab === "inputs") return "󰍬";
@@ -994,13 +994,13 @@ HostedPanel {
                                             Text {
                                                 Layout.fillWidth: true; elide: Text.ElideRight
                                                 font.family: ThemeBackend.fontFamily; font.weight: Font.Bold; font.pixelSize: window.s(13)
-                                                color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)) : ThemeBackend.text
+                                                color: isActiveNode && !delegateGlass.active ? (Festive.onFor("volume") ? window.festiveTabInk : ThemeBackend.onColor(window.displayTabColor)) : ThemeBackend.text
                                                 text: delegateRoot.nodeDesc
                                             }
                                             Text {
                                                 Layout.fillWidth: true; elide: Text.ElideRight
                                                 font.family: ThemeBackend.fontFamily; font.pixelSize: window.s(10.5)
-                                                color: isActiveNode && !delegateGlass.active ? (Festive.decorations ? Qt.alpha(window.festiveTabInk, 0.82) : Qt.alpha(ThemeBackend.onColor(window.displayTabColor), 0.82)) : ThemeBackend.subtext0
+                                                color: isActiveNode && !delegateGlass.active ? (Festive.onFor("volume") ? Qt.alpha(window.festiveTabInk, 0.82) : Qt.alpha(ThemeBackend.onColor(window.displayTabColor), 0.82)) : ThemeBackend.subtext0
                                                 text: isActiveNode ? I18n.t("volumepopup.active_default") : delegateRoot.nodeNameStr
                                             }
                                         }
@@ -1021,7 +1021,7 @@ HostedPanel {
                                     z: 5
                                     anchors.fill: parent
                                     readonly property var row: delegateRoot
-                                    active: Festive.decorations && delegateRoot.isActiveNode
+                                    active: Festive.onFor("volume") && delegateRoot.isActiveNode
                                     sourceComponent: festivePillDecorComp
                                 }
                             }
@@ -1184,7 +1184,7 @@ HostedPanel {
                 Loader {
                     z: 20
                     anchors.fill: parent
-                    active: Festive.decorations
+                    active: Festive.onFor("volume")
                     sourceComponent: Component {
                         VolumeChristmasOver {
                             popup: window

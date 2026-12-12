@@ -126,13 +126,13 @@ Item {
         return fallback;
     }
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     readonly property color dialColor: resolveColor("primary_container", ThemeBackend.surface0)
     readonly property color hourHandColor: resolveColor("secondary", ThemeBackend.peach)
     readonly property color minuteHandColor: resolveColor("primary", ThemeBackend.mauve)
     readonly property color secondHandColor: resolveColor("tertiary", ThemeBackend.teal)
-    readonly property color indicatorColor: Festive.decorations ? Festive.red : resolveColor("tertiary", resolveColor("secondary", ThemeBackend.peach))
+    readonly property color indicatorColor: Festive.onFor("widgets") ? Festive.red : resolveColor("tertiary", resolveColor("secondary", ThemeBackend.peach))
 
     Item {
         anchors.fill: parent
@@ -246,7 +246,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 4
             sourceComponent: Component {

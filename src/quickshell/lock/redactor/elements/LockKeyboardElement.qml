@@ -10,7 +10,7 @@ Item {
 
     readonly property bool isText: el.variant === "text"
     readonly property bool isChristmasVariant: el.variant === "christmas"
-    readonly property bool showFestiveDecor: Festive.decorations && !el.isChristmasVariant
+    readonly property bool showFestiveDecor: Festive.onFor("lock") && !el.isChristmasVariant
     readonly property bool christmasRunning: el.showFestiveDecor && el.visible
     readonly property Item targetPill: (!el.isText && faceLoader.item && faceLoader.item.pillLoader) ? faceLoader.item.pillLoader.item : null
     readonly property real decorW: el.isText ? el.width : (el.targetPill ? Math.max(el.targetPill.width, el.targetPill.implicitWidth) : el.width)

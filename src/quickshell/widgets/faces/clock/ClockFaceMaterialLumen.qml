@@ -18,7 +18,7 @@ Item {
 
     property bool showSeconds: true
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property real hourAngle: 0
     property real minuteAngle: 0
@@ -233,7 +233,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 4
             sourceComponent: Component {

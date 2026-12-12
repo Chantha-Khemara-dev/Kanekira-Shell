@@ -472,7 +472,7 @@ PanelWindow {
             readonly property Item frameItem: panel
             z: 0
             anchors.fill: parent
-            active: Festive.decorations
+            active: Festive.onFor("sidebar")
             sourceComponent: Component {
                 SystemPanelChristmasUnder {
                     panel: root
@@ -492,7 +492,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.preferredHeight: root.s(46)
                 radius: panel.boxRadius
-                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : (tabBarGlass.active ? "transparent" : (Festive.decorations
+                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : (tabBarGlass.active ? "transparent" : (Festive.onFor("sidebar")
                     ? ThemeBackend.faded(Qt.tint(Qt.darker(ThemeBackend.surface0, 1.06), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.10)))
                     : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))))
                 border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
@@ -549,16 +549,16 @@ PanelWindow {
                                 width: active ? (tabInner.implicitWidth + root.s(20)) : root.s(34)
                                 radius: root.s(17)
                                 color: active
-                                    ? (Festive.decorations ? Festive.green : (root.isBrutal ? ThemeBackend.brutalYellow : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.92)))
+                                    ? (Festive.onFor("sidebar") ? Festive.green : (root.isBrutal ? ThemeBackend.brutalYellow : Qt.rgba(ThemeBackend.surface1.r, ThemeBackend.surface1.g, ThemeBackend.surface1.b, 0.92)))
                                     : (root.isBrutal
                                         ? (tabMa.containsMouse ? "#ffffff" : "transparent")
                                         : (tabMa.containsMouse ? Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.7) : "transparent"))
                                 border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : (active ? 1 : 0)
-                                border.color: root.isBrutal ? ThemeBackend.brutalInk : (active && Festive.decorations ? Qt.lighter(Festive.gold, 1.1) : Qt.rgba(1, 1, 1, 0.1))
+                                border.color: root.isBrutal ? ThemeBackend.brutalInk : (active && Festive.onFor("sidebar") ? Qt.lighter(Festive.gold, 1.1) : Qt.rgba(1, 1, 1, 0.1))
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations && tabBtn.active
+                                    active: Festive.onFor("sidebar") && tabBtn.active
                                     sourceComponent: Component {
                                         FestiveCandyRing {
                                             cornerRadius: tabBtn.radius
@@ -590,7 +590,7 @@ PanelWindow {
                                             text: tabBtn.modelData.icon
                                             font.family: ThemeBackend.iconFont
                                             font.pixelSize: root.s(15)
-                                            color: (tabBtn.active && Festive.decorations) ? Festive.cream : (root.isBrutal ? (tabBtn.active || tabMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)))
+                                            color: (tabBtn.active && Festive.onFor("sidebar")) ? Festive.cream : (root.isBrutal ? (tabBtn.active || tabMa.containsMouse ? ThemeBackend.brutalInk : ThemeBackend.brutalInkSub) : (tabBtn.active ? ThemeBackend.text : (tabMa.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)))
                                             horizontalAlignment: Text.AlignHCenter
                                             verticalAlignment: Text.AlignVCenter
                                         }
@@ -602,7 +602,7 @@ PanelWindow {
                                         font.family: ThemeBackend.fontFamily
                                         font.pixelSize: root.s(12)
                                         font.weight: root.isBrutal ? Font.Black : Font.DemiBold
-                                        color: (tabBtn.active && Festive.decorations) ? Festive.cream : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
+                                        color: (tabBtn.active && Festive.onFor("sidebar")) ? Festive.cream : (root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text)
                                         height: parent.height
                                         verticalAlignment: Text.AlignVCenter
                                     }
@@ -773,7 +773,7 @@ PanelWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 radius: panel.boxRadius
-                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : (contentGlass.active ? "transparent" : (Festive.decorations
+                color: root.isBrutal ? ThemeBackend.brutalCreamAlt : (contentGlass.active ? "transparent" : (Festive.onFor("sidebar")
                     ? ThemeBackend.faded(Qt.tint(Qt.darker(ThemeBackend.surface0, 1.06), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.08)))
                     : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06))))
                 border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
@@ -841,7 +841,7 @@ PanelWindow {
             readonly property Item frameItem: panel
             z: 200
             anchors.fill: parent
-            active: Festive.decorations
+            active: Festive.onFor("sidebar")
             sourceComponent: Component {
                 SystemPanelChristmasOver {
                     panel: root

@@ -6,7 +6,7 @@ Item {
     id: decor
     required property var dockWindow
     property real dockRadius: ThemeBackend.borderRadius
-    property bool running: Festive.decorations && dockWindow.visible
+    property bool running: Festive.onFor("dock") && dockWindow.visible
     anchors.fill: parent
     enabled: false
 

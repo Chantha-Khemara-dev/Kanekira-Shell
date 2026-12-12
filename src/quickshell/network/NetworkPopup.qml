@@ -1711,7 +1711,7 @@ HostedPanel {
 
                 Loader {
                     anchors.fill: parent
-                    active: Festive.decorations
+                    active: Festive.onFor("network")
                     sourceComponent: Component {
                         NetworkChristmasUnder {
                             window: popupWindowRoot
@@ -1950,7 +1950,7 @@ HostedPanel {
 
             Loader {
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("network")
                 sourceComponent: Component {
                     NetworkChristmasOver {
                         window: popupWindowRoot

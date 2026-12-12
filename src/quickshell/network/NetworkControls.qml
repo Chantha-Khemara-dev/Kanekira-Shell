@@ -92,7 +92,7 @@ Item {
         Loader {
             z: 10
             anchors.fill: parent
-            active: Festive.decorations
+            active: Festive.onFor("network")
             sourceComponent: Component {
                 FestivePillDecor {
                     radius: ThemeBackend.borderRadius
@@ -253,7 +253,7 @@ Item {
             Loader {
                 z: 5
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("network")
                 sourceComponent: Component {
                     NetworkPowerChristmasDecor {
                         window: controlsRoot.window

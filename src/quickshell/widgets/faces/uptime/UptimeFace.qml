@@ -60,7 +60,7 @@ Item {
         wanted: root.visible
     }
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     readonly property int uptimeSec: SystemInfo.uptimeSeconds
     readonly property real nowMs: Math.floor(DateTime.now.getTime() / 60000) * 60000
@@ -184,7 +184,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                color: Qt.alpha(Festive.decorations ? Festive.red : ThemeBackend.mauve, 0.08)
+                color: Qt.alpha(Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve, 0.08)
             }
 
             Loader {
@@ -194,7 +194,7 @@ Item {
             }
 
             Loader {
-                active: Festive.decorations
+                active: Festive.onFor("widgets")
                 anchors.fill: parent
                 sourceComponent: WidgetSnowDrift {
                     u: root.k
@@ -211,7 +211,7 @@ Item {
 
         QtObject {
             id: decorCard
-            property color accentColor: Festive.decorations ? Festive.green : ThemeBackend.mauve
+            property color accentColor: Festive.onFor("widgets") ? Festive.green : ThemeBackend.mauve
             property real contentTopPad: 0
             property bool showIcon: false
             property bool decorActive: root.visible
@@ -300,11 +300,11 @@ Item {
                 width: Math.max(height, track.width * Math.max(0, root.nowHour - root.startHour) / 24)
                 height: parent.height
                 radius: parent.radius
-                color: Festive.decorations ? Festive.red : ThemeBackend.mauve
+                color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
                 Behavior on width { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     sourceComponent: FestivePillCandy {
                         u: Math.max(0.55, height / 9)
@@ -362,7 +362,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: WidgetCardDecor {

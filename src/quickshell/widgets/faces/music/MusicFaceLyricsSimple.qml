@@ -15,7 +15,7 @@ Item {
 
     property bool previewMode: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real decorU: Math.max(0.5, Math.min(root.width, root.height) / 140)
 
     property real minWidth: 180
@@ -123,7 +123,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 5
         sourceComponent: Item {

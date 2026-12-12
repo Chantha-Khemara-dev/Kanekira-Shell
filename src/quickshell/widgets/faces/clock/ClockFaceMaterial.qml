@@ -19,7 +19,7 @@ Item {
     property real maxAspect: 1.3
     property bool isRound: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property var currentTime: DateTime.now
 
@@ -45,11 +45,11 @@ Item {
         fitWidth: root.width * 0.94
         fitHeight: root.height * 0.94
         colorA: ThemeBackend.onSurface ?? ThemeBackend.text
-        colorB: Festive.decorations ? Festive.red : (ThemeBackend.primary ?? ThemeBackend.mauve)
+        colorB: Festive.onFor("widgets") ? Festive.red : (ThemeBackend.primary ?? ThemeBackend.mauve)
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 2
         sourceComponent: Component {

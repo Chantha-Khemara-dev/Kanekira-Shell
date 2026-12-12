@@ -20,7 +20,7 @@ Item {
     property real maxAspect: 5.0
     property bool isRound: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     Text {
         id: timeText
@@ -35,7 +35,7 @@ Item {
         minimumPixelSize: 12
         font.weight: Font.Black
         font.letterSpacing: height * 0.01
-        color: Festive.decorations
+        color: Festive.onFor("widgets")
             ? Qt.tint(ThemeBackend.text, Qt.alpha(Festive.red, 0.12))
             : Qt.tint(ThemeBackend.text, Qt.alpha(ThemeBackend.mauve, 0.14))
         horizontalAlignment: Text.AlignHCenter
@@ -53,7 +53,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 2
         sourceComponent: Component {

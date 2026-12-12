@@ -9,7 +9,7 @@ Item {
     property var ctx: null
 
     readonly property bool plain: el.variant === "plain"
-    readonly property bool christmasRunning: Festive.decorations && el.visible
+    readonly property bool christmasRunning: Festive.onFor("lock") && el.visible
     readonly property real cardCorner: Scaler.s(16)
 
     NotificationBox {
@@ -18,13 +18,13 @@ Item {
         shadowColor: Qt.rgba(0, 0, 0, 0.14)
         baseColor: el.plain
             ? "transparent"
-            : ThemeBackend.faded(Festive.decorations
+            : ThemeBackend.faded(Festive.onFor("lock")
                 ? Qt.tint(Qt.lighter(ThemeBackend.surface0, 1.28), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.14))
                 : Qt.lighter(ThemeBackend.surface0, 1.28))
         standaloneBlur: el.ctx !== null && !el.plain
         blurScreen: el.ctx ? el.ctx.surface.screen : null
         borderWidth: el.plain ? 0 : 1
-        borderColor: Festive.decorations
+        borderColor: Festive.onFor("lock")
             ? Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.14)
             : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.06)
         cornerRadius: el.cardCorner
@@ -34,7 +34,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("lock")
         anchors.fill: parent
         z: 10
         sourceComponent: LockNotificationsChristmasDecor {

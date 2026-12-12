@@ -21,7 +21,7 @@ Item {
     property real widgetCornerRadius: -1
 
     property bool compactMode: root.height < Scaler.s(100) || root.width < Scaler.s(140)
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real cardRadius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius
         : (root.compactMode ? Scaler.s(Math.max(0, ThemeBackend.clampedBorderRadius - 2)) : Scaler.s(ThemeBackend.clampedBorderRadius))
     readonly property int decorSeed: root.metric === "ram" ? 131 : (root.metric === "temp" ? 163 : (root.metric === "disk" ? 197 : 101))
@@ -51,7 +51,7 @@ Item {
     Behavior on animAux { enabled: root.visible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
 
     readonly property color metricColor: {
-        if (Festive.decorations) {
+        if (Festive.onFor("widgets")) {
             if (root.metric === "ram") return Festive.blue;
             if (root.metric === "temp") return Festive.red;
             if (root.metric === "disk") return Festive.gold;
@@ -103,7 +103,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: UsageCardChristmasDecor {

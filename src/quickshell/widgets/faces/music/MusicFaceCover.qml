@@ -53,7 +53,7 @@ Item {
     readonly property real k: Math.max(0.6, Math.min(1.8, Math.min(root.width / 300, root.height / 300)))
     function u(v) { return v * root.k; }
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property var player: MprisController.activePlayer
     property bool isMediaActive: player !== null && player.playbackState !== MprisPlaybackState.Stopped && player.trackTitle !== ""
@@ -140,7 +140,7 @@ Item {
             spacing: Math.max(2, Math.floor(root.width * 0.008))
             rise: 0.5
             fall: 0.5
-            color: Festive.decorations ? Festive.red : ThemeBackend.mauve
+            color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
             opacityBase: 0.35
             opacityRange: 0.3
         }
@@ -186,12 +186,12 @@ Item {
             to: root.player ? root.player.length : 100.0
             value: MprisController.livePosition
             playing: root.player ? root.player.isPlaying : false
-            waveColor: Festive.decorations ? Festive.red : ThemeBackend.mauve
+            waveColor: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
             strokeWidth: handleSize * 0.5
             enabled: root.isMediaActive
 
             Loader {
-                active: Festive.decorations
+                active: Festive.onFor("widgets")
                 anchors.fill: parent
                 z: 10
                 sourceComponent: MusicSeekCapDecor {
@@ -258,7 +258,7 @@ Item {
                         iconFontSize: root.u(modelData === "toggle" ? 20 : 16)
                         accentColor: ThemeBackend.text
                         bgOpacity: isHoveredOrHighlighted ? 0.12 : 0.0
-                        textColor: Festive.decorations && modelData === "toggle" ? Festive.gold : ThemeBackend.text
+                        textColor: Festive.onFor("widgets") && modelData === "toggle" ? Festive.gold : ThemeBackend.text
                         onClicked: {
                             if (!root.player) return;
                             if (modelData === "previous") MprisController.previousForPlayer(root.player);
@@ -282,7 +282,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: WidgetCardDecor {

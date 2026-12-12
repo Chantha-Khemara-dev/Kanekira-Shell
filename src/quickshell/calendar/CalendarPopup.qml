@@ -639,7 +639,7 @@ Item {
             Loader {
                 z: 0
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("calendar")
                 sourceComponent: Component {
                     CalendarChristmasUnder {
                         popup: window
@@ -653,13 +653,13 @@ Item {
                     id: dayCell
                     readonly property bool todayCell: isToday
                     readonly property bool hovered: dayHover.hovered
-                    readonly property color accentColor: isToday ? (Festive.decorations ? Festive.red : window.textAccent) : "transparent"
-                    readonly property color displayTextColor: isToday ? (Festive.decorations ? Festive.cream : window.onAccent) : (isCurrentMonth ? window.fg : window.fgFaint)
+                    readonly property color accentColor: isToday ? (Festive.onFor("calendar") ? Festive.red : window.textAccent) : "transparent"
+                    readonly property color displayTextColor: isToday ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : (isCurrentMonth ? window.fg : window.fgFaint)
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 1
-                    z: todayCell && Festive.decorations ? 2 : 0
+                    z: todayCell && Festive.onFor("calendar") ? 2 : 0
                     radius: window.s(5)
                     clip: true
                     border.width: (window.brutal && isToday) ? window.bw : 0
@@ -692,7 +692,7 @@ Item {
                     id: dayCell
                     readonly property bool todayCell: isToday
                     readonly property bool hovered: dayHover.hovered
-                    readonly property color accentColor: isToday ? (Festive.decorations ? Festive.red : window.textAccent) : (!isCurrentMonth ? window.surf : "transparent")
+                    readonly property color accentColor: isToday ? (Festive.onFor("calendar") ? Festive.red : window.textAccent) : (!isCurrentMonth ? window.surf : "transparent")
                     readonly property bool needsGlass: isToday || !isCurrentMonth
                     readonly property bool glassActive: dayGlassLoader.item !== null && dayGlassLoader.item.active
                     readonly property color rawTextColor: isCurrentMonth ? window.fg : window.fgMuted
@@ -701,7 +701,7 @@ Item {
                     Layout.fillHeight: true
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 1
-                    z: todayCell && Festive.decorations ? 2 : 0
+                    z: todayCell && Festive.onFor("calendar") ? 2 : 0
                     radius: window.s(5)
                     clip: !glassActive
                     color: glassActive ? "transparent" : (hovered ? Qt.darker(accentColor, 1.14) : accentColor)
@@ -763,7 +763,7 @@ Item {
                     Layout.preferredWidth: window.s(270)
                     Layout.preferredHeight: window.vertical ? window.s(290) : window.s(330)
                     Layout.alignment: Qt.AlignVCenter
-                    color: window.brutal ? "#ffffff" : calendarGlass.active ? "transparent" : (Festive.decorations ? Qt.alpha(Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)), 0.28) : Qt.alpha(window.surf, 0.2))
+                    color: window.brutal ? "#ffffff" : calendarGlass.active ? "transparent" : (Festive.onFor("calendar") ? Qt.alpha(Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)), 0.28) : Qt.alpha(window.surf, 0.2))
                     radius: window.calendarCardRadius
                     border.width: window.brutal ? window.bw : 0
                     border.color: window.fg
@@ -776,7 +776,7 @@ Item {
                         allowed: !window.brutal
                         anchors.fill: parent
                         radius: parent.radius
-                        tintColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : window.surf
+                        tintColor: Festive.onFor("calendar") ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : window.surf
                         tintAmount: 0.25
                     }
 
@@ -805,7 +805,7 @@ Item {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations && todayJumpSlot.visible
+                                    active: Festive.onFor("calendar") && todayJumpSlot.visible
                                     sourceComponent: Component {
                                         CalendarControlChristmasGlow {
                                             glowColor: todayJumpBtn.isHoveredOrHighlighted ? Festive.gold : Festive.red
@@ -822,14 +822,14 @@ Item {
                                     cornerRadius: window.calendarNavRadius
                                     buttonIcon: "󰃭"
                                     iconFontSize: window.s(14)
-                                    accentColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : window.surf
-                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : window.fg
+                                    accentColor: Festive.onFor("calendar") ? Qt.tint(window.surf, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : window.surf
+                                    textColor: Festive.onFor("calendar") && isHoveredOrHighlighted ? Festive.gold : window.fg
                                     onClicked: { if (window.targetMonthOffset !== 0) window.setMonthOffset(0) }
                                 }
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations && todayJumpSlot.visible
+                                    active: Festive.onFor("calendar") && todayJumpSlot.visible
                                     sourceComponent: Component {
                                         CalendarControlChristmasOver {
                                             detailKind: "bow"
@@ -847,7 +847,7 @@ Item {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations
+                                    active: Festive.onFor("calendar")
                                     sourceComponent: Component {
                                         CalendarControlChristmasGlow {
                                             glowColor: prevMonthBtn.isHoveredOrHighlighted ? Qt.tint(Festive.green, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.45)) : Festive.green
@@ -864,14 +864,14 @@ Item {
                                     cornerRadius: window.calendarNavRadius
                                     buttonIcon: I18n.rtl ? "" : ""
                                     iconFontSize: window.s(14)
-                                    accentColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : window.surf
-                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : window.fg
+                                    accentColor: Festive.onFor("calendar") ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : window.surf
+                                    textColor: Festive.onFor("calendar") && isHoveredOrHighlighted ? Festive.gold : window.fg
                                     onClicked: window.setMonthOffset(window.targetMonthOffset - 1)
                                 }
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations
+                                    active: Festive.onFor("calendar")
                                     sourceComponent: Component {
                                         CalendarControlChristmasOver {
                                             detailKind: "holly"
@@ -905,7 +905,7 @@ Item {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations
+                                    active: Festive.onFor("calendar")
                                     sourceComponent: Component {
                                         CalendarControlChristmasGlow {
                                             glowColor: nextMonthBtn.isHoveredOrHighlighted ? Qt.tint(Festive.green, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.45)) : Festive.green
@@ -922,14 +922,14 @@ Item {
                                     cornerRadius: window.calendarNavRadius
                                     buttonIcon: I18n.rtl ? "" : ""
                                     iconFontSize: window.s(14)
-                                    accentColor: Festive.decorations ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : window.surf
-                                    textColor: Festive.decorations && isHoveredOrHighlighted ? Festive.gold : window.fg
+                                    accentColor: Festive.onFor("calendar") ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.24)) : window.surf
+                                    textColor: Festive.onFor("calendar") && isHoveredOrHighlighted ? Festive.gold : window.fg
                                     onClicked: window.setMonthOffset(window.targetMonthOffset + 1)
                                 }
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.decorations
+                                    active: Festive.onFor("calendar")
                                     sourceComponent: Component {
                                         CalendarControlChristmasOver {
                                             detailKind: "holly"
@@ -979,7 +979,7 @@ Item {
                                 y: calGridHost.todayItem ? calGridHost.todayItem.y : 0
                                 width: calGridHost.todayItem ? calGridHost.todayItem.width : 0
                                 height: calGridHost.todayItem ? calGridHost.todayItem.height : 0
-                                active: Festive.decorations && calGridHost.todayItem !== null
+                                active: Festive.onFor("calendar") && calGridHost.todayItem !== null
                                 sourceComponent: Component {
                                     CalendarControlChristmasGlow {
                                         glowColor: Qt.tint(Festive.red, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.28))
@@ -1012,7 +1012,7 @@ Item {
                                 y: calGridHost.todayItem ? calGridHost.todayItem.y : 0
                                 width: calGridHost.todayItem ? calGridHost.todayItem.width : 0
                                 height: calGridHost.todayItem ? calGridHost.todayItem.height : 0
-                                active: Festive.decorations && calGridHost.todayItem !== null
+                                active: Festive.onFor("calendar") && calGridHost.todayItem !== null
                                 sourceComponent: Component {
                                     CalendarControlChristmasOver {
                                         detailKind: "star"
@@ -1063,15 +1063,15 @@ Item {
                                 nowMin: window.currentHour * 60 + window.currentMinute
                                 sunriseText: window.todayData ? window.fmtClock(window.todayData.sunrise) : ""
                                 sunsetText: window.todayData ? window.fmtClock(window.todayData.sunset) : ""
-                                trackColor: Qt.alpha(Festive.decorations ? Festive.gold : window.textAccent, 0.3)
-                                progressColor: Festive.decorations ? Festive.gold : window.textAccent
+                                trackColor: Qt.alpha(Festive.onFor("calendar") ? Festive.gold : window.textAccent, 0.3)
+                                progressColor: Festive.onFor("calendar") ? Festive.gold : window.textAccent
                                 labelColor: window.fgMuted
                             }
 
                             Loader {
                                 z: 1
                                 anchors.fill: sunArc
-                                active: Festive.decorations
+                                active: Festive.onFor("calendar")
                                 sourceComponent: Component {
                                     Item {
                                         id: sunStar
@@ -1156,7 +1156,7 @@ Item {
 
                                     Loader {
                                         z: 5
-                                        active: Festive.decorations
+                                        active: Festive.onFor("calendar")
                                         sourceComponent: Component {
                                             Item {
                                                 id: clockHatHost
@@ -1256,7 +1256,7 @@ Item {
                                                 radius: Math.min(window.s(16), ThemeBackend.borderRadius * 1.25)
                                                 border.width: window.brutal ? window.bw : 0
                                                 border.color: window.fg
-                                                color: hourPill.glassActive ? "transparent" : (hourPill.isHighlighted ? (Festive.decorations ? Festive.green : window.hlColor) : (hrMa.containsMouse ? Qt.lighter(window.surf, 1.12) : window.surf))
+                                                color: hourPill.glassActive ? "transparent" : (hourPill.isHighlighted ? (Festive.onFor("calendar") ? Festive.green : window.hlColor) : (hrMa.containsMouse ? Qt.lighter(window.surf, 1.12) : window.surf))
                                                 Behavior on color { enabled: hourStrip.stripSettled; ColorAnimation { duration: 150 } }
 
                                                 Loader {
@@ -1268,7 +1268,7 @@ Item {
                                                             anchors.fill: parent
                                                             radius: hourPillRect.radius
                                                             forceClear: true
-                                                            tintColor: hourPill.isHighlighted ? (Festive.decorations ? Festive.green : window.textAccent) : window.surf
+                                                            tintColor: hourPill.isHighlighted ? (Festive.onFor("calendar") ? Festive.green : window.textAccent) : window.surf
                                                             tintAmount: hourPill.isHighlighted ? 0.4 : 0.2
                                                             tintStrength: 1.0
                                                             press: hrMa.pressed ? 0.8 : (hrMa.containsMouse ? 0.25 : 0)
@@ -1287,7 +1287,7 @@ Item {
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Bold
                                                         font.pixelSize: window.s(10.5)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : window.onAccent) : (hrMa.containsMouse || hourPill.isHighlighted ? window.fg : window.fgMuted)
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : (hrMa.containsMouse || hourPill.isHighlighted ? window.fg : window.fgMuted)
                                                         Behavior on color { enabled: hourStrip.stripSettled; ColorAnimation { duration: 150 } }
                                                     }
 
@@ -1296,7 +1296,7 @@ Item {
                                                         text: hourPill.slotData ? (hourPill.slotData.icon || (window.dayData ? window.dayData.icon : "")) : ""
                                                         font.family: ThemeBackend.fontFamily
                                                         font.pixelSize: window.s(16)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : window.onAccent) : (hourPill.slotData ? (hourPill.slotData.hex || window.fg) : window.fg)
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : (hourPill.slotData ? (hourPill.slotData.hex || window.fg) : window.fg)
                                                     }
 
                                                     Text {
@@ -1305,14 +1305,14 @@ Item {
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Black
                                                         font.pixelSize: window.s(12)
-                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.decorations ? Festive.cream : window.onAccent) : window.fg
+                                                        color: (hourPill.isHighlighted && !hourPill.glassActive) ? (Festive.onFor("calendar") ? Festive.cream : window.onAccent) : window.fg
                                                     }
                                                 }
 
                                                 Loader {
                                                     z: 5
                                                     anchors.fill: parent
-                                                    active: Festive.decorations && hourPill.isHighlighted
+                                                    active: Festive.onFor("calendar") && hourPill.isHighlighted
                                                     sourceComponent: Component {
                                                         FestivePillDecor {
                                                             radius: Math.min(window.s(16), ThemeBackend.borderRadius * 1.25)
@@ -1484,7 +1484,7 @@ Item {
                                 scale: 1.0 + 0.1 * lift
                                 transformOrigin: Item.Center
                                 visible: dayRepeater.count > 0
-                                color: dayHighlightGlass.active ? "transparent" : (window.brutal ? window.hlColor : Qt.alpha(Festive.decorations ? Festive.red : window.textAccent, 0.2))
+                                color: dayHighlightGlass.active ? "transparent" : (window.brutal ? window.hlColor : Qt.alpha(Festive.onFor("calendar") ? Festive.red : window.textAccent, 0.2))
                                 border.width: window.brutal ? window.bw : 0
                                 border.color: window.fg
                                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -1493,7 +1493,7 @@ Item {
                                     id: dayHighlightGlass
                                     anchors.fill: parent
                                     radius: parent.radius
-                                    tintColor: Festive.decorations ? Festive.red : window.textAccent
+                                    tintColor: Festive.onFor("calendar") ? Festive.red : window.textAccent
                                     tintAmount: 0.4
                                     shadow: 1
                                     press: 0.35 + 0.65 * dayHighlight.lift
@@ -1502,7 +1502,7 @@ Item {
                                 Loader {
                                     z: 5
                                     anchors.fill: parent
-                                    active: Festive.decorations
+                                    active: Festive.onFor("calendar")
                                     sourceComponent: Component {
                                         FestivePillDecor {
                                             radius: window.s(9)
@@ -1679,7 +1679,7 @@ Item {
             Loader {
                 z: 200
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("calendar")
                 sourceComponent: Component {
                     CalendarChristmasOver {
                         popup: window

@@ -409,12 +409,12 @@ PanelWindow {
                 id: osdChristmasUnderLoader
                 anchors.fill: parent
                 z: 0
-                active: Festive.decorations
+                active: Festive.onFor("osd")
                 sourceComponent: Component {
                     OsdChristmasUnder {
                         host: osdWindow
                         boxRadius: osdBox.radius
-                        running: Festive.decorations && osdWindow.visible
+                        running: Festive.onFor("osd") && osdWindow.visible
                     }
                 }
             }
@@ -792,7 +792,7 @@ PanelWindow {
                     Loader {
                         z: 4
                         anchors.fill: parent
-                        active: Festive.decorations
+                        active: Festive.onFor("osd")
                         sourceComponent: Component {
                             VolumeSliderChristmasDecor {
                                 popup: osdWindow
@@ -829,14 +829,14 @@ PanelWindow {
             id: osdChristmasOverLoader
             anchors.fill: parent
             z: 10
-            active: Festive.decorations
+            active: Festive.onFor("osd")
             opacity: Math.max(0.0, Math.min(1.0, (osdContainer.animProgress - 0.15) / 0.85))
             visible: opacity > 0.01 && osdContainer.width >= osdWindow.s(50) && osdContainer.height >= osdWindow.s(40)
             sourceComponent: Component {
                 OsdChristmasOver {
                     host: osdWindow
                     boxRadius: osdBox.radius
-                    running: Festive.decorations && osdWindow.visible
+                    running: Festive.onFor("osd") && osdWindow.visible
                 }
             }
         }

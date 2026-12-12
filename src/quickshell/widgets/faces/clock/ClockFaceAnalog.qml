@@ -45,7 +45,7 @@ Item {
     property real maxAspect: 1.0
     property bool isRound: true
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property var fallbackTime: new Date()
     readonly property var currentTime: DateTime.hasSeconds ? DateTime.now : fallbackTime
@@ -69,7 +69,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 0
             sourceComponent: Component {
@@ -143,7 +143,7 @@ Item {
         Rectangle {
             width: parent.width * 0.015
             height: parent.height * 0.46
-            color: Festive.decorations ? Festive.red : ThemeBackend.mauve
+            color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
             anchors.bottom: parent.verticalCenter
             anchors.horizontalCenter: parent.horizontalCenter
             transformOrigin: Item.Bottom
@@ -162,13 +162,13 @@ Item {
         Rectangle {
             width: parent.width * 0.05
             height: width
-            color: Festive.decorations ? Festive.gold : ThemeBackend.mauve
+            color: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.mauve
             anchors.centerIn: parent
             radius: width / 2
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 5
             sourceComponent: Component {

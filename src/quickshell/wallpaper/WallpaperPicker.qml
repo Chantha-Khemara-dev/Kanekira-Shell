@@ -207,7 +207,7 @@ Item {
     property bool isStartup: srcModel.status === FolderListModel.Loading && localProxyModel.count === 0 && videoProxyModel.count === 0
     property bool isExiting: false
     property bool isReady: visible && !isExiting
-    readonly property bool christmasRunning: Festive.decorations && window.visible && !window.isExiting
+    readonly property bool christmasRunning: Festive.onFor("wallpaper") && window.visible && !window.isExiting
 
     property var exitCallback: null
 
@@ -1947,7 +1947,7 @@ Item {
         id: ambientSnowLoader
         anchors.fill: parent
         z: -1
-        active: Festive.decorations
+        active: Festive.onFor("wallpaper")
         opacity: window.isReady ? 1.0 : 0.0
         Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         sourceComponent: Component {
@@ -2488,7 +2488,7 @@ Item {
             id: barChristmasUnderLoader
             anchors.fill: parent
             z: 0
-            active: Festive.decorations
+            active: Festive.onFor("wallpaper")
             sourceComponent: Component {
                 WallpaperBarChristmasUnder {
                     host: window
@@ -3361,7 +3361,7 @@ Item {
             id: barChristmasOverLoader
             anchors.fill: parent
             z: 5
-            active: Festive.decorations
+            active: Festive.onFor("wallpaper")
             sourceComponent: Component {
                 WallpaperBarChristmasOver {
                     host: window

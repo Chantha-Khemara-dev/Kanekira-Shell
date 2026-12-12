@@ -133,7 +133,7 @@ Item {
                 Loader {
                     z: 3
                     anchors.fill: parent
-                    active: Festive.decorations
+                    active: Festive.onFor("syspanel")
                     sourceComponent: Component {
                         SystemPanelQuickActionChristmasDecor {
                             panel: card.panel

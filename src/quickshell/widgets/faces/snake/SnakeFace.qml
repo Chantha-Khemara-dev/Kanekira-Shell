@@ -13,7 +13,7 @@ Item {
     readonly property Item inputItem: hitArea
     property int snakeLength: 48
     property real snakeSpeed: 1
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     // Same minimum in the redactor preview and on the desktop: differing
     // values made the desktop clamp a redactor-sized snake back up to
@@ -42,7 +42,7 @@ Item {
         // up to full-screen — must enlarge the snake with it, identically
         // in the redactor preview and on the desktop.
         unit: Math.max(0.05, Math.min(root.width, root.height) / 360)
-        color: Festive.decorations ? Festive.green : ThemeBackend.primary
+        color: Festive.onFor("widgets") ? Festive.green : ThemeBackend.primary
         shadowStrength: (0.299 * ThemeBackend.base.r + 0.587 * ThemeBackend.base.g + 0.114 * ThemeBackend.base.b) < 0.5 ? 0.56 : 0.36
 
         onSnakeRectChanged: {
@@ -56,7 +56,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 5
         enabled: false

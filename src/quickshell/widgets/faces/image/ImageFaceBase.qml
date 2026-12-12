@@ -12,7 +12,7 @@ Item {
     property string shape: "rect"
     property string imagePath: ""
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     readonly property bool roundShape: root.shape === "round"
     readonly property bool roundedShape: root.shape === "rounded"
@@ -97,7 +97,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: ImageChristmasDecor {

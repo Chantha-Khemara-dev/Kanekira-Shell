@@ -496,7 +496,7 @@ Item {
         Loader {
             z: 0
             anchors.fill: parent
-            active: Festive.decorations
+            active: Festive.onFor("syspanel")
             sourceComponent: Component {
                 SystemPanelChristmasUnder {
                     panel: root
@@ -633,7 +633,7 @@ Item {
         Loader {
             z: 200
             anchors.fill: parent
-            active: Festive.decorations
+            active: Festive.onFor("syspanel")
             sourceComponent: Component {
                 SystemPanelChristmasOver {
                     panel: root

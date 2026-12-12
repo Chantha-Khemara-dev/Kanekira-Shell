@@ -6,7 +6,7 @@ Item {
     id: decor
     required property var host
     property real boxRadius: host.cornerRadius
-    property bool running: Festive.decorations && host.visible
+    property bool running: Festive.onFor("osd") && host.visible
     anchors.fill: parent
     enabled: false
 

@@ -120,7 +120,7 @@ Item {
                                 height: balanceFillRect.height
                                 radius: balanceFillRect.radius
                                 forceClear: true
-                                tintColor: Festive.decorations ? Festive.green : ThemeBackend.mauve
+                                tintColor: Festive.onFor("music") ? Festive.green : ThemeBackend.mauve
                                 tintAmount: 0.6
                                 tintStrength: 1.0
                                 press: balanceSlider.pressed ? 0.5 : (balanceSlider.hovered ? 0.2 : 0)
@@ -134,7 +134,7 @@ Item {
                                 width: parent.width + height / 2
                                 height: parent.height
                                 radius: height / 2
-                                readonly property color fillAccent: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+                                readonly property color fillAccent: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
 
                                 gradient: Gradient {
                                     orientation: Gradient.Horizontal
@@ -148,7 +148,7 @@ Item {
 
                     handle: Rectangle {
                         id: balanceHandle
-                        readonly property color handleAccent: Festive.decorations ? Festive.red : (ThemeBackend.mauve || "#cba6f7")
+                        readonly property color handleAccent: Festive.onFor("music") ? Festive.red : (ThemeBackend.mauve || "#cba6f7")
                         x: balanceSlider.leftPadding + balanceSlider.visualPosition * (balanceSlider.availableWidth - width)
                         y: balanceSlider.topPadding + balanceSlider.availableHeight / 2 - height / 2
                         width: balanceSlider.handleSize
@@ -209,7 +209,7 @@ Item {
                                 : (balanceSlider.value < 0
                                     ? (typeof I18n !== "undefined" ? I18n.t("music.audio.left_favored", "Left favored") : "Left favored")
                                     : (typeof I18n !== "undefined" ? I18n.t("music.audio.right_favored", "Right favored") : "Right favored"))))
-                    color: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+                    color: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
                     font.family: ThemeBackend.fontFamily
                     font.pixelSize: root.s(11.5)
                     font.bold: true
@@ -259,12 +259,12 @@ Item {
                         Layout.preferredHeight: root.s(24)
                         horizontalPadding: 0
                         checked: root.eqData[modelData.key] === true
-                        accentColor: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
-                        baseColor: Festive.decorations
+                        accentColor: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+                        baseColor: Festive.onFor("music")
                             ? Qt.alpha(Qt.darker(Festive.red, 1.7), ThemeBackend.elementOpacity)
                             : Qt.alpha(ThemeBackend.surface2 || "#585b70", ThemeBackend.elementOpacity)
-                        handleColor: Festive.decorations ? Festive.cream : (ThemeBackend.base || "#1e1e2e")
-                        handleOffColor: Festive.decorations ? Festive.cream : (ThemeBackend.text || "#cdd6f4")
+                        handleColor: Festive.onFor("music") ? Festive.cream : (ThemeBackend.base || "#1e1e2e")
+                        handleOffColor: Festive.onFor("music") ? Festive.cream : (ThemeBackend.text || "#cdd6f4")
                         onToggled: checked => root.setAudioFlag(modelData.key, checked)
 
                         Connections {
@@ -302,10 +302,10 @@ Item {
                 ]
                 currentIndex: String(root.eqData.dynamics || "off") === "night" ? 2
                     : (String(root.eqData.dynamics || "off") === "balanced" ? 1 : 0)
-                accentColor: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+                accentColor: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
                 baseColor: Qt.alpha(ThemeBackend.surface2 || "#585b70", ThemeBackend.elementOpacity)
                 textColor: ThemeBackend.subtext0 || "#a6adc8"
-                activeTextColor: Festive.decorations ? Festive.cream : (ThemeBackend.base || "#1e1e2e")
+                activeTextColor: Festive.onFor("music") ? Festive.cream : (ThemeBackend.base || "#1e1e2e")
                 cornerRadius: ThemeBackend.borderRadius
                 fontPixelSize: root.s(10.5)
                 minFontPixelSize: root.s(7)

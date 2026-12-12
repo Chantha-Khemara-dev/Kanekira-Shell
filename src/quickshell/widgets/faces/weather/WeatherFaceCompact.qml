@@ -57,7 +57,7 @@ Item {
 
     property string currentHex: Weather.currentHex
     property color accentColor: (currentHex && currentHex.length === 7) ? currentHex : ThemeBackend.mauve
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real christmasU: Math.max(0.5, Math.min(root.width, root.height) / 140)
 
     Rectangle {
@@ -72,7 +72,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             enabled: false
             sourceComponent: Component {
@@ -146,7 +146,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         enabled: false
         z: 5

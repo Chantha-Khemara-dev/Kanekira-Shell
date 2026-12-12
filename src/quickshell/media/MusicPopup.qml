@@ -491,7 +491,7 @@ MusicEqualizerState {
             Loader {
                 z: 0
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("music")
                 sourceComponent: Component {
                     MusicChristmasUnder {
                         root: popupRoot
@@ -523,7 +523,7 @@ MusicEqualizerState {
                     Layout.preferredHeight: popupRoot.s(2)
                     Layout.topMargin: popupRoot.s(16)
                     Layout.bottomMargin: popupRoot.s(16)
-                    color: Festive.decorations ? "transparent" : "#1AFFFFFF"
+                    color: Festive.onFor("music") ? "transparent" : "#1AFFFFFF"
                     radius: popupRoot.s(1)
 
                     opacity: popupRoot.introSeparator
@@ -534,7 +534,7 @@ MusicEqualizerState {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         height: Math.max(2, popupRoot.s(2.4))
-                        active: Festive.decorations
+                        active: Festive.onFor("music")
                         sourceComponent: Component {
                             FestiveCandyFrame {
                                 enabled: false
@@ -649,7 +649,7 @@ MusicEqualizerState {
         Loader {
             z: 200
             anchors.fill: parent
-            active: Festive.decorations
+            active: Festive.onFor("music")
             sourceComponent: Component {
                 MusicChristmasOver {
                     root: popupRoot

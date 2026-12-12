@@ -43,7 +43,7 @@ PanelWindow {
     }
 
     property bool isVisible: LauncherController.isVisible
-    readonly property bool christmasRunning: Festive.decorations && launcherWindow.visible && container.animProgress > 0.01
+    readonly property bool christmasRunning: Festive.onFor("launcher") && launcherWindow.visible && container.animProgress > 0.01
     readonly property real panelRadius: container.dynamicCornerRadius
     readonly property real cornerTopLeft: bgCard.topLeftRadius
     readonly property real cornerTopRight: bgCard.topRightRadius
@@ -1471,7 +1471,7 @@ PanelWindow {
                 id: christmasUnderLoader
                 anchors.fill: parent
                 z: 0
-                active: Festive.decorations
+                active: Festive.onFor("launcher")
                 sourceComponent: Component {
                     LauncherChristmasUnder {
                         host: launcherWindow
@@ -1482,7 +1482,7 @@ PanelWindow {
             Loader {
                 id: searchGlowLoader
                 z: 1
-                active: Festive.decorations
+                active: Festive.onFor("launcher")
                 visible: contentContainer.visible && searchInput.visible && contentContainer.height >= searchInput.height
                 readonly property real cu: Math.max(0.5, searchInput.height / 36)
                 width: searchInput.width + 48 * cu
@@ -1510,7 +1510,7 @@ PanelWindow {
             Loader {
                 id: switchGlowLoader
                 z: 1
-                active: Festive.decorations
+                active: Festive.onFor("launcher")
                 visible: contentContainer.visible && tabSwitch.visible && contentContainer.height >= (searchInput.height + tabSwitch.height + launcherWindow.s(8))
                 readonly property real cu: Math.max(0.5, tabSwitch.height / 28)
                 property real glideX: bgCard.activeTabSegment.x
@@ -2179,11 +2179,11 @@ PanelWindow {
                             width: appList.width
                             height: launcherWindow.s(48)
                             radius: Math.max(ThemeBackend.borderRadius, launcherWindow.s(10))
-                            color: ThemeBackend.liquidGlass ? "transparent" : (Festive.decorations ? Festive.green : ThemeBackend.mauve)
+                            color: ThemeBackend.liquidGlass ? "transparent" : (Festive.onFor("launcher") ? Festive.green : ThemeBackend.mauve)
 
                             Loader {
                                 anchors.fill: parent
-                                active: Festive.decorations
+                                active: Festive.onFor("launcher")
                                 sourceComponent: Component {
                                     LauncherHighlightDecor {
                                         u: launcherWindow.s(1)
@@ -3141,7 +3141,7 @@ PanelWindow {
             Loader {
                 id: searchOverLoader
                 z: 15
-                active: Festive.decorations
+                active: Festive.onFor("launcher")
                 visible: contentContainer.visible && searchInput.visible && contentContainer.height >= searchInput.height
                 x: contentContainer.x + searchInput.x
                 y: contentContainer.y + searchInput.y
@@ -3161,7 +3161,7 @@ PanelWindow {
             Loader {
                 id: switchOverLoader
                 z: 15
-                active: Festive.decorations
+                active: Festive.onFor("launcher")
                 visible: contentContainer.visible && tabSwitch.visible && contentContainer.height >= (searchInput.height + tabSwitch.height + launcherWindow.s(8))
                 x: contentContainer.x + tabSwitch.x
                 y: contentContainer.y + tabSwitch.y
@@ -3182,7 +3182,7 @@ PanelWindow {
                 id: christmasOverLoader
                 anchors.fill: parent
                 z: 20
-                active: Festive.decorations
+                active: Festive.onFor("launcher")
                 sourceComponent: Component {
                     LauncherChristmasOver {
                         host: launcherWindow

@@ -11,11 +11,11 @@ Item {
 
     readonly property bool plain: el.variant === "plain"
     readonly property bool failed: !!(el.ctx && el.ctx.lockUI.failed)
-    readonly property bool christmasRunning: Festive.decorations && el.visible
+    readonly property bool christmasRunning: Festive.onFor("lock") && el.visible
     readonly property string statusText: el.ctx ? el.ctx.lockUI.statusText : I18n.t("lock.status.locked")
 
     Loader {
-        active: Festive.decorations && !el.plain
+        active: Festive.onFor("lock") && !el.plain
         anchors.fill: parent
         z: -1
         sourceComponent: WidgetControlGlow {
@@ -38,17 +38,17 @@ Item {
         textFontSize: Scaler.s(13)
         accentColor: el.plain
             ? "transparent"
-            : (Festive.decorations
+            : (Festive.onFor("lock")
                 ? Qt.tint(Qt.lighter(ThemeBackend.surface0, 1.28), el.failed
                     ? Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)
                     : Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.16))
                 : Qt.lighter(ThemeBackend.surface0, 1.28))
-        textColor: el.failed ? (Festive.decorations ? Festive.red : ThemeBackend.red) : ThemeBackend.text
+        textColor: el.failed ? (Festive.onFor("lock") ? Festive.red : ThemeBackend.red) : ThemeBackend.text
         onClicked: if (el.ctx) el.ctx.restoreFocus()
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("lock")
         anchors.fill: parent
         z: 10
         sourceComponent: LockPillChristmasDecor {

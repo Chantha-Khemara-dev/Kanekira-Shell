@@ -53,11 +53,11 @@ Item {
     readonly property bool isCharging: hasBattery && UPower.displayDevice.ready && (UPower.displayDevice.state === UPowerDeviceState.Charging || UPower.displayDevice.state === UPowerDeviceState.FullyCharged)
     readonly property bool isActivelyCharging: isCharging && UPower.displayDevice.changeRate > 0.5
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     readonly property color batColorFlat: {
         if (!hasBattery) return ThemeBackend.subtext0;
-        if (Festive.decorations) {
+        if (Festive.onFor("widgets")) {
             if (isCharging) return Festive.green;
             if (batCapacity <= 20) return Festive.red;
             return Festive.blue;
@@ -174,7 +174,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations && root.hasBattery && root.fillLevel > 0.001
+            active: Festive.onFor("widgets") && root.hasBattery && root.fillLevel > 0.001
             anchors.fill: parent
             sourceComponent: FestivePillCandy {
                 u: Math.max(0.55, Math.min(width, height) / 90)
@@ -235,7 +235,7 @@ Item {
                         font.family: ThemeBackend.fontFamily
                         font.weight: Font.Bold
                         font.pixelSize: Math.max(Scaler.s(9), Math.min(Scaler.s(12), root.height * 0.13))
-                        color: bRoot.contentTextColor === ThemeBackend.crust ? Qt.alpha(ThemeBackend.crust, 0.85) : (root.isCharging ? (Festive.decorations ? Festive.green : ThemeBackend.green) : ThemeBackend.subtext0)
+                        color: bRoot.contentTextColor === ThemeBackend.crust ? Qt.alpha(ThemeBackend.crust, 0.85) : (root.isCharging ? (Festive.onFor("widgets") ? Festive.green : ThemeBackend.green) : ThemeBackend.subtext0)
                         text: root.hasBattery ? root.timeString : "AC power connected"
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -267,7 +267,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 10
             sourceComponent: BatteryChristmasDecor {

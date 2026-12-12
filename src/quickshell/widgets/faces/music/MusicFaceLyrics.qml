@@ -43,7 +43,7 @@ Item {
 
     property bool previewMode: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real decorU: Math.max(0.5, Math.min(root.width, root.height) / 140)
 
     property real minWidth: 180
@@ -315,7 +315,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             sourceComponent: Rectangle {
                 radius: root.widgetRadius
@@ -379,7 +379,7 @@ Item {
                 implicitHeight: selectLocalBtn.implicitHeight
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     z: -1
                     sourceComponent: WidgetControlGlow {
@@ -401,7 +401,7 @@ Item {
                     buttonText: typeof I18n !== "undefined" ? I18n.t("music.select_local_file", "Select a local file") : "Select a local file"
                     iconFontSize: Scaler.s(14)
                     textFontSize: Scaler.s(11)
-                    accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.28)) : ThemeBackend.surface0
+                    accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.28)) : ThemeBackend.surface0
                     bgOpacity: ThemeBackend.elementOpacity
                     textColor: ThemeBackend.text
                     onClicked: {
@@ -411,7 +411,7 @@ Item {
                 }
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     z: 10
                     sourceComponent: WidgetControlOver {
@@ -427,7 +427,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 10
             sourceComponent: Item {

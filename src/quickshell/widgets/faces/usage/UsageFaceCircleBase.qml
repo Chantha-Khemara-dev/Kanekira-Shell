@@ -22,7 +22,7 @@ Item {
     property real lineThickness: 8
 
     property bool compactMode: Math.min(root.height, root.width) < Scaler.s(110)
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property int decorSeed: root.metric === "ram" ? 331 : (root.metric === "temp" ? 359 : (root.metric === "disk" ? 389 : 307))
 
     SubscriptionGate {
@@ -50,7 +50,7 @@ Item {
     Behavior on animAux { enabled: root.visible; NumberAnimation { duration: 800; easing.type: Easing.OutQuint } }
 
     readonly property color metricColor: {
-        if (Festive.decorations) {
+        if (Festive.onFor("widgets")) {
             if (root.metric === "ram") return Festive.blue;
             if (root.metric === "temp") return Festive.red;
             if (root.metric === "disk") return Festive.gold;
@@ -97,7 +97,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 10
         sourceComponent: UsageCircleChristmasDecor {

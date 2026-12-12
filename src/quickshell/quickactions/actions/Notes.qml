@@ -14,7 +14,7 @@ Item {
     property int requestedLayoutTemplate: 1
     property bool isActiveTab: typeof isCurrentTarget !== "undefined" ? isCurrentTarget : true
     readonly property bool widgetVisible: parent !== null && parent.visible !== undefined ? parent.visible : true
-    readonly property bool christmasRunning: Festive.decorations && root.widgetVisible && root.isActiveTab
+    readonly property bool christmasRunning: Festive.onFor("quickactions") && root.widgetVisible && root.isActiveTab
     property string nerdFont: ThemeBackend.iconFont
     property string safeActiveEdge: typeof activeEdge !== "undefined" ? activeEdge : "left"
 
@@ -371,7 +371,7 @@ Item {
                             Loader {
                                 anchors.centerIn: addNoteBtn
                                 z: 0
-                                active: Festive.decorations
+                                active: Festive.onFor("quickactions")
                                 sourceComponent: Component {
                                     FloatingControlGlow {
                                         readonly property real cu: Math.max(0.5, addNoteBtn.height / 32)
@@ -400,7 +400,7 @@ Item {
                                 iconFont: root.nerdFont
                                 iconFontSize: root.s(14)
                                 textFontSize: root.s(12)
-                                accentColor: Festive.decorations
+                                accentColor: Festive.onFor("quickactions")
                                     ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.22))
                                     : ThemeBackend.surface0
                                 bgOpacity: ThemeBackend.elementOpacity
@@ -413,7 +413,7 @@ Item {
                             Loader {
                                 anchors.fill: addNoteBtn
                                 z: 2
-                                active: Festive.decorations
+                                active: Festive.onFor("quickactions")
                                 sourceComponent: Component {
                                     FloatingButtonChristmasDecor {
                                         anchors.fill: parent

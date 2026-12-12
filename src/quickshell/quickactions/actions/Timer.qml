@@ -29,7 +29,7 @@ Item {
     }
 
     property bool widgetVisible: parent !== null && parent.visible !== undefined ? parent.visible : true
-    readonly property bool christmasRunning: Festive.decorations && root.widgetVisible && root.isActiveTab
+    readonly property bool christmasRunning: Festive.onFor("quickactions") && root.widgetVisible && root.isActiveTab
 
     property int tabMode: 0
     property bool tabTouched: false
@@ -85,7 +85,7 @@ Item {
         Loader {
             id: tabBarGlowLoader
             z: 9
-            active: Festive.decorations
+            active: Festive.onFor("quickactions")
             readonly property real cu: Math.max(0.5, tabBar.height / 28)
             property real glideX: orientedRoot.activeTabSegment.x
             property real glideW: orientedRoot.activeTabSegment.w
@@ -125,10 +125,10 @@ Item {
                 I18n.t("quickactions.timer.tabs.pomodoro")
             ]
             Binding { target: tabBar; property: "currentIndex"; value: root.tabMode }
-            accentColor: Festive.decorations ? Festive.green : ThemeBackend.mauve
-            baseColor: Festive.decorations ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.16)) : ThemeBackend.surface0
+            accentColor: Festive.onFor("quickactions") ? Festive.green : ThemeBackend.mauve
+            baseColor: Festive.onFor("quickactions") ? Qt.tint(ThemeBackend.surface0, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.16)) : ThemeBackend.surface0
             textColor: ThemeBackend.text
-            activeTextColor: Festive.decorations ? Festive.cream : ThemeBackend.mantle
+            activeTextColor: Festive.onFor("quickactions") ? Festive.cream : ThemeBackend.mantle
             cornerRadius: ThemeBackend.borderRadius
             fontPixelSize: Math.round(root.s(12))
             bgOpacity: ThemeBackend.elementOpacity
@@ -142,7 +142,7 @@ Item {
         Loader {
             id: tabBarDecorLoader
             z: 11
-            active: Festive.decorations
+            active: Festive.onFor("quickactions")
             x: tabBar.x
             y: tabBar.y
             width: tabBar.width
@@ -166,7 +166,7 @@ Item {
             anchors.right: parent.right
             z: -1
             enabled: false
-            active: Festive.decorations
+            active: Festive.onFor("quickactions")
             sourceComponent: Component {
                 TimerChristmasDecor {
                     fixedMode: root.tabMode
@@ -228,7 +228,7 @@ Item {
             anchors.right: parent.right
             z: 5
             enabled: false
-            active: Festive.decorations
+            active: Festive.onFor("quickactions")
             sourceComponent: Component {
                 TimerChristmasDecor {
                     fixedMode: root.tabMode

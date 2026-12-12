@@ -6,6 +6,44 @@ import "../../"
 Singleton {
     id: root
 
+    property int cfgRev: 0
+
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { root.cfgRev++; }
+        function onSettingsLoaded() { root.cfgRev++; }
+        function onRawSettingsChanged() { root.cfgRev++; }
+    }
+
+    readonly property var areaFlags: {
+        let _ = root.cfgRev;
+        let gen = Config.getSetting("general", {}) || {};
+        return {
+            "calendar": gen.christmasCalendar !== undefined ? Boolean(gen.christmasCalendar) : true,
+            "volume": gen.christmasVolume !== undefined ? Boolean(gen.christmasVolume) : true,
+            "brightness": gen.christmasBrightness !== undefined ? Boolean(gen.christmasBrightness) : true,
+            "network": gen.christmasNetwork !== undefined ? Boolean(gen.christmasNetwork) : true,
+            "music": gen.christmasMusic !== undefined ? Boolean(gen.christmasMusic) : true,
+            "airpods": gen.christmasAirpods !== undefined ? Boolean(gen.christmasAirpods) : true,
+            "osd": gen.christmasOsd !== undefined ? Boolean(gen.christmasOsd) : true,
+            "dock": gen.christmasDock !== undefined ? Boolean(gen.christmasDock) : true,
+            "clipboard": gen.christmasClipboard !== undefined ? Boolean(gen.christmasClipboard) : true,
+            "launcher": gen.christmasLauncher !== undefined ? Boolean(gen.christmasLauncher) : true,
+            "widgets": gen.christmasWidgets !== undefined ? Boolean(gen.christmasWidgets) : true,
+            "sidebar": gen.christmasSidebar !== undefined ? Boolean(gen.christmasSidebar) : true,
+            "syspanel": gen.christmasSyspanel !== undefined ? Boolean(gen.christmasSyspanel) : true,
+            "quickactions": gen.christmasQuickactions !== undefined ? Boolean(gen.christmasQuickactions) : true,
+            "lock": gen.christmasLock !== undefined ? Boolean(gen.christmasLock) : true,
+            "notifications": gen.christmasNotifications !== undefined ? Boolean(gen.christmasNotifications) : true,
+            "wallpaper": gen.christmasWallpaper !== undefined ? Boolean(gen.christmasWallpaper) : true
+        };
+    }
+
+    function onFor(area) {
+        return root.decorations && root.areaFlags[area] !== false;
+    }
+
     readonly property bool decorations: !!(Config.rawSettings && Config.rawSettings.theme && Config.rawSettings.theme.christmasDecorations === true)
 
     function festive(c, targetHue, sat, val) {

@@ -9,7 +9,7 @@ Item {
     property var ctx: null
 
     readonly property real side: Math.min(width, height)
-    readonly property bool christmasRunning: Festive.decorations && el.visible
+    readonly property bool christmasRunning: Festive.onFor("lock") && el.visible
     readonly property real avatarRadius: el.variant === "rounded" ? Math.round(ThemeBackend.borderRadius * 1.5) : Math.round(el.side / 2)
     readonly property string avatarSource: {
         if (el.ctx && el.ctx.faceIconPath !== undefined && el.ctx.faceIconPath !== "") return el.ctx.faceIconPath;
@@ -24,7 +24,7 @@ Item {
         imageRadius: cornerRadius
         source: el.avatarSource
         backgroundColor: el.avatarSource === ""
-            ? (Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : ThemeBackend.surface1)
+            ? (Festive.onFor("lock") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : ThemeBackend.surface1)
             : "transparent"
 
         Text {
@@ -33,12 +33,12 @@ Item {
             text: "󰀉"
             font.family: ThemeBackend.iconFont
             font.pixelSize: el.side / 2
-            color: Festive.decorations ? Festive.cream : ThemeBackend.text
+            color: Festive.onFor("lock") ? Festive.cream : ThemeBackend.text
         }
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("lock")
         anchors.centerIn: parent
         width: Math.round(el.side)
         height: Math.round(el.side)

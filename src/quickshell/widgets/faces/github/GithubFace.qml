@@ -48,7 +48,7 @@ Item {
     property real minAspect: minWidth / maxHeight
     property real maxAspect: maxWidth / minHeight
     property bool isRound: false
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property string username: ""
     property var rawContributionsList: []
@@ -116,7 +116,7 @@ Item {
     }
 
     function getColorForLevel(lvl) {
-        let accent = Festive.decorations
+        let accent = Festive.onFor("widgets")
             ? Festive.green
             : ((typeof ThemeBackend !== "undefined" && ThemeBackend.green) ? ThemeBackend.green : Qt.color("#a6e3a1"));
         let baseSurface = (typeof ThemeBackend !== "undefined" && ThemeBackend.surface1) ? ThemeBackend.surface1 : Qt.color("#313244");
@@ -469,7 +469,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 0
             sourceComponent: Rectangle {
@@ -612,7 +612,7 @@ Item {
                     Layout.preferredHeight: Scaler.s(30)
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: -1
                         sourceComponent: WidgetControlGlow {
@@ -633,10 +633,10 @@ Item {
                         value: root.selectedYear
                         fontPixelSize: Scaler.s(11)
                         iconFontSize: Scaler.s(12)
-                        baseColor: Qt.alpha(Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : ThemeBackend.surface1, ThemeBackend.elementOpacity)
+                        baseColor: Qt.alpha(Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : ThemeBackend.surface1, ThemeBackend.elementOpacity)
                         buttonColor: Qt.alpha(ThemeBackend.surface2 !== undefined ? ThemeBackend.surface2 : Qt.lighter(ThemeBackend.surface1, 1.1), ThemeBackend.elementOpacity)
                         textColor: ThemeBackend.text
-                        accentColor: Festive.decorations ? Festive.green : ThemeBackend.green
+                        accentColor: Festive.onFor("widgets") ? Festive.green : ThemeBackend.green
                         buttonTextColor: ThemeBackend.subtext0
 
                         onValueChanged: {
@@ -651,7 +651,7 @@ Item {
                     }
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: 10
                         sourceComponent: WidgetControlOver {
@@ -721,7 +721,7 @@ Item {
                     Layout.preferredHeight: Scaler.s(30)
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: -1
                         sourceComponent: WidgetControlGlow {
@@ -737,9 +737,9 @@ Item {
                         cornerRadius: ThemeBackend.borderRadius > 0 ? Math.min(ThemeBackend.borderRadius, Scaler.s(6)) : Scaler.s(6)
                         buttonIcon: "󰑓"
                         iconFontSize: Scaler.s(14)
-                        accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : ThemeBackend.surface1
+                        accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : ThemeBackend.surface1
                         bgOpacity: ThemeBackend.elementOpacity
-                        textColor: Festive.decorations ? Festive.gold : ThemeBackend.subtext0
+                        textColor: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.subtext0
 
                         onClicked: {
                             if (root.username !== "") {
@@ -749,7 +749,7 @@ Item {
                     }
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: 10
                         sourceComponent: WidgetControlOver {
@@ -832,8 +832,8 @@ Item {
                                             height: root.cellSize
                                             radius: Math.max(2, Math.min(Scaler.s(4), Math.round(root.cellSize * 0.22)))
                                             color: cellBox.dayObj === null ? "transparent" : (tileMa.pressed ? Qt.darker(cellBox.baseColor, 1.12) : (cellBox.isHovered ? Qt.lighter(cellBox.baseColor, 1.12) : cellBox.baseColor))
-                                            border.width: (Festive.decorations && cellBox.dayObj && cellBox.dayObj.level >= 4) ? Math.max(1, Scaler.s(1)) : 0
-                                            border.color: Festive.decorations ? Qt.alpha(Festive.gold, 0.85) : "transparent"
+                                            border.width: (Festive.onFor("widgets") && cellBox.dayObj && cellBox.dayObj.level >= 4) ? Math.max(1, Scaler.s(1)) : 0
+                                            border.color: Festive.onFor("widgets") ? Qt.alpha(Festive.gold, 0.85) : "transparent"
                                             Behavior on color { ColorAnimation { duration: 150 } }
 
                                             scale: (cellBox.dayObj === null ? 1.0 : (tileMa.pressed ? 1.08 : (cellBox.isHovered ? 1.04 : 1.0))) * cellBox.popScale
@@ -946,7 +946,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 20
             sourceComponent: GithubChristmasDecor {

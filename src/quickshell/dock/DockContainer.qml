@@ -246,7 +246,7 @@ Item {
         anchors.fill: parent
         // Keep the christmas layer visible when the panel background is off
         // (decorations are promised "with or without background").
-        opacity: (Festive.decorations && dockWindow.dockChristmasDecor) ? 1.0 : dockWindow.dockOpacity
+        opacity: (Festive.onFor("dock") && dockWindow.dockChristmasDecor) ? 1.0 : dockWindow.dockOpacity
         layer.enabled: dockBgWrapper.opacity < 1.0
 
         MouseArea {
@@ -275,12 +275,12 @@ Item {
                 id: dockChristmasUnderLoader
                 anchors.fill: parent
                 z: 0
-                active: Festive.decorations && dockWindow.dockChristmasDecor
+                active: Festive.onFor("dock") && dockWindow.dockChristmasDecor
                 sourceComponent: Component {
                     DockChristmasUnder {
                         dockWindow: containerRoot.dockWindow
                         dockRadius: containerRoot.dynamicCornerRadius
-                        running: Festive.decorations && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
+                        running: Festive.onFor("dock") && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
                     }
                 }
             }
@@ -473,7 +473,7 @@ Item {
                         Loader {
                             anchors.centerIn: parent
                             z: 5
-                            active: Festive.decorations && dockWindow.dockChristmasDecor && !dockWindow.dockBackground
+                            active: Festive.onFor("dock") && dockWindow.dockChristmasDecor && !dockWindow.dockBackground
                             sourceComponent: Component {
                                 TrayChristmasDecor {
                                     readonly property real iconPx: Math.max(16, launcherIconWrap.width * 0.62)
@@ -482,7 +482,7 @@ Item {
                                     kind: "star"
                                     tint: Festive.gold
                                     seed: 99
-                                    running: Festive.decorations && dockWindow.visible && containerRoot.revealProgress > 0.01
+                                    running: Festive.onFor("dock") && dockWindow.visible && containerRoot.revealProgress > 0.01
                                     hovered: launcherBtnMa.containsMouse
                                 }
                             }
@@ -541,7 +541,7 @@ Item {
         id: dockChristmasOverLoader
         anchors.fill: parent
         z: 10
-        active: Festive.decorations && dockWindow.dockChristmasDecor
+        active: Festive.onFor("dock") && dockWindow.dockChristmasDecor
         opacity: dockContentClipper.opacity
         visible: dockContentClipper.visible
         sourceComponent: Component {
@@ -555,7 +555,7 @@ Item {
                 openEdge: (containerRoot.isAttached && containerRoot.outerCornerProgress > 0.5) ? containerRoot.dockWindow.dockPosition : ""
                 flare: (containerRoot.isAttached && containerRoot.fanFillets) ? containerRoot.dockWindow.outerCornerRadius * containerRoot.outerCornerProgress : 0
                 hasBackground: containerRoot.dockWindow.dockBackground
-                running: Festive.decorations && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
+                running: Festive.onFor("dock") && containerRoot.dockWindow.visible && containerRoot.revealProgress > 0.01
             }
         }
     }

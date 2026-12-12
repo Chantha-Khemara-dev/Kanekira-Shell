@@ -43,7 +43,7 @@ PanelWindow {
     }
     readonly property bool useBrutalShell: airpodsPopupStyle === "brutal" || (airpodsPopupStyle === "native" && ThemeBackend.brutalUi)
 
-    readonly property bool festive: typeof Festive !== "undefined" && Festive.decorations
+    readonly property bool festive: typeof Festive !== "undefined" && Festive.onFor("airpods")
     readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property real cardRadius: Math.min(ThemeBackend.borderRadius || s(18), s(22))
     readonly property real cardWidth: s(388)
@@ -242,12 +242,12 @@ PanelWindow {
                 id: airpodsChristmasUnderLoader
                 anchors.fill: parent
                 z: 0
-                active: Festive.decorations
+                active: Festive.onFor("airpods")
                 sourceComponent: Component {
                     AirPodsChristmasUnder {
                         host: airpodsWindow
                         boxRadius: airpodsWindow.cardRadius
-                        running: Festive.decorations && airpodsWindow.visible
+                        running: Festive.onFor("airpods") && airpodsWindow.visible
                     }
                 }
             }
@@ -484,14 +484,14 @@ PanelWindow {
             id: airpodsChristmasOverLoader
             anchors.fill: parent
             z: 10
-            active: Festive.decorations
+            active: Festive.onFor("airpods")
             opacity: Math.max(0.0, Math.min(1.0, (cardContainer.animProgress - 0.15) / 0.85))
             visible: opacity > 0.01
             sourceComponent: Component {
                 AirPodsChristmasOver {
                     host: airpodsWindow
                     boxRadius: airpodsWindow.cardRadius
-                    running: Festive.decorations && airpodsWindow.visible
+                    running: Festive.onFor("airpods") && airpodsWindow.visible
                 }
             }
         }

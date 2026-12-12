@@ -73,7 +73,7 @@ Item {
     readonly property int slotCount: Math.max(3, Math.min(root.hourlyList.length + 1, Math.floor((root.width / root.k - 28) / 58)))
     readonly property var slots: [{ now: true, icon: Weather.currentIcon, hex: Weather.currentHex, temp: Weather.currentTemp }].concat(root.hourlyList.slice(0, root.slotCount - 1))
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real christmasU: Math.max(0.55, Math.min(root.width, root.height) / 170)
 
     function degrees(v) {
@@ -177,7 +177,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             opacity: root.surfaceOpacity
             anchors.fill: parent
             enabled: false
@@ -421,7 +421,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         enabled: false
         z: 5

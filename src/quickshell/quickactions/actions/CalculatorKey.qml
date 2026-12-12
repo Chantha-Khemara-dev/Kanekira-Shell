@@ -29,7 +29,7 @@ ClickButton {
     action_highlight: key.active
 
     accentColor: {
-        if (Festive.decorations) {
+        if (Festive.onFor("quickactions")) {
             if (key.kind === "primary") return Festive.red;
             if (key.alt) return Qt.tint(ThemeBackend.surface0, Qt.alpha(Festive.gold, 0.28));
             if (key.kind === "operator") return Qt.tint(ThemeBackend.surface1, Qt.alpha(Festive.green, 0.24));
@@ -41,7 +41,7 @@ ClickButton {
         return key.kind === "operator" ? ThemeBackend.surface1 : ThemeBackend.surface0;
     }
     textColor: {
-        if (Festive.decorations) {
+        if (Festive.onFor("quickactions")) {
             if (key.kind === "primary") return Festive.cream;
             if (key.kind === "operator" || key.active) return Festive.gold;
             if (key.kind === "danger") return Festive.red;
@@ -56,7 +56,7 @@ ClickButton {
     Loader {
         anchors.centerIn: parent
         z: -1
-        active: Festive.decorations && key.kind === "primary"
+        active: Festive.onFor("quickactions") && key.kind === "primary"
         sourceComponent: Component {
             FloatingControlGlow {
                 readonly property real cu: Math.max(0.5, key.height / 32)
@@ -76,7 +76,7 @@ ClickButton {
     Loader {
         anchors.fill: parent
         z: 3
-        active: Festive.decorations && key.kind === "primary"
+        active: Festive.onFor("quickactions") && key.kind === "primary"
         sourceComponent: Component {
             WidgetControlOver {
                 detailKind: "star"

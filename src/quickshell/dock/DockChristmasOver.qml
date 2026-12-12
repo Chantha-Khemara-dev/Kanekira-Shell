@@ -17,7 +17,7 @@ Item {
     // Concave fillet radius where the dock meets the screen edge (0 = none).
     property real flare: 0
     property bool hasBackground: true
-    property bool running: Festive.decorations && dockWindow.visible
+    property bool running: Festive.onFor("dock") && dockWindow.visible
     anchors.fill: parent
     enabled: false
 

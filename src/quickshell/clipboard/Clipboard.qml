@@ -40,7 +40,7 @@ PanelWindow {
     }
 
     property bool isVisible: ClipboardController.isVisible
-    readonly property bool christmasRunning: Festive.decorations && clipboardWindow.visible && container.animProgress > 0.01
+    readonly property bool christmasRunning: Festive.onFor("clipboard") && clipboardWindow.visible && container.animProgress > 0.01
     readonly property real panelRadius: container.dynamicCornerRadius
     readonly property real cornerTopLeft: bgCard.topLeftRadius
     readonly property real cornerTopRight: bgCard.topRightRadius
@@ -623,7 +623,7 @@ PanelWindow {
                 id: christmasUnderLoader
                 anchors.fill: parent
                 z: 0
-                active: Festive.decorations
+                active: Festive.onFor("clipboard")
                 sourceComponent: Component {
                     ClipboardChristmasUnder {
                         host: clipboardWindow
@@ -634,7 +634,7 @@ PanelWindow {
             Loader {
                 id: searchGlowLoader
                 z: 1
-                active: Festive.decorations
+                active: Festive.onFor("clipboard")
                 visible: contentContainer.height >= searchRow.height && searchInput.width > 0
                 readonly property real cu: Math.max(0.5, searchInput.height / 36)
                 width: searchInput.width + 44 * cu
@@ -662,7 +662,7 @@ PanelWindow {
             Loader {
                 id: clearGlowLoader
                 z: 1
-                active: Festive.decorations
+                active: Festive.onFor("clipboard")
                 visible: contentContainer.height >= searchRow.height && clearBtn.width > 0 && clearBtn.enabled
                 readonly property real cu: Math.max(0.5, clearBtn.height / 36)
                 width: clearBtn.width + 36 * cu
@@ -1518,7 +1518,7 @@ PanelWindow {
             Loader {
                 id: searchOverLoader
                 z: 15
-                active: Festive.decorations
+                active: Festive.onFor("clipboard")
                 visible: contentContainer.height >= searchRow.height && searchInput.width > 0
                 x: contentContainer.x + searchRow.x + searchInput.x
                 y: contentContainer.y + searchRow.y + searchInput.y
@@ -1535,7 +1535,7 @@ PanelWindow {
             Loader {
                 id: clearOverLoader
                 z: 15
-                active: Festive.decorations
+                active: Festive.onFor("clipboard")
                 visible: contentContainer.height >= searchRow.height && clearBtn.width > 0
                 x: contentContainer.x + searchRow.x + clearBtn.x
                 y: contentContainer.y + searchRow.y + clearBtn.y
@@ -1554,7 +1554,7 @@ PanelWindow {
                 id: christmasOverLoader
                 anchors.fill: parent
                 z: 20
-                active: Festive.decorations
+                active: Festive.onFor("clipboard")
                 sourceComponent: Component {
                     ClipboardChristmasOver {
                         host: clipboardWindow

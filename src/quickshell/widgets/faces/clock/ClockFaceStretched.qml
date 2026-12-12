@@ -18,7 +18,7 @@ Item {
     property real maxAspect: 2.5
     property bool isRound: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     readonly property real areaTop: height * 0.03
     readonly property real areaWidth: width * 0.94
@@ -157,7 +157,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 2
         sourceComponent: Component {

@@ -31,7 +31,7 @@ Variants {
                 || pendingMode !== "" || edgeTransitionTimer.running || teleportTimer.running
             readonly property bool surfaceNeeded: surfaceActive || surfaceLingerTimer.running
 
-            readonly property bool christmasRunning: Festive.decorations && floatingWidget.visible && (isSidebarVisible || visibleProgress > 0.001)
+            readonly property bool christmasRunning: Festive.onFor("quickactions") && floatingWidget.visible && (isSidebarVisible || visibleProgress > 0.001)
             readonly property real christmasCornerTL: (activeEdge === "right" || activeEdge === "bottom") ? containerRadius : 0
             readonly property real christmasCornerTR: (activeEdge === "left" || activeEdge === "bottom") ? containerRadius : 0
             readonly property real christmasCornerBR: (activeEdge === "left" || activeEdge === "top") ? containerRadius : 0
@@ -1315,12 +1315,12 @@ Variants {
                 Loader {
                     anchors.fill: parent
                     z: 2
-                    active: Festive.decorations
+                    active: Festive.onFor("quickactions")
                     sourceComponent: Component {
                         FloatingPeekChristmasDecor {
                             u: floatingWidget.s(1)
                             horizontal: floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top"
-                            running: Festive.decorations && floatingWidget.visible && floatingWidget.isPeekVisible
+                            running: Festive.onFor("quickactions") && floatingWidget.visible && floatingWidget.isPeekVisible
                             handleWidth: peekHandle.width
                             handleHeight: peekHandle.height
                             handleRadius: peekHandle.radius
@@ -1586,7 +1586,7 @@ Variants {
                         Loader {
                             id: christmasUnderLoader
                             anchors.fill: parent
-                            active: Festive.decorations && !floatingWidget.isForestBook
+                            active: Festive.onFor("quickactions") && !floatingWidget.isForestBook
                             sourceComponent: Component {
                                 FloatingChristmasUnder {
                                     host: floatingWidget
@@ -2063,7 +2063,7 @@ Variants {
                         Loader {
                             id: christmasOverLoader
                             anchors.fill: parent
-                            active: Festive.decorations && !floatingWidget.isForestBook
+                            active: Festive.onFor("quickactions") && !floatingWidget.isForestBook
                             sourceComponent: Component {
                                 FloatingChristmasOver {
                                     host: floatingWidget

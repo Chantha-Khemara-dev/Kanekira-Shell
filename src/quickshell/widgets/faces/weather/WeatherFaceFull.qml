@@ -74,7 +74,7 @@ Item {
     property var hourlyList: []
 
     property real cardRadius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius : ThemeBackend.clampedBorderRadius
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real christmasU: Math.max(0.55, Math.min(root.width, root.height) / 170)
 
     function formatHour(timeStr) {
@@ -199,7 +199,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             enabled: false
             sourceComponent: Component {
@@ -357,7 +357,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             enabled: false
             z: 5

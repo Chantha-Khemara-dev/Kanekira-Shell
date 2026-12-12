@@ -621,7 +621,7 @@ Item {
                         Loader {
                             z: 5
                             anchors.fill: parent
-                            active: Festive.decorations
+                            active: Festive.onFor("network")
                             sourceComponent: Component {
                                 NetworkCoreChristmasDecor {
                                     window: orbitContainer.window

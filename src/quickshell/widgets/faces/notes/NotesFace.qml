@@ -70,7 +70,7 @@ Item {
 
     readonly property var generalSettings: Config.getSetting("general", {})
     readonly property bool quickactionsAvailable: generalSettings.quickactions !== false && !generalSettings.performance
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property real christmasU: Math.max(0.55, Math.min(root.width, root.height) / 180)
 
     Behavior on expandProgress {
@@ -194,7 +194,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             enabled: false
             sourceComponent: Component {
@@ -248,7 +248,7 @@ Item {
                         transform: Translate { id: shakeShift; x: 0 }
 
                         Loader {
-                            active: Festive.decorations
+                            active: Festive.onFor("widgets")
                             anchors.fill: parent
                             z: -1
                             enabled: false
@@ -267,14 +267,14 @@ Item {
                             iconFont: root.nerdFont
                             buttonIcon: "󰐕"
                             iconFontSize: Scaler.s(15)
-                            accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.35)) : ThemeBackend.surface1
+                            accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.35)) : ThemeBackend.surface1
                             textColor: ThemeBackend.text
                             bgOpacity: ThemeBackend.elementOpacity
                             onClicked: root.openNotes()
                         }
 
                         Loader {
-                            active: Festive.decorations
+                            active: Festive.onFor("widgets")
                             anchors.fill: parent
                             z: 10
                             enabled: false
@@ -595,7 +595,7 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Loader {
-                                    active: Festive.decorations
+                                    active: Festive.onFor("widgets")
                                     anchors.fill: parent
                                     z: -1
                                     enabled: false
@@ -614,13 +614,13 @@ Item {
                                     iconFont: root.nerdFont
                                     iconFontSize: Scaler.s(15)
                                     textColor: ThemeBackend.text
-                                    accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface2, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.35)) : ThemeBackend.surface2
+                                    accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface2, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.35)) : ThemeBackend.surface2
                                     bgOpacity: ThemeBackend.elementOpacity
                                     onClicked: root.closeNote()
                                 }
 
                                 Loader {
-                                    active: Festive.decorations
+                                    active: Festive.onFor("widgets")
                                     anchors.fill: parent
                                     z: 10
                                     enabled: false
@@ -766,7 +766,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             enabled: false
             z: 10

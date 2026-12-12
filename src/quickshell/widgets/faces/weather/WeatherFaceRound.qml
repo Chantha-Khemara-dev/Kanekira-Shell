@@ -74,7 +74,7 @@ Item {
     }
 
     property string formattedTemp: root.tempNumber + "°"
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     Rectangle {
         id: pillBackground
@@ -93,7 +93,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             enabled: false
             sourceComponent: Component {
@@ -194,7 +194,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         enabled: false
         z: 5

@@ -12,8 +12,8 @@ Item {
 
     readonly property var sr: el.ctx
     readonly property bool glass: el.variant === "glass"
-    readonly property bool christmasRunning: Festive.decorations && el.visible
-    readonly property color baseSurface: Festive.decorations
+    readonly property bool christmasRunning: Festive.onFor("lock") && el.visible
+    readonly property color baseSurface: Festive.onFor("lock")
         ? Qt.tint(Qt.lighter(ThemeBackend.surface0, 1.28), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16))
         : Qt.lighter(ThemeBackend.surface0, 1.28)
     readonly property color fieldColor: el.glass
@@ -21,7 +21,7 @@ Item {
         : el.baseSurface
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("lock")
         anchors.fill: parent
         z: -1
         sourceComponent: WidgetControlGlow {
@@ -37,18 +37,18 @@ Item {
     PasswordInput {
         id: field
         anchors.fill: parent
-        lockBoxColor: Festive.decorations
+        lockBoxColor: Festive.onFor("lock")
             ? Qt.tint(Qt.lighter(ThemeBackend.surface0, 1.55), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.2))
             : Qt.lighter(ThemeBackend.surface0, 1.55)
         baseColor: el.fieldColor
         hoverColor: el.fieldColor
         focusColor: el.fieldColor
         activeColor: el.fieldColor
-        accentColor: Festive.decorations ? Festive.red : ThemeBackend.mauve
+        accentColor: Festive.onFor("lock") ? Festive.red : ThemeBackend.mauve
         textColor: ThemeBackend.text
         subTextColor: ThemeBackend.subtext0
-        errorColor: Festive.decorations ? Festive.red : ThemeBackend.red
-        busyColor: Festive.decorations ? Festive.gold : ThemeBackend.peach
+        errorColor: Festive.onFor("lock") ? Festive.red : ThemeBackend.red
+        busyColor: Festive.onFor("lock") ? Festive.gold : ThemeBackend.peach
         cornerRadius: ThemeBackend.borderRadius
         horizontalPadding: Scaler.s(12)
         fontFamily: ThemeBackend.fontFamily
@@ -122,7 +122,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("lock")
         anchors.fill: parent
         z: 10
         sourceComponent: LockPasswordChristmasDecor {

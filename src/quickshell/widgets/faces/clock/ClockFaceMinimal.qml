@@ -19,7 +19,7 @@ Item {
     property real maxAspect: 5.0
     property bool isRound: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     Text {
         id: timeText
@@ -47,7 +47,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 2
         sourceComponent: Component {

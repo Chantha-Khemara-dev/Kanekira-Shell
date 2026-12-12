@@ -12,7 +12,7 @@ Item {
 
     property bool previewMode: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property real minWidth: 50
     property real minHeight: 50
@@ -40,7 +40,7 @@ Item {
         rise: 0.25
         fall: 0.12
         maxLength: height * 0.92
-        color: Festive.decorations ? Festive.blue : ThemeBackend.mauve
+        color: Festive.onFor("widgets") ? Festive.blue : ThemeBackend.mauve
     }
 
     // Idle preview wave in Redactor when no audio is playing
@@ -62,13 +62,13 @@ Item {
                 height: Math.max(Scaler.s(8), idlePreviewCont.height * (0.18 + 0.7 * Math.pow(Math.sin((index / 47) * Math.PI), 1.2) * (0.55 + 0.45 * Math.cos(index * 0.5))))
                 radius: width / 2
                 anchors.bottom: parent.bottom
-                color: Festive.decorations ? Festive.blue : ThemeBackend.mauve
+                color: Festive.onFor("widgets") ? Festive.blue : ThemeBackend.mauve
             }
         }
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 5
         sourceComponent: VisualizerChristmasDecor {

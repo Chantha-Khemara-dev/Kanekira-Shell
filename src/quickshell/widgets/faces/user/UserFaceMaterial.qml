@@ -25,7 +25,7 @@ Item {
     property real minAspect: 0.8
     property real maxAspect: 3.2
     property bool isRound: false
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     // Per-widget Liquid Glass: when the enclosing widget host forces liquid
     // on, this face's opaque panel must yield so the host glass shows on the
@@ -137,11 +137,11 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     color: Qt.alpha(ThemeBackend.mauve, 0.16)
-                    visible: !Festive.decorations
+                    visible: !Festive.onFor("widgets")
                 }
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     sourceComponent: Rectangle {
                         gradient: Gradient {
@@ -158,7 +158,7 @@ Item {
                 }
 
                 Loader {
-                    active: Festive.decorations
+                    active: Festive.onFor("widgets")
                     anchors.fill: parent
                     sourceComponent: WidgetSnowDrift {
                         u: root.k
@@ -175,7 +175,7 @@ Item {
 
             QtObject {
                 id: decorCard
-                property color accentColor: Festive.decorations ? Festive.green : ThemeBackend.mauve
+                property color accentColor: Festive.onFor("widgets") ? Festive.green : ThemeBackend.mauve
                 property real contentTopPad: 0
                 property bool showIcon: false
                 property bool decorActive: root.visible
@@ -198,8 +198,8 @@ Item {
                     imageRadius: width / 2
                     source: SystemInfo.avatarPath !== "" ? "file://" + SystemInfo.avatarPath : ""
                     backgroundColor: SystemInfo.avatarPath === "" ? ThemeBackend.surface1 : "transparent"
-                    borderColor: Festive.decorations ? Qt.alpha(Festive.gold, 0.8) : Qt.alpha(ThemeBackend.text, 0.18)
-                    borderWidth: Festive.decorations ? Math.max(1.5, root.u(2)) : 1
+                    borderColor: Festive.onFor("widgets") ? Qt.alpha(Festive.gold, 0.8) : Qt.alpha(ThemeBackend.text, 0.18)
+                    borderWidth: Festive.onFor("widgets") ? Math.max(1.5, root.u(2)) : 1
 
                     Text {
                         anchors.centerIn: parent
@@ -286,7 +286,7 @@ Item {
                 iconFontSize: root.u(13)
                 buttonText: I18n.t("widgets.user.lock", "Lock")
                 textFontSize: root.u(13)
-                accentColor: Qt.tint(ThemeBackend.text, Qt.alpha(Festive.decorations ? Festive.red : ThemeBackend.mauve, Festive.decorations ? 0.2 : 0.12))
+                accentColor: Qt.tint(ThemeBackend.text, Qt.alpha(Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve, Festive.onFor("widgets") ? 0.2 : 0.12))
                 textColor: ThemeBackend.onColor(accentColor)
                 onClicked: Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/lock.sh"])
             }
@@ -312,7 +312,7 @@ Item {
                 buttonIcon: "󰑓"
                 buttonText: ""
                 iconFontSize: root.u(14)
-                accentColor: Festive.decorations ? Festive.gold : ThemeBackend.blue
+                accentColor: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.blue
                 baseColor: ThemeBackend.surface1
                 hoverColor: powerButton.hoverColor
                 bgOpacity: ThemeBackend.elementOpacity
@@ -340,7 +340,7 @@ Item {
                 buttonIcon: "\uf011"
                 buttonText: ""
                 iconFontSize: root.u(14)
-                accentColor: Festive.decorations ? Festive.red : ThemeBackend.red
+                accentColor: Festive.onFor("widgets") ? Festive.red : ThemeBackend.red
                 baseColor: ThemeBackend.surface1
                 hoverColor: ThemeBackend.surface2 !== undefined ? ThemeBackend.surface2 : Qt.lighter(ThemeBackend.surface1, 1.12)
                 bgOpacity: ThemeBackend.elementOpacity
@@ -362,7 +362,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 20
         sourceComponent: UserChristmasDecor {
@@ -372,7 +372,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         x: avatar.x
         y: avatar.y
         width: avatar.width

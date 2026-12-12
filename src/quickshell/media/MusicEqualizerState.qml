@@ -70,7 +70,7 @@ MusicPlayerState {
         }
     }
 
-    property color eqAccentColor: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+    property color eqAccentColor: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
     property string accumulatedEqOut: ""
     property real lastEqUpdate: 0
 

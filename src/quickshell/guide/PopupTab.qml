@@ -19,7 +19,24 @@ GuideTab {
         "brightnessPopupStyle": "native",
         "musicPopupStyle": "native",
         "calendarPopupStyle": "native",
-        "airpodsPopupStyle": "native"
+        "airpodsPopupStyle": "native",
+        "christmasCalendar": true,
+        "christmasVolume": true,
+        "christmasBrightness": true,
+        "christmasNetwork": true,
+        "christmasMusic": true,
+        "christmasAirpods": true,
+        "christmasOsd": true,
+        "christmasDock": true,
+        "christmasClipboard": true,
+        "christmasLauncher": true,
+        "christmasWidgets": true,
+        "christmasSidebar": true,
+        "christmasSyspanel": true,
+        "christmasQuickactions": true,
+        "christmasLock": true,
+        "christmasNotifications": true,
+        "christmasWallpaper": true
     })
 
     property real popupScale: {
@@ -40,6 +57,61 @@ GuideTab {
     property string musicPopupStyle: String(generalSettings.musicPopupStyle || "native")
     property string calendarPopupStyle: String(generalSettings.calendarPopupStyle || "native")
     property string airpodsPopupStyle: String(generalSettings.airpodsPopupStyle || "native")
+
+    property int cfgRev: 0
+
+    Connections {
+        target: typeof Config !== "undefined" ? Config : null
+        ignoreUnknownSignals: true
+        function onSettingsChanged() { popupTabRoot.cfgRev++; }
+        function onSettingsLoaded() { popupTabRoot.cfgRev++; }
+        function onRawSettingsChanged() { popupTabRoot.cfgRev++; }
+    }
+
+    readonly property bool christmasMasterOn: {
+        let _ = popupTabRoot.cfgRev;
+        if (typeof Config === "undefined" || !Config) return false;
+        let theme = Config.getSetting("theme", {}) || {};
+        return theme.christmasDecorations === true;
+    }
+
+    property bool christmasCalendar: generalSettings.christmasCalendar !== undefined ? Boolean(generalSettings.christmasCalendar) : true
+    property bool christmasVolume: generalSettings.christmasVolume !== undefined ? Boolean(generalSettings.christmasVolume) : true
+    property bool christmasBrightness: generalSettings.christmasBrightness !== undefined ? Boolean(generalSettings.christmasBrightness) : true
+    property bool christmasNetwork: generalSettings.christmasNetwork !== undefined ? Boolean(generalSettings.christmasNetwork) : true
+    property bool christmasMusic: generalSettings.christmasMusic !== undefined ? Boolean(generalSettings.christmasMusic) : true
+    property bool christmasAirpods: generalSettings.christmasAirpods !== undefined ? Boolean(generalSettings.christmasAirpods) : true
+    property bool christmasOsd: generalSettings.christmasOsd !== undefined ? Boolean(generalSettings.christmasOsd) : true
+    property bool christmasDock: generalSettings.christmasDock !== undefined ? Boolean(generalSettings.christmasDock) : true
+    property bool christmasClipboard: generalSettings.christmasClipboard !== undefined ? Boolean(generalSettings.christmasClipboard) : true
+    property bool christmasLauncher: generalSettings.christmasLauncher !== undefined ? Boolean(generalSettings.christmasLauncher) : true
+    property bool christmasWidgets: generalSettings.christmasWidgets !== undefined ? Boolean(generalSettings.christmasWidgets) : true
+    property bool christmasSidebar: generalSettings.christmasSidebar !== undefined ? Boolean(generalSettings.christmasSidebar) : true
+    property bool christmasSyspanel: generalSettings.christmasSyspanel !== undefined ? Boolean(generalSettings.christmasSyspanel) : true
+    property bool christmasQuickactions: generalSettings.christmasQuickactions !== undefined ? Boolean(generalSettings.christmasQuickactions) : true
+    property bool christmasLock: generalSettings.christmasLock !== undefined ? Boolean(generalSettings.christmasLock) : true
+    property bool christmasNotifications: generalSettings.christmasNotifications !== undefined ? Boolean(generalSettings.christmasNotifications) : true
+    property bool christmasWallpaper: generalSettings.christmasWallpaper !== undefined ? Boolean(generalSettings.christmasWallpaper) : true
+
+    readonly property var christmasAreas: [
+        { area: "calendar", key: "christmasCalendar", icon: "󰃭", title: "Calendar", description: "Christmas decorations on the Calendar popup", keywords: "christmas decor festive calendar popup" },
+        { area: "volume", key: "christmasVolume", icon: "󰕾", title: "Volume", description: "Christmas decorations on the Volume popup", keywords: "christmas decor festive volume audio popup" },
+        { area: "brightness", key: "christmasBrightness", icon: "󰃠", title: "Brightness", description: "Christmas decorations on the Brightness popup", keywords: "christmas decor festive brightness display popup" },
+        { area: "network", key: "christmasNetwork", icon: "󰤨", title: "Wi-Fi / Network", description: "Christmas decorations on the Wi-Fi / Network popup", keywords: "christmas decor festive wifi network bluetooth popup" },
+        { area: "music", key: "christmasMusic", icon: "󰎈", title: "Music", description: "Christmas decorations on the Music popup", keywords: "christmas decor festive music media player popup" },
+        { area: "airpods", key: "christmasAirpods", icon: "󱡏", title: "AirPods", description: "Christmas decorations on the AirPods popup", keywords: "christmas decor festive airpods headphones popup" },
+        { area: "osd", key: "christmasOsd", icon: "󰂹", title: "On-Screen Display", description: "Christmas decorations on the On-Screen Display", keywords: "christmas decor festive osd overlay" },
+        { area: "dock", key: "christmasDock", icon: "󰘔", title: "Dock", description: "Christmas decorations on the Dock", keywords: "christmas decor festive dock" },
+        { area: "clipboard", key: "christmasClipboard", icon: "󰅌", title: "Clipboard", description: "Christmas decorations on the Clipboard", keywords: "christmas decor festive clipboard" },
+        { area: "launcher", key: "christmasLauncher", icon: "󰵆", title: "Launcher", description: "Christmas decorations on the Launcher", keywords: "christmas decor festive launcher app menu" },
+        { area: "widgets", key: "christmasWidgets", icon: "󰧑", title: "Sidebar Widgets", description: "Christmas decorations on the Sidebar Widgets", keywords: "christmas decor festive sidebar widgets" },
+        { area: "sidebar", key: "christmasSidebar", icon: "󰕮", title: "Left Sidebar", description: "Christmas decorations on the Left Sidebar", keywords: "christmas decor festive left sidebar" },
+        { area: "syspanel", key: "christmasSyspanel", icon: "󰒓", title: "System Panel", description: "Christmas decorations on the System Panel", keywords: "christmas decor festive system panel syspanel" },
+        { area: "quickactions", key: "christmasQuickactions", icon: "󰡙", title: "Quick Actions", description: "Christmas decorations on the Quick Actions", keywords: "christmas decor festive quick actions" },
+        { area: "lock", key: "christmasLock", icon: "󰌾", title: "Lock Screen", description: "Christmas decorations on the Lock Screen", keywords: "christmas decor festive lock screen" },
+        { area: "notifications", key: "christmasNotifications", icon: "󰂚", title: "Notifications", description: "Christmas decorations on Notifications", keywords: "christmas decor festive notifications" },
+        { area: "wallpaper", key: "christmasWallpaper", icon: "󰸉", title: "Wallpaper Picker", description: "Christmas decorations on the Wallpaper Picker", keywords: "christmas decor festive wallpaper picker" }
+    ]
 
     property var generalSettings: Config.getSetting("general", defaultPopupSettings)
 
@@ -64,6 +136,10 @@ GuideTab {
         current.musicPopupStyle = popupTabRoot.musicPopupStyle;
         current.calendarPopupStyle = popupTabRoot.calendarPopupStyle;
         current.airpodsPopupStyle = popupTabRoot.airpodsPopupStyle;
+        for (let i = 0; i < popupTabRoot.christmasAreas.length; i++) {
+            let k = popupTabRoot.christmasAreas[i].key;
+            current[k] = popupTabRoot[k];
+        }
         Config.setSetting("general", current);
     }
 
@@ -508,6 +584,61 @@ GuideTab {
                     onStylePicked: function(s) {
                         popupTabRoot.airpodsPopupStyle = s;
                         popupTabRoot.updateGeneralSettings();
+                    }
+                }
+            }
+
+            Text {
+                Layout.leftMargin: rootObj.s(6)
+                Layout.topMargin: rootObj.s(4)
+                text: "Christmas Decor"
+                font.pixelSize: rootObj.s(13)
+                font.weight: Font.Bold
+                color: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+            }
+
+            Text {
+                visible: !popupTabRoot.christmasMasterOn
+                Layout.fillWidth: true
+                Layout.leftMargin: rootObj.s(6)
+                Layout.rightMargin: rootObj.s(6)
+                wrapMode: Text.WordWrap
+                text: "Enable Christmas decorations in Settings > Theme first. These toggles choose where they appear."
+                font.pixelSize: rootObj.s(11)
+                color: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.subtext0
+            }
+
+            SettingsBlob {
+                enabled: popupTabRoot.christmasMasterOn
+                opacity: popupTabRoot.christmasMasterOn ? 1.0 : 0.45
+
+                Repeater {
+                    model: popupTabRoot.christmasAreas
+
+                    delegate: SettingsRow {
+                        id: christmasAreaRow
+                        required property var modelData
+                        readonly property bool areaEnabled: Boolean(popupTabRoot[modelData.key])
+
+                        rootObj: popupTabRoot.rootObj
+                        settingId: "general_" + modelData.key
+                        searchKeywords: modelData.keywords
+                        icon: modelData.icon
+                        title: modelData.title
+                        description: modelData.description
+
+                        Toggle {
+                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            checked: christmasAreaRow.areaEnabled
+                            accentColor: popupTabRoot.isBrutal ? ThemeBackend.brutalYellow : ThemeBackend.mauve
+                            baseColor: popupTabRoot.isBrutal ? ThemeBackend.brutalCream : ThemeBackend.surface1
+                            handleColor: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.crust
+                            handleOffColor: popupTabRoot.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.text
+                            onToggled: function(c) {
+                                popupTabRoot[christmasAreaRow.modelData.key] = c;
+                                popupTabRoot.updateGeneralSettings();
+                            }
+                        }
                     }
                 }
             }

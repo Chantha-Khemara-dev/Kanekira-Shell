@@ -264,7 +264,7 @@ Item {
             anchors.centerIn: parent
             z: 5
             scale: btnShape.scale
-            active: Festive.decorations && dockWindow.dockChristmasDecor && !dockWindow.dockBackground
+            active: Festive.onFor("dock") && dockWindow.dockChristmasDecor && !dockWindow.dockBackground
             sourceComponent: Component {
                 TrayChristmasDecor {
                     readonly property real iconPx: Math.max(16, dockButton.btnSize - 2 * dockWindow.s(Math.round(dockWindow.dockElementSize * 0.14)))
@@ -276,7 +276,7 @@ Item {
                     kind: kinds[safeIdx]
                     tint: tints[safeIdx]
                     seed: safeIdx + 1
-                    running: Festive.decorations && dockWindow.visible && dockContainer.revealProgress > 0.01
+                    running: Festive.onFor("dock") && dockWindow.visible && dockContainer.revealProgress > 0.01
                     hovered: btnMa.containsMouse
                 }
             }

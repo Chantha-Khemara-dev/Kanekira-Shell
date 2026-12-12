@@ -75,13 +75,13 @@ ColumnLayout {
                 currentIndex: root.currentPlayerIndex
                 fontPixelSize: root.s(11.5)
                 iconSize: root.s(12)
-                accentColor: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+                accentColor: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
                 baseColor: Qt.alpha(ThemeBackend.surface0 || "#313244", ThemeBackend.elementOpacity)
                 hoverColor: ThemeBackend.surface1 || "#45475a"
                 dropdownColor: ThemeBackend.surface0
                 borderColor: Qt.alpha(ThemeBackend.surface2 || "#585b70", 0.6)
                 textColor: ThemeBackend.text || "#cdd6f4"
-                activeTextColor: Festive.decorations ? Festive.cream : (ThemeBackend.crust || "#11111b")
+                activeTextColor: Festive.onFor("music") ? Festive.cream : (ThemeBackend.crust || "#11111b")
                 onValueChanged: (index, value) => {
                     root.selectPlayerByIndex(index);
                 }
@@ -119,7 +119,7 @@ ColumnLayout {
             readonly property real su: progBar.handleSize > 0 ? progBar.handleSize / 17 : 1
 
             Loader {
-                active: Festive.decorations
+                active: Festive.onFor("music")
                 x: progBar.progressX - width / 2
                 y: progBar.cy - height / 2
                 width: 56 * progBarSlot.su
@@ -144,8 +144,8 @@ ColumnLayout {
                 to: root.targetPlayer ? root.targetPlayer.length : 100.0
                 value: root.currentLivePosition
                 playing: root.targetPlayer ? root.targetPlayer.isPlaying : false
-                waveColor: Festive.decorations ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
-                handleHoverColor: Festive.decorations ? Qt.lighter(Festive.red, 1.15) : Qt.lighter(waveColor, 1.15)
+                waveColor: Festive.onFor("music") ? Festive.green : (ThemeBackend.mauve || "#cba6f7")
+                handleHoverColor: Festive.onFor("music") ? Qt.lighter(Festive.red, 1.15) : Qt.lighter(waveColor, 1.15)
 
                 property bool seekPending: false
 
@@ -177,7 +177,7 @@ ColumnLayout {
 
             Loader {
                 anchors.fill: progBar
-                active: Festive.decorations
+                active: Festive.onFor("music")
                 sourceComponent: Component {
                     MusicSeekChristmasDecor {
                         cy: progBar.cy
@@ -240,7 +240,7 @@ ColumnLayout {
             readonly property bool isPlaying: Boolean(root.targetPlayer && root.targetPlayer.isPlaying)
 
             Loader {
-                active: Festive.decorations
+                active: Festive.onFor("music")
                 anchors.centerIn: playPauseBtn
                 width: playPauseBtn.width + 40 * playPauseSlot.cu
                 height: playPauseBtn.height + 40 * playPauseSlot.cu
@@ -262,11 +262,11 @@ ColumnLayout {
                 cornerRadius: ThemeBackend.borderRadius
                 buttonIcon: playPauseSlot.isPlaying ? "󰏤" : "󰐊"
                 iconFontSize: root.s(15)
-                accentColor: Festive.decorations
+                accentColor: Festive.onFor("music")
                     ? (playPauseSlot.isPlaying ? Festive.green : Qt.darker(Festive.red, 1.7))
                     : (ThemeBackend.surface0 || "#313244")
                 bgOpacity: ThemeBackend.liquidGlass ? 1.0 : ThemeBackend.elementOpacity
-                textColor: Festive.decorations
+                textColor: Festive.onFor("music")
                     ? (ThemeBackend.liquidGlass
                         ? (isHoveredOrHighlighted ? Festive.gold : ThemeBackend.text)
                         : (isHoveredOrHighlighted ? Festive.gold : Festive.cream))
@@ -276,7 +276,7 @@ ColumnLayout {
 
             Loader {
                 anchors.fill: playPauseBtn
-                active: Festive.decorations
+                active: Festive.onFor("music")
                 sourceComponent: Component {
                     MusicPlayChristmasDecor {
                         cornerRadius: playPauseBtn.cornerRadius

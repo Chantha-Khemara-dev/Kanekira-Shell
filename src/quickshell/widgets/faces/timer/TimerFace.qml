@@ -55,7 +55,7 @@ Item {
 
     readonly property real baseW: Scaler.s(360)
     readonly property real baseH: Scaler.s(280)
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     Item {
         id: stage
@@ -67,7 +67,7 @@ Item {
         y: (parent.height - height * scale) / 2
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: -1
             enabled: false
@@ -87,7 +87,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 10
             enabled: false

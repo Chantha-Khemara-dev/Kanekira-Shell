@@ -10,11 +10,11 @@ Item {
     property var ctx: null
 
     readonly property bool plain: el.variant === "plain"
-    readonly property bool christmasRunning: Festive.decorations && el.visible
+    readonly property bool christmasRunning: Festive.onFor("lock") && el.visible
     readonly property string userName: el.ctx ? el.ctx.currentUser : (SystemInfo.username !== "" ? SystemInfo.username : I18n.t("lock.default_user"))
 
     Loader {
-        active: Festive.decorations && !el.plain
+        active: Festive.onFor("lock") && !el.plain
         anchors.fill: parent
         z: -1
         sourceComponent: WidgetControlGlow {
@@ -37,7 +37,7 @@ Item {
         textFontSize: Scaler.s(13)
         accentColor: el.plain
             ? "transparent"
-            : (Festive.decorations
+            : (Festive.onFor("lock")
                 ? Qt.tint(Qt.lighter(ThemeBackend.surface0, 1.28), Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.18))
                 : Qt.lighter(ThemeBackend.surface0, 1.28))
         textColor: ThemeBackend.text
@@ -45,7 +45,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("lock")
         anchors.fill: parent
         z: 10
         sourceComponent: LockPillChristmasDecor {

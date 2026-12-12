@@ -18,9 +18,9 @@ Item {
     property real maxAspect: 2.8
     property bool isRound: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
     readonly property bool isStacked: (width / height) < 1.25
-    readonly property color hourColor: Festive.decorations ? Festive.red : ThemeBackend.mauve
+    readonly property color hourColor: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
     readonly property color minuteColor: ThemeBackend.text
     readonly property color dateColor: ThemeBackend.subtext0
     readonly property string stackedDateText: root.meridiemText !== "" ? root.meridiemText + "  ·  " + root.dateText : root.dateText
@@ -132,7 +132,7 @@ Item {
             font.pixelSize: Scaler.s(150)
 
             HourHatOverlay {
-                active: Festive.decorations && root.isStacked
+                active: Festive.onFor("widgets") && root.isStacked
                 targetText: stackedHours
                 rightSide: I18n.rtl
             }
@@ -172,7 +172,7 @@ Item {
                 font.pixelSize: Scaler.s(120)
 
                 HourHatOverlay {
-                    active: Festive.decorations && !root.isStacked && !I18n.rtl
+                    active: Festive.onFor("widgets") && !root.isStacked && !I18n.rtl
                     targetText: wideHours
                     rightSide: false
                 }
@@ -192,7 +192,7 @@ Item {
                 font.pixelSize: Scaler.s(120)
 
                 HourHatOverlay {
-                    active: Festive.decorations && !root.isStacked && I18n.rtl
+                    active: Festive.onFor("widgets") && !root.isStacked && I18n.rtl
                     targetText: wideMinutes
                     rightSide: true
                 }
@@ -219,7 +219,7 @@ Item {
     }
 
     Loader {
-        active: Festive.decorations
+        active: Festive.onFor("widgets")
         anchors.fill: parent
         z: 2
         sourceComponent: Component {

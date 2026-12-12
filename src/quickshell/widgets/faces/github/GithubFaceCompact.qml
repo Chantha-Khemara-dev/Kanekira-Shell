@@ -49,8 +49,8 @@ Item {
     property real maxAspect: 1.95
     property bool isRound: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
-    readonly property color accentColor: Festive.decorations ? Festive.green : ThemeBackend.green
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
+    readonly property color accentColor: Festive.onFor("widgets") ? Festive.green : ThemeBackend.green
     readonly property int ctrlHeight: Math.round(Scaler.s(30))
     readonly property int ctrlRadius: Math.round(ThemeBackend.borderRadius > 0 ? Math.min(ThemeBackend.borderRadius, Scaler.s(6)) : Scaler.s(6))
 
@@ -200,7 +200,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             opacity: root.surfaceOpacity
             anchors.fill: parent
             z: 0
@@ -293,7 +293,7 @@ Item {
                     Layout.preferredHeight: root.ctrlHeight
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: -1
                         sourceComponent: WidgetControlGlow {
@@ -310,9 +310,9 @@ Item {
                         cornerRadius: root.ctrlRadius
                         buttonIcon: "󰑓"
                         iconFontSize: Math.round(Scaler.s(14))
-                        accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : ThemeBackend.surface1
+                        accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.red.r, Festive.red.g, Festive.red.b, 0.28)) : ThemeBackend.surface1
                         bgOpacity: ThemeBackend.elementOpacity
-                        textColor: Festive.decorations ? Festive.gold : ThemeBackend.subtext0
+                        textColor: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.subtext0
 
                         onClicked: {
                             if (githubData.username !== "") {
@@ -322,7 +322,7 @@ Item {
                     }
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: 10
                         sourceComponent: WidgetControlOver {
@@ -455,8 +455,8 @@ Item {
                                             height: root.cellSize
                                             radius: Math.max(2, Math.min(Math.round(Scaler.s(4)), Math.round(root.cellSize * 0.22)))
                                             color: cellBox.dayObj === null ? "transparent" : githubData.getColorForLevel(cellBox.dayObj.level)
-                                            border.width: (Festive.decorations && cellBox.dayObj && cellBox.dayObj.level >= 4) ? Math.max(1, Math.round(Scaler.s(1))) : 0
-                                            border.color: Festive.decorations ? Qt.alpha(Festive.gold, 0.85) : "transparent"
+                                            border.width: (Festive.onFor("widgets") && cellBox.dayObj && cellBox.dayObj.level >= 4) ? Math.max(1, Math.round(Scaler.s(1))) : 0
+                                            border.color: Festive.onFor("widgets") ? Qt.alpha(Festive.gold, 0.85) : "transparent"
                                         }
                                     }
                                 }
@@ -507,7 +507,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 20
             sourceComponent: GithubChristmasDecor {

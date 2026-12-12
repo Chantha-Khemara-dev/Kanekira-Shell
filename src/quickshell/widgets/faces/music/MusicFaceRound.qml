@@ -15,7 +15,7 @@ Item {
 
     property bool previewMode: false
 
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     property real minWidth: 150
     property real minHeight: 150
@@ -76,7 +76,7 @@ Item {
             width: (root.artRadius * 2) + (root.maxBarHeight * 2.0)
             height: width
             radius: width / 2
-            color: Festive.decorations ? Festive.red : ThemeBackend.mauve
+            color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
             opacity: (root.isMediaActive && MprisController.isPlaying) ? (0.005 + (root.bassLevel * 0.035)) : 0.0
             scale: 0.985 + (root.bassLevel * 0.0375)
 
@@ -101,7 +101,7 @@ Item {
             width: (root.artRadius * 2) + (root.maxBarHeight * 1.35)
             height: width
             radius: width / 2
-            color: Festive.decorations ? Festive.gold : ThemeBackend.mauve
+            color: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.mauve
             opacity: (root.isMediaActive && MprisController.isPlaying) ? (0.01 + (root.kickLevel * 0.055)) : 0.0
             scale: 0.992 + (root.kickLevel * 0.02625)
 
@@ -140,7 +140,7 @@ Item {
             opacityBase: 0.4
             opacityRange: 0.6
             tintStrength: 0.45
-            color: Festive.decorations ? Festive.red : ThemeBackend.mauve
+            color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
         }
 
         Item {
@@ -188,7 +188,7 @@ Item {
                 radius: width / 2
                 color: ThemeBackend.surface1
                 border.width: discContainer.borderWidth
-                border.color: (root.isMediaActive && MprisController.isPlaying) ? (Festive.decorations ? Festive.gold : (ThemeBackend.mauve || "#cba6f7")) : (ThemeBackend.overlay0 || "#6c7086")
+                border.color: (root.isMediaActive && MprisController.isPlaying) ? (Festive.onFor("widgets") ? Festive.gold : (ThemeBackend.mauve || "#cba6f7")) : (ThemeBackend.overlay0 || "#6c7086")
                 Behavior on border.color { ColorAnimation { duration: 500 } }
 
                 NumberAnimation on rotation {
@@ -318,7 +318,7 @@ Item {
             }
 
             Loader {
-                active: Festive.decorations
+                active: Festive.onFor("widgets")
                 anchors.fill: parent
                 z: 10
                 sourceComponent: MusicRoundChristmasDecor {

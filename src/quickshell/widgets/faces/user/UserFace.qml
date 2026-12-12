@@ -47,7 +47,7 @@ Item {
     property real minAspect: 1.2
     property real maxAspect: 2.8
     property bool isRound: false
-    readonly property bool christmasRunning: Festive.decorations && root.visible
+    readonly property bool christmasRunning: Festive.onFor("widgets") && root.visible
 
     Rectangle {
         id: cardBg
@@ -63,7 +63,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 0
             sourceComponent: Rectangle {
@@ -110,7 +110,7 @@ Item {
                     }
 
                     Loader {
-                        active: Festive.decorations
+                        active: Festive.onFor("widgets")
                         anchors.fill: parent
                         z: 10
                         sourceComponent: Item {
@@ -153,7 +153,7 @@ Item {
                         Layout.preferredHeight: Scaler.s(32)
 
                         Loader {
-                            active: Festive.decorations
+                            active: Festive.onFor("widgets")
                             anchors.fill: parent
                             z: -1
                             sourceComponent: WidgetControlGlow {
@@ -172,9 +172,9 @@ Item {
                             iconFontSize: Scaler.s(15)
                             buttonText: "Lock"
                             textFontSize: Scaler.s(12)
-                            accentColor: Festive.decorations ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.22)) : ThemeBackend.surface1
+                            accentColor: Festive.onFor("widgets") ? Qt.tint(ThemeBackend.surface1, Qt.rgba(Festive.gold.r, Festive.gold.g, Festive.gold.b, 0.22)) : ThemeBackend.surface1
                             bgOpacity: root.hostLiquidForced ? 0.4 : ThemeBackend.elementOpacity
-                            textColor: Festive.decorations ? Festive.gold : ThemeBackend.mauve
+                            textColor: Festive.onFor("widgets") ? Festive.gold : ThemeBackend.mauve
 
                             onClicked: {
                                 Quickshell.execDetached(["bash", Caching.serpantinumDir + "/scripts/lock.sh"]);
@@ -182,7 +182,7 @@ Item {
                         }
 
                         Loader {
-                            active: Festive.decorations
+                            active: Festive.onFor("widgets")
                             anchors.fill: parent
                             z: 10
                             sourceComponent: WidgetControlOver {
@@ -219,7 +219,7 @@ Item {
                         buttonIcon: modelData.icon
                         buttonText: ""
                         iconFontSize: Scaler.s(16)
-                        accentColor: Festive.decorations
+                        accentColor: Festive.onFor("widgets")
                             ? (modelData.cmd === "sleep" ? Festive.blue : (modelData.cmd === "reboot" ? Festive.gold : Festive.red))
                             : modelData.color
                         baseColor: ThemeBackend.surface1
@@ -248,7 +248,7 @@ Item {
         }
 
         Loader {
-            active: Festive.decorations
+            active: Festive.onFor("widgets")
             anchors.fill: parent
             z: 20
             sourceComponent: UserChristmasDecor {

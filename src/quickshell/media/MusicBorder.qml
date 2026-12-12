@@ -10,7 +10,7 @@ Item {
     property alias maskRectOuter: borderProxy
     property alias chargeAnim: chargeAnim
 
-    readonly property bool borderActive: root.active && !ThemeBackend.liquidGlass && !Festive.decorations
+    readonly property bool borderActive: root.active && !ThemeBackend.liquidGlass && !Festive.onFor("music")
 
     anchors.fill: parent
     visible: !ThemeBackend.liquidGlass

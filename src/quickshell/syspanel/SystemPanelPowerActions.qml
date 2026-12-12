@@ -166,7 +166,7 @@ RowLayout {
 
             Loader {
                 anchors.fill: parent
-                active: Festive.decorations
+                active: Festive.onFor("syspanel")
                 sourceComponent: Component {
                     SystemPanelPowerChristmasDecor {
                         panel: root.panel
