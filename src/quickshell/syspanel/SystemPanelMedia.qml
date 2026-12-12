@@ -71,7 +71,8 @@ Rectangle {
         tintAmount: 0.24
     }
 
-    // Full-bleed artwork behind Bento song card
+    // Blurred glass backdrop: same artwork enlarged + blurred to fill the
+    // whole card, so the sharp complete artwork blends seamlessly into it
     Image {
         id: mediaBackdrop
         anchors.fill: parent
@@ -80,12 +81,24 @@ Rectangle {
         asynchronous: true
         visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
         opacity: 1.0
-        layer.enabled: false
+        layer.enabled: visible
         layer.effect: MultiEffect {
-            blurEnabled: false
-            blur: 0.72
+            blurEnabled: true
+            blur: 1.0
             blurMax: 32
         }
+    }
+
+    // Sharp complete artwork (uncropped, as original) centred over the backdrop
+    Image {
+        id: mediaArtSharp
+        anchors.centerIn: parent
+        width: parent.height
+        height: parent.height
+        source: mediaCard.resolvedArtUrl
+        fillMode: Image.PreserveAspectFit
+        asynchronous: true
+        visible: mediaBackdrop.visible
     }
 
     // Dark scrim over full-bleed artwork in Bento mode for readable white overlay text
@@ -95,7 +108,7 @@ Rectangle {
         radius: mediaCard.radius
         clip: true
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "transparent" }
+            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.22) }
             GradientStop { position: 0.45; color: Qt.rgba(0, 0, 0, 0.35) }
             GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.72) }
         }
