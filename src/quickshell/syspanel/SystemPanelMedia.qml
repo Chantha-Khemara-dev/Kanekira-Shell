@@ -73,9 +73,15 @@ Rectangle {
 
     // Blurred glass backdrop: same artwork enlarged + blurred to fill the
     // whole card, so the sharp complete artwork blends seamlessly into it
+    Item {
+        anchors.fill: parent
+        clip: true
+
     Image {
         id: mediaBackdrop
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: parent.width * 1.35
+        height: parent.height * 1.35
         source: mediaCard.resolvedArtUrl
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -89,6 +95,7 @@ Rectangle {
             brightness: 0.16
             saturation: 0.28
         }
+    }
     }
 
     // Subtle light sheen over blurred backdrop so dark art retains depth
@@ -187,7 +194,7 @@ Rectangle {
                             id: mediaArtSharp
                             anchors.fill: parent
                             source: mediaCard.resolvedArtUrl
-                            fillMode: Image.PreserveAspectFit
+                            fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                         }
                     }
