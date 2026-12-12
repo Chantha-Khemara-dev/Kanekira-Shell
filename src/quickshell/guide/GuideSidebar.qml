@@ -937,63 +937,6 @@ Rectangle {
             }
         }
 
-        // ── Bottom UI Switcher Button (ប្ដូរ UI ទាំងអស់ទៅមក) ──
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.preferredHeight: popup.compact ? popup.s(34) : popup.s(36)
-            radius: sidebar.brutalUiEnabled ? popup.s(8) : popup.s(11)
-            color: sidebar.brutalUiEnabled
-                ? (bottomUiMa.containsMouse ? Qt.lighter(sidebar.brutalYellow, 1.05) : sidebar.brutalYellow)
-                : (bottomUiMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.22) : Qt.alpha(ThemeBackend.surface0, 0.85))
-            border.width: sidebar.brutalUiEnabled ? 2 : 1
-            border.color: sidebar.brutalUiEnabled
-                ? sidebar.brutalInk
-                : (bottomUiMa.containsMouse ? Qt.alpha(ThemeBackend.mauve, 0.55) : ThemeBackend.subtleBorder(0.12))
-            Behavior on color { ColorAnimation { duration: 120 } }
-
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: popup.compact ? 0 : popup.s(10)
-                anchors.rightMargin: popup.compact ? 0 : popup.s(10)
-                spacing: popup.s(8)
-
-                Text {
-                    Layout.alignment: Qt.AlignVCenter | (popup.compact ? Qt.AlignHCenter : Qt.AlignLeft)
-                    text: "󰏘"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: popup.s(14)
-                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.mauve
-                }
-
-                Text {
-                    visible: !popup.compact
-                    Layout.fillWidth: true
-                    text: sidebar.brutalUiEnabled ? "UI: Neo-Brutal (All)" : "UI: Standard (All)"
-                    font.family: ThemeBackend.fontFamily
-                    font.pixelSize: popup.s(11.5)
-                    font.weight: sidebar.brutalUiEnabled ? Font.Black : Font.DemiBold
-                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.text
-                    elide: Text.ElideRight
-                }
-
-                Text {
-                    visible: !popup.compact
-                    text: sidebar.brutalUiEnabled ? "󰕮" : "󰐕"
-                    font.family: ThemeBackend.iconFont
-                    font.pixelSize: popup.s(13)
-                    color: sidebar.brutalUiEnabled ? sidebar.brutalInk : ThemeBackend.subtext0
-                }
-            }
-
-            MouseArea {
-                id: bottomUiMa
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: sidebar.toggleBrutalUi()
-            }
-        }
-
         // ── Sleek Emerald Glass Update Banner ──
         Rectangle {
             visible: Updater.updateAvailable
