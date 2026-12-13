@@ -145,7 +145,7 @@ Rectangle {
         : Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.08), Math.max(0.88, ThemeBackend.elementOpacity)))
     border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 0
     border.color: ThemeBackend.brutalInk
-    layer.enabled: panel.isBrutal
+    layer.enabled: panel.isBrutal && visible && (panel.visible || panel.introContent > 0.001)
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowColor: ThemeBackend.brutalInk
@@ -596,7 +596,7 @@ Rectangle {
                     FluidWave {
                         id: batWave
                         anchors.fill: parent
-                        visible: bottomBox.expanded && bottomBox.activeTab === 2 && !panel.isDesktop && batCard.fillLevel > 0.001
+                        visible: (panel.visible || panel.introContent > 0.001) && bottomBox.expanded && bottomBox.activeTab === 2 && !panel.isDesktop && batCard.fillLevel > 0.001
                         property real wavePhase: 0.0
                         NumberAnimation on wavePhase {
                             running: batWave.visible && batCard.fillLevel > 0.0 && batCard.fillLevel < 1.0

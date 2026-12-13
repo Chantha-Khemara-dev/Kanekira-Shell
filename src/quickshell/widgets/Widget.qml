@@ -438,7 +438,7 @@ PanelWindow {
             color: "transparent"
             border.width: 3.5
             border.color: Qt.alpha(auraContainer.ringColor, 0.35)
-            layer.enabled: true
+            layer.enabled: auraContainer.opacity > 0.001
             layer.effect: MultiEffect {
                 blurEnabled: true
                 blur: 0.65

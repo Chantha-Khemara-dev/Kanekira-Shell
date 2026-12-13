@@ -408,7 +408,15 @@ ShellRoot {
                 // still stage has no live glass to feed. Skipping grabs then
                 // frees the GUI thread for dragging/resizing the cards.
                 property bool livePaused: false
-                readonly property bool grabLiveFrames: (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
+                readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
+                onGrabLiveFramesChanged: {
+                    if (!grabLiveFrames) {
+                        barWindow._liveGrabResultA = null;
+                        barWindow._liveGrabResultB = null;
+                        barWindow.liveFrameUrlA = "";
+                        barWindow.liveFrameUrlB = "";
+                    }
+                }
 
                 function grabLiveFrame() {
                     if (barWindow.width <= 0 || barWindow.height <= 0) return;
@@ -427,7 +435,7 @@ ShellRoot {
                                 // file so readers never decode a file
                                 // that is being overwritten.
                                 barWindow.publishLayerFrameA(result);
-                                if (Date.now() - barWindow._lastGcAt > 30000) {
+                                if (Date.now() - barWindow._lastGcAt > 3000) {
                                     barWindow._lastGcAt = Date.now();
                                     gc();
                                 }
@@ -444,7 +452,7 @@ ShellRoot {
                                 barWindow._liveGrabResultB = result;
                                 barWindow.liveFrameUrlB = result.url;
                                 barWindow.publishLayerFrameB(result);
-                                if (Date.now() - barWindow._lastGcAt > 30000) {
+                                if (Date.now() - barWindow._lastGcAt > 3000) {
                                     barWindow._lastGcAt = Date.now();
                                     gc();
                                 }
@@ -1116,8 +1124,8 @@ ShellRoot {
                             asynchronous: true
                             visible: barWindow.pathA !== ""
                             cache: false
-                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
-                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                            sourceSize.width: Math.ceil((parent.width > 0 ? parent.width : Screen.width) * (Screen.devicePixelRatio || 1))
+                            sourceSize.height: Math.ceil((parent.height > 0 ? parent.height : Screen.height) * (Screen.devicePixelRatio || 1))
                         }
 
                         Timer {
@@ -1194,8 +1202,8 @@ ShellRoot {
                             asynchronous: true
                             visible: barWindow.pathB !== ""
                             cache: false
-                            sourceSize.width: parent.width > 0 ? Math.ceil(parent.width * (Screen.devicePixelRatio || 1)) : 0
-                            sourceSize.height: parent.height > 0 ? Math.ceil(parent.height * (Screen.devicePixelRatio || 1)) : 0
+                            sourceSize.width: Math.ceil((parent.width > 0 ? parent.width : Screen.width) * (Screen.devicePixelRatio || 1))
+                            sourceSize.height: Math.ceil((parent.height > 0 ? parent.height : Screen.height) * (Screen.devicePixelRatio || 1))
                         }
 
                         Timer {

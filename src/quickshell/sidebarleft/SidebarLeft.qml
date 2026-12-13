@@ -264,7 +264,7 @@ PanelWindow {
     Timer {
         id: idleSidebarWarmup
         interval: 2200
-        running: !root.hasOpened
+        running: false
         repeat: false
         onTriggered: root.hasOpened = true
     }
@@ -376,6 +376,7 @@ PanelWindow {
         NumberAnimation { target: root; property: "introContent"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
         NumberAnimation { target: root; property: "introTabBar"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
         NumberAnimation { target: root; property: "introContentCard"; to: 0.0; duration: root.closeDuration; easing.type: root.closeEasingType }
+        onFinished: Qt.callLater(gc)
     }
 
     Item {
@@ -719,7 +720,7 @@ PanelWindow {
                         spacing: root.s(5)
 
                         Repeater {
-                            model: root.allTabs
+                            model: root.editingSidebarTabs ? root.allTabs : []
                             delegate: Rectangle {
                                 required property var modelData
                                 readonly property bool enabledTab: root.isSidebarTabEnabled(modelData.id)

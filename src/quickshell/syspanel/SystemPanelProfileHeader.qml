@@ -46,10 +46,10 @@ Rectangle {
 
     FileView {
         path: Caching.getCacheDir("wallpaper") + "/current_wallpaper.png"
+        preload: false
         watchChanges: true
         onFileChanged: {
             card.bannerRevision++;
-            reload();
         }
     }
 
@@ -61,7 +61,7 @@ Rectangle {
     border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 0
     border.color: ThemeBackend.brutalInk
     clip: true
-    layer.enabled: panel.isBrutal
+    layer.enabled: panel.isBrutal && (panel.visible || panel.introContent > 0.001)
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowColor: ThemeBackend.brutalInk
@@ -99,12 +99,12 @@ Rectangle {
             bottomLeftRadius: 0
             bottomRightRadius: 0
             visible: false
-            layer.enabled: true
+            layer.enabled: (panel.visible || panel.introContent > 0.001)
         }
 
         Item {
             anchors.fill: parent
-            layer.enabled: true
+            layer.enabled: (panel.visible || panel.introContent > 0.001)
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: bannerMask
@@ -276,13 +276,13 @@ Rectangle {
             anchors.margins: panel.s(2)
             radius: width / 2
             visible: false
-            layer.enabled: true
+            layer.enabled: (panel.visible || panel.introContent > 0.001)
         }
 
         Item {
             anchors.fill: parent
             anchors.margins: panel.s(2)
-            layer.enabled: true
+            layer.enabled: (panel.visible || panel.introContent > 0.001)
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: avatarMask

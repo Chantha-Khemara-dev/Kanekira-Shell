@@ -260,7 +260,7 @@ Item {
     }
 
     Connections {
-        target: root.backdrop
+        target: root.active ? root.backdrop : null
         ignoreUnknownSignals: true
         function onFrameChanged() { root.refresh(); }
     }

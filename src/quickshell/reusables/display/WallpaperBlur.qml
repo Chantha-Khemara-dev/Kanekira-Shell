@@ -519,6 +519,7 @@ Item {
 
     FileView {
         path: (root.active && !root.engine && !root.useSharedProvider && !root.useSharedBlur) ? root.snapshotPath : ""
+        preload: false
         watchChanges: true
         onFileChanged: root.revision++
     }
@@ -558,13 +559,14 @@ Item {
 
                                 property string shownSource: ""
                                 readonly property string wantedSource: root.needsOldLayer ? root.oldSource : ""
+                                onWantedSourceChanged: if (wantedSource === "") shownSource = ""
 
                                 Image {
                                     anchors.fill: parent
-                                    source: oldLayerItem.shownSource
+                                    source: root.needsOldLayer ? oldLayerItem.shownSource : ""
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
-                                    cache: true
+                                    cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: root.refreshTexture()
@@ -575,7 +577,7 @@ Item {
                                     source: oldLayerItem.wantedSource
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
-                                    cache: true
+                                    cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: {
@@ -603,7 +605,7 @@ Item {
                                     source: newLayerItem.shownSource
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
-                                    cache: true
+                                    cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: root.refreshTexture()
@@ -614,7 +616,7 @@ Item {
                                     source: newLayerItem.wantedSource
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
-                                    cache: true
+                                    cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: {
@@ -634,6 +636,7 @@ Item {
                     anchors.margins: -root.blurPad
                     visible: false
                     layer.enabled: !root.useSharedBlur
+                    layer.textureSize: Qt.size(Math.max(1, Math.round(width / (root.liquid ? 1 : 2))), Math.max(1, Math.round(height / (root.liquid ? 1 : 2))))
                     layer.mipmap: root.liquid
                     layer.smooth: true
 
@@ -695,6 +698,7 @@ Item {
                                     visible: false
                                     sourceItem: root.parentBlur ? root.parentBlur.blurTexture : null
                                     sourceRect: root.sharedCropRect
+                                    textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
                                     live: root.transitioning || root.trackingGeometry || (root.parentBlur !== null && (root.parentBlur.transitioning || root.parentBlur.trackingGeometry))
                                     smooth: true
                                     onSourceItemChanged: if (sourceItem) scheduleUpdate()
@@ -751,6 +755,7 @@ Item {
                                     visible: false
                                     sourceItem: blurred
                                     sourceRect: Qt.rect(root.blurPad, root.blurPad, root.width, root.height)
+                                    textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
                                     live: root.transitioning || root.trackingGeometry
                                     smooth: true
                                     onSourceItemChanged: if (sourceItem) scheduleUpdate()
@@ -859,6 +864,7 @@ Item {
                     id: glassTexture
                     anchors.fill: parent
                     sourceItem: (root.liquid && root.consumers > 0) ? rendered : null
+                    textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
                     live: root.liquid && root.consumers > 0 && root.transitioning
                     mipmap: true
                     visible: false

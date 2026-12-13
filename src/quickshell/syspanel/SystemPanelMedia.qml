@@ -44,7 +44,7 @@ Rectangle {
     color: panel.isBrutal ? ThemeBackend.brutalCreamAlt : (mediaGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.72))
     border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 1
     border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.text, 0.12)
-    layer.enabled: panel.isBrutal
+    layer.enabled: panel.isBrutal && visible && (panel.visible || panel.introContent > 0.001)
     layer.effect: MultiEffect {
         shadowEnabled: true
         shadowColor: ThemeBackend.brutalInk
@@ -87,7 +87,7 @@ Rectangle {
             anchors.fill: parent
             radius: mediaCard.radius
             visible: false
-            layer.enabled: true
+            layer.enabled: mediaBackdrop.visible
         }
 
     Image {
@@ -96,11 +96,13 @@ Rectangle {
         width: parent.width * 1.35
         height: parent.height * 1.35
         source: mediaCard.resolvedArtUrl
+        sourceSize: Qt.size(256, 256)
+        cache: false
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         visible: mediaCard.bentoMode && mediaCard.resolvedArtUrl !== "" && status === Image.Ready
         opacity: 1.0
-        layer.enabled: visible
+        layer.enabled: visible && (panel.visible || panel.introContent > 0.001)
         layer.effect: MultiEffect {
             blurEnabled: true
             blur: 1.0
@@ -175,7 +177,7 @@ Rectangle {
                     color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(0, 0, 0, 0.45)
                     border.width: panel.isBrutal ? ThemeBackend.brutalBorderWidth : 1
                     border.color: panel.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(1, 1, 1, 0.24)
-                    layer.enabled: panel.isBrutal && visible
+                    layer.enabled: panel.isBrutal && visible && (panel.visible || panel.introContent > 0.001)
                     layer.effect: MultiEffect {
                         shadowEnabled: true
                         shadowColor: ThemeBackend.brutalInk
@@ -191,13 +193,13 @@ Rectangle {
                         anchors.margins: bentoArtTile.border.width
                         radius: Math.max(0, bentoArtTile.radius - bentoArtTile.border.width)
                         visible: false
-                        layer.enabled: true
+                        layer.enabled: (panel.visible || panel.introContent > 0.001) && bentoArtTile.visible
                     }
 
                     Item {
                         anchors.fill: parent
                         anchors.margins: bentoArtTile.border.width
-                        layer.enabled: true
+                        layer.enabled: (panel.visible || panel.introContent > 0.001) && bentoArtTile.visible
                         layer.effect: MultiEffect {
                             maskEnabled: true
                             maskSource: bentoArtMask
@@ -207,6 +209,8 @@ Rectangle {
                             id: mediaArtSharp
                             anchors.fill: parent
                             source: mediaCard.resolvedArtUrl
+                            sourceSize: Qt.size(128, 128)
+                            cache: false
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                         }
@@ -421,12 +425,12 @@ Rectangle {
                     anchors.fill: parent
                     radius: parent.radius
                     visible: false
-                    layer.enabled: true
+                    layer.enabled: (panel.visible || panel.introContent > 0.001) && !mediaCard.bentoMode
                 }
 
                 Item {
                     anchors.fill: parent
-                    layer.enabled: true
+                    layer.enabled: (panel.visible || panel.introContent > 0.001) && !mediaCard.bentoMode
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: artMask

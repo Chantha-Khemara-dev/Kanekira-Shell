@@ -154,11 +154,12 @@ ShellRoot {
         }
         Loader {
             id: launcherLoader
+            asynchronous: true
             source: launcherHolder.loadedOnce ? "launcher/Launcher.qml" : ""
         }
         Timer {
             interval: 2500
-            running: !launcherHolder.loadedOnce
+            running: false
             onTriggered: launcherHolder.loadedOnce = true
         }
     }
