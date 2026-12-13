@@ -37,6 +37,8 @@ Flickable {
     readonly property bool showQuickNote: cfg.showQuickNote === true
 
     property date now: new Date()
+    readonly property string dayKey: Qt.formatDate(root.now, "yyyy-MM-dd")
+    readonly property int minuteKey: root.now.getHours() * 60 + root.now.getMinutes()
     property int weekOffset: 0
     property bool _syncingNote: false
 
@@ -170,7 +172,10 @@ Flickable {
     }
 
     function cityTimeObj(offsetHours) {
-        let utcMs = root.now.getTime() + (root.now.getTimezoneOffset() * 60000);
+        let _mk = root.minuteKey;
+        let _dk = root.dayKey.split("-");
+        let localBase = new Date(Number(_dk[0]), Number(_dk[1]) - 1, Number(_dk[2]), Math.floor(_mk / 60), _mk % 60);
+        let utcMs = localBase.getTime() + (localBase.getTimezoneOffset() * 60000);
         let d = new Date(utcMs + offsetHours * 3600000);
         let hh = String(d.getHours()).padStart(2, "0");
         let mm = String(d.getMinutes()).padStart(2, "0");
@@ -188,7 +193,8 @@ Flickable {
 
     // ── Week Strip Helper ──
     readonly property var weekDays: {
-        let base = new Date(root.now.getFullYear(), root.now.getMonth(), root.now.getDate());
+        let _dk = root.dayKey.split("-");
+        let base = new Date(Number(_dk[0]), Number(_dk[1]) - 1, Number(_dk[2]));
         let dow = base.getDay();
         let sunday = new Date(base.getTime() - dow * 86400000 + root.weekOffset * 7 * 86400000);
         let labels = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
@@ -199,18 +205,23 @@ Flickable {
                 label: labels[i],
                 dayNum: d.getDate(),
                 monthLabel: Qt.formatDate(d, "MMMM yyyy"),
-                isToday: d.getFullYear() === root.now.getFullYear() && d.getMonth() === root.now.getMonth() && d.getDate() === root.now.getDate()
+                isToday: d.getFullYear() === base.getFullYear() && d.getMonth() === base.getMonth() && d.getDate() === base.getDate()
             });
         }
         return res;
     }
 
     Component.onCompleted: {
-        if (showCrypto) fetchCrypto();
-        if (showWallpapers) loadWallpapers();
+        if (root.visible && showCrypto) fetchCrypto();
+        if (root.visible && showWallpapers) loadWallpapers();
         root._syncingNote = true;
         quickNoteEdit.text = root.cfg.quickNote || "";
         root._syncingNote = false;
+    }
+
+    onVisibleChanged: {
+        if (visible && showCrypto && (cryptoCoins.length === 0 || cryptoCoins[0].price === 0)) fetchCrypto();
+        if (visible && showWallpapers && wallpaperFiles.length === 0) loadWallpapers();
     }
 
     ColumnLayout {
@@ -234,7 +245,7 @@ Flickable {
             }
 
             // Neo-brutal hard offset shadow (brutal only)
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk
@@ -471,7 +482,7 @@ Flickable {
             color: root.surfaceFill(1)
             border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
             border.color: ThemeBackend.brutalInk
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk
@@ -651,7 +662,7 @@ Flickable {
                 color: root.surfaceFill(1)
                 border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
                 border.color: ThemeBackend.brutalInk
-                layer.enabled: root.isBrutal
+                layer.enabled: root.isBrutal && root.visible
                 layer.effect: MultiEffect {
                     shadowEnabled: true
                     shadowColor: ThemeBackend.brutalInk
@@ -829,7 +840,7 @@ Flickable {
                                 : root.surfaceFill(1))
                         border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : (modelData.local ? 1 : 0)
                         border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.45)
-                        layer.enabled: root.isBrutal
+                        layer.enabled: root.isBrutal && root.visible
                         layer.effect: MultiEffect {
                             shadowEnabled: true
                             shadowColor: ThemeBackend.brutalInk
@@ -1052,7 +1063,7 @@ Flickable {
             color: root.surfaceFill(1)
             border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : (quickNoteEdit.activeFocus ? 1 : 0)
             border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.55)
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk

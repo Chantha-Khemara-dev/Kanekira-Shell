@@ -276,6 +276,7 @@ Item {
     property real introNotifs: 0.0
     property real introActions: 0.0
     property real introCore: 0.0
+    property bool _hibernateChecked: false
 
     function resetAndPlayIntro() {
         closeSequence.stop();
@@ -299,6 +300,7 @@ Item {
     onVisibleChanged: {
         NotificationManager.sysPanelOpen = visible;
         if (visible) {
+            if (!root._hibernateChecked) { root._hibernateChecked = true; hibernateCheck.running = true; }
             forceActiveFocus();
             resetAndPlayIntro();
             animCapacity = batCapacity;
@@ -324,7 +326,7 @@ Item {
     }
 
     Component.onCompleted: {
-        hibernateCheck.running = true;
+        if (!root._hibernateChecked) { root._hibernateChecked = true; hibernateCheck.running = true; }
         if (visible) {
             NotificationManager.sysPanelOpen = true;
             quickActionsBox.refreshAllStates();
@@ -470,7 +472,7 @@ Item {
         border.color: ThemeBackend.brutalInk
 
         // Neo-brutal hard offset shadow (brutal only)
-        layer.enabled: root.isBrutal
+        layer.enabled: root.isBrutal && (root.visible || root.introContent > 0.001)
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: ThemeBackend.brutalInk
@@ -496,7 +498,7 @@ Item {
         Loader {
             z: 0
             anchors.fill: parent
-            active: Festive.onFor("syspanel")
+            active: (root.visible || root.introContent > 0.001) && Festive.onFor("syspanel")
             sourceComponent: Component {
                 SystemPanelChristmasUnder {
                     panel: root
@@ -633,7 +635,7 @@ Item {
         Loader {
             z: 200
             anchors.fill: parent
-            active: Festive.onFor("syspanel")
+            active: (root.visible || root.introContent > 0.001) && Festive.onFor("syspanel")
             sourceComponent: Component {
                 SystemPanelChristmasOver {
                     panel: root

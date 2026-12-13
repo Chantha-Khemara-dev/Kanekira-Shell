@@ -431,7 +431,7 @@ PanelWindow {
         clip: true
 
         // Neo-brutal hard offset shadow (brutal only)
-        layer.enabled: root.isBrutal
+        layer.enabled: root.isBrutal && (root.isOpen || root.introContent > 0.001)
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: ThemeBackend.brutalInk
@@ -457,7 +457,7 @@ PanelWindow {
             topRightRadius: parent.topRightRadius
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
-            onTextureChanged: Qt.callLater(root.refreshGlassNow)
+            onTextureChanged: Qt.callLater(() => { if (tabBarGlass.active) tabBarGlass.refresh(true); if (contentGlass.active) contentGlass.refresh(true); })
         }
 
         // Prevent clicks inside panel from closing backdrop
@@ -472,7 +472,7 @@ PanelWindow {
             readonly property Item frameItem: panel
             z: 0
             anchors.fill: parent
-            active: Festive.onFor("sidebar")
+            active: (root.isOpen || closeSequence.running) && Festive.onFor("sidebar")
             sourceComponent: Component {
                 SystemPanelChristmasUnder {
                     panel: root
@@ -558,7 +558,7 @@ PanelWindow {
 
                                 Loader {
                                     anchors.fill: parent
-                                    active: Festive.onFor("sidebar") && tabBtn.active
+                                    active: (root.isOpen || closeSequence.running) && Festive.onFor("sidebar") && tabBtn.active
                                     sourceComponent: Component {
                                         FestiveCandyRing {
                                             cornerRadius: tabBtn.radius
@@ -841,7 +841,7 @@ PanelWindow {
             readonly property Item frameItem: panel
             z: 200
             anchors.fill: parent
-            active: Festive.onFor("sidebar")
+            active: (root.isOpen || closeSequence.running) && Festive.onFor("sidebar")
             sourceComponent: Component {
                 SystemPanelChristmasOver {
                     panel: root

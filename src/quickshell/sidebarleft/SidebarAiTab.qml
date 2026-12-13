@@ -119,11 +119,20 @@ Item {
         onTriggered: root.statusToast = ""
     }
 
+    Timer {
+        id: saveSessionsTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            let next = Object.assign({}, Config.getSetting("sidebar", {}));
+            next.aiSessions = JSON.parse(JSON.stringify(root.sessions));
+            Config.setSetting("sidebar", next);
+        }
+    }
+
     function saveSessions() {
         root.sessionsRev++;
-        let next = Object.assign({}, Config.getSetting("sidebar", {}));
-        next.aiSessions = JSON.parse(JSON.stringify(root.sessions));
-        Config.setSetting("sidebar", next);
+        saveSessionsTimer.restart();
     }
 
     function loadSessions() {
@@ -470,6 +479,7 @@ Item {
     }
     readonly property string composerModelLabel: root.provider === "opencode" ? root.ocModelLabel : root.modelName
     readonly property var filteredOcModels: {
+        if (!root.showModelPicker || root.provider !== "opencode") return [];
         let q = root.ocSearch.trim().toLowerCase();
         let list = root.ocModels || [];
         if (!q) return list;
@@ -535,10 +545,19 @@ Item {
         }
     }
 
-    ImagePicker {
+    Loader {
         id: aiImagePicker
-        rootObj: root.sidebarRoot
-        onImageSelected: (path, name) => { root.attachedFile = path; }
+        active: false
+        function openPicker() {
+            active = true;
+            Qt.callLater(() => { if (item) item.openPicker(); });
+        }
+        sourceComponent: Component {
+            ImagePicker {
+                rootObj: root.sidebarRoot
+                onImageSelected: (path, name) => { root.attachedFile = path; }
+            }
+        }
     }
 
     Process {
@@ -557,8 +576,13 @@ Item {
 
     Component.onCompleted: {
         loadSessions();
-        detectOllama();
-        detectOpenCodeModels();
+    }
+
+    onShowModelPickerChanged: {
+        if (showModelPicker) {
+            if (root.ollamaModels.length === 0) root.detectOllama();
+            if (root.ocModels.length === 0) root.detectOpenCodeModels();
+        }
     }
 
     function sendPrompt() {
@@ -989,7 +1013,7 @@ Item {
             color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
             border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
             border.color: root.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.mauve
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible && visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk
@@ -1046,7 +1070,7 @@ Item {
             color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.94)
             border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
             border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.4)
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible && visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk
@@ -1110,7 +1134,7 @@ Item {
                     spacing: root.s(3)
                     model: {
                         let _r = root.sessionsRev;
-                        return root.sessions;
+                        return root.showSessionManager ? root.sessions : [];
                     }
                     delegate: Rectangle {
                         required property var modelData
@@ -1183,7 +1207,7 @@ Item {
             color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.94)
             border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
             border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.4)
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible && visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk
@@ -1492,7 +1516,7 @@ Item {
                     color: root.isBrutal ? ThemeBackend.brutalPurple : Qt.alpha(ThemeBackend.mauve, 0.16)
                     border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
                     border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.mauve, 0.35)
-                    layer.enabled: root.isBrutal
+                    layer.enabled: root.isBrutal && root.visible && visible
                     layer.effect: MultiEffect {
                         shadowEnabled: true
                         shadowColor: ThemeBackend.brutalInk
@@ -1735,7 +1759,7 @@ Item {
 
                     Rectangle {
                         Layout.alignment: msgItem.mine ? Qt.AlignRight : Qt.AlignLeft
-                        Layout.preferredWidth: Math.min(msgList.width - root.s(36), Math.max(root.s(110), msgText.implicitWidth + root.s(24)))
+                        Layout.preferredWidth: Math.min(msgList.width - root.s(36), Math.max(root.s(110), msgMetrics.advanceWidth + root.s(24)))
                         implicitHeight: msgText.implicitHeight + root.s(18)
                         radius: root.isBrutal ? root.s(6) : root.s(12)
                         color: root.isBrutal
@@ -1749,7 +1773,7 @@ Item {
                             : (msgItem.mine
                                 ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.42)
                                 : Qt.rgba(1, 1, 1, 0.08))
-                        layer.enabled: root.isBrutal && !msgItem.mine
+                        layer.enabled: root.isBrutal && root.visible && visible && !msgItem.mine
                         layer.effect: MultiEffect {
                             shadowEnabled: true
                             shadowColor: ThemeBackend.brutalInk
@@ -1757,6 +1781,12 @@ Item {
                             shadowBlur: 0.0
                             shadowVerticalOffset: root.s(3)
                             shadowHorizontalOffset: root.s(3)
+                        }
+
+                        TextMetrics {
+                            id: msgMetrics
+                            font: msgText.font
+                            text: msgItem.msgContent
                         }
 
                         TextEdit {
@@ -1986,7 +2016,7 @@ Item {
         Rectangle {
             Layout.fillWidth: true
             Layout.minimumHeight: root.s(102)
-            implicitHeight: composerCol.implicitHeight + root.s(4)
+            implicitHeight: composerCol.implicitHeight + root.s(20)
             radius: root.isBrutal ? root.s(6) : root.s(14)
             color: root.isBrutal ? ThemeBackend.brutalCream : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.92)
             border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
@@ -1996,7 +2026,7 @@ Item {
                     ? ThemeBackend.mauve
                     : (inputBox.activeFocus ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.6) : Qt.rgba(1, 1, 1, 0.1)))
             Behavior on border.color { ColorAnimation { duration: 120 } }
-            layer.enabled: root.isBrutal
+            layer.enabled: root.isBrutal && root.visible && visible
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: ThemeBackend.brutalInk
@@ -2008,7 +2038,9 @@ Item {
 
             ColumnLayout {
                 id: composerCol
-                anchors.fill: parent
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.top: parent.top
                 anchors.margins: root.s(10)
                 spacing: root.s(6)
 
@@ -2167,7 +2199,7 @@ Item {
                                 : (sendMa.containsMouse ? Qt.lighter(ThemeBackend.mauve, 1.12) : ThemeBackend.mauve))
                         border.width: root.isBrutal ? Math.max(1.5, root.s(1.6)) : (root.busy ? 1 : 0)
                         border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(0.95, 0.4, 0.4, 0.5)
-                        layer.enabled: root.isBrutal
+                        layer.enabled: root.isBrutal && root.visible && visible
                         layer.effect: MultiEffect {
                             shadowEnabled: true
                             shadowColor: ThemeBackend.brutalInk
@@ -2217,7 +2249,7 @@ Item {
         color: root.isBrutal ? ThemeBackend.brutalCream : ThemeBackend.surface1
         border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 1
         border.color: root.isBrutal ? ThemeBackend.brutalInk : Qt.rgba(1, 1, 1, 0.14)
-        layer.enabled: root.isBrutal
+        layer.enabled: root.isBrutal && root.visible && visible
         layer.effect: MultiEffect {
             shadowEnabled: true
             shadowColor: ThemeBackend.brutalInk

@@ -363,9 +363,7 @@ Item {
         source: (root.activeFontPath && root.activeFontPath !== "") ? ("file://" + root.activeFontPath) : ""
         onStatusChanged: {
             if (status === FontLoader.Ready) {
-                let cur = root.fontFamily;
-                root.fontFamily = "";
-                root.fontFamily = cur;
+                Qt.callLater(() => { let cur = root.fontFamily; if (cur !== "") { root.fontFamily = ""; root.fontFamily = cur; } });
             }
         }
     }
@@ -429,9 +427,7 @@ Item {
                 root.bundledNames = names;
                 root.updateActiveFontLoader();
                 if (staticFontLoader.status === FontLoader.Ready) {
-                    let cur = root.fontFamily;
-                    root.fontFamily = "";
-                    root.fontFamily = cur;
+                    Qt.callLater(() => { let cur = root.fontFamily; if (cur !== "") { root.fontFamily = ""; root.fontFamily = cur; } });
                 }
             }
         }
@@ -476,13 +472,12 @@ Item {
     }
 
     Timer {
-        interval: 4000
+        interval: 8000
         running: root.hyprlandSession
         repeat: true
         triggeredOnStart: true
         onTriggered: {
-            gameModeProbe.running = false;
-            gameModeProbe.running = true;
+            if (!gameModeProbe.running) gameModeProbe.running = true;
         }
     }
 
@@ -649,7 +644,6 @@ Item {
         id: matugenColorsWatcher
         path: root.matugenConfigPath
         watchChanges: true
-        onFileChanged: reload()
         onLoaded: {
             let txt = text().trim();
             if (txt !== "") {
