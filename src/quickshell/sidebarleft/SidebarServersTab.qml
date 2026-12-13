@@ -144,7 +144,14 @@ Flickable {
     function runAction(cmd) {
         if (busy) return;
         busy = true;
-        actionProc.command = ["bash", "-c", cmd];
+        // Session may predate `usermod -aG docker` membership: newgrp
+        // re-enters the group for this command (no-op cost when the
+        // session already has it, member needs no group password).
+        let eff = cmd;
+        if (eff.indexOf("docker ") === 0) {
+            eff = eff + ' || newgrp docker -c "' + cmd.replace(/["$`\\]/g, "\\$&") + '"';
+        }
+        actionProc.command = ["bash", "-c", eff];
         actionProc.running = false;
         actionProc.running = true;
     }
@@ -217,6 +224,8 @@ Flickable {
             "docker --version | sed -E 's/.*version ([0-9.]+).*/VER=\\1/'; " +
             "if docker info >/dev/null 2>&1; then echo DAEMON=1; " +
             "docker ps -a --format '{{.Names}}|{{.State}}|{{.Image}}|{{.Ports}}'; " +
+            "elif newgrp docker -c 'docker info' >/dev/null 2>&1; then echo DAEMON=1; " +
+            "newgrp docker -c \"docker ps -a --format '{{.Names}}|{{.State}}|{{.Image}}|{{.Ports}}'\"; " +
             "else echo DAEMON=0; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
