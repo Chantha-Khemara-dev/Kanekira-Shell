@@ -27,47 +27,92 @@ Item {
     Variants {
         model: Quickshell.screens
 
-        Scope {
-            id: screenScope
+        PanelWindow {
+            id: cornerWin
             required property var modelData
 
-            Variants {
-                model: root.cornerIds
+            screen: modelData
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "clavis-hot-corner"
+            focusable: false
 
-                PanelWindow {
-                    id: cornerWin
-                    required property string modelData
+            anchors {
+                top: true
+                bottom: true
+                left: true
+                right: true
+            }
 
-                    screen: screenScope.modelData
-                    implicitWidth: 10
-                    implicitHeight: 10
-                    color: "transparent"
-                    exclusionMode: ExclusionMode.Ignore
-                    WlrLayershell.layer: WlrLayer.Overlay
-                    WlrLayershell.namespace: "clavis-hot-corner"
-                    focusable: false
+            mask: Region {
+                regions: [
+                    Region { item: topRightCorner },
+                    Region { item: bottomLeftCorner },
+                    Region { item: bottomRightCorner }
+                ]
+            }
 
-                    anchors {
-                        top: cornerWin.modelData.startsWith("top-")
-                        bottom: cornerWin.modelData.startsWith("bottom-")
-                        left: cornerWin.modelData.endsWith("-left")
-                        right: cornerWin.modelData.endsWith("-right")
-                    }
+            Item {
+                id: topRightCorner
+                width: 10
+                height: 10
+                anchors.top: parent.top
+                anchors.right: parent.right
+                Timer {
+                    id: trDwell
+                    interval: 150
+                    repeat: false
+                    onTriggered: root.fireCorner("top-right", cornerWin.modelData)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                    onEntered: trDwell.restart()
+                    onExited: trDwell.stop()
+                }
+            }
 
-                    Timer {
-                        id: dwellTimer
-                        interval: 150
-                        repeat: false
-                        onTriggered: root.fireCorner(cornerWin.modelData, screenScope.modelData)
-                    }
+            Item {
+                id: bottomLeftCorner
+                width: 10
+                height: 10
+                anchors.bottom: parent.bottom
+                anchors.left: parent.left
+                Timer {
+                    id: blDwell
+                    interval: 150
+                    repeat: false
+                    onTriggered: root.fireCorner("bottom-left", cornerWin.modelData)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                    onEntered: blDwell.restart()
+                    onExited: blDwell.stop()
+                }
+            }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.NoButton
-                        onEntered: dwellTimer.restart()
-                        onExited: dwellTimer.stop()
-                    }
+            Item {
+                id: bottomRightCorner
+                width: 10
+                height: 10
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                Timer {
+                    id: brDwell
+                    interval: 150
+                    repeat: false
+                    onTriggered: root.fireCorner("bottom-right", cornerWin.modelData)
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.NoButton
+                    onEntered: brDwell.restart()
+                    onExited: brDwell.stop()
                 }
             }
         }

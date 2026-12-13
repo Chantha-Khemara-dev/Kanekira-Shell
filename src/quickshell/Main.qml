@@ -464,11 +464,11 @@ PanelWindow {
     Timer {
         id: idlePreloadTimer
         interval: 1400
-        running: true
+        running: false
         repeat: false
         onTriggered: {
             if (masterWindow.currentActive !== "hidden") return;
-            const queue = ["wallpaper", "system", "volume", "brightness"];
+            const queue = ["volume", "brightness"];
             if (masterWindow.preloadStep < queue.length) {
                 let name = queue[masterWindow.preloadStep++];
                 let t = getLayout(name);
@@ -484,7 +484,6 @@ PanelWindow {
     function evictWidgetCache() {
         if (masterWindow.currentActive !== "hidden" || masterWindow.isVisible) return;
         let keepAlive = {
-            "wallpaper": true,
             "system": true,
             "volume": true,
             "brightness": true,

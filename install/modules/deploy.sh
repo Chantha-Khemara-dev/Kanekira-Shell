@@ -668,6 +668,49 @@ deploy_package() {
 
     setup_pam_service
 
+    sanitize_compositor_blackscreen_configs() {
+        # Fix hardware-specific Hyprland/Niri configs on existing installs during
+        # updates without overwriting user customizations.
+        if [ ! -e "/dev/dri/intel-igpu" ]; then
+            local hypr_env="$HOME/.config/hypr/config/env.lua"
+            if [ -f "$hypr_env" ] && grep -Fq '/dev/dri/intel-igpu' "$hypr_env" && ! grep -Fq 'file_exists' "$hypr_env"; then
+                sed -i \
+                    -e 's|^hl\.env("__EGL_VENDOR_LIBRARY_FILENAMES".*|-- &|' \
+                    -e 's|^hl\.env("LIBVA_DRIVER_NAME".*|-- &|' \
+                    -e 's|^hl\.env("VDPAU_DRIVER".*|-- &|' \
+                    -e 's|^hl\.env("AQ_DRM_DEVICES".*|-- &|' \
+                    "$hypr_env"
+            fi
+
+            local hypr_mon="$HOME/.config/hypr/config/monitors.lua"
+            if [ -f "$hypr_mon" ] && grep -Fq '"1920x1080@144"' "$hypr_mon"; then
+                sed -i 's|"1920x1080@144"|"preferred"|g' "$hypr_mon"
+            fi
+
+            local hypr_conf_file="$HOME/.config/hypr/hyprland.conf"
+            if [ -f "$hypr_conf_file" ] && grep -Fq 'eDP-1,1920x1080@144' "$hypr_conf_file"; then
+                sed -i 's|eDP-1,1920x1080@144|eDP-1,preferred|g' "$hypr_conf_file"
+            fi
+
+            local niri_kdl="$HOME/.config/niri/config.kdl"
+            if [ -f "$niri_kdl" ]; then
+                sed -i \
+                    -e 's|^\([[:space:]]*\)mode "1920x1080@144\.001"|\1// mode "1920x1080@144.001"|' \
+                    -e 's|^\([[:space:]]*\)mode "1920x1080@60\.000"|\1// mode "1920x1080@60.000"|' \
+                    "$niri_kdl"
+            fi
+        fi
+
+        local niri_binds="$HOME/.config/niri/config.d/70-binds.kdl"
+        if [ -f "$niri_binds" ] && grep -Fq '/home/kanekira/.config/quickshell/serpantinum/src/quickshell/Shell.qml' "$niri_binds"; then
+            sed -i \
+                -e 's|spawn "qs" "-p" "/home/kanekira/\.config/quickshell/serpantinum/src/quickshell/Shell\.qml" "ipc" "call" "altSwitcher" "next"|spawn "sh" "-c" "qs -p \\"$HOME/.config/quickshell/serpantinum/src/quickshell/Shell.qml\\" ipc call altSwitcher next"|g' \
+                -e 's|spawn "qs" "-p" "/home/kanekira/\.config/quickshell/serpantinum/src/quickshell/Shell\.qml" "ipc" "call" "altSwitcher" "prev"|spawn "sh" "-c" "qs -p \\"$HOME/.config/quickshell/serpantinum/src/quickshell/Shell.qml\\" ipc call altSwitcher prev"|g' \
+                "$niri_binds"
+        fi
+    }
+    sanitize_compositor_blackscreen_configs
+
     # Keep wallpaper placement and the mode switcher effect. Do not add native
     # blur to the shell's fullscreen overlay surface: Niri blurs the whole
     # output behind that surface, including areas outside the visible panel.

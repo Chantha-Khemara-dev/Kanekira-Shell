@@ -276,6 +276,6 @@ binds {
     Mod+Shift+B    { spawn "playerctl" "previous"; }
 
     // Window switcher (Alt+Tab → Serpantinum AltSwitcher with live preview; stays open until click/Enter/Esc).
-    Alt+Tab       repeat=false { spawn "qs" "-p" "/home/kanekira/.config/quickshell/serpantinum/src/quickshell/Shell.qml" "ipc" "call" "altSwitcher" "next"; }
-    Alt+Shift+Tab repeat=false { spawn "qs" "-p" "/home/kanekira/.config/quickshell/serpantinum/src/quickshell/Shell.qml" "ipc" "call" "altSwitcher" "prev"; }
+    Alt+Tab       repeat=false { spawn "sh" "-c" "qs -p \"$HOME/.config/quickshell/serpantinum/src/quickshell/Shell.qml\" ipc call altSwitcher next"; }
+    Alt+Shift+Tab repeat=false { spawn "sh" "-c" "qs -p \"$HOME/.config/quickshell/serpantinum/src/quickshell/Shell.qml\" ipc call altSwitcher prev"; }
 }

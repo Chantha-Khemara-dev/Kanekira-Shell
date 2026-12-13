@@ -15,14 +15,7 @@ Scope {
     property int savedWorkspaceId: -1
     readonly property var activeWidgetsModel: (redactorWindowLoader.item && redactorWindowLoader.item.activeWidgetsModel) ? redactorWindowLoader.item.activeWidgetsModel : null
 
-    // Pre-warm RedactorWindow asynchronously after shell startup so first open has zero cold-compile freeze
-    Timer {
-        id: idlePreloadTimer
-        interval: 2200
-        running: !root._loadedOnce
-        repeat: false
-        onTriggered: root._loadedOnce = true
-    }
+    // Load RedactorWindow on-demand on first open() to avoid a startup RAM spike.
 
     // Defer post-close cleanup & GC until well after the close animation finishes
     Timer {

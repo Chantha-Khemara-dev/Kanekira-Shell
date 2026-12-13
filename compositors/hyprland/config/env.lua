@@ -12,7 +12,23 @@ hl.env("HYPRCURSOR_THEME", "capitaine-cursors-light")
 hl.env("HYPRCURSOR_SIZE", "16")
 hl.env("QSG_ATLAS_WIDTH", "1024")
 hl.env("QSG_ATLAS_HEIGHT", "1024")
-hl.env("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json")
-hl.env("LIBVA_DRIVER_NAME", "iHD")
-hl.env("VDPAU_DRIVER", "va_gl")
-hl.env("AQ_DRM_DEVICES", "/dev/dri/intel-igpu:/dev/dri/nvidia-dgpu")
+
+local function file_exists(path)
+  local f = io.open(path, "r")
+  if f then
+    f:close()
+    return true
+  end
+  return false
+end
+
+-- Only apply Intel/Mesa/hybrid-DRM pins when the matching hardware nodes exist;
+-- hardcoding them breaks other laptops with a black screen.
+if file_exists("/dev/dri/intel-igpu") then
+  hl.env("AQ_DRM_DEVICES", "/dev/dri/intel-igpu:/dev/dri/nvidia-dgpu")
+  if file_exists("/usr/share/glvnd/egl_vendor.d/50_mesa.json") then
+    hl.env("__EGL_VENDOR_LIBRARY_FILENAMES", "/usr/share/glvnd/egl_vendor.d/50_mesa.json")
+  end
+  hl.env("LIBVA_DRIVER_NAME", "iHD")
+  hl.env("VDPAU_DRIVER", "va_gl")
+end

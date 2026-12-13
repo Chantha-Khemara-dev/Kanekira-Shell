@@ -333,14 +333,24 @@ if [ "$COMMAND" == "start" ]; then
     export MALLOC_CONF="${MALLOC_CONF:-thp:never,metadata_thp:disabled,dirty_decay_ms:0,muzzy_decay_ms:0,narenas:1}"
     export QT_IMAGEIO_MAXALLOC="${QT_IMAGEIO_MAXALLOC:-128}"
     export QSG_RENDER_LOOP="${QSG_RENDER_LOOP:-basic}"
+    export QSG_ATLAS_WIDTH="${QSG_ATLAS_WIDTH:-1024}"
+    export QSG_ATLAS_HEIGHT="${QSG_ATLAS_HEIGHT:-1024}"
+    export QSG_TRANSIENT_IMAGES="${QSG_TRANSIENT_IMAGES:-1}"
+    export QT_FFMPEG_DISABLE_ENCODER_PROBE="${QT_FFMPEG_DISABLE_ENCODER_PROBE:-1}"
+    export QT_FFMPEG_ENCODING_HW_DEVICE_TYPES="${QT_FFMPEG_ENCODING_HW_DEVICE_TYPES:-none}"
     if [ "${VDPAU_DRIVER:-}" = "va_gl" ] && [ ! -f /usr/lib/vdpau/libvdpau_va_gl.so ]; then
         unset VDPAU_DRIVER
     fi
 
     # On NVIDIA, keep wallpaper video decoding off the NVIDIA GPU: NVDEC keeps it at
-    # full clocks (~+8 W measured on a 1080p loop). Users can still override the variable.
+    # full clocks (~+8 W measured on a 1080p loop), and loading libcuda.so adds ~200MB RAM.
     if [ -d /proc/driver/nvidia ]; then
         export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="${QT_FFMPEG_DECODING_HW_DEVICE_TYPES-$(wallpaper_decoder)}"
+        if [ "${QT_FFMPEG_DECODING_HW_DEVICE_TYPES}" != "cuda" ]; then
+            export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES-}"
+        fi
+    else
+        export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES-}"
     fi
     [ "$USE_VULKAN" = true ] && configure_vulkan
     setsid quickshell -p "$MAIN_QML" 9>&- &
