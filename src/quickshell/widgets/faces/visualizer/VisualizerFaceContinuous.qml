@@ -62,7 +62,7 @@ Item {
         opacity: 0.48
         clip: true
         Repeater {
-            model: 48
+            model: root.previewMode ? 48 : 0
             Rectangle {
                 required property int index
                 width: Math.max(Scaler.s(3), (idlePreviewCont.width - 47 * Scaler.s(3)) / 48)

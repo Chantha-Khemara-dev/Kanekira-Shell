@@ -84,6 +84,7 @@ Item {
         id: animatedComponent
         AnimatedImage {
             source: root.source
+            sourceSize: Qt.size(root.decodeEdge, root.decodeEdge)
             fillMode: root.fillMode
             asynchronous: root.asynchronous
             cache: root.cache

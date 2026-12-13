@@ -254,10 +254,17 @@ PanelWindow {
         root.effectiveHeight = h;
     }
 
-    RandomImageResolver {
+    Item {
         id: imgResolver
-        source: root.wImagePath
-        intervalMs: (root.customProps && Number(root.customProps.randomInterval) > 0) ? Number(root.customProps.randomInterval) * 1000 : 300000
+        readonly property string resolved: imgResolverLoader.item ? imgResolverLoader.item.resolved : ""
+        Loader {
+            id: imgResolverLoader
+            active: root.wImagePath !== ""
+            sourceComponent: RandomImageResolver {
+                source: root.wImagePath
+                intervalMs: (root.customProps && Number(root.customProps.randomInterval) > 0) ? Number(root.customProps.randomInterval) * 1000 : 300000
+            }
+        }
     }
 
     Item {
@@ -294,24 +301,33 @@ PanelWindow {
             clip: true
             visible: root.glassBgVisible
 
-            WallpaperBlur {
+            Loader {
                 id: hostBlur
                 anchors.fill: parent
-                radius: parent.radius
-                visible: root.wBlurEnabled || root.liquidForcedOn
-                surfaceEnabled: root.wBlurEnabled || root.liquidForcedOn
-                forceEnabled: true
-                blurStrength: root.wBlur / 100
-                fillAlpha: 0.0
-                tint: root.wGlassEnabled ? Math.max(0.0, 0.25 * (1 - root.wGlass / 100)) : 0
-                liquidOverride: root.liquidOverride
-                standalone: true
+                active: !ThemeBackend.brutalUi && (root.wBlurEnabled || root.liquidForcedOn)
+                function pokeTrack() { if (item) item.pokeTrack(); }
+                sourceComponent: WallpaperBlur {
+                    anchors.fill: parent
+                    radius: glassBg.radius
+                    visible: root.wBlurEnabled || root.liquidForcedOn
+                    surfaceEnabled: root.wBlurEnabled || root.liquidForcedOn
+                    forceEnabled: true
+                    blurStrength: root.wBlur / 100
+                    fillAlpha: 0.0
+                    tint: root.wGlassEnabled ? Math.max(0.0, 0.25 * (1 - root.wGlass / 100)) : 0
+                    liquidOverride: root.liquidOverride
+                    standalone: true
+                }
             }
 
-            WallpaperBlur {
+            Loader {
                 anchors.fill: parent
-                radius: parent.radius
-                visible: root.sharedPlateOn
+                active: !ThemeBackend.brutalUi && root.sharedPlateOn
+                sourceComponent: WallpaperBlur {
+                    anchors.fill: parent
+                    radius: glassBg.radius
+                    visible: root.sharedPlateOn
+                }
             }
 
             Rectangle {
@@ -431,18 +447,22 @@ PanelWindow {
             NumberAnimation { duration: 220; easing.type: Easing.OutQuint }
         }
 
-        // 1. Soft Outer Glow
-        Rectangle {
+        // 1. Soft Outer Glow (lazy: MultiEffect only exists while aura shows)
+        Loader {
             anchors.fill: parent
-            radius: auraContainer.ringRadius
-            color: "transparent"
-            border.width: 3.5
-            border.color: Qt.alpha(auraContainer.ringColor, 0.35)
-            layer.enabled: auraContainer.opacity > 0.001
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: 0.65
-                blurMax: 12
+            active: auraContainer.opacity > 0.001
+            sourceComponent: Rectangle {
+                anchors.fill: parent
+                radius: auraContainer.ringRadius
+                color: "transparent"
+                border.width: 3.5
+                border.color: Qt.alpha(auraContainer.ringColor, 0.35)
+                layer.enabled: auraContainer.opacity > 0.001
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: 0.65
+                    blurMax: 12
+                }
             }
         }
 

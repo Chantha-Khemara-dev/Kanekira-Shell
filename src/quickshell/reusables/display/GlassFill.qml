@@ -166,7 +166,7 @@ Item {
     Timer {
         interval: 450
         repeat: true
-        running: (root.backdrop === null || !root.backdrop.active) && root.allowed && root.liquidOn && root.visible && root.resolveAttempts < 24
+        running: !root.brutalUi && (root.backdrop === null || !root.backdrop.active) && root.allowed && root.liquidOn && root.visible && root.resolveAttempts < 24
         onTriggered: {
             root.resolveAttempts++;
             root.resolve();
@@ -215,7 +215,7 @@ Item {
         glassOverrideOwner = findGlassOverrideOwner();
         scrollOwner = findScrollOwner();
         completed = true;
-        if (allowed && visible) resolve();
+        if (!root.brutalUi && allowed && visible) resolve();
     }
     Component.onDestruction: unregister()
 

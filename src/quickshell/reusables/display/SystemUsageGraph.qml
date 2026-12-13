@@ -125,19 +125,23 @@ Item {
         visible: !root.hostLiquidForced && !root.plateNone
         color: cardGlass.active ? "transparent" : Qt.alpha(root.effBaseColor, root.effBgAlpha)
 
-        GlassFill {
+        Loader {
             id: cardGlass
             anchors.fill: parent
-            allowed: !root.blurred
-            radius: root.cardRadius
-            tintColor: root.colorBase
-            tintAmount: 0.3 * root.bgOpacity
+            active: !ThemeBackend.brutalUi && !root.blurred
+            sourceComponent: GlassFill {
+                anchors.fill: parent
+                allowed: !root.blurred
+                radius: root.cardRadius
+                tintColor: root.colorBase
+                tintAmount: 0.3 * root.bgOpacity
+            }
         }
 
         Loader {
             z: -1
             anchors.fill: parent
-            active: root.effBlur > 0
+            active: !ThemeBackend.brutalUi && root.effBlur > 0
             sourceComponent: WallpaperBlur {
                 radius: root.cardRadius
                 blurStrength: root.effBlur / 100

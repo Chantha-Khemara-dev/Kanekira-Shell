@@ -131,10 +131,14 @@ Item {
         color: root.hostLiquidForced || root.plateNone ? "transparent" : Qt.alpha(root.effPlateColor, root.effPlateAlpha)
         radius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius : (ThemeBackend.borderRadius)
 
-        WallpaperBlur {
+        Loader {
             z: -1
             anchors.fill: parent
-            radius: parent.radius
+            active: !ThemeBackend.brutalUi
+            sourceComponent: WallpaperBlur {
+                anchors.fill: parent
+                radius: bgContainer.radius
+            }
         }
 
         Loader {
@@ -157,13 +161,13 @@ Item {
             anchors.fill: parent
             radius: bgContainer.radius
             visible: false
-            layer.enabled: true
+            layer.enabled: root.showBars && root.visible
         }
 
         Item {
             anchors.fill: parent
             visible: root.showBars
-            layer.enabled: true
+            layer.enabled: visible
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: bgMask
@@ -215,13 +219,13 @@ Item {
                     anchors.fill: parent
                     radius: artRect.radius
                     visible: false
-                    layer.enabled: true
+                    layer.enabled: root.showArt && root.visible
                 }
 
                 Item {
                     id: artMaskedContainer
                     anchors.fill: parent
-                    layer.enabled: true
+                    layer.enabled: root.showArt && root.visible && root.isMediaActive && MprisController.artUrl !== ""
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: artMask
@@ -232,6 +236,7 @@ Item {
                         anchors.fill: parent
                         source: (root.isMediaActive && MprisController.artUrl) ? (MprisController.artUrl.startsWith("file://") || MprisController.artUrl.startsWith("http") ? MprisController.artUrl : "file://" + MprisController.artUrl) : ""
                         fillMode: Image.PreserveAspectCrop
+                        cache: false
                         opacity: (root.isMediaActive && status === Image.Ready && MprisController.artUrl !== "") ? 1.0 : 0.0
                         Behavior on opacity { NumberAnimation { duration: 250 } }
                     }

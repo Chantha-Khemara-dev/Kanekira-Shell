@@ -209,6 +209,7 @@ Item {
                         anchors.fill: parent
                         source: (root.isMediaActive && MprisController.artUrl) ? (MprisController.artUrl.startsWith("file://") || MprisController.artUrl.startsWith("http") ? MprisController.artUrl : "file://" + MprisController.artUrl) : ""
                         fillMode: Image.PreserveAspectCrop
+                        cache: false
                         visible: false
                     }
 
@@ -217,11 +218,12 @@ Item {
                         anchors.fill: parent
                         radius: width / 2
                         visible: false
-                        layer.enabled: true
+                        layer.enabled: root.isMediaActive && MprisController.artUrl !== ""
                     }
 
                     MultiEffect {
                         anchors.fill: parent
+                        visible: opacity > 0.001
                         source: artImg
                         maskEnabled: true
                         maskSource: maskRect
