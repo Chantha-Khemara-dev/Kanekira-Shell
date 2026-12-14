@@ -414,17 +414,28 @@ PanelWindow {
                         id: iconButtonsBox
                         Layout.preferredWidth: desktopMenuWindow.menuWidth
                         Layout.preferredHeight: iconRow.implicitHeight + (desktopMenuWindow.isBrutal ? desktopMenuWindow.s(12) : desktopMenuWindow.s(8))
-                        color: desktopMenuWindow.popupSectionColor
+                        color: iconButtonsGlass.active ? "transparent" : desktopMenuWindow.popupSectionColor
                         radius: desktopMenuWindow.cornerRadius
                         border.width: desktopMenuWindow.popupBorderWidth
                         border.color: desktopMenuWindow.popupBorderColor
                         clip: true
 
                         WallpaperBlur {
+                            id: iconButtonsBlur
                             z: -1
                             anchors.fill: parent
                             radius: parent.radius
                             visible: desktopMenuWindow.popupBlurEnabled
+                        }
+
+                        GlassFill {
+                            id: iconButtonsGlass
+                            allowed: !desktopMenuWindow.isBrutal && desktopMenuWindow.popupBlurEnabled
+                            backdropOverride: iconButtonsBlur
+                            anchors.fill: parent
+                            radius: parent.radius
+                            tintColor: desktopMenuWindow.menuBackgroundColor
+                            tintAmount: desktopMenuWindow.popupStyle === "soft" ? 0.35 : 0.25
                         }
 
                         Row {
@@ -540,6 +551,7 @@ PanelWindow {
                     clip: true
 
                     WallpaperBlur {
+                        id: widgetMenuBlur
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
@@ -559,19 +571,32 @@ PanelWindow {
                             width: parent.width
                             height: desktopMenuWindow.s(34)
                             radius: desktopMenuWindow.s(8)
-                            color: desktopMenuWindow.isBrutal
-                                ? (dragMa.pressed ? desktopMenuWindow.brutalCoral : (dragMa.containsMouse ? desktopMenuWindow.brutalYellow : desktopMenuWindow.brutalCreamAlt))
-                                : (dragMa.pressed
-                                    ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28)
-                                    : (dragMa.containsMouse
-                                        ? Qt.alpha(ThemeBackend.text, 0.10)
-                                        : Qt.alpha(ThemeBackend.text, 0.05)))
+                            color: dragGlass.active
+                                ? "transparent"
+                                : (desktopMenuWindow.isBrutal
+                                    ? (dragMa.pressed ? desktopMenuWindow.brutalCoral : (dragMa.containsMouse ? desktopMenuWindow.brutalYellow : desktopMenuWindow.brutalCreamAlt))
+                                    : (dragMa.pressed
+                                        ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.28)
+                                        : (dragMa.containsMouse
+                                            ? Qt.alpha(ThemeBackend.text, 0.10)
+                                            : Qt.alpha(ThemeBackend.text, 0.05))))
                             border.width: desktopMenuWindow.isBrutal ? 1.5 : 1
                             border.color: desktopMenuWindow.isBrutal
                                 ? desktopMenuWindow.brutalInk
                                 : (dragMa.pressed
                                     ? Qt.alpha(desktopMenuWindow.primaryButtonColor, 0.5)
                                     : Qt.alpha(ThemeBackend.text, 0.08))
+
+                            GlassFill {
+                                id: dragGlass
+                                allowed: !desktopMenuWindow.isBrutal && desktopMenuWindow.popupBlurEnabled
+                                backdropOverride: widgetMenuBlur
+                                anchors.fill: parent
+                                radius: parent.radius
+                                tintColor: dragMa.pressed ? desktopMenuWindow.primaryButtonColor : ThemeBackend.surface0
+                                tintAmount: dragMa.pressed ? 0.38 : (dragMa.containsMouse ? 0.34 : 0.26)
+                                press: dragMa.pressed ? 0.3 : (dragMa.containsMouse ? 0.15 : 0)
+                            }
 
                             Behavior on color { ColorAnimation { duration: 150 } }
                             Behavior on border.color { ColorAnimation { duration: 150 } }
