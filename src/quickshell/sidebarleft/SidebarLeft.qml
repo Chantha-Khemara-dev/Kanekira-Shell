@@ -261,6 +261,14 @@ PanelWindow {
     property real introTabBar: 0.0
     property real introContentCard: 0.0
 
+    // The panel slides via a Translate transform, which does not change the
+    // item's x/y/scale, so WallpaperBlur never sees it move and its glass
+    // backdrop stays anchored to the old position until the animation ends
+    // (visible jerk/snap). Poke geometry tracking on every progress change so
+    // the backdrop follows the slide frame by frame. Inner GlassFill cards
+    // follow automatically through the backdrop's frameChanged signal.
+    onIntroContentChanged: panelBlur.pokeTrack()
+
     Timer {
         id: idleSidebarWarmup
         interval: 2200

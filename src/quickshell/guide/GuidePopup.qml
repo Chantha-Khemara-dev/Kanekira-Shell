@@ -1318,6 +1318,10 @@ Item {
         }
     }
 
+    onIntroBaseChanged: {
+        if (guideBlur && guideBlur.active) guideBlur.refreshGeometry();
+    }
+
     Item {
         anchors.fill: parent
         opacity: introBase
@@ -1333,6 +1337,7 @@ Item {
             border.color: root.isBrutal ? root.brutalInk : ThemeBackend.subtleBorder(0.10)
 
             WallpaperBlur {
+                id: guideBlur
                 visible: !root.isBrutal
                 z: -1
                 anchors.fill: parent

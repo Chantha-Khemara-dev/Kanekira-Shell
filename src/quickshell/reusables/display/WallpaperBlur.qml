@@ -197,7 +197,7 @@ Item {
     // Neo-Brutalism: wallpaper blur causes grey/muddy tinting behind cream
     // cards, so it is disabled while brutalUi is on. Unchanged otherwise.
     readonly property bool brutalUi: ThemeBackend.brutalUi
-    readonly property bool active: !root.brutalUi && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || (ThemeBackend.blurBackground && ThemeBackend.elementOpacity < 0.999)) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    readonly property bool active: !root.brutalUi && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || ThemeBackend.liquidGlass) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
     // Snapshot surfaces (redactor stage, lock screen, notifications) used to
@@ -452,7 +452,12 @@ Item {
                 // their crop; with unchanged geometry they would too.
                 if (root.consumers > 0) root.frame++;
             } else if (!root.transitioning) {
-                if (++root._geoStableFrames >= 2) {
+                // 4 stable frames (~65ms) instead of 2: slow easing curves
+                // (OutExpo/OutQuint) can produce two near-identical frames
+                // mid-animation, and stopping tracking there froze the glass
+                // until the next poke. The 100ms probe still re-arms quickly
+                // once everything really settled.
+                if (++root._geoStableFrames >= 4) {
                     root._geoStableFrames = 0;
                     root.trackingGeometry = false;
                     trackSettle.stop();
@@ -465,6 +470,23 @@ Item {
     onYChanged: pokeTrack()
     onRotationChanged: pokeTrack()
     onScaleChanged: pokeTrack()
+
+    // Low-frequency geometry probe for movement that does not change any of
+    // the properties above: ancestor Translate transforms (panel slide/drop,
+    // bar pill animations), Flickable scrolling and layout shifts. Those used
+    // to leave the glass backdrop anchored to the old position until the
+    // animation ended, which showed as a jerk/snap of the blurred background.
+    // Checking a few times per second is cheap (mapFromItem + comparisons);
+    // as soon as movement is detected, hand over to the per-frame tracker.
+    Timer {
+        id: geometryProbe
+        interval: 80
+        repeat: true
+        running: root.active && !root.trackingGeometry
+        onTriggered: {
+            if (root.refreshGeometry()) root.pokeTrack();
+        }
+    }
 
     onActiveChanged: {
         syncLiveRegistration();

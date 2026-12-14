@@ -408,7 +408,7 @@ ShellRoot {
                 // still stage has no live glass to feed. Skipping grabs then
                 // frees the GUI thread for dragging/resizing the cards.
                 property bool livePaused: false
-                readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.blurBackground || ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
+                readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
                 onGrabLiveFramesChanged: {
                     if (!grabLiveFrames) {
                         barWindow._liveGrabResultA = null;
@@ -435,7 +435,7 @@ ShellRoot {
                                 // file so readers never decode a file
                                 // that is being overwritten.
                                 barWindow.publishLayerFrameA(result);
-                                if (Date.now() - barWindow._lastGcAt > 3000) {
+                                if (Date.now() - barWindow._lastGcAt > 15000) {
                                     barWindow._lastGcAt = Date.now();
                                     gc();
                                 }
@@ -452,7 +452,7 @@ ShellRoot {
                                 barWindow._liveGrabResultB = result;
                                 barWindow.liveFrameUrlB = result.url;
                                 barWindow.publishLayerFrameB(result);
-                                if (Date.now() - barWindow._lastGcAt > 3000) {
+                                if (Date.now() - barWindow._lastGcAt > 15000) {
                                     barWindow._lastGcAt = Date.now();
                                     gc();
                                 }
@@ -461,11 +461,11 @@ ShellRoot {
                     }
                 }
 
-                // 16ms for desktop glass: matches the 60fps video closely
-                // enough that glass no longer reads as "slow".
+                // 100ms (~10fps) keeps glass tracking live video without starving
+                // the GUI/render thread with 60Hz glReadPixels readbacks.
                 Timer {
                     id: liveFrameGrabTimer
-                    interval: 16
+                    interval: 100
                     repeat: true
                     running: barWindow.grabLiveFrames
                     onTriggered: barWindow.grabLiveFrame()

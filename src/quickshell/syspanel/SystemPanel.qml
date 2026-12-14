@@ -278,6 +278,14 @@ Item {
     property real introCore: 0.0
     property bool _hibernateChecked: false
 
+    // The panel slides via a Translate transform, which does not change the
+    // item's x/y/scale, so WallpaperBlur never sees it move and its glass
+    // backdrop stays anchored to the old position until the animation ends
+    // (visible jerk/snap). Poke geometry tracking on every progress change so
+    // the backdrop follows the slide frame by frame. Inner GlassFill cards
+    // follow automatically through the backdrop's frameChanged signal.
+    onIntroContentChanged: panelBlur.pokeTrack()
+
     function resetAndPlayIntro() {
         closeSequence.stop();
         exitCallback = null;
@@ -487,6 +495,7 @@ Item {
         transformOrigin: root.isLeftAnchored ? Item.Left : Item.Right
 
         WallpaperBlur {
+            id: panelBlur
             z: -1
             anchors.fill: parent
             topLeftRadius: parent.topLeftRadius

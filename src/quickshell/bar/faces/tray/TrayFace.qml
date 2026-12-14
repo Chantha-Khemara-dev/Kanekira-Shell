@@ -44,8 +44,8 @@ BarFaceBase {
     readonly property real brutalRadius: Math.round(s(isCompact ? 7 : 9))
     readonly property real brutalInnerPad: s(isCompact ? 3 : 4)
     readonly property real brutalOuterPad: s(isCompact ? 2 : 3)
-    readonly property real brutalSlotSize: s(isCompact ? 18 : 20)
-    readonly property real brutalIconSize: Math.round(s(isCompact ? 14 : 15))
+    readonly property real brutalSlotSize: s(isCompact ? 20 : 22)
+    readonly property real brutalIconSize: Math.round(s(isCompact ? 16 : 18))
     readonly property real brutalCrossSize: Math.round(s(isVertical ? (isCompact ? 32 : 36) : (isCompact ? 24 : 28)))
 
     function itemHash(text) {
@@ -292,7 +292,7 @@ BarFaceBase {
                     Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
                     Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 60; easing.type: Easing.OutCubic } }
 
-                    layer.enabled: true
+                    layer.enabled: !root.isBrutal
                     layer.smooth: true
                     layer.effect: ShaderEffect {
                         property color accentColor: root.isBrutal

@@ -333,7 +333,7 @@ SettingsBlob {
 
             Switch {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: rootObj.s(210)
+                implicitWidth: rootObj.s(290)
                 implicitHeight: rootObj.s(32)
                 cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                 fontPixelSize: rootObj.s(10.5)
