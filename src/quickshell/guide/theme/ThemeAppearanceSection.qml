@@ -38,8 +38,8 @@ SettingsBlob {
             : I18n.t("guide.theme.mode.fixed", "Fixed by the selected color theme. Choose Matugen to switch modes")
         searchKeywords: "color mode dark light theme night day white black gtk qt appearance"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
-        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -82,8 +82,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.font.desc")
         searchKeywords: "font typeface family typography text"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
-        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -161,8 +161,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.khmer_font.desc", "Choose the Khmer font used by serpantinum (restart shell to apply)")
         searchKeywords: "khmer font typeface family typography text ខ្មែរ"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
-        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -226,8 +226,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.radius.desc")
         searchKeywords: "border radius corner round curvature rounding px"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
-        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -278,8 +278,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.element_opacity.desc", "Opacity of the bar, dock, widgets and every other shell element")
         searchKeywords: "element opacity transparency transparent translucent alpha bar dock widgets"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
-        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -322,8 +322,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.blur_background.desc", "Blur the wallpaper behind every element that uses transparency")
         searchKeywords: "blur blurred wallpaper background frosted glass liquid glass apple transparency opacity"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface0
-        hoverColor: section.isBrutal ? "#ffffff" : ThemeBackend.surface1
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
