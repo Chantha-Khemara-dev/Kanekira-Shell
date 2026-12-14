@@ -55,6 +55,8 @@ Item {
     property bool standalone: false
     property bool surfaceEnabled: true
     property bool alwaysOn: false
+    property bool crystalLens: false
+    property real motionAmount: 0
 
     property bool completed: false
 
@@ -197,7 +199,7 @@ Item {
     // Neo-Brutalism: wallpaper blur causes grey/muddy tinting behind cream
     // cards, so it is disabled while brutalUi is on. Unchanged otherwise.
     readonly property bool brutalUi: ThemeBackend.brutalUi
-    readonly property bool active: !root.brutalUi && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || ThemeBackend.liquidGlass) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    readonly property bool active: !root.brutalUi && !root.hostLiquidForced && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || ThemeBackend.liquidGlass) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
     // Snapshot surfaces (redactor stage, lock screen, notifications) used to
@@ -303,7 +305,7 @@ Item {
     // grab size (engine.grabDivisor): requesting a larger texture upscales
     // every frame and gives the stage and glass different pixmap-cache keys,
     // which showed as extra softness/jitter inside the card.
-    readonly property real texDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (liquid ? 2 : 4))
+    readonly property real texDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (root.crystalLens && !root.liveVideo && !root.snapshotLiveVideo ? 1 : (liquid ? 2 : 4)))
     readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / texDiv)), Math.max(1, Math.round(screenHeight / texDiv)))
 
     visible: active
@@ -868,11 +870,19 @@ Item {
                                 bottomLeftRadius: root.bottomLeftRadius
                                 bottomRightRadius: root.bottomRightRadius
                                 tintColor: ThemeBackend.base
-                                tintAmount: Math.max(root.tint, 0.08) * (1 - 0.5 * root.nest)
-                                frost: Math.max(0.35, root.blurStrength * 1.1) * 1.08 * (1 - 0.5 * root.nest)
-                                rim: root.rim * (1 - 0.35 * root.nest)
+                                tintAmount: root.crystalLens
+                                    ? Math.max(root.tint, 0.03)
+                                    : Math.max(root.tint, 0.08) * (1 - 0.5 * root.nest)
+                                frost: root.crystalLens
+                                    ? 0.0
+                                    : Math.max(0.35, root.blurStrength * 1.1) * 1.08 * (1 - 0.5 * root.nest)
+                                ior: root.crystalLens ? 1.62 : 1.5
+                                dispersion: root.crystalLens ? 0.36 : 0.11
+                                saturation: root.crystalLens ? 1.32 : 1.25
+                                rim: (root.crystalLens ? Math.max(root.rim, 0.92) : root.rim) * (1 - 0.35 * root.nest)
                                 nest: root.nest
                                 bezel: root.bezelSize
+                                motion: root.motionAmount
                                 field: root.field
                                 validRect: root.validRect
                                 unpremul: 1

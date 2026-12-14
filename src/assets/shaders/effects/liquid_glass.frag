@@ -158,7 +158,11 @@ void fieldEval(vec2 p, out float dist, out float cover) {
     blendPair(d3, d5, pairK3.y, pairX3.y, all, own, deep);
     blendPair(d4, d5, pairK3.z, pairX3.z, all, own, deep);
     dist = (all < 0.0 ? min(all, deep) : all) + glassPad;
-    cover = max(clamp(0.5 - own - glassPad, 0.0, 1.0) - clamp(0.5 - up - glassPad, 0.0, 1.0), 0.0);
+    // Slight 0.75px feather offset on `up` eliminates the 1px premultiplied
+    // srcOver seam where two separate PanelWindows meet inside a liquid bridge.
+    float ownCov = clamp(0.5 - own - glassPad, 0.0, 1.0);
+    float upCov = clamp(-0.25 - up - glassPad, 0.0, 1.0);
+    cover = max(ownCov - upCov, 0.0);
 }
 
 float sdf(vec2 p) {
@@ -245,10 +249,12 @@ void main() {
         return;
     }
 
+    float crystal = 1.0 - smoothstep(0.05, 0.35, frost);
+
     float t = max(-dist, 0.0);
-    float bz = max(bezel, 1.0) * 1.45;
+    float bz = max(bezel, 1.0) * mix(1.45, 1.70, crystal);
     vec2 g = vec2(0.0, -1.0);
-    if (t < bz + 2.0) {
+    if (t < bz + 3.0) {
         const vec2 e = vec2(0.75, 0.0);
         vec2 grad = vec2(sdf(p + e.xy) - sdf(p - e.xy), sdf(p + e.yx) - sdf(p - e.yx));
         if (length(grad) > 0.0001) g = normalize(grad);
@@ -257,7 +263,7 @@ void main() {
     float u = clamp(t / bz, 0.0, 1.0);
     float om = 1.0 - u;
     float om4 = om * om * om * om;
-    float slope = min((om * om * om) / pow(max(1.0 - om4, 1e-3), 0.75), 7.0);
+    float slope = min((om * om * om) / pow(max(1.0 - om4, 1e-3), 0.75), mix(7.0, 9.5, crystal));
     vec2 toCursor = cursor - itemSize * 0.5 - p;
     float cd = length(toCursor);
     float reach = max(40.0, min(itemSize.x, itemSize.y) * 0.6) * (1.0 + 0.4 * morph);
@@ -266,42 +272,59 @@ void main() {
     float bulgeH = hover * exp(-cd * cd / (2.0 * sigma * sigma)) * 0.35 * (1.0 + 1.4 * morph + 1.2 * motion) * thickness * (1.0 - 0.5 * nest);
     vec2 bulge = bulgeH * toCursor / (sigma * sigma);
     vec3 normal = normalize(vec3(g * slope - bulge, 1.0));
-    float th = thickness * 1.35 * (1.0 + (0.12 + 0.3 * morph) * near + 0.74 * energy + 0.64 * motion);
+    float th = thickness * mix(1.35, 1.90, crystal) * (1.0 + (0.12 + 0.3 * morph) * near + 0.74 * energy + 0.64 * motion);
 
     float edgeFall = om * om;
+    float edgeCurve = pow(om, 1.55);
     float wobble = sin(dot(p, vec2(0.11, 0.09)) + t * 0.35) * 0.5 + 0.5;
     float warpK = 1.0 + 0.644 * motion + 0.368 * energy;
-    vec2 warp = (-g * edgeFall * bz * (0.294 + 0.11 * wobble) + vec2(-g.y, g.x) * edgeFall * bz * 0.092 * (wobble - 0.5)) * warpK;
+    vec2 warp = (-g * mix(edgeFall, edgeCurve, crystal) * bz * (mix(0.294, 0.58, crystal) + 0.11 * wobble) + vec2(-g.y, g.x) * edgeFall * bz * mix(0.092, 0.05, crystal) * (wobble - 0.5)) * warpK;
     vec2 dG = displacement(normal, ior, th) + warp;
-    float spread = dispersion * (0.35 + 1.2 * edgeFall) * (1.0 + 2.2 * motion + 0.55 * energy);
-    vec2 dR = dG * (1.0 + spread);
-    vec2 dB = dG * (1.0 - spread);
+    float spread = dispersion * (mix(0.35, 0.55, crystal) + mix(1.2, 2.25, crystal) * pow(om, 1.3)) * (1.0 + 2.2 * motion + 0.55 * energy);
 
     float rad = frost * mix(0.45, 1.0, smoothstep(0.0, bz, t));
     vec2 glassSize = itemSize - 2.0 * glassPad;
     vec2 zq = p / max(glassSize * 0.5, vec2(1.0));
     float zr = clamp(length(zq), 0.0, 1.0);
-    float zoomAmt = LENS_ZOOM * (1.0 - 0.5 * nest) + 0.129 * clamp(energy, 0.0, 1.0) + 0.064 * motion;
+    float zoomAmt = LENS_ZOOM * mix(1.0, 0.65, crystal) * (1.0 - 0.5 * nest) + 0.129 * clamp(energy, 0.0, 1.0) + 0.064 * motion;
     float lensK = 1.0 - smoothstep(LENS_FULL, LENS_NONE, max(glassSize.x, glassSize.y) * 0.5);
     vec2 ps = p + (vec2(p.x, p.y * (1.0 - 0.08 * 1.5)) * (1.0 - zoomAmt * (1.0 - zr * zr)) - p) * lensK;
     vec2 follow = clamp((cursor - itemSize * 0.5) / max(itemSize * 0.5, vec2(1.0)), vec2(-1.0), vec2(1.0));
     ps -= follow * 6.0 * near * morph * (1.0 - zr * zr * 0.5);
     bool interior = t >= bz && near < 0.02;
     int taps = interior ? 6 : (frost <= 1.2 ? 6 : TAPS);
-    float lod = blurLod(rad, taps);
-    vec3 col = blurredAt(ps + dG, rad, lod, taps);
-    if (!interior && dot(dG, dG) > 0.25) {
-        vec4 cR = fetchLod4(ps + dR, lod + 0.5);
-        vec4 cB = fetchLod4(ps + dB, lod + 0.5);
-        if (cR.a > 0.05) col.r = cR.r / cR.a;
-        if (cB.a > 0.05) col.b = cB.b / cB.a;
+    float lod = crystal > 0.5 ? 0.0 : blurLod(rad, taps);
+    vec3 col;
+    if (crystal > 0.5) {
+        vec4 cCenter = fetchLod4(ps + dG, 0.0);
+        col = cCenter.a > 1e-4 ? cCenter.rgb / cCenter.a : vec3(0.0);
+    } else {
+        col = blurredAt(ps + dG, rad, lod, taps);
+    }
+    if (!interior && dot(dG, dG) > 0.12) {
+        float dispLod = crystal > 0.5 ? 0.0 : (lod + 0.25);
+        vec4 cR = fetchLod4(ps + dG * (1.0 + 1.00 * spread), dispLod);
+        vec4 cO = fetchLod4(ps + dG * (1.0 + 0.50 * spread), dispLod);
+        vec4 cC = fetchLod4(ps + dG * (1.0 - 0.50 * spread), dispLod);
+        vec4 cB = fetchLod4(ps + dG * (1.0 - 1.00 * spread), dispLod);
+        vec3 sR = cR.a > 0.05 ? cR.rgb / cR.a : col;
+        vec3 sO = cO.a > 0.05 ? cO.rgb / cO.a : col;
+        vec3 sC = cC.a > 0.05 ? cC.rgb / cC.a : col;
+        vec3 sB = cB.a > 0.05 ? cB.rgb / cB.a : col;
+        vec3 prism = vec3(
+            0.50 * sR.r + 0.50 * sO.r,
+            0.33 * sO.g + 0.34 * col.g + 0.33 * sC.g,
+            0.50 * sC.b + 0.50 * sB.b
+        );
+        col = mix(col, prism, mix(0.85, 1.0, crystal));
     }
 
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-    col = mix(vec3(l), col, saturation);
+    float effSat = mix(saturation, saturation * 1.28, crystal * edgeCurve);
+    col = mix(vec3(l), col, effSat);
 
-    col *= 1.0 - (1.0 - nest) * 0.06 * exp(-t / 6.0) * clamp(g.y, 0.0, 1.0);
-    col *= 1.0 - (1.0 - nest) * 0.025 * exp(-t / (bz * 0.45));
+    col *= 1.0 - (1.0 - nest) * mix(0.06, 0.015, crystal) * exp(-t / 6.0) * clamp(g.y, 0.0, 1.0);
+    col *= 1.0 - (1.0 - nest) * mix(0.025, 0.008, crystal) * exp(-t / (bz * 0.45));
 
     vec2 cursorDir = cd > 0.001 ? toCursor / cd : normalize(lightDir);
     vec2 L = normalize(mix(normalize(lightDir), cursorDir, hover * 0.4));
@@ -310,25 +333,27 @@ void main() {
 
     float fres = pow(1.0 - normal.z, 1.5) * (1.0 - 0.6 * nest);
     if (fres > 0.001) {
-        vec4 e = fetchLod4(p + g * (t + bz * 1.4), min(lod + 2.0, 6.0));
+        vec4 e = fetchLod4(p + g * (t + bz * 1.4), min(lod + mix(2.0, 0.6, crystal), 6.0));
         vec3 env = e.a > 1e-3 ? e.rgb / e.a : col;
-        env = env * 1.12 + 0.03;
-        col = mix(col, env, clamp(fres * FRESNEL * (0.4 + 0.6 * max(facing, 0.0)), 0.0, 0.6));
+        env = env * 1.15 + 0.04;
+        col = mix(col, env, clamp(fres * FRESNEL * (0.4 + 0.6 * max(facing, 0.0)), 0.0, 0.62));
     }
     float counter = exp(-t / (bz * 0.55)) * max(-facing, 0.0);
-    col *= 1.0 - INNER_SHADOW * counter * (1.0 - 0.7 * nest);
-    float hair = exp(-t / 1.1);
-    float wide = exp(-t / 5.0);
-    float edgeHi = (hair * (0.18 + 0.78 * spec) + wide * 0.10 * (0.30 + spec)) * rim * (1.0 + 0.5 * near + 0.9 * energy);
+    col *= 1.0 - mix(INNER_SHADOW, 0.03, crystal) * counter * (1.0 - 0.7 * nest);
+    float razor = exp(-t / 0.85);
+    float hair = exp(-t / 1.35);
+    float wide = exp(-t / 5.2);
+    float baseRim = mix(0.18, 0.44, crystal);
+    float edgeHi = (razor * mix(0.0, 0.38, crystal) + hair * (baseRim + 0.78 * spec) + wide * 0.11 * (0.35 + spec)) * rim * (1.0 + 0.45 * near + 0.85 * energy + 0.3 * motion);
     float broad = exp(-t / (bz * 0.45)) * pow(max(facing, 0.0), 2.0) * BROAD_SPEC * rim * (1.0 + 0.5 * near);
     float mx = (t - bz * 0.5) / (bz * 0.2 + 1.0);
-    float men = exp(-mx * mx) * 0.07 * (0.35 + spec) * rim;
+    float men = exp(-mx * mx) * mix(0.07, 0.11, crystal) * (0.35 + spec) * rim;
     vec3 fringe = vec3(0.0);
     if (t < bz * 2.5) {
         float fb = (t - bz * 0.42) / (bz * 0.22 + 1.0);
         float fringeBand = exp(-fb * fb);
         float fringePhase = dot(g, vec2(0.7, 0.45)) * 0.9 + t / (bz * 1.6) + 0.15 * dot(p, vec2(0.004, 0.003));
-        fringe = (spectrum(fringePhase) - 0.5) * fringeBand * (0.04 + 0.08 * spec) * rim * (1.0 + 3.0 * motion);
+        fringe = (spectrum(fringePhase) - 0.5) * fringeBand * (mix(0.04, 0.09, crystal) + mix(0.08, 0.16, crystal) * spec) * rim * (1.0 + 2.5 * motion);
     }
     vec3 tcol = tintColor.rgb;
     float tA = clamp(tintAmount * (0.7 + 0.6 * l), 0.0, 1.0);

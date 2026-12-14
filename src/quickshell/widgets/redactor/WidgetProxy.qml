@@ -66,11 +66,19 @@ Item {
     readonly property bool liquidEnabled: widgetProxy.hasLiquidOverride
         ? (widgetProxy.wLiquidRaw === true || widgetProxy.wLiquidRaw === 1 || widgetProxy.wLiquidRaw === "1" || widgetProxy.wLiquidRaw === "true")
         : ThemeBackend.liquidGlass
-    readonly property int liquidOverride: widgetProxy.hasLiquidOverride ? (widgetProxy.liquidEnabled ? 1 : 0) : -1
+    readonly property int liquidOverride: widgetProxy.useUnifiedLiquid ? 1 : (widgetProxy.hasLiquidOverride ? (widgetProxy.liquidEnabled ? 1 : 0) : -1)
     readonly property bool liquidForcedOn: widgetProxy.hasLiquidOverride && widgetProxy.liquidEnabled
-    readonly property bool sharedPlateOn: widgetProxy.widgetBlurOverride < 0 && widgetProxy.widgetGlassOverride < 0
+    readonly property bool faceHasCardPlate: !!preview.item && (preview.item.hostLiquidForced !== undefined || preview.item.wantsSharedPlate === true)
+    readonly property bool useUnifiedLiquid: !ThemeBackend.brutalUi && (widgetProxy.liquidForcedOn || (widgetProxy.liquidEnabled && widgetProxy.faceHasCardPlate))
+    readonly property bool isCircularFace: (widgetProxy.wType === "clock" && widgetProxy.wVariant === "analog") || widgetProxy.wVariant === "round"
+    readonly property real liquidRadius: widgetProxy.isCircularFace
+        ? (Math.min(widgetProxy.width, widgetProxy.height) * 0.5)
+        : (widgetProxy.cornerRadiusExplicit ? widgetProxy.wCornerRadius : Math.max(18, ThemeBackend.clampedBorderRadius))
+    readonly property bool coveredByStageLiquid: widgetProxy.useUnifiedLiquid && !!redactorMode.liquidLayer && redactorMode.liquidLayer.isCovered(widgetProxy.wId)
+    readonly property Item glassBackdropItem: (widgetProxy.coveredByStageLiquid && redactorMode.liquidLayer) ? redactorMode.liquidLayer.backdrop : null
+    readonly property bool sharedPlateOn: !widgetProxy.useUnifiedLiquid && widgetProxy.widgetBlurOverride < 0 && widgetProxy.widgetGlassOverride < 0
         && widgetProxy.liquidOverride < 0 && !!preview.item && preview.item.wantsSharedPlate === true
-    readonly property bool glassBgVisible: widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0 || widgetProxy.liquidForcedOn || widgetProxy.sharedPlateOn
+    readonly property bool glassBgVisible: !widgetProxy.coveredByStageLiquid && (widgetProxy.wBlur > 0 || widgetProxy.wGlass > 0 || widgetProxy.liquidForcedOn || widgetProxy.sharedPlateOn || widgetProxy.useUnifiedLiquid)
     readonly property real glassFillAlpha: widgetProxy.wGlass > 0
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - widgetProxy.wGlass / 100)))
         : ThemeBackend.elementOpacity
@@ -107,8 +115,26 @@ Item {
         const raw = (model && model.wOutline !== undefined) ? model.wOutline : undefined;
         return raw === true || raw === 1 || raw === "1" || raw === "true";
     }
-    readonly property bool outlineOverlayVisible: widgetProxy.outlineOn
+    readonly property bool outlineOverlayVisible: !widgetProxy.useUnifiedLiquid && widgetProxy.outlineOn
         && (widgetProxy.glassBgVisible || widgetProxy.wOutlineExplicit)
+
+    property real _prevLiquidX: x
+    property real _prevLiquidY: y
+    function notifyStageLiquid() {
+        const d = Math.abs(x - _prevLiquidX) + Math.abs(y - _prevLiquidY);
+        _prevLiquidX = x;
+        _prevLiquidY = y;
+        if (redactorMode && redactorMode.liquidLayer) {
+            redactorMode.liquidLayer.markDirty(d);
+        }
+    }
+    onXChanged: notifyStageLiquid()
+    onYChanged: notifyStageLiquid()
+    onWidthChanged: notifyStageLiquid()
+    onHeightChanged: notifyStageLiquid()
+    onLiquidRadiusChanged: notifyStageLiquid()
+    onUseUnifiedLiquidChanged: notifyStageLiquid()
+    onVisibleChanged: notifyStageLiquid()
 
     property alias preview: preview
     property string wType: model.wType || ""
@@ -511,9 +537,10 @@ Item {
                 id: proxyBlur
                 anchors.fill: parent
                 radius: parent.radius
-                visible: widgetProxy.wBlur > 0 || widgetProxy.liquidForcedOn
-                surfaceEnabled: widgetProxy.wBlur > 0 || widgetProxy.liquidForcedOn
+                visible: widgetProxy.wBlur > 0 || widgetProxy.liquidForcedOn || widgetProxy.useUnifiedLiquid
+                surfaceEnabled: widgetProxy.wBlur > 0 || widgetProxy.liquidForcedOn || widgetProxy.useUnifiedLiquid
                 forceEnabled: true
+                crystalLens: widgetProxy.useUnifiedLiquid
                 blurStrength: widgetProxy.wBlur / 100
                 fillAlpha: 0.0
                 tint: widgetProxy.wGlass > 0 ? Math.max(0.0, 0.25 * (1 - widgetProxy.wGlass / 100)) : 0

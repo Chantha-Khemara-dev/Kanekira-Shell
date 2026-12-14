@@ -46,9 +46,15 @@ PanelWindow {
         : ThemeBackend.liquidGlass
     readonly property int liquidOverride: root.hasLiquidOverride ? (root.liquidEnabled ? 1 : 0) : -1
     readonly property bool liquidForcedOn: root.hasLiquidOverride && root.liquidEnabled
-    readonly property bool sharedPlateOn: root.widgetBlurOverride < 0 && root.widgetGlassOverride < 0
+    readonly property bool faceHasCardPlate: !!faceLoader.item && (faceLoader.item.hostLiquidForced !== undefined || faceLoader.item.wantsSharedPlate === true)
+    readonly property bool useUnifiedLiquid: !ThemeBackend.brutalUi && (root.liquidForcedOn || (root.liquidEnabled && root.faceHasCardPlate))
+    readonly property bool isCircularFace: (root.wType === "clock" && root.wVariant === "analog") || root.wVariant === "round"
+    readonly property real liquidRadius: root.isCircularFace
+        ? (Math.min(root._visualW, root._visualH) * 0.5)
+        : (root.cornerRadiusExplicit ? root.wCornerRadius : Math.max(18, ThemeBackend.clampedBorderRadius))
+    readonly property bool sharedPlateOn: !root.useUnifiedLiquid && root.widgetBlurOverride < 0 && root.widgetGlassOverride < 0
         && root.liquidOverride < 0 && !!faceLoader.item && faceLoader.item.wantsSharedPlate === true
-    readonly property bool glassBgVisible: root.wBlurEnabled || root.wGlassEnabled || root.liquidForcedOn || root.sharedPlateOn
+    readonly property bool glassBgVisible: !root.useUnifiedLiquid && (root.wBlurEnabled || root.wGlassEnabled || root.liquidForcedOn || root.sharedPlateOn)
     readonly property real glassFillAlpha: root.wGlassEnabled
         ? Math.max(0.05, Math.min(1, ThemeBackend.elementOpacity * (1 - root.wGlass / 100)))
         : ThemeBackend.elementOpacity
@@ -87,18 +93,15 @@ PanelWindow {
         const raw = root.customProps ? root.customProps.wOutline : undefined
         return raw === true || raw === 1 || raw === "1" || raw === "true"
     }
-    readonly property bool outlineOverlayVisible: root.outlineOn
+    readonly property bool outlineOverlayVisible: !root.useUnifiedLiquid && root.outlineOn
         && (root.glassBgVisible || root.wOutlineExplicit)
 
-    // ទុកចន្លោះ 10px ដើម្បីឱ្យពន្លឺ Glow ជុំវិញកងមិនដាច់គែម Window
-    readonly property real auraMargin: 10
+    // Leave 56px around liquid widgets (>= max mergeRadius 54px) so metaball
+    // merging bridges can never clip at the PanelWindow edge; 10px otherwise.
+    readonly property real auraMargin: root.useUnifiedLiquid ? 56 : 10
 
-    // Panel placement: keep the panel inside the screen so the compositor
-    // doesn't clamp an overflowing surface (which shifted centered content
-    // ~5px away from the bottom/right edge). Content is positioned by its
-    // center relative to the (possibly shifted) panel origin instead of
-    // anchors.centerIn, so the visual box stays exactly at animX/animY —
-    // flush to the edge when the widget itself is flush.
+    // Panel placement: clamp inside [0, screen - panel] so Wayland layer-shell
+    // never silently shifts the window away from SurfaceRegistry.windowOrigin.
     readonly property bool _rotated90: ((Math.round(wRotation || 0) % 180) !== 0)
     readonly property real _visualW: _rotated90 ? effectiveHeight : effectiveWidth
     readonly property real _visualH: _rotated90 ? effectiveWidth : effectiveHeight
@@ -106,10 +109,35 @@ PanelWindow {
     readonly property real _panelH: _visualH + (auraMargin * 2)
     readonly property real _screenW: (screen && screen.width > 0) ? screen.width : 0
     readonly property real _screenH: (screen && screen.height > 0) ? screen.height : 0
-    readonly property real _panelX: Math.min(animX - auraMargin, _screenW > 0 ? (_screenW - _panelW) : (animX - auraMargin))
-    readonly property real _panelY: Math.min(animY - auraMargin, _screenH > 0 ? (_screenH - _panelH) : (animY - auraMargin))
+    readonly property real _panelX: Math.max(0, Math.min(animX - auraMargin, _screenW > 0 ? Math.max(0, _screenW - _panelW) : (animX - auraMargin)))
+    readonly property real _panelY: Math.max(0, Math.min(animY - auraMargin, _screenH > 0 ? Math.max(0, _screenH - _panelH) : (animY - auraMargin)))
     readonly property real _contentCenterX: animX - _panelX + (_visualW / 2)
     readonly property real _contentCenterY: animY - _panelY + (_visualH / 2)
+
+    property real dragMotion: 0
+    property real _lastMotionX: animX
+    property real _lastMotionY: animY
+    function bumpDragMotion() {
+        const dx = Math.abs(root.animX - root._lastMotionX);
+        const dy = Math.abs(root.animY - root._lastMotionY);
+        root._lastMotionX = root.animX;
+        root._lastMotionY = root.animY;
+        const d = dx + dy;
+        if (d > 0.25 && root.initialized) {
+            root.dragMotion = Math.min(1.0, root.dragMotion + d / 32.0);
+            if (!dragMotionDecay.running) dragMotionDecay.start();
+        }
+    }
+    FrameAnimation {
+        id: dragMotionDecay
+        onTriggered: {
+            root.dragMotion *= Math.pow(0.88, frameTime / 0.016);
+            if (root.dragMotion < 0.005) {
+                root.dragMotion = 0;
+                stop();
+            }
+        }
+    }
 
     readonly property bool isSelected: typeof DesktopMenuController !== "undefined"
         && DesktopMenuController.isVisible
@@ -143,10 +171,20 @@ PanelWindow {
 
     onCustomPropsChanged: applyCustomProps()
 
-    onWXChanged: hostBlur.pokeTrack()
-    onWYChanged: hostBlur.pokeTrack()
-    onVisibleChanged: if (visible) hostBlur.pokeTrack()
-    onIsRedactingChanged: if (!isRedacting) hostBlur.pokeTrack()
+    function pokeAllGlass() {
+        hostBlur.pokeTrack();
+        if (liquidFieldLoader.item) {
+            liquidFieldLoader.item.refreshGeometry();
+            liquidFieldLoader.item.pokeTrack();
+        }
+    }
+
+    onWXChanged: pokeAllGlass()
+    onWYChanged: pokeAllGlass()
+    onAnimXChanged: { bumpDragMotion(); pokeAllGlass(); }
+    onAnimYChanged: { bumpDragMotion(); pokeAllGlass(); }
+    onVisibleChanged: if (visible) pokeAllGlass()
+    onIsRedactingChanged: if (!isRedacting) pokeAllGlass()
 
     property bool isRedacting: false
     property bool initialized: false
@@ -199,6 +237,10 @@ PanelWindow {
 
     implicitWidth: root._panelW
     implicitHeight: root._panelH
+
+    mask: Region {
+        item: root.isSelected ? auraContainer : contentContainer
+    }
 
     Component.onCompleted: {
         Qt.callLater(() => {
@@ -267,6 +309,28 @@ PanelWindow {
         }
     }
 
+    Loader {
+        id: liquidFieldLoader
+        anchors.fill: parent
+        z: -1
+        active: root.useUnifiedLiquid && root.visible && !root.isRedacting
+        sourceComponent: WidgetLiquidField {
+            anchors.fill: parent
+            screenName: (root.screen && root.screen.name) ? root.screen.name : ""
+            widgetId: String(root.wId)
+            shapeX: root.animX
+            shapeY: root.animY
+            shapeW: root._visualW
+            shapeH: root._visualH
+            shapeRadius: root.liquidRadius
+            panelOriginX: root._panelX
+            panelOriginY: root._panelY
+            active: root.useUnifiedLiquid && root.visible && !root.isRedacting
+            motionAmount: root.dragMotion
+            tint: root.wGlassEnabled ? Math.max(0.0, 0.14 * (1 - root.wGlass / 100)) : 0
+        }
+    }
+
     Item {
         id: contentContainer
         width: root.effectiveWidth
@@ -277,7 +341,8 @@ PanelWindow {
         opacity: root.wOpacity
 
         property bool isWidgetLiquidHost: true
-        readonly property int liquidOverride: root.liquidOverride
+        readonly property int liquidOverride: root.useUnifiedLiquid ? 1 : root.liquidOverride
+        readonly property Item glassBackdropItem: liquidFieldLoader.item ? liquidFieldLoader.item.backdrop : null
         readonly property real widgetCornerRadius: root.widgetCornerRadius
         readonly property real widgetBlurOverride: root.widgetBlurOverride
         readonly property real widgetGlassOverride: root.widgetGlassOverride
@@ -478,13 +543,16 @@ PanelWindow {
 
     MouseArea {
         id: widgetMenuArea
-        anchors.fill: parent
+        x: contentContainer.x
+        y: contentContainer.y
+        width: contentContainer.width
+        height: contentContainer.height
         hoverEnabled: true
         acceptedButtons: Qt.RightButton | (DesktopMenuController.isVisible ? Qt.LeftButton : 0)
         enabled: !root.isRedacting
         onClicked: mouse => {
             if (mouse.button === Qt.RightButton) {
-                DesktopMenuController.toggle(root.screen, (root.animX - root.auraMargin) + mouse.x, (root.animY - root.auraMargin) + mouse.y, "widget", root.wId, root.wX, root.wY, root.effectiveWidth, root.effectiveHeight);
+                DesktopMenuController.toggle(root.screen, root.animX + mouse.x, root.animY + mouse.y, "widget", root.wId, root.wX, root.wY, root.effectiveWidth, root.effectiveHeight);
             } else {
                 DesktopMenuController.hide();
             }

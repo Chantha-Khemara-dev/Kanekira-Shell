@@ -13,3 +13,4 @@ RedactorChrome 1.0 RedactorChrome.qml
 StageBarPreview 1.0 StageBarPreview.qml
 StageDockPreview 1.0 StageDockPreview.qml
 WidgetProxy 1.0 WidgetProxy.qml
+RedactorLiquidLayer 1.0 RedactorLiquidLayer.qml

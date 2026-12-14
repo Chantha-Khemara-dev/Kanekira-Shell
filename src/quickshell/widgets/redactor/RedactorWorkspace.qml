@@ -24,6 +24,7 @@ Item {
 
     property alias activeWidgetsModel: activeWidgetsModel
     property alias workspaceArea: workspaceArea
+    property alias liquidLayer: stageLiquidLayer
     property alias toolbar: toolbar
     property alias initTimer: initTimer
     property alias toolbarCheckTimer: toolbarCheckTimer
@@ -1012,10 +1013,20 @@ Item {
                     }
                 }
 
+                RedactorLiquidLayer {
+                    id: stageLiquidLayer
+                    anchors.fill: parent
+                    z: -1
+                    repeater: widgetRepeater
+                    selectedId: redactorMode.selectedId
+                    active: redactorWindow.visible && !ThemeBackend.brutalUi
+                }
+
                 Repeater {
                     id: widgetRepeater
                     model: redactorMode.activeWidgetsModel
                     delegate: WidgetProxy {}
+                    onCountChanged: stageLiquidLayer.markDirty(0)
                 }
 
                 // Snapped drop-preview directly on the desktop stage (iRiS style)
