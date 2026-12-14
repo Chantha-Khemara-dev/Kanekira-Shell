@@ -57,7 +57,7 @@ Item {
     // with ink borders/shadows instead of muddy tinted blur). Standard and
     // liquid-glass behavior are unchanged when brutalUi is false.
     readonly property bool brutalUi: ThemeBackend.brutalUi
-    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && width > 0 && height > 0
+    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && (!backdrop.Window.window || !root.Window.window || backdrop.Window.window === root.Window.window) && width > 0 && height > 0
 
     function findGlassOverrideOwner() {
         let e = root.parent;

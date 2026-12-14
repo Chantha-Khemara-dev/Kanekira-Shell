@@ -1,0 +1,250 @@
+import QtQuick
+import QtQuick.Window
+import Quickshell
+import Quickshell.Wayland
+import "../"
+import "../reusables/display"
+
+PanelWindow {
+    id: backdropWin
+
+    required property var targetScreen
+    required property var widgetInstantiator
+    property bool isRedacting: false
+
+    screen: targetScreen
+    color: "transparent"
+    visible: true
+    focusable: false
+    exclusionMode: ExclusionMode.Ignore
+    WlrLayershell.layer: WlrLayer.Bottom
+    WlrLayershell.namespace: "qs-widget-liquid-backdrop-" + ((targetScreen && targetScreen.name) ? targetScreen.name : "default")
+
+    anchors {
+        top: true
+        bottom: true
+        left: true
+        right: true
+    }
+
+    // 100% click-through so every mouse/touch event goes straight to widgets & desktop.
+    mask: Region {}
+
+    readonly property string screenName: (targetScreen && targetScreen.name) ? targetScreen.name : ""
+
+    property vector2d itemSize: Qt.vector2d(width, height)
+    property vector2d origin: Qt.vector2d(0, 0)
+    property real smoothing: 52
+    property real dpr: Screen.devicePixelRatio
+
+    property vector4d s0: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s1: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s2: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s3: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s4: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s5: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r0: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r1: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r2: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r3: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r4: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r5: Qt.vector4d(0, 0, 0, 0)
+    property vector4d k0: Qt.vector4d(0, 0, 0, 0)
+    property vector4d k1: Qt.vector4d(0, 0, 0, 0)
+    property vector4d o0: Qt.vector4d(0, 0, 0, 0)
+    property vector4d o1: Qt.vector4d(0, 0, 0, 0)
+
+    property var coveredIds: ({})
+    property int coveredCount: 0
+    property int coverageRev: 0
+    property real minWidgetDim: 120
+    property real dragMotion: 0
+    property bool _inRebuild: false
+
+    readonly property bool active: !ThemeBackend.brutalUi && !isRedacting && coveredCount > 0 && width > 0 && height > 0
+    readonly property Item backdrop: blurLoader.item ? blurLoader.item : null
+
+    function isCovered(wId) {
+        void backdropWin.coverageRev;
+        return Boolean(wId && backdropWin.coveredIds[String(wId)]);
+    }
+
+    function putV4(name, a, b, c, d) {
+        const v = backdropWin[name];
+        if (v.x !== a || v.y !== b || v.z !== c || v.w !== d) {
+            backdropWin[name] = Qt.vector4d(a, b, c, d);
+        }
+    }
+
+    function rectGap(a, b) {
+        const dx = Math.max(0, Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w)));
+        const dy = Math.max(0, Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h)));
+        return Math.sqrt(dx * dx + dy * dy);
+    }
+
+    function bumpMotion(dist) {
+        if (dist > 0.25) {
+            backdropWin.dragMotion = Math.min(1.0, backdropWin.dragMotion + dist / 30.0);
+            if (!motionDecay.running) motionDecay.start();
+        }
+    }
+
+    FrameAnimation {
+        id: motionDecay
+        onTriggered: {
+            backdropWin.dragMotion *= Math.pow(0.88, frameTime / 0.016);
+            if (backdropWin.dragMotion < 0.005) {
+                backdropWin.dragMotion = 0;
+                stop();
+            }
+        }
+    }
+
+    function rebuild() {
+        if (_inRebuild) return;
+        _inRebuild = true;
+
+        if (itemSize.x !== width || itemSize.y !== height) {
+            itemSize = Qt.vector2d(width, height);
+        }
+
+        const items = [];
+        if (!ThemeBackend.brutalUi && !isRedacting && widgetInstantiator) {
+            const count = widgetInstantiator.count || 0;
+            for (let i = 0; i < count; i++) {
+                const w = widgetInstantiator.objectAt(i);
+                if (!w || !w.visible || !w.useUnifiedLiquid) continue;
+                const sw = w._visualW || 0;
+                const sh = w._visualH || 0;
+                if (!(sw > 0 && sh > 0)) continue;
+                const rad = Math.max(0, Math.min(w.liquidRadius, Math.min(sw, sh) * 0.5));
+                const k = Math.min(64, Math.max(36, Math.min(sw, sh) * 0.48));
+                items.push({
+                    id: String(w.wId),
+                    x: w.animX,
+                    y: w.animY,
+                    w: sw,
+                    h: sh,
+                    r: rad,
+                    k: k,
+                    priority: (w.isDirectDragging ? 2 : (w.isSelected ? 1 : 0))
+                });
+            }
+        }
+
+        let chosen = items;
+        if (items.length > 6) {
+            let anchor = items.slice().sort((a, b) => b.priority - a.priority)[0];
+            chosen = items.slice().sort((a, b) => {
+                if (a === anchor) return -1;
+                if (b === anchor) return 1;
+                return rectGap(anchor, a) - rectGap(anchor, b);
+            }).slice(0, 6);
+        }
+
+        const nextCov = {};
+        let minD = 9999;
+        const ks = [0, 0, 0, 0, 0, 0];
+        const os = [0, 0, 0, 0, 0, 0];
+        const slots = [];
+        for (let i = 0; i < chosen.length && slots.length < 6; i++) {
+            const s = chosen[i];
+            nextCov[s.id] = true;
+            minD = Math.min(minD, Math.min(s.w, s.h));
+            slots.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: [s.r, s.r, s.r, s.r], k: s.k, role: 0 });
+        }
+
+        // Also allow nearby bar/dock surfaces from SurfaceField to merge seamlessly
+        // if free slots remain (role 1 = owner cutout so bar/dock keeps its own render).
+        if (slots.length > 0 && slots.length < 6 && screenName !== "") {
+            const all = SurfaceField.shapesOn(screenName);
+            for (const id in all) {
+                if (slots.length >= 6) break;
+                const e = all[id];
+                if (!e || !(e.w > 0 && e.h > 0)) continue;
+                if (e.kind !== "bar" && e.kind !== "dock") continue;
+                let nearAny = false;
+                for (let j = 0; j < chosen.length; j++) {
+                    if (rectGap(chosen[j], e) <= 96) {
+                        nearAny = true;
+                        break;
+                    }
+                }
+                if (!nearAny) continue;
+                const er = e.r || [0, 0, 0, 0];
+                slots.push({
+                    x: e.x, y: e.y, w: e.w, h: e.h,
+                    r: [er[0] || 0, er[1] || 0, er[2] || 0, er[3] || 0],
+                    k: Math.max(42, e.smoothing || 0),
+                    role: 1
+                });
+            }
+        }
+
+        for (let i = 0; i < 6; i++) {
+            const s = slots[i];
+            if (s) {
+                putV4("s" + i, s.x, s.y, s.w, s.h);
+                putV4("r" + i, s.r[0], s.r[1], s.r[2], s.r[3]);
+                ks[i] = s.k;
+                os[i] = s.role;
+            } else {
+                putV4("s" + i, 0, 0, 0, 0);
+                putV4("r" + i, 0, 0, 0, 0);
+            }
+        }
+        putV4("k0", ks[0], ks[1], ks[2], ks[3]);
+        putV4("k1", ks[4], ks[5], 0, 0);
+        putV4("o0", os[0], os[1], os[2], os[3]);
+        putV4("o1", os[4], os[5], 0, 0);
+
+        minWidgetDim = minD < 9999 ? minD : 120;
+        coveredIds = nextCov;
+        coveredCount = chosen.length;
+        coverageRev++;
+        _inRebuild = false;
+    }
+
+    function markDirty(motionDist) {
+        if (motionDist) bumpMotion(motionDist);
+        rebuild();
+    }
+
+    onIsRedactingChanged: rebuild()
+    onWidthChanged: rebuild()
+    onHeightChanged: rebuild()
+
+    Connections {
+        target: SurfaceField
+        function onRevisionChanged() {
+            if (!backdropWin._inRebuild && backdropWin.active) {
+                backdropWin.rebuild();
+            }
+        }
+    }
+
+    Connections {
+        target: ThemeBackend
+        function onBrutalUiChanged() { backdropWin.rebuild(); }
+        function onLiquidGlassChanged() { backdropWin.rebuild(); }
+    }
+
+    Loader {
+        id: blurLoader
+        anchors.fill: parent
+        active: backdropWin.active
+        sourceComponent: WallpaperBlur {
+            anchors.fill: parent
+            standalone: true
+            radius: 0
+            field: backdropWin
+            crystalLens: true
+            liquidOverride: 1
+            forceEnabled: true
+            surfaceEnabled: backdropWin.active
+            visible: backdropWin.active
+            motionAmount: backdropWin.dragMotion
+            bezelSize: Math.max(12, Math.min(34, backdropWin.minWidgetDim * 0.36))
+        }
+    }
+}

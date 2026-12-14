@@ -22,6 +22,7 @@ PanelWindow {
     property real wRotation: 0
 
     property var customProps: ({})
+    property var liquidBackdrop: null
     property bool isWidgetLiquidHost: true
 
     readonly property real wBlur: {
@@ -48,6 +49,7 @@ PanelWindow {
     readonly property bool liquidForcedOn: root.hasLiquidOverride && root.liquidEnabled
     readonly property bool faceHasCardPlate: !!faceLoader.item && (faceLoader.item.hostLiquidForced !== undefined || faceLoader.item.wantsSharedPlate === true)
     readonly property bool useUnifiedLiquid: !ThemeBackend.brutalUi && (root.liquidForcedOn || (root.liquidEnabled && root.faceHasCardPlate))
+    readonly property bool coveredByBackdrop: root.useUnifiedLiquid && !!root.liquidBackdrop && root.liquidBackdrop.isCovered(root.wId)
     readonly property bool isCircularFace: (root.wType === "clock" && root.wVariant === "analog") || root.wVariant === "round"
     readonly property real liquidRadius: root.isCircularFace
         ? (Math.min(root._visualW, root._visualH) * 0.5)
@@ -96,9 +98,9 @@ PanelWindow {
     readonly property bool outlineOverlayVisible: !root.useUnifiedLiquid && root.outlineOn
         && (root.glassBgVisible || root.wOutlineExplicit)
 
-    // Leave 56px around liquid widgets (>= max mergeRadius 54px) so metaball
-    // merging bridges can never clip at the PanelWindow edge; 10px otherwise.
-    readonly property real auraMargin: root.useUnifiedLiquid ? 56 : 10
+    // Covered liquid widgets share DesktopWidgetLiquidBackdrop (zero per-widget
+    // padding); only fallback >6th widgets need the 56px local merge margin.
+    readonly property real auraMargin: (root.useUnifiedLiquid && !root.coveredByBackdrop) ? 56 : 10
 
     // Panel placement: clamp inside [0, screen - panel] so Wayland layer-shell
     // never silently shifts the window away from SurfaceRegistry.windowOrigin.
@@ -171,6 +173,12 @@ PanelWindow {
 
     onCustomPropsChanged: applyCustomProps()
 
+    function notifyDesktopLiquid(motionDist) {
+        if (root.liquidBackdrop) {
+            root.liquidBackdrop.markDirty(motionDist || 0);
+        }
+    }
+
     function pokeAllGlass() {
         hostBlur.pokeTrack();
         if (liquidFieldLoader.item) {
@@ -179,12 +187,35 @@ PanelWindow {
         }
     }
 
-    onWXChanged: pokeAllGlass()
-    onWYChanged: pokeAllGlass()
-    onAnimXChanged: { bumpDragMotion(); pokeAllGlass(); }
-    onAnimYChanged: { bumpDragMotion(); pokeAllGlass(); }
-    onVisibleChanged: if (visible) pokeAllGlass()
-    onIsRedactingChanged: if (!isRedacting) pokeAllGlass()
+    onWXChanged: { pokeAllGlass(); notifyDesktopLiquid(0); }
+    onWYChanged: { pokeAllGlass(); notifyDesktopLiquid(0); }
+    onAnimXChanged: {
+        const d = Math.abs(root.animX - root._lastMotionX) + Math.abs(root.animY - root._lastMotionY);
+        bumpDragMotion();
+        pokeAllGlass();
+        notifyDesktopLiquid(d);
+    }
+    onAnimYChanged: {
+        const d = Math.abs(root.animX - root._lastMotionX) + Math.abs(root.animY - root._lastMotionY);
+        bumpDragMotion();
+        pokeAllGlass();
+        notifyDesktopLiquid(d);
+    }
+    onEffectiveWidthChanged: notifyDesktopLiquid(0)
+    onEffectiveHeightChanged: notifyDesktopLiquid(0)
+    onWRotationChanged: notifyDesktopLiquid(0)
+    onLiquidRadiusChanged: notifyDesktopLiquid(0)
+    onUseUnifiedLiquidChanged: notifyDesktopLiquid(0)
+    onIsDirectDraggingChanged: notifyDesktopLiquid(0)
+    onIsSelectedChanged: notifyDesktopLiquid(0)
+    onVisibleChanged: {
+        if (visible) pokeAllGlass();
+        notifyDesktopLiquid(0);
+    }
+    onIsRedactingChanged: {
+        if (!isRedacting) pokeAllGlass();
+        notifyDesktopLiquid(0);
+    }
 
     property bool isRedacting: false
     property bool initialized: false
@@ -313,7 +344,7 @@ PanelWindow {
         id: liquidFieldLoader
         anchors.fill: parent
         z: -1
-        active: root.useUnifiedLiquid && root.visible && !root.isRedacting
+        active: root.useUnifiedLiquid && !root.coveredByBackdrop && root.visible && !root.isRedacting
         sourceComponent: WidgetLiquidField {
             anchors.fill: parent
             screenName: (root.screen && root.screen.name) ? root.screen.name : ""
@@ -325,7 +356,7 @@ PanelWindow {
             shapeRadius: root.liquidRadius
             panelOriginX: root._panelX
             panelOriginY: root._panelY
-            active: root.useUnifiedLiquid && root.visible && !root.isRedacting
+            active: root.useUnifiedLiquid && !root.coveredByBackdrop && root.visible && !root.isRedacting
             motionAmount: root.dragMotion
             tint: root.wGlassEnabled ? Math.max(0.0, 0.14 * (1 - root.wGlass / 100)) : 0
         }
@@ -342,6 +373,8 @@ PanelWindow {
 
         property bool isWidgetLiquidHost: true
         readonly property int liquidOverride: root.useUnifiedLiquid ? 1 : root.liquidOverride
+        // Never pass a WallpaperBlur from DesktopWidgetLiquidBackdrop (different PanelWindow/QRhi context)
+        // to GlassFill inside Widget.qml — cross-window QSGRhiLayer sampling crashes QRhiCommandBuffer.
         readonly property Item glassBackdropItem: liquidFieldLoader.item ? liquidFieldLoader.item.backdrop : null
         readonly property real widgetCornerRadius: root.widgetCornerRadius
         readonly property real widgetBlurOverride: root.widgetBlurOverride
@@ -502,8 +535,8 @@ PanelWindow {
         y: root._contentCenterY - (height / 2)
         rotation: root.wRotation || 0
         visible: opacity > 0.001
-        opacity: root.isSelected ? 1.0 : 0.0
-        scale: root.isSelected ? 1.0 : 0.97
+        opacity: (root.isSelected && !root.isDirectDragging) ? 1.0 : 0.0
+        scale: (root.isSelected && !root.isDirectDragging) ? 1.0 : 0.97
 
         Behavior on opacity {
             NumberAnimation { duration: 200; easing.type: Easing.OutCubic }

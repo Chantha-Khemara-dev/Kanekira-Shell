@@ -88,7 +88,7 @@ Item {
                 if (!it || !it.visible || !it.useUnifiedLiquid) continue;
                 if (!(it.width > 0 && it.height > 0)) continue;
                 const rad = Math.max(0, Math.min(it.liquidRadius, Math.min(it.width, it.height) * 0.5));
-                const k = Math.min(54, Math.max(28, Math.min(it.width, it.height) * 0.42));
+                const k = Math.min(64, Math.max(36, Math.min(it.width, it.height) * 0.48));
                 items.push({
                     id: String(it.wId),
                     x: it.x,

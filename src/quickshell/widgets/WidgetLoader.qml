@@ -701,11 +701,24 @@ Item {
         }
     }
 
+    // Single shared click-through liquid metaball backdrop strictly BELOW all
+    // desktop widget PanelWindows so overlapping/merging widgets never occlude
+    // each other's content and both sides stretch symmetrically without seams.
+    DesktopWidgetLiquidBackdrop {
+        id: desktopLiquidBackdrop
+        targetScreen: loaderRoot.screen
+        widgetInstantiator: widgetInstantiator
+        isRedacting: loaderRoot.isRedacting
+    }
+
     Instantiator {
         id: widgetInstantiator
         model: widgetsModel
+        onObjectAdded: desktopLiquidBackdrop.markDirty(0)
+        onObjectRemoved: desktopLiquidBackdrop.markDirty(0)
         delegate: Widget {
             screen: loaderRoot.screen
+            liquidBackdrop: desktopLiquidBackdrop
             isRedacting: loaderRoot.isRedacting
             visible: !(model.isRemoving || false)
             wId: model.wId
