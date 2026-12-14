@@ -161,6 +161,6 @@ Item {
         surfaceEnabled: stageField.active && stageField.coveredCount > 0 && !ThemeBackend.brutalUi
         visible: stageField.active && stageField.coveredCount > 0 && !ThemeBackend.brutalUi
         motionAmount: stageField.dragMotion
-        bezelSize: Math.max(12, Math.min(34, stageField.minWidgetDim * 0.36))
+        bezelSize: Math.max(10, Math.min(15, stageField.minWidgetDim * 0.14))
     }
 }

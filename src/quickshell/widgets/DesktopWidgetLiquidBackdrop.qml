@@ -247,7 +247,7 @@ PanelWindow {
                 surfaceEnabled: backdropWin.active
                 visible: backdropWin.active
                 motionAmount: backdropWin.dragMotion
-                bezelSize: Math.max(12, Math.min(34, backdropWin.minWidgetDim * 0.36))
+                bezelSize: Math.max(10, Math.min(15, backdropWin.minWidgetDim * 0.14))
             }
         }
     }

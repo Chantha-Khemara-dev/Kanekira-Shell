@@ -235,6 +235,6 @@ Item {
         visible: fieldRoot.isLive
         tint: fieldRoot.tint
         motionAmount: fieldRoot.motionAmount
-        bezelSize: Math.max(12, Math.min(34, Math.min(fieldRoot.shapeW, fieldRoot.shapeH) * 0.36))
+        bezelSize: Math.max(10, Math.min(15, Math.min(fieldRoot.shapeW, fieldRoot.shapeH) * 0.14))
     }
 }

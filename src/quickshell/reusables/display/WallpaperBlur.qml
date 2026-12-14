@@ -871,15 +871,15 @@ Item {
                                 bottomRightRadius: root.bottomRightRadius
                                 tintColor: ThemeBackend.base
                                 tintAmount: root.crystalLens
-                                    ? Math.max(root.tint, 0.03)
+                                    ? Math.max(root.tint, 0.10)
                                     : Math.max(root.tint, 0.08) * (1 - 0.5 * root.nest)
                                 frost: root.crystalLens
                                     ? 0.0
                                     : Math.max(0.35, root.blurStrength * 1.1) * 1.08 * (1 - 0.5 * root.nest)
-                                ior: root.crystalLens ? 1.62 : 1.5
-                                dispersion: root.crystalLens ? 0.36 : 0.11
-                                saturation: root.crystalLens ? 1.32 : 1.25
-                                rim: (root.crystalLens ? Math.max(root.rim, 0.92) : root.rim) * (1 - 0.35 * root.nest)
+                                ior: root.crystalLens ? 1.50 : 1.5
+                                dispersion: root.crystalLens ? 0.09 : 0.11
+                                saturation: root.crystalLens ? 1.06 : 1.25
+                                rim: (root.crystalLens ? Math.max(root.rim, 0.78) : root.rim) * (1 - 0.35 * root.nest)
                                 nest: root.nest
                                 bezel: root.bezelSize
                                 motion: root.motionAmount
