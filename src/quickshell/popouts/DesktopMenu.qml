@@ -414,7 +414,9 @@ PanelWindow {
                         id: iconButtonsBox
                         Layout.preferredWidth: desktopMenuWindow.menuWidth
                         Layout.preferredHeight: iconRow.implicitHeight + (desktopMenuWindow.isBrutal ? desktopMenuWindow.s(12) : desktopMenuWindow.s(8))
-                        color: iconButtonsGlass.active ? "transparent" : desktopMenuWindow.popupSectionColor
+                        color: (!desktopMenuWindow.isBrutal && desktopMenuWindow.popupStyle !== "solid" && ThemeBackend.liquidGlass)
+                            ? "transparent"
+                            : desktopMenuWindow.popupSectionColor
                         radius: desktopMenuWindow.cornerRadius
                         border.width: desktopMenuWindow.popupBorderWidth
                         border.color: desktopMenuWindow.popupBorderColor
@@ -426,16 +428,6 @@ PanelWindow {
                             anchors.fill: parent
                             radius: parent.radius
                             visible: desktopMenuWindow.popupBlurEnabled
-                        }
-
-                        GlassFill {
-                            id: iconButtonsGlass
-                            allowed: !desktopMenuWindow.isBrutal && desktopMenuWindow.popupBlurEnabled
-                            backdropOverride: iconButtonsBlur
-                            anchors.fill: parent
-                            radius: parent.radius
-                            tintColor: desktopMenuWindow.menuBackgroundColor
-                            tintAmount: desktopMenuWindow.popupStyle === "soft" ? 0.35 : 0.25
                         }
 
                         Row {
