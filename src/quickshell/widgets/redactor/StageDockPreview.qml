@@ -264,18 +264,19 @@ Item {
 
     readonly property real cornerRadius: ThemeBackend.borderRadius
     readonly property real attachedCornerRadius: Math.max(0, Math.min(16, fullThickness * 0.5))
+    readonly property real safeInset: (dockEnabled && allApps.length > 0) ? (barOffset + fullThickness + (dockFloat ? margin : 0) + s(4)) : 0
 
     visible: dockEnabled && allApps.length > 0
 
-    // Dock background (real dock draws this through AttachedSurface).
+    // Dock background (mirrors real DockContainer Liquid Glass / blur / fill).
     Rectangle {
         id: dockBackground
         visible: root.dockBg
         x: root.isVertical
             ? (root.dockFloat ? root.dockX : (root.dockPos === "left" ? 0 : root.width - root.fullThickness))
-            : 0
+            : (root.dockFloat ? root.dockX : 0)
         y: root.isVertical
-            ? 0
+            ? (root.dockFloat ? root.dockY : 0)
             : (root.dockFloat ? root.dockY : (root.dockPos === "top" ? 0 : root.height - root.fullThickness))
         width: root.isVertical ? root.fullThickness : (root.dockFloat ? root.fullLength : root.width)
         height: root.isVertical ? (root.dockFloat ? root.fullLength : root.height) : root.fullThickness
@@ -304,7 +305,21 @@ Item {
             if (root.dockPos === "left") return root.attachedCornerRadius;
             return 0;
         }
-        color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+        color: ThemeBackend.brutalUi
+            ? Qt.alpha(ThemeBackend.brutalCream, ThemeBackend.elementOpacity)
+            : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))
+
+        WallpaperBlur {
+            id: dockStageBlur
+            z: -1
+            anchors.fill: parent
+            standalone: true
+            topLeftRadius: parent.topLeftRadius
+            topRightRadius: parent.topRightRadius
+            bottomLeftRadius: parent.bottomLeftRadius
+            bottomRightRadius: parent.bottomRightRadius
+            surfaceEnabled: root.dockBg && !ThemeBackend.brutalUi
+        }
     }
 
     Grid {

@@ -603,8 +603,8 @@ Item {
     AttachedSurface {
         id: barSurface
         kind: "bar"
-        publishShape: true
-        hideVisual: SurfaceField.isMerged(screenName, surfaceId)
+        publishShape: !(barWindow && barWindow.isStagePreview)
+        hideVisual: !(barWindow && barWindow.isStagePreview) && SurfaceField.isMerged(screenName, surfaceId)
         filletRadius: Math.max(contentWrapper.isFill ? contentWrapper.cornerRadius : 0, solidBackground.topLeftRadius, solidBackground.topRightRadius, solidBackground.bottomRightRadius, solidBackground.bottomLeftRadius)
         visible: solidBackground.visible
         opacity: solidBackground.opacity
@@ -666,7 +666,7 @@ Item {
             opacity: visible ? 1.0 : 0.0
 
             readonly property string pillFieldKey: "topbar-grp:" + index
-            readonly property bool liquidMerged: SurfaceField.isMerged(barSurface.screenName, pillFieldKey)
+            readonly property bool liquidMerged: !(barWindow && barWindow.isStagePreview) && SurfaceField.isMerged(barSurface.screenName, pillFieldKey)
 
             color: (groupBgRect.liquidMerged || groupGlass.active || (ThemeBackend.liquidGlass && groupBlur.active)) ? "transparent" : ((contentWrapper.isSolid && contentWrapper.distinctPills)
                 ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0)
@@ -723,7 +723,7 @@ Item {
             distinctPills: contentWrapper.distinctPills
             moduleActive: contentWrapper.isModuleActive(modelData)
             isGrouped: contentWrapper.isModuleGrouped(modelData)
-            liquidMerged: SurfaceField.isMerged(barSurface.screenName, "topbar-mod:" + modelData)
+            liquidMerged: !(barWindow && barWindow.isStagePreview) && SurfaceField.isMerged(barSurface.screenName, "topbar-mod:" + modelData)
             providedBackdrop: { void groupBgRepeater.count; void contentWrapper.groupRev; return contentWrapper ? contentWrapper.backdropFor(modelData) : null; }
             targetX: contentWrapper.getModuleX(modelData, contentWrapper.layoutState)
             suppressAnimation: contentWrapper.suppressAnimation
@@ -788,7 +788,8 @@ Item {
         if (_publishedBarPillScreen !== "" && _publishedBarPillScreen !== scr) {
             _clearModularBarPills();
         }
-        const shouldPublish = ThemeBackend.liquidGlass
+        const shouldPublish = !(barWindow && barWindow.isStagePreview)
+            && ThemeBackend.liquidGlass
             && ThemeBackend.liquidGlassMerge
             && ThemeBackend.liquidGlassBarDockMerge
             && !ThemeBackend.brutalUi

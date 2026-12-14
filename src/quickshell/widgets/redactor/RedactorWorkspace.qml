@@ -69,6 +69,45 @@ Item {
     property real safeWidth: redactorMode.width
     property real safeHeight: redactorMode.height
 
+    readonly property var _barPreview: barPreviewLoader.item
+    readonly property var _dockPreview: dockPreviewLoader.item
+    readonly property real safeTop: {
+        let top = 0;
+        if (_barPreview && _barPreview.visible && _barPreview.barPosition === "top") top = Math.max(top, _barPreview.safeInset);
+        if (_dockPreview && _dockPreview.visible && _dockPreview.dockPos === "top") top = Math.max(top, _dockPreview.safeInset);
+        return top;
+    }
+    readonly property real safeBottom: {
+        let bot = 0;
+        if (_barPreview && _barPreview.visible && _barPreview.barPosition === "bottom") bot = Math.max(bot, _barPreview.safeInset);
+        if (_dockPreview && _dockPreview.visible && _dockPreview.dockPos === "bottom") bot = Math.max(bot, _dockPreview.safeInset);
+        return bot;
+    }
+    readonly property real safeLeft: {
+        let l = 0;
+        if (_barPreview && _barPreview.visible && _barPreview.barPosition === "left") l = Math.max(l, _barPreview.safeInset);
+        if (_dockPreview && _dockPreview.visible && _dockPreview.dockPos === "left") l = Math.max(l, _dockPreview.safeInset);
+        return l;
+    }
+    readonly property real safeRight: {
+        let r = 0;
+        if (_barPreview && _barPreview.visible && _barPreview.barPosition === "right") r = Math.max(r, _barPreview.safeInset);
+        if (_dockPreview && _dockPreview.visible && _dockPreview.dockPos === "right") r = Math.max(r, _dockPreview.safeInset);
+        return r;
+    }
+
+    property int openSheetCount: 0
+    readonly property bool selectedAllowsChromeOverlap: {
+        if (!selectedId || !activeWidgetsModel) return false;
+        for (let i = 0; i < activeWidgetsModel.count; i++) {
+            let it = activeWidgetsModel.get(i);
+            if (it && String(it.wId) === selectedId) {
+                return geometry.allowsChromeOverlap(String(it.wType || ""));
+            }
+        }
+        return false;
+    }
+
     Connections {
         target: WidgetSync
         ignoreUnknownSignals: true
@@ -134,6 +173,10 @@ Item {
         id: geometry
         safeWidth: redactorMode.safeWidth
         safeHeight: redactorMode.safeHeight
+        safeLeft: redactorMode.safeLeft
+        safeTop: redactorMode.safeTop
+        safeRight: redactorMode.safeRight
+        safeBottom: redactorMode.safeBottom
         gridEnabled: redactorMode.gridEnabled
         repeater: widgetRepeater
     }
@@ -194,10 +237,14 @@ Item {
         let off = s(24);
         let sx = Number(src.wX) || 0;
         let sy = Number(src.wY) || 0;
-        let nx = Math.max(0, Math.min(Math.max(0, redactorMode.safeWidth - w), sx + off));
-        let ny = Math.max(0, Math.min(Math.max(0, redactorMode.safeHeight - h), sy + off));
-        if (nx === sx && sx > off) nx = sx - off;
-        if (ny === sy && sy > off) ny = sy - off;
+        let wType = String(src.wType || "");
+        let rawX = sx + off;
+        let rawY = sy + off;
+        let clamped = geometry.clampBounds(wType, rawX, rawY, w, h);
+        let nx = clamped.x;
+        let ny = clamped.y;
+        if (nx === sx && sx > off) nx = geometry.clampBounds(wType, sx - off, ny, w, h).x;
+        if (ny === sy && sy > off) ny = geometry.clampBounds(wType, nx, sy - off, w, h).y;
 
         let newId = "w_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
         let entry = {};
@@ -329,8 +376,9 @@ Item {
             x = Math.round(x / gridStep) * gridStep;
             y = Math.round(y / gridStep) * gridStep;
         }
-        x = Math.max(0, Math.min(Math.max(0, safeWidth - proxy.width), x + dx * step));
-        y = Math.max(0, Math.min(Math.max(0, safeHeight - proxy.height), y + dy * step));
+        let clampedNudge = geometry.clampBounds(proxy, x + dx * step, y + dy * step, proxy.width, proxy.height);
+        x = clampedNudge.x;
+        y = clampedNudge.y;
 
         activeWidgetsModel.setProperty(proxy.wIndex, "wX", x);
         activeWidgetsModel.setProperty(proxy.wIndex, "wY", y);
@@ -395,8 +443,9 @@ Item {
         let defH = def.h;
         let spawnX = (customX !== undefined) ? customX : Math.max(0, (redactorMode.safeWidth - s(defW)) / 2);
         let spawnY = (customY !== undefined) ? customY : Math.max(0, (redactorMode.safeHeight - s(defH)) / 2);
-        spawnX = Math.max(0, Math.min(redactorMode.safeWidth - defW, spawnX));
-        spawnY = Math.max(0, Math.min(redactorMode.safeHeight - defH, spawnY));
+        let spawnPos = geometry.clampBounds(typeKey, spawnX, spawnY, defW, defH);
+        spawnX = spawnPos.x;
+        spawnY = spawnPos.y;
         let newId = "w_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
 
         if (redactorMode.gridEnabled) {
@@ -443,9 +492,8 @@ Item {
         let t = WidgetRegistry.types[dragWidgetType];
         let defVar = t ? WidgetRegistry.defaultVariant(dragWidgetType) : "default";
         let def = WidgetRegistry.defaultSize(dragWidgetType, defVar);
-        let rawX = Math.max(0, Math.min(redactorMode.safeWidth - def.w, localPt.x - def.w / 2));
-        let rawY = Math.max(0, Math.min(redactorMode.safeHeight - def.h, localPt.y - def.h / 2));
-        return { x: rawX, y: rawY, w: def.w, h: def.h };
+        let pos = geometry.clampBounds(dragWidgetType, localPt.x - def.w / 2, localPt.y - def.h / 2, def.w, def.h);
+        return { x: pos.x, y: pos.y, w: def.w, h: def.h };
     }
 
     function beginPickerDrag(typeKey, sx, sy) {
@@ -459,7 +507,7 @@ Item {
         if (dragWidgetType === "") return;
         if (sy < toolbar.y) {
             let box = pickerStageCoords(sx, sy);
-            let snap = geometry.calculateSnap({ width: box.w, height: box.h }, box.x, box.y, false);
+            let snap = geometry.calculateSnap({ wType: dragWidgetType, width: box.w, height: box.h }, box.x, box.y, false);
             geometry.presentOverlay(null, snap.box, snap);
             dragOverStage = true;
             dragSnapX = snap.x;
@@ -480,9 +528,8 @@ Item {
             let localPt = redactorMode.mapToItem(workspaceArea, sx, sy);
             let defVar = WidgetRegistry.defaultVariant(wType);
             let def = WidgetRegistry.defaultSize(wType, defVar);
-            let rawX = Math.max(0, Math.min(redactorMode.safeWidth - def.w, localPt.x - def.w / 2));
-            let rawY = Math.max(0, Math.min(redactorMode.safeHeight - def.h, localPt.y - def.h / 2));
-            let snapped = geometry.calculateSnap({ width: def.w, height: def.h }, rawX, rawY, false);
+            let pos = geometry.clampBounds(wType, localPt.x - def.w / 2, localPt.y - def.h / 2, def.w, def.h);
+            let snapped = geometry.calculateSnap({ wType: wType, width: def.w, height: def.h }, pos.x, pos.y, false);
             geometry.clearOverlay();
             addWidget(wType, snapped.x, snapped.y);
         } else {
@@ -689,8 +736,11 @@ Item {
         }
     }
 
-    property real stageProgress: 0.0
-    readonly property real stageScale: 1.0 - 0.20 * stageProgress
+    // Keep stage geometry steady (no zoom-in/zoom-out jump) and use a crisp
+    // pure-opacity crossfade when opening/closing the redactor.
+    property real stageProgress: 1.0
+    property real stageFade: 0.0
+    readonly property real stageScale: 0.80
     // While a widget is selected or its settings sheet is open, the whole
     // workspace lifts above the stage bar/dock previews (z:55), so the
     // pill/handles/sheet are never covered by the navbar or dock when
@@ -713,23 +763,13 @@ Item {
     readonly property string bgSnapshotPath: Caching.getCacheDir("wallpaper") + (_screenName !== "" ? ("/current_wallpaper_" + _screenName + ".png") : "/current_wallpaper.png")
     readonly property string bgSnapshotUrl: "file://" + bgSnapshotPath
 
-    // While the stage fully covers the desktop it has no live glass to feed,
-    // so pause the engine's grab timer (desktop glass is behind the overlay).
-    // Keep grabbing during the enter/exit animations, where the live desktop
-    // is still visible around the card, and resume as soon as exit starts.
     readonly property var liveEngine: _screenName !== "" ? (Wallpaper.engines[_screenName] || null) : null
     Binding {
         target: redactorMode.liveEngine
         property: "livePaused"
-        value: redactorMode.redactorWindow ? (redactorMode.redactorWindow.visible === true && redactorMode.stageProgress > 0.99 && !redactorMode.stageExiting) : false
+        value: redactorMode.redactorWindow ? (redactorMode.redactorWindow.visible === true && redactorMode.stageFade > 0.95 && !redactorMode.stageExiting) : false
         when: redactorMode.liveEngine !== null
     }
-
-    // The redactor deliberately shows the still wallpaper snapshot, not the
-    // live video: the stage paints it large, and re-grabbing/encoding live
-    // frames for it cost enough GUI time to judder the cards and the picker.
-    // The glass inside the stage follows this same static image (see
-    // desktopStage.glassLiveSnapshot below).
 
     function prepareForOpen() {
         enterFallbackTimer.stop();
@@ -738,7 +778,8 @@ Item {
         stageEnterAnim.stop();
         redactorMode.stageExiting = false;
         redactorMode.stageEntered = false;
-        redactorMode.stageProgress = 0.0;
+        redactorMode.stageProgress = 1.0;
+        redactorMode.stageFade = 0.0;
         if (!redactorMode.isReady || redactorMode._layoutDirty) {
             redactorMode._layoutDirty = false;
             redactorMode.reloadLayout();
@@ -763,6 +804,7 @@ Item {
         if (redactorMode.stageEntered || redactorMode.stageExiting) return;
         enterFallbackTimer.stop();
         enterSettleTimer.stop();
+        redactorMode.stageProgress = 1.0;
         redactorMode.stageEntered = true;
         WidgetSync.setRedactMode(redactorWindow.safeMonitorName, true);
         stageEnterAnim.restart();
@@ -783,36 +825,36 @@ Item {
         enterFallbackTimer.stop();
         enterSettleTimer.stop();
         stageEnterAnim.stop();
-        if (!redactorMode.stageEntered || redactorMode.stageProgress <= 0.01) {
+        if (!redactorMode.stageEntered || redactorMode.stageFade <= 0.01) {
             redactorMode.stageEntered = false;
-            redactorMode.stageProgress = 0.0;
+            redactorMode.stageFade = 0.0;
             redactorMode.stageExiting = false;
             let cb = redactorMode._exitCallback;
             redactorMode._exitCallback = null;
             if (cb) cb();
             return;
         }
-        stageExitAnim.from = redactorMode.stageProgress;
+        stageExitAnim.from = redactorMode.stageFade;
         stageExitAnim.restart();
     }
 
     NumberAnimation {
         id: stageEnterAnim
         target: redactorMode
-        property: "stageProgress"
+        property: "stageFade"
         from: 0.0
         to: 1.0
-        duration: 380
-        easing.type: Easing.OutQuint
+        duration: 110
+        easing.type: Easing.OutCubic
     }
 
     NumberAnimation {
         id: stageExitAnim
         target: redactorMode
-        property: "stageProgress"
+        property: "stageFade"
         to: 0.0
-        duration: 220
-        easing.type: Easing.OutCubic
+        duration: 90
+        easing.type: Easing.InCubic
         onFinished: {
             redactorMode.stageEntered = false;
             redactorMode.stageExiting = false;
@@ -840,7 +882,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: ThemeBackend.crust
-        opacity: redactorMode.stageProgress
+        opacity: redactorMode.stageFade
         z: -10
 
         Image {
@@ -850,7 +892,7 @@ Item {
             source: redactorMode.bgSnapshotUrl
             sourceSize: Qt.size(Math.max(1, Math.round(redactorMode.width / 8)), Math.max(1, Math.round(redactorMode.height / 8)))
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
+            asynchronous: false
             cache: true
             onStatusChanged: if (status !== Image.Loading) redactorMode.tryBeginEnter()
         }
@@ -904,8 +946,8 @@ Item {
         height: redactorMode.height
         scale: redactorMode.stageScale
         transformOrigin: Item.Top
-        y: s(10) * redactorMode.stageProgress
-        opacity: redactorMode.stageEntered ? 1.0 : 0.0
+        y: s(10)
+        opacity: redactorMode.stageEntered ? redactorMode.stageFade : 0.0
         visible: redactorWindow.visible
 
         Rectangle {
@@ -944,7 +986,7 @@ Item {
                     fillMode: Image.PreserveAspectCrop
                     source: redactorMode.bgSnapshotUrl
                     sourceSize: Qt.size(Math.max(1, redactorMode.width), Math.max(1, redactorMode.height))
-                    asynchronous: true
+                    asynchronous: false
                     cache: true
                     onStatusChanged: if (status !== Image.Loading) redactorMode.tryBeginEnter()
                 }
@@ -960,7 +1002,11 @@ Item {
             Item {
                 id: stageShellChromePreview
                 anchors.fill: parent
-                z: 55
+                // Match live desktop layering (bar & dock sit above bottom
+                // desktop widgets like the audio visualizer), while dropping
+                // below workspaceArea whenever a settings sheet is open or a
+                // chrome-overlapping widget (e.g. visualizer) is selected.
+                z: (redactorMode.openSheetCount > 0 || redactorMode.selectedAllowsChromeOverlap) ? 55 : 65
                 enabled: false
 
                 Loader {

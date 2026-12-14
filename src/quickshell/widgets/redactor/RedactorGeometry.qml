@@ -7,6 +7,10 @@ QtObject {
 
     property real safeWidth: 0
     property real safeHeight: 0
+    property real safeLeft: 0
+    property real safeTop: 0
+    property real safeRight: 0
+    property real safeBottom: 0
     property bool gridEnabled: false
     property var repeater: null
     property var guideLines: []
@@ -15,6 +19,30 @@ QtObject {
     readonly property bool showDistances: !(typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.widgets && Config.rawSettings.widgets.showDistances === false)
 
     function s(val) { return Scaler.s(val); }
+
+    function allowsChromeOverlap(itemOrType) {
+        if (!itemOrType) return false;
+        if (typeof itemOrType === "string") return itemOrType === "visualizer";
+        const t = itemOrType.wType || itemOrType.type || "";
+        if (t === "visualizer") return true;
+        if (itemOrType.stretchWidth === true || itemOrType.stretchHeight === true) return true;
+        if (itemOrType.model && (itemOrType.model.stretchWidth === true || itemOrType.model.stretchHeight === true)) return true;
+        return false;
+    }
+
+    function clampBounds(itemOrType, x, y, w, h) {
+        const free = allowsChromeOverlap(itemOrType);
+        const minX = free ? 0 : Math.max(0, safeLeft);
+        const minY = free ? 0 : Math.max(0, safeTop);
+        const maxRight = free ? safeWidth : Math.max(minX, safeWidth - Math.max(0, safeRight));
+        const maxBottom = free ? safeHeight : Math.max(minY, safeHeight - Math.max(0, safeBottom));
+        const maxX = Math.max(minX, maxRight - w);
+        const maxY = Math.max(minY, maxBottom - h);
+        return {
+            x: Math.max(minX, Math.min(maxX, x)),
+            y: Math.max(minY, Math.min(maxY, y))
+        };
+    }
 
     function getConstraints(loaderItem) {
         if (!loaderItem) return null;
@@ -154,6 +182,13 @@ QtObject {
 
     function alignmentLines(k, others) {
         let lines = [0, k.extent / 3, k.extent / 2, k.extent * 2 / 3, k.extent];
+        if (k.horizontal) {
+            if (safeLeft > 0) lines.push(safeLeft);
+            if (safeRight > 0) lines.push(Math.max(0, safeWidth - safeRight));
+        } else {
+            if (safeTop > 0) lines.push(safeTop);
+            if (safeBottom > 0) lines.push(Math.max(0, safeHeight - safeBottom));
+        }
         for (let i = 0; i < others.length; i++) {
             let o = others[i];
             lines.push(o[k.lo], (o[k.lo] + o[k.hi]) / 2, o[k.hi]);
@@ -250,10 +285,9 @@ QtObject {
             res.refs = sx.refs.concat(sy.refs);
         }
 
-        let mX = Math.max(0, safeWidth - w);
-        let mY = Math.max(0, safeHeight - h);
-        res.x = Math.max(0, Math.min(mX, res.x));
-        res.y = Math.max(0, Math.min(mY, res.y));
+        let clamped = clampBounds(draggedItem, res.x, res.y, w, h);
+        res.x = clamped.x;
+        res.y = clamped.y;
         res.box = { l: res.x, t: res.y, r: res.x + w, b: res.y + h };
 
         return res;
@@ -350,15 +384,9 @@ QtObject {
         let snappedH = B - T;
 
         let clamped = clampResize(loaderItem, snappedW, snappedH, 0, 0, true);
+        let pos = clampBounds(loaderItem, L, T, clamped.w, clamped.h);
 
-        let finalX = L;
-        let finalY = T;
-        let mX = Math.max(0, safeWidth - clamped.w);
-        let mY = Math.max(0, safeHeight - clamped.h);
-        finalX = Math.max(0, Math.min(mX, finalX));
-        finalY = Math.max(0, Math.min(mY, finalY));
-
-        return { x: finalX, y: finalY, w: clamped.w, h: clamped.h };
+        return { x: pos.x, y: pos.y, w: clamped.w, h: clamped.h };
     }
 
     function calculateResize(loaderItem, startX, startY, startW, startH, dx, dy, edges, isCorner, rot) {
@@ -379,8 +407,11 @@ QtObject {
 
         let normRot = ((Math.round(rot || 0) % 360) + 360) % 360;
         let isRot90 = (normRot % 180 !== 0);
-        let maxAllowedW = isRot90 ? safeHeight : safeWidth;
-        let maxAllowedH = isRot90 ? safeWidth : safeHeight;
+        let free = allowsChromeOverlap(loaderItem);
+        let availW = free ? safeWidth : Math.max(10, safeWidth - Math.max(0, safeLeft) - Math.max(0, safeRight));
+        let availH = free ? safeHeight : Math.max(10, safeHeight - Math.max(0, safeTop) - Math.max(0, safeBottom));
+        let maxAllowedW = isRot90 ? availH : availW;
+        let maxAllowedH = isRot90 ? availW : availH;
 
         rawW = Math.max(10, Math.min(maxAllowedW, rawW));
         rawH = Math.max(10, Math.min(maxAllowedH, rawH));

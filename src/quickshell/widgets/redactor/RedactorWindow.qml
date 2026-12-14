@@ -59,8 +59,10 @@ PanelWindow {
         _exiting = true;
         redactorMode.selectedId = "";
         host.targetSelectedWidgetId = "";
+        // Restore live bar/dock/widgets underneath immediately before the fast
+        // opacity fade-out completes so closing feels steady with zero jump.
+        WidgetSync.setRedactMode(win.safeMonitorName, false);
         redactorMode.startExit(() => {
-            WidgetSync.setRedactMode(win.safeMonitorName, false);
             host.close();
             _exiting = false;
         });

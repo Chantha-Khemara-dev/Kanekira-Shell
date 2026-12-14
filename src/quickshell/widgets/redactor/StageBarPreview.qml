@@ -30,6 +30,7 @@ Item {
     visible: barEnabled && !useExternalBar
 
     property var screen: hostScreen
+    readonly property bool isStagePreview: true
     property bool isRevealed: true
     property bool startupCascadeFinished: true
     property bool fastPollerLoaded: false
@@ -42,8 +43,14 @@ Item {
     property string barPosition: rawBar.position !== undefined ? String(rawBar.position) : "top"
     property bool isVertical: barPosition === "left" || barPosition === "right"
     property string barStyle: {
-        if (rawBar.style !== undefined) return String(rawBar.style);
-        return (rawBar.floating === false) ? "solid" : "floating";
+        let sVal = rawBar.style;
+        if (typeof sVal === "string" && sVal !== "") return sVal;
+        if (sVal && typeof sVal === "object") {
+            if (sVal.fill || sVal.mode === "fill") return "fill";
+            if (sVal.solid || sVal.mode === "solid") return "solid";
+            return "modular";
+        }
+        return (rawBar.floating === false) ? "solid" : "modular";
     }
     property bool barFloating: rawBar.floating !== undefined ? Boolean(rawBar.floating) : true
     property bool isFill: barStyle === "fill"
@@ -96,17 +103,20 @@ Item {
         return s(12);
     }
 
+    readonly property real windowMargin: isFill ? 0 : s(4)
+    readonly property real safeInset: (barEnabled && !useExternalBar) ? (barHeight + (isFill ? 0 : (edgePadding + windowMargin + s(4)))) : 0
+
     property real baseOffsetY: {
         if (barPosition === "bottom") {
-            return isFill ? (barWinAdapter.height - barWinAdapter.barHeight) : (barWinAdapter.height - barWinAdapter.barHeight - edgePadding);
+            return isFill ? (barWinAdapter.height - barWinAdapter.barHeight) : (barWinAdapter.height - barWinAdapter.barHeight - edgePadding - windowMargin);
         }
-        return isFill ? 0 : edgePadding;
+        return isFill ? 0 : (edgePadding + windowMargin);
     }
     property real baseOffsetX: {
         if (barPosition === "right") {
-            return isFill ? (barWinAdapter.width - barWinAdapter.barHeight) : (barWinAdapter.width - barWinAdapter.barHeight - edgePadding);
+            return isFill ? (barWinAdapter.width - barWinAdapter.barHeight) : (barWinAdapter.width - barWinAdapter.barHeight - edgePadding - windowMargin);
         }
-        return isFill ? 0 : edgePadding;
+        return isFill ? 0 : (edgePadding + windowMargin);
     }
 
     Loader {

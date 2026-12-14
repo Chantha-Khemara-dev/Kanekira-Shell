@@ -17,14 +17,11 @@ WidgetPicker {
     z: 200000
     maxWidth: redactor ? Math.round(redactor.width * 0.80) : s(1200)
 
-    // Slide & fade in lockstep with the desktop card zoom (no mid-animation visible flip)
-    readonly property real revealProgress: redactor ? Math.max(0.0, Math.min(1.0, (redactor.stageProgress - 0.15) / 0.85)) : 0.0
+    // Smooth pure-opacity fade in lockstep with stageFade (no jumpy vertical slide)
+    readonly property real revealProgress: redactor ? redactor.stageFade : 0.0
     opacity: (redactor && redactor.stageEntered) ? revealProgress : 0.0
     visible: redactor ? redactor.stageEntered : false
     enabled: redactor ? (redactor.stageEntered && !redactor.stageExiting && revealProgress > 0.5) : false
-    transform: Translate {
-        y: s(28) * (1.0 - toolbar.revealProgress)
-    }
 
     // ── Left Undo / Redo (placed in leadingComponent before category tabs) ──
     leadingComponent: Component {

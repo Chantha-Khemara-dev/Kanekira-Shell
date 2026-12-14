@@ -25,6 +25,16 @@ Item {
     property int currentZ: index
     z: (widgetProxy.isSelected ? 50000 : 0) + currentZ
     readonly property bool sheetOpen: bottomChrome.sheetOpen
+    property bool _sheetCounted: false
+    onSheetOpenChanged: {
+        if (sheetOpen && !_sheetCounted) {
+            _sheetCounted = true;
+            if (redactorMode) redactorMode.openSheetCount += 1;
+        } else if (!sheetOpen && _sheetCounted) {
+            _sheetCounted = false;
+            if (redactorMode) redactorMode.openSheetCount = Math.max(0, redactorMode.openSheetCount - 1);
+        }
+    }
     opacity: (redactorMode.selectedId === "" || widgetProxy.isSelected) ? 1.0 : 0.6
     Behavior on opacity { NumberAnimation { duration: 150 } }
 
@@ -36,6 +46,10 @@ Item {
     }
 
     Component.onDestruction: {
+        if (_sheetCounted) {
+            _sheetCounted = false;
+            if (redactorMode) redactorMode.openSheetCount = Math.max(0, redactorMode.openSheetCount - 1);
+        }
         preview.active = false;
         preview.source = "";
     }
@@ -190,9 +204,8 @@ Item {
             let bh = rot90 ? w : h;
             let x = fixedX - (pxNew * cos - pyNew * sin) - bw / 2.0;
             let y = fixedY - (pxNew * sin + pyNew * cos) - bh / 2.0;
-            x = Math.max(0, Math.min(Math.max(0, redactorMode.safeWidth - bw), x));
-            y = Math.max(0, Math.min(Math.max(0, redactorMode.safeHeight - bh), y));
-            return { l: x, t: y, r: x + bw, b: y + bh };
+            let pos = redactorMode.geometry.clampBounds(widgetProxy, x, y, bw, bh);
+            return { l: pos.x, t: pos.y, r: pos.x + bw, b: pos.y + bh };
         };
 
         let res = redactorMode.geometry.calculateResize(preview.item, startWidgetX, startWidgetY, startWidth, startHeight, passLdx, passLdy, edges, isCorner, rot);
@@ -311,17 +324,17 @@ Item {
         let newX = centerX - nextBW / 2.0;
         let newY = centerY - nextBH / 2.0;
 
-        let mX = Math.max(0, redactorMode.safeWidth - nextBW);
-        let mY = Math.max(0, redactorMode.safeHeight - nextBH);
-        newX = Math.max(0, Math.min(mX, newX));
-        newY = Math.max(0, Math.min(mY, newY));
+        let pos = redactorMode.geometry.clampBounds(widgetProxy, newX, newY, nextBW, nextBH);
+        newX = pos.x;
+        newY = pos.y;
 
         if (redactorMode.gridEnabled) {
             let gridStep = s(20);
             newX = Math.round(newX / gridStep) * gridStep;
             newY = Math.round(newY / gridStep) * gridStep;
-            newX = Math.max(0, Math.min(mX, newX));
-            newY = Math.max(0, Math.min(mY, newY));
+            let posG = redactorMode.geometry.clampBounds(widgetProxy, newX, newY, nextBW, nextBH);
+            newX = posG.x;
+            newY = posG.y;
         }
 
         model.wWidth = finalW;
@@ -394,10 +407,9 @@ Item {
         let newX = cx - finalW / 2.0;
         let newY = cy - finalH / 2.0;
 
-        let mX = Math.max(0, redactorMode.safeWidth - finalW);
-        let mY = Math.max(0, redactorMode.safeHeight - finalH);
-        newX = Math.max(0, Math.min(mX, newX));
-        newY = Math.max(0, Math.min(mY, newY));
+        let pos = redactorMode.geometry.clampBounds(widgetProxy, newX, newY, finalW, finalH);
+        newX = pos.x;
+        newY = pos.y;
 
         if (redactorMode.gridEnabled) {
             let snapped = redactorMode.geometry.snapBoxToGrid(preview.item, newX, newY, finalW, finalH);
