@@ -879,7 +879,7 @@ Item {
                                 ior: root.crystalLens ? 1.50 : 1.5
                                 dispersion: root.crystalLens ? 0.09 : 0.11
                                 saturation: root.crystalLens ? 1.06 : 1.25
-                                rim: (root.crystalLens ? Math.max(root.rim, 0.78) : root.rim) * (1 - 0.35 * root.nest)
+                                rim: (root.crystalLens ? Math.max(root.rim, 0.92) : root.rim) * (1 - 0.35 * root.nest)
                                 nest: root.nest
                                 bezel: root.bezelSize
                                 motion: root.motionAmount

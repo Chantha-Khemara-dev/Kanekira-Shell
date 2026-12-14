@@ -128,7 +128,7 @@ void blendPair(float a, float b, float k, float x, inout float all, inout float 
     }
 }
 
-void fieldEval(vec2 p, out float dist, out float cover) {
+void fieldEval(vec2 p, out float dist, out float cover, out float mergeAmt, out float upVal) {
     vec2 q = screenPos(p);
     float d0 = sdShape(q, fs0, fr0);
     float d1 = sdShape(q, fs1, fr1);
@@ -136,7 +136,8 @@ void fieldEval(vec2 p, out float dist, out float cover) {
     float d3 = sdShape(q, fs3, fr3);
     float d4 = sdShape(q, fs4, fr4);
     float d5 = sdShape(q, fs5, fr5);
-    float all = min(min(min(d0, d1), min(d2, d3)), min(d4, d5));
+    float rawAll = min(min(min(d0, d1), min(d2, d3)), min(d4, d5));
+    float all = rawAll;
     float own = min(min(min(d0 + ownX0.x, d1 + ownX0.y), min(d2 + ownX0.z, d3 + ownX0.w)), min(d4 + ownX1.x, d5 + ownX1.y));
     float up = min(min(min(d0 + upX0.x, d1 + upX0.y), min(d2 + upX0.z, d3 + upX0.w)), min(d4 + upX1.x, d5 + upX1.y));
     blendPair(d0, d1, pairK0.x, pairX0.x, all, own);
@@ -155,6 +156,8 @@ void fieldEval(vec2 p, out float dist, out float cover) {
     blendPair(d3, d5, pairK3.y, pairX3.y, all, own);
     blendPair(d4, d5, pairK3.z, pairX3.z, all, own);
     dist = all + glassPad;
+    mergeAmt = smoothstep(0.35, 12.0, rawAll - all);
+    upVal = up;
     // Slight 0.75px feather offset on `up` eliminates the 1px premultiplied
     // srcOver seam where two separate PanelWindows meet inside a liquid bridge.
     float ownCov = clamp(0.5 - own - glassPad, 0.0, 1.0);
@@ -166,7 +169,9 @@ float sdf(vec2 p) {
     if (fieldInfo.x > 0.5) {
         float d;
         float c;
-        fieldEval(p, d, c);
+        float m;
+        float u;
+        fieldEval(p, d, c, m, u);
         return d;
     }
     return sdfCard(p);
@@ -228,9 +233,11 @@ void main() {
     vec2 p = qt_TexCoord0 * itemSize - itemSize * 0.5;
     float dist;
     float coverage;
+    float mergeAmt = 0.0;
+    float upVal = 1e9;
     if (fieldInfo.x > 0.5) {
         prepareField();
-        fieldEval(p, dist, coverage);
+        fieldEval(p, dist, coverage, mergeAmt, upVal);
         if (coverage <= 0.0) {
             fragColor = vec4(0.0);
             return;
@@ -248,14 +255,30 @@ void main() {
 
     float crystal = 1.0 - smoothstep(0.05, 0.35, frost);
 
-    float t = max(-dist, 0.0);
     float bz = max(bezel, 1.0) * mix(1.45, 1.15, crystal);
     vec2 g = vec2(0.0, -1.0);
-    if (t < bz + 3.0) {
+    float gLen = 1.0;
+    if (max(-dist, 0.0) < bz + 3.0) {
         const vec2 e = vec2(0.75, 0.0);
         vec2 grad = vec2(sdf(p + e.xy) - sdf(p - e.xy), sdf(p + e.yx) - sdf(p - e.yx));
-        if (length(grad) > 0.0001) g = normalize(grad);
+        float gl = length(grad);
+        if (gl > 0.0001) {
+            g = grad / gl;
+            gLen = gl / (2.0 * e.x);
+        }
     }
+    if (fieldInfo.x > 0.5 && gLen < 0.98) {
+        float invG = 1.0 / clamp(gLen, 0.30, 1.0);
+        dist *= invG;
+        if (upVal > 1e5) {
+            coverage = clamp(0.5 - dist, 0.0, 1.0);
+            if (coverage <= 0.0) {
+                fragColor = vec4(0.0, 0.0, 0.0, shadow) * qt_Opacity;
+                return;
+            }
+        }
+    }
+    float t = max(-dist, 0.0);
 
     float u = clamp(t / bz, 0.0, 1.0);
     float om = 1.0 - u;
@@ -269,13 +292,13 @@ void main() {
     float bulgeH = hover * exp(-cd * cd / (2.0 * sigma * sigma)) * 0.35 * (1.0 + 1.4 * morph + 1.2 * motion) * thickness * (1.0 - 0.5 * nest);
     vec2 bulge = bulgeH * toCursor / (sigma * sigma);
     vec3 normal = normalize(vec3(g * slope - bulge, 1.0));
-    float th = thickness * mix(1.35, 1.25, crystal) * (1.0 + (0.12 + 0.3 * morph) * near + 0.74 * energy + 0.64 * motion);
+    float th = thickness * mix(1.35, 1.28, crystal) * (1.0 + 0.25 * mergeAmt * crystal) * (1.0 + (0.12 + 0.3 * morph) * near + 0.74 * energy + 0.64 * motion);
 
     float edgeFall = om * om;
     float edgeCurve = pow(om, 2.3);
     float wobble = sin(dot(p, vec2(0.11, 0.09)) + t * 0.35) * 0.5 + 0.5;
-    float warpK = 1.0 + 0.644 * motion + 0.368 * energy;
-    vec2 warp = (-g * mix(edgeFall, edgeCurve, crystal) * bz * (mix(0.294, 0.30, crystal) + mix(0.08, 0.03, crystal) * wobble) + vec2(-g.y, g.x) * edgeFall * bz * mix(0.092, 0.02, crystal) * (wobble - 0.5)) * warpK;
+    float warpK = (1.0 + 0.644 * motion + 0.368 * energy) * (1.0 + 0.30 * mergeAmt * crystal);
+    vec2 warp = (-g * mix(edgeFall, edgeCurve, crystal) * bz * (mix(0.294, 0.32, crystal) + mix(0.08, 0.03, crystal) * wobble) + vec2(-g.y, g.x) * edgeFall * bz * mix(0.092, 0.02, crystal) * (wobble - 0.5)) * warpK;
     vec2 dG = displacement(normal, ior, th) + warp;
     float spread = dispersion * (mix(0.35, 0.10, crystal) + mix(1.2, 1.15, crystal) * pow(om, 2.5)) * (1.0 + 1.1 * motion + 0.35 * energy);
 
@@ -337,14 +360,15 @@ void main() {
     }
     float counter = exp(-t / (bz * 0.55)) * max(-facing, 0.0);
     col *= 1.0 - mix(INNER_SHADOW, 0.03, crystal) * counter * (1.0 - 0.7 * nest);
-    float razor = exp(-t / 0.85);
-    float hair = exp(-t / 1.35);
-    float wide = exp(-t / 5.2);
-    float baseRim = mix(0.18, 0.36, crystal);
-    float edgeHi = (razor * mix(0.0, 0.28, crystal) + hair * (baseRim + 0.74 * spec) + wide * 0.10 * (0.35 + spec)) * rim * (1.0 + 0.45 * near + 0.85 * energy + 0.3 * motion);
+    float razor = exp(-t / 0.95);
+    float hair = exp(-t / 1.75);
+    float wide = exp(-t / 5.8);
+    float rimSpec = mix(spec, max(spec, 0.38 + 0.34 * mergeAmt), crystal);
+    float baseRim = mix(0.18, 0.44, crystal);
+    float edgeHi = (razor * mix(0.0, 0.42 + 0.16 * mergeAmt, crystal) + hair * (baseRim + 0.72 * rimSpec) + wide * (0.11 + 0.07 * mergeAmt) * (0.35 + rimSpec)) * rim * (1.0 + 0.45 * near + 0.85 * energy + 0.3 * motion);
     float broad = exp(-t / (bz * 0.45)) * pow(max(facing, 0.0), 2.0) * BROAD_SPEC * rim * (1.0 + 0.5 * near);
     float mx = (t - bz * 0.5) / (bz * 0.2 + 1.0);
-    float men = exp(-mx * mx) * mix(0.07, 0.09, crystal) * (0.35 + spec) * rim;
+    float men = exp(-mx * mx) * mix(0.07, 0.11 + 0.06 * mergeAmt, crystal) * (0.35 + rimSpec) * rim;
     vec3 fringe = vec3(0.0);
     if (t < bz * 2.0 && crystal < 0.99) {
         float fb = (t - bz * 0.32) / (bz * 0.18 + 1.0);
