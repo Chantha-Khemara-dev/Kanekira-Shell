@@ -37,13 +37,15 @@ PanelWindow {
     SpringProgress {
         id: reveal
         open: dashboardWindow.isOpen
-        openDuration: dashboardWindow.barSmaller ? 750 : 700
+        openDuration: dashboardWindow.attachToBar ? (dashboardWindow.barSmaller ? 620 : 540) : 380
+        closeDuration: 190
         onActiveChanged: {
             if (!active) content.visible = false;
         }
     }
 
     readonly property real animProgress: reveal.value
+    readonly property bool floatingReveal: !dashboardWindow.attachToBar
 
     visible: reveal.active
 
@@ -58,8 +60,11 @@ PanelWindow {
     onIsOpenChanged: {
         if (typeof ShellSurfaces !== "undefined") ShellSurfaces.setOverlayOpen("dashboard", dashboardWindow.screen ? dashboardWindow.screen.name : "", isOpen);
         if (isOpen) {
-            if (content.visible) content.visible = false;
-            content.visible = true;
+            if (!content.visible) {
+                content.visible = true;
+            } else {
+                content.restartOpen();
+            }
             grabInputFocus();
             focusRetries = 0;
             focusTimer.restart();
@@ -256,74 +261,112 @@ PanelWindow {
         onClicked: dashboardWindow.closeDashboard()
     }
 
-    AttachedSurface {
-        kind: "dashboard"
-        visible: dashboardWindow.visible && panel.width > 0 && panel.height > 0
-        rects: [{ x: panel.x, y: panel.y, w: panel.width, h: panel.height, r: [panelCard.topLeftRadius, panelCard.topRightRadius, panelCard.bottomRightRadius, panelCard.bottomLeftRadius] }]
-        filletRadius: dashboardWindow.attachToBar ? dashboardWindow.cornerRadius : 0
-        attachTo: dashboardWindow.attachToBar && !dashboardWindow.isBarEffectivelyHidden ? ["bar"] : []
-        publishShape: dashboardWindow.attachToBar && !dashboardWindow.isBarEffectivelyHidden
-        edges: dashboardWindow.attachToBar && dashboardWindow.isBarEffectivelyHidden ? [dashboardWindow.barPosition] : []
-    }
-
     Item {
-        id: panel
+        id: revealHost
+        anchors.fill: parent
+        opacity: dashboardWindow.floatingReveal ? Math.max(0, Math.min(1, dashboardWindow.animProgress)) : 1.0
+        transform: [
+            Translate {
+                x: dashboardWindow.floatingReveal && dashboardWindow.isSideBar
+                    ? (dashboardWindow.barPosition === "right" ? 1 : -1) * dashboardWindow.s(14) * (1 - dashboardWindow.animProgress)
+                    : 0
+                y: dashboardWindow.floatingReveal && !dashboardWindow.isSideBar
+                    ? (dashboardWindow.barPosition === "bottom" ? 1 : -1) * dashboardWindow.s(14) * (1 - dashboardWindow.animProgress)
+                    : 0
+            },
+            Scale {
+                origin.x: panel.x + panel.width * 0.5
+                origin.y: panel.y + panel.height * 0.5
+                xScale: dashboardWindow.floatingReveal ? (0.96 + 0.04 * dashboardWindow.animProgress) : 1.0
+                yScale: dashboardWindow.floatingReveal ? (0.96 + 0.04 * dashboardWindow.animProgress) : 1.0
+            }
+        ]
 
-        readonly property real fullWidth: content.implicitWidth
-        readonly property real fullHeight: content.implicitHeight
-
-        readonly property real alongLength: dashboardWindow.isSideBar ? fullHeight : fullWidth
-        readonly property real alongExtent: dashboardWindow.isSideBar ? dashboardWindow.height : dashboardWindow.width
-        readonly property real alongFinalStart: Math.round(dashboardWindow.fitToBar(Math.floor((alongExtent - alongLength) / 2), alongLength, 0, alongExtent - alongLength))
-        readonly property real alongStart: dashboardWindow.barSmaller ? dashboardWindow.spanStart + (alongFinalStart - dashboardWindow.spanStart) * dashboardWindow.alongProgress : alongFinalStart
-        readonly property real alongEnd: dashboardWindow.barSmaller ? dashboardWindow.spanEnd + (alongFinalStart + alongLength - dashboardWindow.spanEnd) * dashboardWindow.alongProgress : alongFinalStart + alongLength
-
-        width: dashboardWindow.isSideBar ? Math.round(fullWidth * dashboardWindow.perpProgress) : Math.round(alongEnd - alongStart)
-        height: dashboardWindow.isSideBar ? Math.round(alongEnd - alongStart) : Math.round(fullHeight * dashboardWindow.perpProgress)
-
-        x: {
-            if (dashboardWindow.barPosition === "left") return dashboardWindow.edgeOffset;
-            if (dashboardWindow.barPosition === "right") return dashboardWindow.width - dashboardWindow.edgeOffset - width;
-            return Math.round(alongStart);
-        }
-
-        y: {
-            if (dashboardWindow.barPosition === "top") return dashboardWindow.edgeOffset;
-            if (dashboardWindow.barPosition === "bottom") return dashboardWindow.height - dashboardWindow.edgeOffset - height;
-            return Math.round(alongStart);
-        }
-
-        Rectangle {
-            id: panelCard
-            anchors.fill: parent
-            color: "transparent"
-            radius: dashboardWindow.cornerRadius
-            topLeftRadius: (dashboardWindow.barPosition === "top" || dashboardWindow.barPosition === "left") && dashboardWindow.flatStart ? 0 : dashboardWindow.cornerRadius
-            topRightRadius: ((dashboardWindow.barPosition === "top" && dashboardWindow.flatEnd) || (dashboardWindow.barPosition === "right" && dashboardWindow.flatStart)) ? 0 : dashboardWindow.cornerRadius
-            bottomLeftRadius: ((dashboardWindow.barPosition === "bottom" && dashboardWindow.flatStart) || (dashboardWindow.barPosition === "left" && dashboardWindow.flatEnd)) ? 0 : dashboardWindow.cornerRadius
-            bottomRightRadius: (dashboardWindow.barPosition === "bottom" || dashboardWindow.barPosition === "right") && dashboardWindow.flatEnd ? 0 : dashboardWindow.cornerRadius
-        }
-
-        MouseArea {
-            anchors.fill: parent
+        AttachedSurface {
+            id: dashboardSurface
+            kind: "dashboard"
+            visible: dashboardWindow.visible && panel.width > 0 && panel.height > 0
+            blur: !content.useBrutalShell && content.calendarPopupStyle !== "solid" && content.calendarPopupStyle !== "minimal"
+            crystalLens: content.allowLiquidGlass
+            tint: content.allowLiquidGlass ? 0.16 : 0.0
+            rim: content.allowLiquidGlass ? 0.88 : 0.45
+            bezelSize: Math.max(10, Math.min(15, Math.min(panel.fullWidth, panel.fullHeight) * 0.14))
+            color: content.allowLiquidGlass
+                ? "transparent"
+                : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+            rects: [{ x: panel.x, y: panel.y, w: panel.width, h: panel.height, r: [panelCard.topLeftRadius, panelCard.topRightRadius, panelCard.bottomRightRadius, panelCard.bottomLeftRadius] }]
+            filletRadius: dashboardWindow.attachToBar ? dashboardWindow.cornerRadius : 0
+            attachTo: dashboardWindow.attachToBar && !dashboardWindow.isBarEffectivelyHidden ? ["bar"] : []
+            publishShape: dashboardWindow.attachToBar && !dashboardWindow.isBarEffectivelyHidden
+            edges: dashboardWindow.attachToBar && dashboardWindow.isBarEffectivelyHidden ? [dashboardWindow.barPosition] : []
         }
 
         Item {
-            anchors.fill: parent
-            clip: true
+            id: panel
 
-            CalendarPopup {
-                id: content
-                width: Math.max(panel.fullWidth, panel.width)
-                height: Math.max(panel.fullHeight, panel.height)
-                x: dashboardWindow.isSideBar ? (dashboardWindow.barPosition === "right" ? panel.width - width : 0) : panel.alongFinalStart - panel.x
-                y: dashboardWindow.isSideBar ? panel.alongFinalStart - panel.y : (dashboardWindow.barPosition === "bottom" ? panel.height - height : 0)
-                vertical: dashboardWindow.isSideBar
-                cornerTopLeft: panelCard.topLeftRadius
-                cornerTopRight: panelCard.topRightRadius
-                cornerBottomLeft: panelCard.bottomLeftRadius
-                cornerBottomRight: panelCard.bottomRightRadius
-                backgroundColor: "transparent"
+            readonly property real fullWidth: content.implicitWidth
+            readonly property real fullHeight: content.implicitHeight
+
+            readonly property real alongLength: dashboardWindow.isSideBar ? fullHeight : fullWidth
+            readonly property real alongExtent: dashboardWindow.isSideBar ? dashboardWindow.height : dashboardWindow.width
+            readonly property real alongFinalStart: Math.round(dashboardWindow.fitToBar(Math.floor((alongExtent - alongLength) / 2), alongLength, 0, alongExtent - alongLength))
+            readonly property real alongStart: (dashboardWindow.attachToBar && dashboardWindow.barSmaller) ? dashboardWindow.spanStart + (alongFinalStart - dashboardWindow.spanStart) * dashboardWindow.alongProgress : alongFinalStart
+            readonly property real alongEnd: (dashboardWindow.attachToBar && dashboardWindow.barSmaller) ? dashboardWindow.spanEnd + (alongFinalStart + alongLength - dashboardWindow.spanEnd) * dashboardWindow.alongProgress : alongFinalStart + alongLength
+
+            // Keep size fixed during floating reveal so WallpaperBlur allocates
+            // its FBO once instead of reallocating every animation frame.
+            width: dashboardWindow.floatingReveal
+                ? Math.round(fullWidth)
+                : (dashboardWindow.isSideBar ? Math.round(fullWidth * dashboardWindow.perpProgress) : Math.round(alongEnd - alongStart))
+            height: dashboardWindow.floatingReveal
+                ? Math.round(fullHeight)
+                : (dashboardWindow.isSideBar ? Math.round(alongEnd - alongStart) : Math.round(fullHeight * dashboardWindow.perpProgress))
+
+            x: {
+                if (dashboardWindow.barPosition === "left") return dashboardWindow.edgeOffset;
+                if (dashboardWindow.barPosition === "right") return dashboardWindow.width - dashboardWindow.edgeOffset - width;
+                return Math.round(alongStart);
+            }
+
+            y: {
+                if (dashboardWindow.barPosition === "top") return dashboardWindow.edgeOffset;
+                if (dashboardWindow.barPosition === "bottom") return dashboardWindow.height - dashboardWindow.edgeOffset - height;
+                return Math.round(alongStart);
+            }
+
+            Rectangle {
+                id: panelCard
+                anchors.fill: parent
+                color: "transparent"
+                radius: dashboardWindow.cornerRadius
+                topLeftRadius: (dashboardWindow.barPosition === "top" || dashboardWindow.barPosition === "left") && dashboardWindow.flatStart ? 0 : dashboardWindow.cornerRadius
+                topRightRadius: ((dashboardWindow.barPosition === "top" && dashboardWindow.flatEnd) || (dashboardWindow.barPosition === "right" && dashboardWindow.flatStart)) ? 0 : dashboardWindow.cornerRadius
+                bottomLeftRadius: ((dashboardWindow.barPosition === "bottom" && dashboardWindow.flatStart) || (dashboardWindow.barPosition === "left" && dashboardWindow.flatEnd)) ? 0 : dashboardWindow.cornerRadius
+                bottomRightRadius: (dashboardWindow.barPosition === "bottom" || dashboardWindow.barPosition === "right") && dashboardWindow.flatEnd ? 0 : dashboardWindow.cornerRadius
+            }
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            Item {
+                anchors.fill: parent
+                clip: !dashboardWindow.floatingReveal
+
+                CalendarPopup {
+                    id: content
+                    property Item glassBackdropItem: dashboardSurface.backdrop
+                    width: Math.max(panel.fullWidth, panel.width)
+                    height: Math.max(panel.fullHeight, panel.height)
+                    x: dashboardWindow.floatingReveal ? 0 : (dashboardWindow.isSideBar ? (dashboardWindow.barPosition === "right" ? panel.width - width : 0) : panel.alongFinalStart - panel.x)
+                    y: dashboardWindow.floatingReveal ? 0 : (dashboardWindow.isSideBar ? panel.alongFinalStart - panel.y : (dashboardWindow.barPosition === "bottom" ? panel.height - height : 0))
+                    vertical: dashboardWindow.isSideBar
+                    cornerTopLeft: panelCard.topLeftRadius
+                    cornerTopRight: panelCard.topRightRadius
+                    cornerBottomLeft: panelCard.bottomLeftRadius
+                    cornerBottomRight: panelCard.bottomRightRadius
+                    backgroundColor: "transparent"
+                }
             }
         }
     }

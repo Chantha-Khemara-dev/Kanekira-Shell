@@ -80,6 +80,7 @@ Item {
             itemSize = Qt.vector2d(width, height);
         }
 
+        const mergeOn = ThemeBackend.liquidGlassMerge !== false;
         const items = [];
         if (active && repeater && !ThemeBackend.brutalUi) {
             const count = repeater.count || 0;
@@ -88,7 +89,7 @@ Item {
                 if (!it || !it.visible || !it.useUnifiedLiquid) continue;
                 if (!(it.width > 0 && it.height > 0)) continue;
                 const rad = Math.max(0, Math.min(it.liquidRadius, Math.min(it.width, it.height) * 0.5));
-                const k = Math.min(64, Math.max(36, Math.min(it.width, it.height) * 0.48));
+                const k = mergeOn ? Math.min(64, Math.max(36, Math.min(it.width, it.height) * 0.48)) : 0;
                 items.push({
                     id: String(it.wId),
                     x: it.x,
@@ -148,6 +149,11 @@ Item {
     onSelectedIdChanged: rebuild()
     onWidthChanged: rebuild()
     onHeightChanged: rebuild()
+
+    Connections {
+        target: ThemeBackend
+        function onLiquidGlassMergeChanged() { stageField.rebuild(); }
+    }
 
     WallpaperBlur {
         id: stageBlur

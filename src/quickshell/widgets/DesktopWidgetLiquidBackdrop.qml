@@ -86,6 +86,7 @@ PanelWindow {
             fieldItem.itemSize = Qt.vector2d(width, height);
         }
 
+        const mergeOn = ThemeBackend.liquidGlassMerge !== false;
         const items = [];
         if (!ThemeBackend.brutalUi && !isRedacting && widgetInstantiator) {
             const count = widgetInstantiator.count || 0;
@@ -96,7 +97,7 @@ PanelWindow {
                 const sh = w._visualH || 0;
                 if (!(sw > 0 && sh > 0)) continue;
                 const rad = Math.max(0, Math.min(w.liquidRadius, Math.min(sw, sh) * 0.5));
-                const k = Math.min(64, Math.max(36, Math.min(sw, sh) * 0.48));
+                const k = mergeOn ? Math.min(64, Math.max(36, Math.min(sw, sh) * 0.48)) : 0;
                 items.push({
                     id: String(w.wId),
                     x: w.animX,
@@ -132,29 +133,50 @@ PanelWindow {
             slots.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: [s.r, s.r, s.r, s.r], k: s.k, role: 0 });
         }
 
-        if (slots.length > 0 && slots.length < 6 && screenName !== "") {
+        const nextMerged = {};
+        if (mergeOn && slots.length > 0 && slots.length < 6 && screenName !== "") {
             const all = SurfaceField.shapesOn(screenName);
+            const candidates = [];
             for (const id in all) {
-                if (slots.length >= 6) break;
                 const e = all[id];
                 if (!e || !(e.w > 0 && e.h > 0)) continue;
-                if (e.kind !== "bar" && e.kind !== "dock") continue;
-                let nearAny = false;
+                if (e.kind !== "bar" && e.kind !== "bar-pill" && e.kind !== "dock" && e.kind !== "dock-pill") continue;
+                const pillMinDim = Math.min(e.w, e.h);
+                // Match smin touch range (~0.586 * k) with slight handoff margin
+                // so the navbar/dock pill seamlessly fuses right as the bridge forms.
+                const mergeThresh = Math.min(36, Math.max(18, pillMinDim * 0.68));
+                let bestGap = Infinity;
+                let bestPrio = -1;
                 for (let j = 0; j < chosen.length; j++) {
-                    if (rectGap(chosen[j], e) <= 96) {
-                        nearAny = true;
-                        break;
+                    const g = rectGap(chosen[j], e);
+                    if (g <= mergeThresh && (g < bestGap || (g === bestGap && chosen[j].priority > bestPrio))) {
+                        bestGap = g;
+                        bestPrio = chosen[j].priority;
                     }
                 }
-                if (!nearAny) continue;
+                if (bestGap <= mergeThresh) {
+                    candidates.push({ id: id, e: e, gap: bestGap, prio: bestPrio });
+                }
+            }
+            candidates.sort((a, b) => (b.prio !== a.prio) ? (b.prio - a.prio) : (a.gap - b.gap));
+            for (let i = 0; i < candidates.length && slots.length < 6; i++) {
+                const c = candidates[i];
+                const e = c.e;
                 const er = e.r || [0, 0, 0, 0];
+                // Use role 0 so the merging navbar/dock pill and widget fuse into
+                // one uninterrupted glass shape; the pill hides its own standalone
+                // backdrop while listed in SurfaceField.mergedShapes.
                 slots.push({
                     x: e.x, y: e.y, w: e.w, h: e.h,
                     r: [er[0] || 0, er[1] || 0, er[2] || 0, er[3] || 0],
-                    k: Math.max(42, e.smoothing || 0),
-                    role: 1
+                    k: Math.min(44, Math.max(16, Math.min(e.w, e.h) * 0.80)),
+                    role: 0
                 });
+                nextMerged[c.id] = true;
             }
+        }
+        if (screenName !== "") {
+            SurfaceField.setMerged(screenName, nextMerged);
         }
 
         for (let i = 0; i < 6; i++) {
@@ -189,6 +211,9 @@ PanelWindow {
     onIsRedactingChanged: rebuild()
     onWidthChanged: rebuild()
     onHeightChanged: rebuild()
+    Component.onDestruction: {
+        if (screenName !== "") SurfaceField.setMerged(screenName, {});
+    }
 
     Connections {
         target: SurfaceField
@@ -203,6 +228,7 @@ PanelWindow {
         target: ThemeBackend
         function onBrutalUiChanged() { backdropWin.rebuild(); }
         function onLiquidGlassChanged() { backdropWin.rebuild(); }
+        function onLiquidGlassMergeChanged() { backdropWin.rebuild(); }
     }
 
     // QQuickItem carrier for WallpaperBlur.field / LiquidGlass.field (which require Item, not PanelWindow).
@@ -247,7 +273,7 @@ PanelWindow {
                 surfaceEnabled: backdropWin.active
                 visible: backdropWin.active
                 motionAmount: backdropWin.dragMotion
-                bezelSize: Math.max(10, Math.min(15, backdropWin.minWidgetDim * 0.14))
+                bezelSize: Math.max(10, Math.min(14, backdropWin.minWidgetDim * 0.14))
             }
         }
     }

@@ -6,9 +6,27 @@ QtObject {
 
     property var shapes: ({})
     property int revision: 0
+    property var mergedShapes: ({})
+    property int mergedRevision: 0
 
     function same(a, b) {
         return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    function setMerged(screenName, keyMap) {
+        if (!screenName) return;
+        const nextMap = keyMap || {};
+        const cur = root.mergedShapes[screenName] || {};
+        if (same(cur, nextMap)) return;
+        const next = Object.assign({}, root.mergedShapes);
+        next[screenName] = Object.assign({}, nextMap);
+        root.mergedShapes = next;
+        root.mergedRevision++;
+    }
+
+    function isMerged(screenName, id) {
+        void root.mergedRevision;
+        return Boolean(screenName && id && root.mergedShapes[screenName] && root.mergedShapes[screenName][id]);
     }
 
     function publish(screenName, id, shape) {

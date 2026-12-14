@@ -100,7 +100,9 @@ vec4 upX0;
 vec2 upX1;
 
 float pairRadius(float ka, float kb, vec4 sa, vec4 sb) {
-    return min(max(ka, kb), min(min(sa.z, sa.w), min(sb.z, sb.w)));
+    float k = max(ka, kb);
+    if (k <= 0.0) return 0.0;
+    return min(k, min(min(sa.z, sa.w), min(sb.z, sb.w)) * 0.80);
 }
 
 void prepareField() {
@@ -270,7 +272,7 @@ void main() {
     if (fieldInfo.x > 0.5 && gLen < 0.98) {
         float invG = 1.0 / clamp(gLen, 0.30, 1.0);
         dist *= invG;
-        if (upVal > 1e5) {
+        if (upVal > 2.0) {
             coverage = clamp(0.5 - dist, 0.0, 1.0);
             if (coverage <= 0.0) {
                 fragColor = vec4(0.0, 0.0, 0.0, shadow) * qt_Opacity;

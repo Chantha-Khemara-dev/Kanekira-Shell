@@ -23,6 +23,12 @@ Item {
     readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property color effectiveColor: root.brutalUi ? Qt.alpha(ThemeBackend.brutalCream, root.color.a) : root.color
     property bool blur: true
+    property bool crystalLens: false
+    property bool hideVisual: false
+    property real tint: 0.0
+    property real rim: 0.45
+    property real blurStrength: 1.0
+    property real bezelSize: -1
     property string surfaceId: kind + ":" + Math.random().toString(36).slice(2)
 
     readonly property var hostWindow: QsWindow.window
@@ -324,11 +330,18 @@ Item {
         standalone: true
         radius: 0
         field: root
+        crystalLens: root.crystalLens
+        hideVisual: root.hideVisual
+        tint: root.tint
+        rim: root.rim
+        blurStrength: root.blurStrength
+        bezelSize: root.bezelSize > 0 ? root.bezelSize : Math.max(5, Math.min(15, Math.min(width, height) * 0.22))
         surfaceEnabled: root.blur && !root.brutalUi
     }
 
     ShaderEffect {
         anchors.fill: parent
+        visible: !root.hideVisual
         property color color: root.effectiveColor
         property vector2d itemSize: root.itemSize
         property vector2d origin: root.origin

@@ -229,8 +229,10 @@ Item {
     }
 
     AttachedSurface {
+        id: dockSurface
         kind: "dock"
         blur: dockWindow.dockBackground
+        hideVisual: SurfaceField.isMerged(screenName, "dock-pill:main") || SurfaceField.isMerged(screenName, surfaceId)
         offset: Qt.point(containerRoot.x + dockTransform.x, containerRoot.y + dockTransform.y)
         visible: containerRoot.visible && containerRoot.width > 0 && containerRoot.height > 0
         color: ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, dockWindow.dockOpacity)
@@ -239,6 +241,80 @@ Item {
         attachTo: containerRoot.isAttached && dockWindow.sameSideAsBar ? ["bar"] : []
         publishShape: containerRoot.isAttached && dockWindow.sameSideAsBar
         edges: containerRoot.isAttached && !dockWindow.sameSideAsBar ? [dockWindow.dockPosition] : []
+    }
+
+    property string _publishedDockPillScreen: ""
+    function _syncFloatingDockPill() {
+        const scr = dockSurface.screenName;
+        if (_publishedDockPillScreen !== "" && _publishedDockPillScreen !== scr) {
+            SurfaceField.withdraw(_publishedDockPillScreen, "dock-pill:main");
+        }
+        const publishedByAttached = containerRoot.isAttached && dockWindow.sameSideAsBar;
+        const ok = ThemeBackend.liquidGlass
+            && ThemeBackend.liquidGlassMerge
+            && !ThemeBackend.brutalUi
+            && dockWindow.dockBackground
+            && containerRoot.visible
+            && !publishedByAttached
+            && containerRoot.width > 0 && containerRoot.height > 0
+            && scr !== "";
+        if (!ok) {
+            if (scr !== "") SurfaceField.withdraw(scr, "dock-pill:main");
+            _publishedDockPillScreen = scr;
+            return;
+        }
+        _publishedDockPillScreen = scr;
+        SurfaceField.publish(scr, "dock-pill:main", {
+            kind: "dock-pill",
+            x: Math.round(dockSurface.originX + containerRoot.x + dockTransform.x),
+            y: Math.round(dockSurface.originY + containerRoot.y + dockTransform.y),
+            w: Math.round(containerRoot.width),
+            h: Math.round(containerRoot.height),
+            r: [containerRoot.topLeftCorner, containerRoot.topRightCorner, containerRoot.bottomRightCorner, containerRoot.bottomLeftCorner],
+            smoothing: Math.min(48, Math.max(24, Math.min(containerRoot.width, containerRoot.height) * 0.80))
+        });
+    }
+    Timer {
+        id: dockPillTimer
+        interval: 60
+        repeat: false
+        onTriggered: containerRoot._syncFloatingDockPill()
+    }
+    onXChanged: dockPillTimer.restart()
+    onYChanged: dockPillTimer.restart()
+    onWidthChanged: dockPillTimer.restart()
+    onHeightChanged: dockPillTimer.restart()
+    onVisibleChanged: dockPillTimer.restart()
+    onIsAttachedChanged: dockPillTimer.restart()
+    Component.onCompleted: dockPillTimer.restart()
+    Component.onDestruction: {
+        if (_publishedDockPillScreen !== "") SurfaceField.withdraw(_publishedDockPillScreen, "dock-pill:main");
+    }
+    Connections {
+        target: containerRoot.dockWindow
+        ignoreUnknownSignals: true
+        function onDockBackgroundChanged() { dockPillTimer.restart(); }
+        function onDockPositionChanged() { dockPillTimer.restart(); }
+        function onSameSideAsBarChanged() { dockPillTimer.restart(); }
+    }
+    Connections {
+        target: dockTransform
+        ignoreUnknownSignals: true
+        function onXChanged() { dockPillTimer.restart(); }
+        function onYChanged() { dockPillTimer.restart(); }
+    }
+    Connections {
+        target: dockSurface
+        ignoreUnknownSignals: true
+        function onOriginXChanged() { dockPillTimer.restart(); }
+        function onOriginYChanged() { dockPillTimer.restart(); }
+        function onScreenNameChanged() { dockPillTimer.restart(); }
+    }
+    Connections {
+        target: ThemeBackend
+        function onLiquidGlassChanged() { dockPillTimer.restart(); }
+        function onLiquidGlassMergeChanged() { dockPillTimer.restart(); }
+        function onBrutalUiChanged() { dockPillTimer.restart(); }
     }
 
     Item {

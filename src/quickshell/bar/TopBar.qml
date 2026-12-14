@@ -604,6 +604,7 @@ Item {
         id: barSurface
         kind: "bar"
         publishShape: true
+        hideVisual: SurfaceField.isMerged(screenName, surfaceId)
         filletRadius: Math.max(contentWrapper.isFill ? contentWrapper.cornerRadius : 0, solidBackground.topLeftRadius, solidBackground.topRightRadius, solidBackground.bottomRightRadius, solidBackground.bottomLeftRadius)
         visible: solidBackground.visible
         opacity: solidBackground.opacity
@@ -659,9 +660,15 @@ Item {
             y: barWindow ? (barWindow.baseOffsetY + (barWindow.barHeight - height) / 2) : 0
             width: metrics.w
             visible: metrics.v && (barWindow ? !barWindow.positionChanging : true) && width > 0 && (!contentWrapper.isSolid || contentWrapper.distinctPills)
+            onXChanged: barPillPublishTimer.restart()
+            onWidthChanged: barPillPublishTimer.restart()
+            onVisibleChanged: barPillPublishTimer.restart()
             opacity: visible ? 1.0 : 0.0
 
-            color: (groupGlass.active || (ThemeBackend.liquidGlass && groupBlur.active)) ? "transparent" : ((contentWrapper.isSolid && contentWrapper.distinctPills)
+            readonly property string pillFieldKey: "topbar-grp:" + index
+            readonly property bool liquidMerged: SurfaceField.isMerged(barSurface.screenName, pillFieldKey)
+
+            color: (groupBgRect.liquidMerged || groupGlass.active || (ThemeBackend.liquidGlass && groupBlur.active)) ? "transparent" : ((contentWrapper.isSolid && contentWrapper.distinctPills)
                 ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0)
                 : Qt.alpha(ThemeBackend.base, (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0))
             radius: contentWrapper.cornerRadius
@@ -673,6 +680,7 @@ Item {
                 anchors.fill: parent
                 radius: parent.radius
                 surfaceEnabled: !contentWrapper || !contentWrapper.isSolid
+                hideVisual: groupBgRect.liquidMerged
                 standalone: true
             }
 
@@ -715,6 +723,7 @@ Item {
             distinctPills: contentWrapper.distinctPills
             moduleActive: contentWrapper.isModuleActive(modelData)
             isGrouped: contentWrapper.isModuleGrouped(modelData)
+            liquidMerged: SurfaceField.isMerged(barSurface.screenName, "topbar-mod:" + modelData)
             providedBackdrop: { void groupBgRepeater.count; void contentWrapper.groupRev; return contentWrapper ? contentWrapper.backdropFor(modelData) : null; }
             targetX: contentWrapper.getModuleX(modelData, contentWrapper.layoutState)
             suppressAnimation: contentWrapper.suppressAnimation
@@ -757,5 +766,116 @@ Item {
         y: getBounds().y
         width: getBounds().width
         height: getBounds().height
+    }
+
+    // Publish modular navbar pills to SurfaceField so desktop widgets with
+    // Liquid Glass merge smoothly into the top/bottom navbar when dragged near.
+    property var _publishedBarPillKeys: ({})
+    property string _publishedBarPillScreen: ""
+
+    function _clearModularBarPills() {
+        const scr = _publishedBarPillScreen;
+        if (scr !== "") {
+            for (const key in _publishedBarPillKeys) {
+                SurfaceField.withdraw(scr, key);
+            }
+        }
+        _publishedBarPillKeys = {};
+    }
+
+    function publishModularBarPills() {
+        const scr = barSurface.screenName;
+        if (_publishedBarPillScreen !== "" && _publishedBarPillScreen !== scr) {
+            _clearModularBarPills();
+        }
+        const shouldPublish = ThemeBackend.liquidGlass
+            && ThemeBackend.liquidGlassMerge
+            && !ThemeBackend.brutalUi
+            && contentWrapper.visible
+            && barWindow && barWindow.visible
+            && !contentWrapper.isSolid && !contentWrapper.isFill
+            && scr !== "";
+        if (!shouldPublish) {
+            _clearModularBarPills();
+            _publishedBarPillScreen = scr;
+            return;
+        }
+        _publishedBarPillScreen = scr;
+        const ox = barSurface.originX;
+        const oy = barSurface.originY + hideShift.y;
+        const nextKeys = {};
+
+        for (let i = 0; i < groupBgRepeater.count; i++) {
+            const g = groupBgRepeater.itemAt(i);
+            if (!g || !g.visible || !(g.width > 0 && g.height > 0)) continue;
+            const key = "topbar-grp:" + i;
+            const r = Math.min(g.radius, Math.min(g.width, g.height) * 0.5);
+            SurfaceField.publish(scr, key, {
+                kind: "bar-pill",
+                x: Math.round(ox + g.x),
+                y: Math.round(oy + g.y),
+                w: Math.round(g.width),
+                h: Math.round(g.height),
+                r: [r, r, r, r],
+                smoothing: Math.min(44, Math.max(24, g.height))
+            });
+            nextKeys[key] = true;
+        }
+
+        for (let i = 0; i < moduleRepeater.count; i++) {
+            const m = moduleRepeater.itemAt(i);
+            if (!m || !m.visible || m.isGrouped || !(m.width > 0 && m.height > 0)) continue;
+            const key = "topbar-mod:" + m.moduleId;
+            const r = Math.min(m.radius, Math.min(m.width, m.height) * 0.5);
+            SurfaceField.publish(scr, key, {
+                kind: "bar-pill",
+                x: Math.round(ox + m.x),
+                y: Math.round(oy + m.y),
+                w: Math.round(m.width),
+                h: Math.round(m.height),
+                r: [r, r, r, r],
+                smoothing: Math.min(44, Math.max(24, m.height))
+            });
+            nextKeys[key] = true;
+        }
+
+        for (const oldKey in _publishedBarPillKeys) {
+            if (!nextKeys[oldKey]) SurfaceField.withdraw(scr, oldKey);
+        }
+        _publishedBarPillKeys = nextKeys;
+    }
+
+    Timer {
+        id: barPillPublishTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            contentWrapper.publishModularBarPills();
+            barPillSettleTimer.restart();
+        }
+    }
+
+    Timer {
+        id: barPillSettleTimer
+        interval: 280
+        repeat: false
+        onTriggered: contentWrapper.publishModularBarPills()
+    }
+
+    onLayoutStateChanged: barPillPublishTimer.restart()
+    onGroupRevChanged: barPillPublishTimer.restart()
+    onIsSolidChanged: barPillPublishTimer.restart()
+    onIsFillChanged: barPillPublishTimer.restart()
+    onVisibleChanged: barPillPublishTimer.restart()
+    onHideOffsetYChanged: barPillPublishTimer.restart()
+    Component.onCompleted: barPillPublishTimer.restart()
+    Component.onDestruction: _clearModularBarPills()
+
+    Connections {
+        target: ThemeBackend
+        function onLiquidGlassChanged() { barPillPublishTimer.restart(); }
+        function onLiquidGlassMergeChanged() { barPillPublishTimer.restart(); }
+        function onBrutalUiChanged() { barPillPublishTimer.restart(); }
+        function onBorderRadiusChanged() { barPillPublishTimer.restart(); }
     }
 }

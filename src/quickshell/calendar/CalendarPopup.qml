@@ -147,14 +147,24 @@ Item {
         introAnim.restart();
     }
 
+    property bool bodyKeepAlive: false
+    Timer {
+        id: bodyUnloadTimer
+        interval: 30000
+        repeat: false
+        onTriggered: {
+            if (!window.visible) window.bodyKeepAlive = false;
+        }
+    }
+
     onVisibleChanged: {
         if (visible) {
+            bodyUnloadTimer.stop();
+            bodyKeepAlive = true;
             restartOpen();
         } else {
             resetState();
-            Qt.callLater(function() {
-                if (!window._destroyed && !window.visible) gc();
-            });
+            bodyUnloadTimer.restart();
         }
     }
 
@@ -163,23 +173,23 @@ Item {
 
         ParallelAnimation {
             SequentialAnimation {
-                PauseAnimation { duration: 40 }
-                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 560; easing.type: Easing.OutSine }
+                PauseAnimation { duration: 20 }
+                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 360; easing.type: Easing.OutSine }
+            }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 30 }
+                NumberAnimation { target: window; property: "introClock"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
             }
 
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
-                NumberAnimation { target: window; property: "introClock"; from: 0; to: 1.0; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
+                NumberAnimation { target: window; property: "introCalendar"; from: 0; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
             }
 
             SequentialAnimation {
-                PauseAnimation { duration: 120 }
-                NumberAnimation { target: window; property: "introCalendar"; from: 0; to: 1.0; duration: 460; easing.type: Easing.OutQuint }
-            }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 120 }
-                NumberAnimation { target: window; property: "introWeather"; from: 0; to: 1.0; duration: 460; easing.type: Easing.OutQuint }
+                PauseAnimation { duration: 60 }
+                NumberAnimation { target: window; property: "introWeather"; from: 0; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
             }
         }
         ScriptAction { script: window.startupComplete = true }
@@ -188,7 +198,7 @@ Item {
     property real secondPulse: 1.0
     NumberAnimation on secondPulse {
         id: pulseReset
-        to: 1.0; duration: 600; easing.type: Easing.OutQuint; running: false
+        to: 1.0; duration: 220; easing.type: Easing.OutQuint; running: false
     }
 
     Connections {
@@ -521,27 +531,13 @@ Item {
         opacity: window.brutal ? 0 : strength * window.introAmbient
         visible: opacity > 0
         Behavior on color { ColorAnimation { duration: 1000 } }
-
-        transform: Translate {
-            SequentialAnimation on x {
-                loops: Animation.Infinite
-                running: window.visible && window.startupComplete
-                NumberAnimation { from: blob.rangeX; to: -blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
-                NumberAnimation { from: -blob.rangeX; to: blob.rangeX; duration: blob.period; easing.type: Easing.InOutSine }
-            }
-            SequentialAnimation on y {
-                loops: Animation.Infinite
-                running: window.visible && window.startupComplete
-                NumberAnimation { from: -blob.rangeY; to: blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
-                NumberAnimation { from: blob.rangeY; to: -blob.rangeY; duration: blob.period * 0.75; easing.type: Easing.InOutSine }
-            }
-        }
     }
 
     Loader {
         id: bodyLoader
         anchors.fill: parent
-        active: window.visible
+        active: window.visible || window.bodyKeepAlive
+        visible: window.visible
         sourceComponent: bodyComp
     }
 
@@ -596,17 +592,6 @@ Item {
                             : window.fg))
                 clip: true
 
-                WallpaperBlur {
-                    id: bgBlur
-                    z: -1
-                    anchors.fill: parent
-                    surfaceEnabled: window.visible && !window.useBrutalShell && window.calendarPopupStyle !== "solid" && window.calendarPopupStyle !== "minimal"
-                    topLeftRadius: parent.topLeftRadius
-                    topRightRadius: parent.topRightRadius
-                    bottomLeftRadius: parent.bottomLeftRadius
-                    bottomRightRadius: parent.bottomRightRadius
-                }
-
             Blob {
                 fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.012
                 rangeX: window.s(260); rangeY: window.s(150); period: 30000
@@ -635,17 +620,7 @@ Item {
                 visible: opacity > 0
                 Behavior on color { ColorAnimation { duration: 1500 } }
 
-                transform: [
-                    Translate {
-                        SequentialAnimation on y {
-                            loops: Animation.Infinite
-                            running: window.visible && window.startupComplete
-                            NumberAnimation { to: -window.s(8); duration: 6000; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 0; duration: 6000; easing.type: Easing.InOutSine }
-                        }
-                    },
-                    Translate { x: window.dayOffset * 2 }
-                ]
+                transform: Translate { x: window.dayOffset * 2 }
             }
 
             Loader {
@@ -1201,8 +1176,10 @@ Item {
                                     font.family: ThemeBackend.fontFamily
                                     font.weight: Font.Bold
                                     font.pixelSize: window.s(15)
-                                    color: window.fgMuted
-                                    opacity: 0.9
+                                    color: window.allowLiquidGlass ? window.fg : window.fgMuted
+                                    opacity: 0.92
+                                    style: window.allowLiquidGlass ? Text.Outline : Text.Normal
+                                    styleColor: Qt.alpha(ThemeBackend.crust, 0.38)
                                 }
                             }
                         }

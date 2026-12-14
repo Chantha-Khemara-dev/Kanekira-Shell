@@ -37,7 +37,7 @@ Item {
     property real fillAlpha: 0.0
     property Item maskItem: null
     property Item field: null
-    property real bezelSize: Math.max(5, Math.min(26, Math.min(width, height) * 0.36))
+    property real bezelSize: Math.max(5, Math.min(15, Math.min(width, height) * 0.22))
 
     // Own override wins; otherwise follow global theme unless an ancestor
     // forced glass off (inheritedGlassOff, Settings window mode). (Do NOT
@@ -56,6 +56,7 @@ Item {
     property bool surfaceEnabled: true
     property bool alwaysOn: false
     property bool crystalLens: false
+    property bool hideVisual: false
     property real motionAmount: 0
 
     property bool completed: false
@@ -709,6 +710,7 @@ Item {
                 Item {
                     id: rendered
                     anchors.fill: parent
+                    visible: !root.hideVisual
 
                     Loader {
                         id: sharedBlurLoader
@@ -899,7 +901,7 @@ Item {
                     anchors.fill: parent
                     sourceItem: (root.liquid && root.consumers > 0) ? rendered : null
                     textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
-                    live: root.liquid && root.consumers > 0 && (root.transitioning || root.liveVideo || root.snapshotLiveVideo)
+                    live: root.liquid && root.consumers > 0 && root.transitioning
                     mipmap: true
                     visible: false
                     smooth: true

@@ -107,47 +107,50 @@ Item {
             }
         }
 
+        const mergeOn = ThemeBackend.liquidGlassMerge !== false;
         const slots = [];
         const roles = [];
         if (isLive) {
-            slots.push({ x: shapeX, y: shapeY, w: shapeW, h: shapeH, r: [rad, rad, rad, rad], k: k });
+            slots.push({ x: shapeX, y: shapeY, w: shapeW, h: shapeH, r: [rad, rad, rad, rad], k: mergeOn ? k : 0 });
             roles.push(0);
 
-            const all = SurfaceField.shapesOn(screenName);
-            const candidates = [];
-            for (const id in all) {
-                if (id === surfaceId) continue;
-                const e = all[id];
-                if (!e || !(e.w > 0 && e.h > 0)) continue;
-                if (e.kind !== "widget" && e.kind !== "bar" && e.kind !== "dock") continue;
-                const gap = rectGap(shapeX, shapeY, shapeW, shapeH, e.x, e.y, e.w, e.h);
-                const maxReach = Math.max(k, e.smoothing || 0) + 120;
-                if (gap <= maxReach) {
-                    candidates.push({ id: id, shape: e, gap: gap });
+            if (mergeOn) {
+                const all = SurfaceField.shapesOn(screenName);
+                const candidates = [];
+                for (const id in all) {
+                    if (id === surfaceId) continue;
+                    const e = all[id];
+                    if (!e || !(e.w > 0 && e.h > 0)) continue;
+                    if (e.kind !== "widget" && e.kind !== "bar" && e.kind !== "bar-pill" && e.kind !== "dock" && e.kind !== "dock-pill") continue;
+                    const gap = rectGap(shapeX, shapeY, shapeW, shapeH, e.x, e.y, e.w, e.h);
+                    const maxReach = Math.max(k, e.smoothing || 0) + 120;
+                    if (gap <= maxReach) {
+                        candidates.push({ id: id, shape: e, gap: gap });
+                    }
                 }
-            }
-            candidates.sort((a, b) => a.gap - b.gap);
+                candidates.sort((a, b) => a.gap - b.gap);
 
-            for (let i = 0; i < candidates.length && slots.length < 6; i++) {
-                const c = candidates[i];
-                const e = c.shape;
-                const er = e.r || [0, 0, 0, 0];
-                // Deterministic peer tie-breaker for widgets: higher surfaceId
-                // renders the liquid bridge clipped cleanly at the lower surfaceId's
-                // boundary (role 1 = owner/cutout, role 2 = dependent/no-bridge).
-                // Bar & dock always act as owners (role 1).
-                const role = (e.kind === "bar" || e.kind === "dock")
-                    ? 1
-                    : (c.id < surfaceId ? 1 : 2);
-                slots.push({
-                    x: e.x,
-                    y: e.y,
-                    w: e.w,
-                    h: e.h,
-                    r: [er[0] || 0, er[1] || 0, er[2] || 0, er[3] || 0],
-                    k: Math.max(k, e.smoothing || 0)
-                });
-                roles.push(role);
+                for (let i = 0; i < candidates.length && slots.length < 6; i++) {
+                    const c = candidates[i];
+                    const e = c.shape;
+                    const er = e.r || [0, 0, 0, 0];
+                    // Deterministic peer tie-breaker for widgets: higher surfaceId
+                    // renders the liquid bridge clipped cleanly at the lower surfaceId's
+                    // boundary (role 1 = owner/cutout, role 2 = dependent/no-bridge).
+                    // Bar & dock always act as owners (role 1).
+                    const role = (e.kind === "bar" || e.kind === "bar-pill" || e.kind === "dock" || e.kind === "dock-pill")
+                        ? 1
+                        : (c.id < surfaceId ? 1 : 2);
+                    slots.push({
+                        x: e.x,
+                        y: e.y,
+                        w: e.w,
+                        h: e.h,
+                        r: [er[0] || 0, er[1] || 0, er[2] || 0, er[3] || 0],
+                        k: Math.max(k, e.smoothing || 0)
+                    });
+                    roles.push(role);
+                }
             }
         }
 
@@ -206,6 +209,11 @@ Item {
                 fieldRoot.rebuild(false);
             }
         }
+    }
+
+    Connections {
+        target: ThemeBackend
+        function onLiquidGlassMergeChanged() { fieldRoot.rebuild(false); }
     }
 
     Component.onCompleted: {

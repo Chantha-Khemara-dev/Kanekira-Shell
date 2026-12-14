@@ -36,6 +36,7 @@ Rectangle {
 
     property Item providedBackdrop: null
     property Item glassBackdropItem: null
+    property bool liquidMerged: false
     readonly property alias faceItem: faceLoader.item
 
     readonly property var helpButton: (faceLoader.item && faceLoader.item.helpButton) ? faceLoader.item.helpButton : null
@@ -93,7 +94,7 @@ Rectangle {
     }
 
     radius: ThemeBackend.borderRadius
-    color: isGrouped || pillGlass.active ? "transparent" : (isSolid ? (distinctPills ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), root.barOpacity) : "transparent") : Qt.alpha(ThemeBackend.base, root.barOpacity))
+    color: root.liquidMerged || isGrouped || pillGlass.active ? "transparent" : (isSolid ? (distinctPills ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), root.barOpacity) : "transparent") : Qt.alpha(ThemeBackend.base, root.barOpacity))
     clip: true
 
     WallpaperBlur {
@@ -102,6 +103,7 @@ Rectangle {
         anchors.fill: parent
         radius: root.radius
         surfaceEnabled: !root.isGrouped && !root.isSolid
+        hideVisual: root.liquidMerged
         standalone: true
     }
 
