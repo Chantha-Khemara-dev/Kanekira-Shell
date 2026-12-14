@@ -46,6 +46,7 @@ Item {
         return String(gen.calendarPopupStyle || "native");
     }
     readonly property bool useBrutalShell: calendarPopupStyle === "brutal" || (calendarPopupStyle === "native" && (ThemeBackend.brutalUi || brutal))
+    readonly property bool allowLiquidGlass: ThemeBackend.liquidGlass && !useBrutalShell && calendarPopupStyle !== "solid" && calendarPopupStyle !== "minimal"
 
     // Neo-Brutal: follows Settings > Modules > Time & date > style
     readonly property bool brutal: typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar
@@ -316,7 +317,7 @@ Item {
         NumberAnimation { duration: 650; easing.type: Easing.OutCubic }
     }
     onStripPosChanged: {
-        if (ThemeBackend.liquidGlass && bodyLoader.item) bodyLoader.item.pokeGlass();
+        if (window.allowLiquidGlass && bodyLoader.item) bodyLoader.item.pokeGlass();
     }
     readonly property real focusStrength: Math.max(0, Math.min(1, 1 - window.stripPos / Math.max(1, window.stripDayStarts[1] || 8)))
     readonly property real stripSpin: Math.max(-28, Math.min(28, (window.stripStart - window.stripPos) * 9))
@@ -595,6 +596,17 @@ Item {
                             : window.fg))
                 clip: true
 
+                WallpaperBlur {
+                    id: bgBlur
+                    z: -1
+                    anchors.fill: parent
+                    surfaceEnabled: window.visible && !window.useBrutalShell && window.calendarPopupStyle !== "solid" && window.calendarPopupStyle !== "minimal"
+                    topLeftRadius: parent.topLeftRadius
+                    topRightRadius: parent.topRightRadius
+                    bottomLeftRadius: parent.bottomLeftRadius
+                    bottomRightRadius: parent.bottomRightRadius
+                }
+
             Blob {
                 fx: 0.75; fy: 0.3; sizeFactor: 0.5; strength: 0.012
                 rangeX: window.s(260); rangeY: window.s(150); period: 30000
@@ -736,6 +748,7 @@ Item {
             Component {
                 id: dayCellGlassComp
                 GlassFill {
+                    allowed: window.allowLiquidGlass
                     readonly property Item cell: parent ? parent.parent : null
                     anchors.fill: parent
                     shadow: 1
@@ -773,7 +786,7 @@ Item {
 
                     GlassFill {
                         id: calendarGlass
-                        allowed: !window.brutal
+                        allowed: !window.brutal && window.allowLiquidGlass
                         anchors.fill: parent
                         radius: parent.radius
                         tintColor: Festive.onFor("calendar") ? Qt.tint(window.surf, Qt.rgba(Festive.green.r, Festive.green.g, Festive.green.b, 0.16)) : window.surf
@@ -1002,7 +1015,7 @@ Item {
                                 Repeater {
                                     id: calDayRepeater
                                     model: calendarModel
-                                    delegate: ThemeBackend.liquidGlass ? calDayGlassDelegate : calDayPlainDelegate
+                                    delegate: window.allowLiquidGlass ? calDayGlassDelegate : calDayPlainDelegate
                                 }
                             }
 
@@ -1262,7 +1275,7 @@ Item {
                                                 Loader {
                                                     id: hourGlassLoader
                                                     anchors.fill: parent
-                                                    active: ThemeBackend.liquidGlass
+                                                    active: window.allowLiquidGlass
                                                     sourceComponent: Component {
                                                         GlassFill {
                                                             anchors.fill: parent
@@ -1491,6 +1504,7 @@ Item {
 
                                 GlassFill {
                                     id: dayHighlightGlass
+                                    allowed: window.allowLiquidGlass
                                     anchors.fill: parent
                                     radius: parent.radius
                                     tintColor: Festive.onFor("calendar") ? Festive.red : window.textAccent
@@ -1554,7 +1568,7 @@ Item {
                                         Loader {
                                             id: dayCellGlassLoader
                                             anchors.fill: parent
-                                            active: ThemeBackend.liquidGlass && dayMa.containsMouse && !dayCell.selected
+                                            active: window.allowLiquidGlass && dayMa.containsMouse && !dayCell.selected
                                             sourceComponent: Component {
                                                 GlassFill {
                                                     anchors.fill: parent
