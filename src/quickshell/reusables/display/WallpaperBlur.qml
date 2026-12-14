@@ -56,6 +56,9 @@ Item {
     property bool surfaceEnabled: true
     property bool alwaysOn: false
     property bool crystalLens: false
+    readonly property string glassStyle: ThemeBackend.liquidGlassStyle
+    readonly property bool effCrystal: glassStyle === "crystal" || glassStyle === "prism"
+    readonly property real effPrism: glassStyle === "prism" ? 1.0 : 0.0
     property bool hideVisual: false
     property real motionAmount: 0
 
@@ -306,7 +309,7 @@ Item {
     // grab size (engine.grabDivisor): requesting a larger texture upscales
     // every frame and gives the stage and glass different pixmap-cache keys,
     // which showed as extra softness/jitter inside the card.
-    readonly property real texDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (root.crystalLens && !root.liveVideo && !root.snapshotLiveVideo ? 1 : (liquid ? 2 : 4)))
+    readonly property real texDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (root.effCrystal && !root.liveVideo && !root.snapshotLiveVideo ? 1 : (liquid ? 2 : 4)))
     readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / texDiv)), Math.max(1, Math.round(screenHeight / texDiv)))
 
     visible: active
@@ -335,6 +338,7 @@ Item {
     }
     onNewSourceChanged: refreshTexture()
     onOldSourceChanged: refreshTexture()
+    onGlassStyleChanged: refreshTexture()
     onUseSharedProviderChanged: refreshTexture()
     onUseSharedBlurChanged: {
         refreshGeometry();
@@ -895,16 +899,19 @@ Item {
                                 bottomLeftRadius: root.bottomLeftRadius
                                 bottomRightRadius: root.bottomRightRadius
                                 tintColor: ThemeBackend.base
-                                tintAmount: root.crystalLens
-                                    ? Math.max(root.tint, 0.10)
+                                tintAmount: root.effCrystal
+                                    ? Math.max(root.tint, root.effPrism > 0.5 ? 0.05 : 0.07) * (1 - 0.5 * root.nest)
                                     : Math.max(root.tint, 0.08) * (1 - 0.5 * root.nest)
-                                frost: root.crystalLens
+                                frost: root.effCrystal
                                     ? 0.0
                                     : Math.max(0.35, root.blurStrength * 1.1) * 1.08 * (1 - 0.5 * root.nest)
-                                ior: root.crystalLens ? 1.50 : 1.5
-                                dispersion: root.crystalLens ? 0.09 : 0.11
-                                saturation: root.crystalLens ? 1.06 : 1.25
-                                rim: (root.crystalLens ? Math.max(root.rim, 0.92) : root.rim) * (1 - 0.35 * root.nest)
+                                ior: root.effPrism > 0.5 ? 1.54 : 1.50
+                                dispersion: root.effPrism > 0.5 ? 0.36 : (root.effCrystal ? 0.08 : 0.11)
+                                prism: root.effPrism
+                                saturation: root.effPrism > 0.5 ? 1.16 : (root.effCrystal ? 1.06 : 1.25)
+                                rim: (root.effCrystal
+                                    ? Math.min(0.58, Math.max(root.rim, root.effPrism > 0.5 ? 0.54 : 0.50))
+                                    : root.rim) * (1 - 0.35 * root.nest)
                                 nest: root.nest
                                 bezel: root.bezelSize
                                 motion: root.motionAmount

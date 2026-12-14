@@ -378,6 +378,41 @@ SettingsBlob {
 
     SettingsRow {
         rootObj: section.tab.rootObj
+        settingId: "liquid_glass_style"
+        icon: "󰖌"
+        title: I18n.t("guide.theme.liquid_style.title", "Liquid glass style")
+        description: I18n.t("guide.theme.liquid_style.desc", "Choose soft navbar glass, clear crystal lens, or rainbow prism water")
+        searchKeywords: "liquid glass style navbar soft frosted crystal clear prism rainbow water color"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        borderWidth: 0
+        borderColor: "transparent"
+
+        Switch {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            implicitWidth: rootObj.s(270)
+            implicitHeight: rootObj.s(32)
+            cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
+            fontPixelSize: rootObj.s(10.5)
+            options: [
+                I18n.t("guide.theme.liquid_style.soft", "Navbar"),
+                I18n.t("guide.theme.liquid_style.crystal", "Crystal"),
+                I18n.t("guide.theme.liquid_style.prism", "Prism")
+            ]
+            currentIndex: section.tab.currentLiquidGlassStyle === "crystal" ? 1 : (section.tab.currentLiquidGlassStyle === "prism" ? 2 : 0)
+            accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
+            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+            textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+            onValueChanged: function(index, value) {
+                section.tab.updateLiquidGlassStyleSetting(index === 1 ? "crystal" : (index === 2 ? "prism" : "soft"));
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
         settingId: "liquid_glass_merge"
         icon: "󰘔"
         title: I18n.t("guide.theme.liquid_merge.title", "Liquid glass merge")

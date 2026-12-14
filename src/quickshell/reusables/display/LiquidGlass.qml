@@ -15,6 +15,7 @@ ShaderEffect {
     property real thickness: bezel * 1.15
     property real ior: 1.5
     property real dispersion: 0.11
+    property real prism: 0
     property real frost: 1.5
     property real rim: 0.45
     property real saturation: 1.25

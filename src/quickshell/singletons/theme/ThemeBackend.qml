@@ -23,6 +23,7 @@ Item {
     property real elementOpacity: 1.0
     property bool blurBackground: false
     property string blurStyle: "blur"
+    property string liquidGlassStyle: "soft"
     property bool liquidGlassMerge: true
     property bool liquidGlassBarDockMerge: true
     property bool gameModeOverride: false
@@ -542,6 +543,7 @@ Item {
         const pct = themeConfig.elementOpacity !== undefined ? Number(themeConfig.elementOpacity) : 100;
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;
         root.blurStyle = (themeConfig.blurStyle === "liquid" || themeConfig.blurStyle === "liquid-native") ? themeConfig.blurStyle : "blur";
+        root.liquidGlassStyle = (themeConfig.liquidGlassStyle === "crystal" || themeConfig.liquidGlassStyle === "prism") ? themeConfig.liquidGlassStyle : "soft";
         root.liquidGlassMerge = themeConfig.liquidGlassMerge !== undefined ? Boolean(themeConfig.liquidGlassMerge) : true;
         root.liquidGlassBarDockMerge = themeConfig.liquidGlassBarDockMerge !== undefined ? Boolean(themeConfig.liquidGlassBarDockMerge) : true;
 

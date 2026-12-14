@@ -16,6 +16,7 @@ GuideTab {
         "elementOpacity": 100,
         "blurBackground": false,
         "blurStyle": "blur",
+        "liquidGlassStyle": "soft",
         "liquidGlassMerge": true,
         "liquidGlassBarDockMerge": true,
         "activePreset": "Matugen",
@@ -80,6 +81,7 @@ GuideTab {
     property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
     property string currentBlurStyle: (themeSettings.blurStyle === "liquid" || themeSettings.blurStyle === "liquid-native") ? themeSettings.blurStyle : "blur"
     property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
+    property string currentLiquidGlassStyle: (themeSettings.liquidGlassStyle === "crystal" || themeSettings.liquidGlassStyle === "prism") ? themeSettings.liquidGlassStyle : "soft"
     property bool currentLiquidGlassMerge: themeSettings.liquidGlassMerge !== undefined ? Boolean(themeSettings.liquidGlassMerge) : true
     property bool currentLiquidGlassBarDockMerge: themeSettings.liquidGlassBarDockMerge !== undefined ? Boolean(themeSettings.liquidGlassBarDockMerge) : true
     property bool currentChristmasDecorations: themeSettings.christmasDecorations === true
@@ -465,6 +467,7 @@ GuideTab {
             themeTabRoot.currentElementOpacity = ts.elementOpacity !== undefined ? Number(ts.elementOpacity) : 100;
             themeTabRoot.currentBlurBackground = ts.blurBackground !== undefined ? Boolean(ts.blurBackground) : false;
             themeTabRoot.currentBlurStyle = (ts.blurStyle === "liquid" || ts.blurStyle === "liquid-native") ? ts.blurStyle : "blur";
+            themeTabRoot.currentLiquidGlassStyle = (ts.liquidGlassStyle === "crystal" || ts.liquidGlassStyle === "prism") ? ts.liquidGlassStyle : "soft";
             themeTabRoot.currentLiquidGlassMerge = ts.liquidGlassMerge !== undefined ? Boolean(ts.liquidGlassMerge) : true;
             themeTabRoot.currentLiquidGlassBarDockMerge = ts.liquidGlassBarDockMerge !== undefined ? Boolean(ts.liquidGlassBarDockMerge) : true;
             themeTabRoot.currentPreset = ts.activePreset !== undefined ? ts.activePreset : "Matugen";
@@ -534,6 +537,14 @@ GuideTab {
             themeTabRoot.currentElementOpacity = 24;
             themeTabRoot.currentBorderRadius = 8;
         }
+        Config.setSetting("theme", current);
+    }
+
+    function updateLiquidGlassStyleSetting(val) {
+        let nextStyle = (val === "crystal" || val === "prism") ? val : "soft";
+        themeTabRoot.currentLiquidGlassStyle = nextStyle;
+        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+        current.liquidGlassStyle = nextStyle;
         Config.setSetting("theme", current);
     }
 

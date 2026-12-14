@@ -46,6 +46,7 @@ layout(std140, binding = 0) uniform buf {
     vec4 fk1;
     vec4 fo0;
     vec4 fo1;
+    float prism;
 };
 
 layout(binding = 1) uniform sampler2D src;
@@ -256,6 +257,7 @@ void main() {
     }
 
     float crystal = 1.0 - smoothstep(0.05, 0.35, frost);
+    float prismAmt = clamp(prism, 0.0, 1.0);
 
     float bz = max(bezel, 1.0) * mix(1.45, 1.15, crystal);
     vec2 g = vec2(0.0, -1.0);
@@ -294,15 +296,16 @@ void main() {
     float bulgeH = hover * exp(-cd * cd / (2.0 * sigma * sigma)) * 0.35 * (1.0 + 1.4 * morph + 1.2 * motion) * thickness * (1.0 - 0.5 * nest);
     vec2 bulge = bulgeH * toCursor / (sigma * sigma);
     vec3 normal = normalize(vec3(g * slope - bulge, 1.0));
-    float th = thickness * mix(1.35, 1.28, crystal) * (1.0 + 0.25 * mergeAmt * crystal) * (1.0 + (0.12 + 0.3 * morph) * near + 0.74 * energy + 0.64 * motion);
+    float th = thickness * mix(1.35, 1.28, crystal) * (1.0 + 0.22 * mergeAmt) * (1.0 + (0.12 + 0.3 * morph) * near + 0.74 * energy + 0.64 * motion);
 
     float edgeFall = om * om;
     float edgeCurve = pow(om, 2.3);
     float wobble = sin(dot(p, vec2(0.11, 0.09)) + t * 0.35) * 0.5 + 0.5;
-    float warpK = (1.0 + 0.644 * motion + 0.368 * energy) * (1.0 + 0.30 * mergeAmt * crystal);
+    float warpK = (1.0 + 0.644 * motion + 0.368 * energy) * (1.0 + 0.28 * mergeAmt);
     vec2 warp = (-g * mix(edgeFall, edgeCurve, crystal) * bz * (mix(0.294, 0.32, crystal) + mix(0.08, 0.03, crystal) * wobble) + vec2(-g.y, g.x) * edgeFall * bz * mix(0.092, 0.02, crystal) * (wobble - 0.5)) * warpK;
     vec2 dG = displacement(normal, ior, th) + warp;
-    float spread = dispersion * (mix(0.35, 0.10, crystal) + mix(1.2, 1.15, crystal) * pow(om, 2.5)) * (1.0 + 1.1 * motion + 0.35 * energy);
+    float prismSpread = 1.0 + 1.35 * prismAmt;
+    float spread = dispersion * prismSpread * (mix(0.35, 0.12, crystal) + mix(1.2, 1.25, crystal) * pow(om, mix(2.5, 1.8, prismAmt))) * (1.0 + 1.1 * motion + 0.35 * energy + 0.30 * mergeAmt * prismAmt);
 
     float rad = frost * mix(0.45, 1.0, smoothstep(0.0, bz, t));
     vec2 glassSize = itemSize - 2.0 * glassPad;
@@ -366,25 +369,37 @@ void main() {
         vec4 e = fetchLod4(p + g * (t + bz * 1.4), min(lod + mix(2.0, 0.6, crystal), 6.0));
         vec3 env = e.a > 1e-3 ? e.rgb / e.a : col;
         env = env * 1.15 + 0.04;
-        col = mix(col, env, clamp(fres * FRESNEL * (0.4 + 0.6 * max(facing, 0.0)), 0.0, mix(0.62, 0.42, crystal)));
+        col = mix(col, env, clamp(fres * FRESNEL * (0.4 + 0.6 * max(facing, 0.0)), 0.0, mix(0.62, 0.48, crystal)));
     }
     float counter = exp(-t / (bz * 0.55)) * max(-facing, 0.0);
-    col *= 1.0 - mix(INNER_SHADOW, 0.03, crystal) * counter * (1.0 - 0.7 * nest);
+    col *= 1.0 - mix(INNER_SHADOW, 0.07, crystal) * counter * (1.0 - 0.7 * nest);
     float razor = exp(-t / 0.95);
     float hair = exp(-t / 1.75);
     float wide = exp(-t / 5.8);
-    float rimSpec = mix(spec, max(spec, 0.38 + 0.34 * mergeAmt), crystal);
-    float baseRim = mix(0.18, 0.44, crystal);
-    float edgeHi = (razor * mix(0.0, 0.42 + 0.16 * mergeAmt, crystal) + hair * (baseRim + 0.72 * rimSpec) + wide * (0.11 + 0.07 * mergeAmt) * (0.35 + rimSpec)) * rim * (1.0 + 0.45 * near + 0.85 * energy + 0.3 * motion);
+    float rimSpec = mix(spec + 0.12 * mergeAmt * (1.0 - spec), max(spec, 0.14 + 0.24 * mergeAmt), crystal);
+    float baseRim = mix(0.18, 0.20, crystal);
+    float razorW = mix(0.0, (0.16 + 0.10 * mergeAmt) * (0.45 + 0.55 * rimSpec), crystal);
+    float edgeHi = (razor * razorW + hair * (baseRim + 0.66 * rimSpec) + wide * (0.11 + 0.06 * mergeAmt) * (0.32 + rimSpec)) * rim * (1.0 + 0.42 * near + 0.80 * energy + 0.28 * motion);
     float broad = exp(-t / (bz * 0.45)) * pow(max(facing, 0.0), 2.0) * BROAD_SPEC * rim * (1.0 + 0.5 * near);
     float mx = (t - bz * 0.5) / (bz * 0.2 + 1.0);
-    float men = exp(-mx * mx) * mix(0.07, 0.11 + 0.06 * mergeAmt, crystal) * (0.35 + rimSpec) * rim;
+    float men = exp(-mx * mx) * mix(0.07, 0.09 + 0.05 * mergeAmt, crystal) * (0.35 + rimSpec) * rim;
     vec3 fringe = vec3(0.0);
-    if (t < bz * 2.0 && crystal < 0.99) {
-        float fb = (t - bz * 0.32) / (bz * 0.18 + 1.0);
-        float fringeBand = exp(-fb * fb);
-        float fringePhase = dot(g, vec2(0.7, 0.45)) * 0.9 + t / (bz * 1.6) + 0.15 * dot(p, vec2(0.004, 0.003));
-        fringe = (spectrum(fringePhase) - 0.5) * fringeBand * (0.04 + 0.08 * spec) * (1.0 - crystal) * rim * (1.0 + 1.5 * motion);
+    if (t < bz * 2.0) {
+        if (prismAmt > 0.01) {
+            float pb = (t - bz * 0.26) / (bz * 0.24 + 1.0);
+            float prismBand = exp(-pb * pb) * smoothstep(0.0, 1.2, t) * (1.0 - smoothstep(bz * 0.72, bz * 1.20, t));
+            float ang = atan(g.y, g.x) * 0.31830988;
+            float prismPhase = ang + dot(p, vec2(0.0022, 0.0018)) + t / (bz * 1.35);
+            vec3 rainbow = spectrum(prismPhase);
+            float pStr = (0.16 + 0.18 * rimSpec + 0.14 * mergeAmt) * prismAmt * (1.0 - 0.45 * nest);
+            fringe = (rainbow - 0.42) * prismBand * pStr * (1.0 + 0.8 * motion);
+            col = mix(col, col * (0.72 + 0.58 * rainbow), prismBand * 0.48 * prismAmt);
+        } else if (crystal < 0.99) {
+            float fb = (t - bz * 0.32) / (bz * 0.18 + 1.0);
+            float fringeBand = exp(-fb * fb);
+            float fringePhase = dot(g, vec2(0.7, 0.45)) * 0.9 + t / (bz * 1.6) + 0.15 * dot(p, vec2(0.004, 0.003));
+            fringe = (spectrum(fringePhase) - 0.5) * fringeBand * (0.04 + 0.08 * spec) * (1.0 - crystal) * rim * (1.0 + 1.5 * motion);
+        }
     }
     vec3 tcol = tintColor.rgb;
     float tA = clamp(tintAmount * (0.7 + 0.6 * l), 0.0, 1.0);
