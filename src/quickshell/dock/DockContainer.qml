@@ -252,6 +252,7 @@ Item {
         const publishedByAttached = containerRoot.isAttached && dockWindow.sameSideAsBar;
         const ok = ThemeBackend.liquidGlass
             && ThemeBackend.liquidGlassMerge
+            && ThemeBackend.liquidGlassBarDockMerge
             && !ThemeBackend.brutalUi
             && dockWindow.dockBackground
             && containerRoot.visible
@@ -314,6 +315,7 @@ Item {
         target: ThemeBackend
         function onLiquidGlassChanged() { dockPillTimer.restart(); }
         function onLiquidGlassMergeChanged() { dockPillTimer.restart(); }
+        function onLiquidGlassBarDockMergeChanged() { dockPillTimer.restart(); }
         function onBrutalUiChanged() { dockPillTimer.restart(); }
     }
 

@@ -98,9 +98,10 @@ PanelWindow {
     readonly property bool outlineOverlayVisible: !root.useUnifiedLiquid && root.outlineOn
         && (root.glassBgVisible || root.wOutlineExplicit)
 
-    // Covered liquid widgets share DesktopWidgetLiquidBackdrop (zero per-widget
-    // padding); only fallback >6th widgets need the 56px local merge margin.
-    readonly property real auraMargin: (root.useUnifiedLiquid && !root.coveredByBackdrop) ? 56 : 10
+    // Keep auraMargin constant at 10 whenever the unified desktop backdrop can
+    // cover this widget (up to 6 liquid widgets); flipping PanelWindow size by
+    // +/-92px on redactor open/close causes a Wayland surface/buffer desync.
+    readonly property real auraMargin: (!root.isRedacting && root.useUnifiedLiquid && !root.coveredByBackdrop && (!root.liquidBackdrop || root.liquidBackdrop.coveredCount >= 6)) ? 56 : 10
 
     // Panel placement: clamp inside [0, screen - panel] so Wayland layer-shell
     // never silently shifts the window away from SurfaceRegistry.windowOrigin.

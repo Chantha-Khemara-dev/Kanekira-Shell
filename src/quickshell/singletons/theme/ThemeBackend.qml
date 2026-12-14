@@ -24,6 +24,7 @@ Item {
     property bool blurBackground: false
     property string blurStyle: "blur"
     property bool liquidGlassMerge: true
+    property bool liquidGlassBarDockMerge: true
     property bool gameModeOverride: false
     onGameModeOverrideChanged: root.syncElementOpacity()
     readonly property bool hyprlandSession: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
@@ -542,6 +543,7 @@ Item {
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;
         root.blurStyle = (themeConfig.blurStyle === "liquid" || themeConfig.blurStyle === "liquid-native") ? themeConfig.blurStyle : "blur";
         root.liquidGlassMerge = themeConfig.liquidGlassMerge !== undefined ? Boolean(themeConfig.liquidGlassMerge) : true;
+        root.liquidGlassBarDockMerge = themeConfig.liquidGlassBarDockMerge !== undefined ? Boolean(themeConfig.liquidGlassBarDockMerge) : true;
 
         const userAlpha = isNaN(pct) ? 1.0 : Math.max(0, Math.min(1.0, pct / 100.0));
         root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : userAlpha;

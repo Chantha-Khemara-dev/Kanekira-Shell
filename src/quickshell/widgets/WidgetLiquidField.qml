@@ -115,13 +115,15 @@ Item {
             roles.push(0);
 
             if (mergeOn) {
+                const barDockMergeOn = ThemeBackend.liquidGlassBarDockMerge !== false;
                 const all = SurfaceField.shapesOn(screenName);
                 const candidates = [];
                 for (const id in all) {
                     if (id === surfaceId) continue;
                     const e = all[id];
                     if (!e || !(e.w > 0 && e.h > 0)) continue;
-                    if (e.kind !== "widget" && e.kind !== "bar" && e.kind !== "bar-pill" && e.kind !== "dock" && e.kind !== "dock-pill") continue;
+                    const isBarOrDock = (e.kind === "bar" || e.kind === "bar-pill" || e.kind === "dock" || e.kind === "dock-pill");
+                    if (e.kind !== "widget" && !(barDockMergeOn && isBarOrDock)) continue;
                     const gap = rectGap(shapeX, shapeY, shapeW, shapeH, e.x, e.y, e.w, e.h);
                     const maxReach = Math.max(k, e.smoothing || 0) + 120;
                     if (gap <= maxReach) {
@@ -214,6 +216,7 @@ Item {
     Connections {
         target: ThemeBackend
         function onLiquidGlassMergeChanged() { fieldRoot.rebuild(false); }
+        function onLiquidGlassBarDockMergeChanged() { fieldRoot.rebuild(false); }
     }
 
     Component.onCompleted: {

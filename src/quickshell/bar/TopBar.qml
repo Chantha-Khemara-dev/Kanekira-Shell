@@ -790,6 +790,7 @@ Item {
         }
         const shouldPublish = ThemeBackend.liquidGlass
             && ThemeBackend.liquidGlassMerge
+            && ThemeBackend.liquidGlassBarDockMerge
             && !ThemeBackend.brutalUi
             && contentWrapper.visible
             && barWindow && barWindow.visible
@@ -875,6 +876,7 @@ Item {
         target: ThemeBackend
         function onLiquidGlassChanged() { barPillPublishTimer.restart(); }
         function onLiquidGlassMergeChanged() { barPillPublishTimer.restart(); }
+        function onLiquidGlassBarDockMergeChanged() { barPillPublishTimer.restart(); }
         function onBrutalUiChanged() { barPillPublishTimer.restart(); }
         function onBorderRadiusChanged() { barPillPublishTimer.restart(); }
     }

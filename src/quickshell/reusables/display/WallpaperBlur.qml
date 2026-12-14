@@ -558,8 +558,14 @@ Item {
         onLoaded: root.refreshTexture()
         sourceComponent: Component {
             Item {
+                id: sceneItem
                 property alias texture: glassTexture
                 readonly property Item blurTexture: standardBlurLoader.item ? standardBlurLoader.item.blurTexture : null
+                readonly property bool sourceReady: root.useSharedBlur
+                    ? true
+                    : (root.useSharedProvider
+                        ? (root.sharedProvider !== null && root.sharedProvider.ready)
+                        : (localLayers.item !== null && localLayers.item.newReady))
 
                 Loader {
                     id: localLayers
@@ -568,6 +574,7 @@ Item {
                         Item {
                             property alias oldLayer: oldLayerItem
                             property alias newLayer: newLayerItem
+                            readonly property bool newReady: newLayerItem.ready
 
                             // Double-buffered layer images: a hidden preloader
                             // decodes the next frame (live video revs arrive
@@ -592,26 +599,31 @@ Item {
                                     anchors.fill: parent
                                     source: root.needsOldLayer ? oldLayerItem.shownSource : ""
                                     fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
+                                    asynchronous: oldLayerItem.shownSource !== "" && (root.liveVideo || root.snapshotLiveVideo)
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: root.refreshTexture()
                                 }
                                 Image {
+                                    id: oldPreloadImg
                                     anchors.fill: parent
                                     visible: false
                                     source: oldLayerItem.wantedSource
                                     fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
+                                    asynchronous: oldLayerItem.shownSource !== "" || root.liveVideo || root.snapshotLiveVideo
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
-                                    onStatusChanged: {
+                                    function promoteIfReady() {
                                         if (status === Image.Ready && source !== "" && String(source) !== oldLayerItem.shownSource)
                                             oldLayerItem.shownSource = String(source);
+                                    }
+                                    onStatusChanged: {
+                                        promoteIfReady();
                                         root.refreshTexture();
                                     }
+                                    Component.onCompleted: promoteIfReady()
                                 }
                             }
 
@@ -626,31 +638,42 @@ Item {
 
                                 property string shownSource: ""
                                 readonly property string wantedSource: root.newSource
+                                readonly property bool ready: newMainImg.status === Image.Ready && shownSource !== ""
 
                                 Image {
+                                    id: newMainImg
                                     anchors.fill: parent
                                     source: newLayerItem.shownSource
                                     fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
+                                    asynchronous: false
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
                                     onStatusChanged: root.refreshTexture()
                                 }
                                 Image {
+                                    id: newPreloadImg
                                     anchors.fill: parent
                                     visible: false
                                     source: newLayerItem.wantedSource
                                     fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
+                                    // First static frame loads synchronously from Qt's
+                                    // pixmap cache so newly opened overlays (Redactor,
+                                    // Calendar, menus) never flash black; subsequent
+                                    // live-video grabs stay async.
+                                    asynchronous: newLayerItem.shownSource !== "" || root.liveVideo || root.snapshotLiveVideo
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
                                     sourceSize: root.textureSize
-                                    onStatusChanged: {
+                                    function promoteIfReady() {
                                         if (status === Image.Ready && source !== "" && String(source) !== newLayerItem.shownSource)
                                             newLayerItem.shownSource = String(source);
+                                    }
+                                    onStatusChanged: {
+                                        promoteIfReady();
                                         root.refreshTexture();
                                     }
+                                    Component.onCompleted: promoteIfReady()
                                 }
                             }
                         }
@@ -710,7 +733,7 @@ Item {
                 Item {
                     id: rendered
                     anchors.fill: parent
-                    visible: !root.hideVisual
+                    visible: !root.hideVisual && sceneItem.sourceReady
 
                     Loader {
                         id: sharedBlurLoader

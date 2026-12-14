@@ -317,11 +317,19 @@ void main() {
     int taps = interior ? 6 : (frost <= 1.2 ? 6 : TAPS);
     float lod = crystal > 0.5 ? 0.0 : blurLod(rad, taps);
     vec3 col;
+    float srcAlpha = 1.0;
     if (crystal > 0.5) {
         vec4 cCenter = fetchLod4(ps + dG, 0.0);
+        srcAlpha = cCenter.a;
         col = cCenter.a > 1e-4 ? cCenter.rgb / cCenter.a : vec3(0.0);
     } else {
+        vec4 cProbe = fetchLod4(ps + dG, lod);
+        srcAlpha = cProbe.a;
         col = blurredAt(ps + dG, rad, lod, taps);
+    }
+    if (unpremul > 0.5 && srcAlpha < 0.01) {
+        fragColor = vec4(0.0);
+        return;
     }
     if (!interior && dot(dG, dG) > 0.12) {
         float dispLod = crystal > 0.5 ? 0.0 : (lod + 0.25);

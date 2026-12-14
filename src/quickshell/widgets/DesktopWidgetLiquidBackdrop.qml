@@ -39,7 +39,8 @@ PanelWindow {
     property real dragMotion: 0
     property bool _inRebuild: false
 
-    readonly property bool active: !ThemeBackend.brutalUi && !isRedacting && coveredCount > 0 && width > 0 && height > 0
+    readonly property bool hasCoverage: !ThemeBackend.brutalUi && coveredCount > 0 && width > 0 && height > 0
+    readonly property bool active: hasCoverage && !isRedacting
     readonly property Item backdrop: blurLoader.item ? blurLoader.item : null
 
     function isCovered(wId) {
@@ -88,7 +89,9 @@ PanelWindow {
 
         const mergeOn = ThemeBackend.liquidGlassMerge !== false;
         const items = [];
-        if (!ThemeBackend.brutalUi && !isRedacting && widgetInstantiator) {
+        // Keep widget coverage intact while redacting so widgets never flip
+        // coveredByBackdrop/auraMargin or resize their PanelWindows on toggle.
+        if (!ThemeBackend.brutalUi && widgetInstantiator) {
             const count = widgetInstantiator.count || 0;
             for (let i = 0; i < count; i++) {
                 const w = widgetInstantiator.objectAt(i);
@@ -133,8 +136,9 @@ PanelWindow {
             slots.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: [s.r, s.r, s.r, s.r], k: s.k, role: 0 });
         }
 
+        const barDockMergeOn = mergeOn && (ThemeBackend.liquidGlassBarDockMerge !== false);
         const nextMerged = {};
-        if (mergeOn && slots.length > 0 && slots.length < 6 && screenName !== "") {
+        if (!isRedacting && barDockMergeOn && slots.length > 0 && slots.length < 6 && screenName !== "") {
             const all = SurfaceField.shapesOn(screenName);
             const candidates = [];
             for (const id in all) {
@@ -229,6 +233,7 @@ PanelWindow {
         function onBrutalUiChanged() { backdropWin.rebuild(); }
         function onLiquidGlassChanged() { backdropWin.rebuild(); }
         function onLiquidGlassMergeChanged() { backdropWin.rebuild(); }
+        function onLiquidGlassBarDockMergeChanged() { backdropWin.rebuild(); }
     }
 
     // QQuickItem carrier for WallpaperBlur.field / LiquidGlass.field (which require Item, not PanelWindow).
@@ -261,7 +266,8 @@ PanelWindow {
         Loader {
             id: blurLoader
             anchors.fill: parent
-            active: backdropWin.active
+            active: backdropWin.hasCoverage
+            visible: backdropWin.active
             sourceComponent: WallpaperBlur {
                 anchors.fill: parent
                 standalone: true
@@ -270,7 +276,7 @@ PanelWindow {
                 crystalLens: true
                 liquidOverride: 1
                 forceEnabled: true
-                surfaceEnabled: backdropWin.active
+                surfaceEnabled: backdropWin.hasCoverage
                 visible: backdropWin.active
                 motionAmount: backdropWin.dragMotion
                 bezelSize: Math.max(10, Math.min(14, backdropWin.minWidgetDim * 0.14))

@@ -381,8 +381,8 @@ SettingsBlob {
         settingId: "liquid_glass_merge"
         icon: "󰘔"
         title: I18n.t("guide.theme.liquid_merge.title", "Liquid glass merge")
-        description: I18n.t("guide.theme.liquid_merge.desc", "Smoothly merge nearby widgets with each other and the navbar into one liquid shape")
-        searchKeywords: "liquid glass merge join metaball navbar bar widgets pull connect ទាញចូលគ្នា"
+        description: I18n.t("guide.theme.liquid_merge.desc", "Smoothly merge nearby desktop widgets into one liquid shape")
+        searchKeywords: "liquid glass merge join metaball widgets pull connect ទាញចូលគ្នា"
         onLightBackground: section.isBrutal
         baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
         hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
@@ -398,6 +398,33 @@ SettingsBlob {
             handleOffColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
             onToggled: function(val) {
                 section.tab.updateLiquidGlassMergeSetting(val);
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
+        settingId: "liquid_glass_bar_dock_merge"
+        icon: "󰯌"
+        title: I18n.t("guide.theme.liquid_bar_dock_merge.title", "Merge with navbar & dock")
+        description: I18n.t("guide.theme.liquid_bar_dock_merge.desc", "Allow widgets to merge into the navbar and dock background when dragged close")
+        searchKeywords: "liquid glass merge navbar bar dock topbar panel connect ទាញចូលគ្នា"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        borderWidth: 0
+        borderColor: "transparent"
+
+        Toggle {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            enabled: section.tab.currentLiquidGlassMerge
+            checked: section.tab.currentLiquidGlassBarDockMerge
+            accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
+            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+            handleColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+            handleOffColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+            onToggled: function(val) {
+                section.tab.updateLiquidGlassBarDockMergeSetting(val);
             }
         }
     }

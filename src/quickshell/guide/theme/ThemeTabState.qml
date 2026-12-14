@@ -17,6 +17,7 @@ GuideTab {
         "blurBackground": false,
         "blurStyle": "blur",
         "liquidGlassMerge": true,
+        "liquidGlassBarDockMerge": true,
         "activePreset": "Matugen",
         "matugen": true,
         "mode": "dark",
@@ -80,6 +81,7 @@ GuideTab {
     property string currentBlurStyle: (themeSettings.blurStyle === "liquid" || themeSettings.blurStyle === "liquid-native") ? themeSettings.blurStyle : "blur"
     property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
     property bool currentLiquidGlassMerge: themeSettings.liquidGlassMerge !== undefined ? Boolean(themeSettings.liquidGlassMerge) : true
+    property bool currentLiquidGlassBarDockMerge: themeSettings.liquidGlassBarDockMerge !== undefined ? Boolean(themeSettings.liquidGlassBarDockMerge) : true
     property bool currentChristmasDecorations: themeSettings.christmasDecorations === true
     property string currentPreset: themeSettings.activePreset !== undefined ? themeSettings.activePreset : "Matugen"
     property bool useMatugen: themeSettings.matugen !== undefined ? themeSettings.matugen : true
@@ -464,6 +466,7 @@ GuideTab {
             themeTabRoot.currentBlurBackground = ts.blurBackground !== undefined ? Boolean(ts.blurBackground) : false;
             themeTabRoot.currentBlurStyle = (ts.blurStyle === "liquid" || ts.blurStyle === "liquid-native") ? ts.blurStyle : "blur";
             themeTabRoot.currentLiquidGlassMerge = ts.liquidGlassMerge !== undefined ? Boolean(ts.liquidGlassMerge) : true;
+            themeTabRoot.currentLiquidGlassBarDockMerge = ts.liquidGlassBarDockMerge !== undefined ? Boolean(ts.liquidGlassBarDockMerge) : true;
             themeTabRoot.currentPreset = ts.activePreset !== undefined ? ts.activePreset : "Matugen";
             themeTabRoot.useMatugen = ts.matugen !== undefined ? ts.matugen : true;
             themeTabRoot.currentMode = ts.mode === "light" ? "light" : "dark";
@@ -538,6 +541,13 @@ GuideTab {
         themeTabRoot.currentLiquidGlassMerge = Boolean(val);
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.liquidGlassMerge = Boolean(val);
+        Config.setSetting("theme", current);
+    }
+
+    function updateLiquidGlassBarDockMergeSetting(val) {
+        themeTabRoot.currentLiquidGlassBarDockMerge = Boolean(val);
+        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+        current.liquidGlassBarDockMerge = Boolean(val);
         Config.setSetting("theme", current);
     }
 
