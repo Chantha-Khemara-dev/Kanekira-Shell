@@ -348,7 +348,7 @@ Item {
                 nest: root.nest
                 morph: 0
                 dispersion: 0.02
-                clear: root.forceOpaque ? 0 : ((root.forceClear || root.nestLevel >= 1) ? 1 : 0)
+                clear: root.forceOpaque ? 0 : (root.forceClear ? 1 : 0)
                 unpremul: 1
                 energy: Math.min(1, root.press + root.pulse)
                 motion: root.motion
@@ -358,8 +358,8 @@ Item {
                 bottomRightRadius: root.cornerRadius(2)
                 bottomLeftRadius: root.cornerRadius(3)
                 tintColor: root.tintColor
-                tintAmount: root.tintAmount * root.tintStrength * (1 - 0.5 * root.nest)
-                frost: root.nestLevel >= 1 ? 0.35 : Math.min(root.frost, 0.45)
+                tintAmount: root.tintAmount * root.tintStrength * (1 - 0.25 * root.nest)
+                frost: root.nestLevel >= 1 ? Math.max(0.85, root.frost * 0.7) : Math.max(root.frost, 0.85)
                 rim: root.rim * 0.55 * (1 - 0.35 * root.nest)
                 saturation: 1 + (root.saturation - 1) * 0.4 * (1 - root.nest)
                 bezel: Math.max(3, Math.min(12, Math.min(root.width, root.height) * 0.24))

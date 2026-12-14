@@ -889,7 +889,7 @@ Item {
                     anchors.fill: parent
                     sourceItem: (root.liquid && root.consumers > 0) ? rendered : null
                     textureSize: Qt.size(Math.max(1, Math.round(width / 2)), Math.max(1, Math.round(height / 2)))
-                    live: root.liquid && root.consumers > 0 && root.transitioning
+                    live: root.liquid && root.consumers > 0 && (root.transitioning || root.liveVideo || root.snapshotLiveVideo)
                     mipmap: true
                     visible: false
                     smooth: true
