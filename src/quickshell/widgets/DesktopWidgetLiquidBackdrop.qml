@@ -32,28 +32,6 @@ PanelWindow {
 
     readonly property string screenName: (targetScreen && targetScreen.name) ? targetScreen.name : ""
 
-    property vector2d itemSize: Qt.vector2d(width, height)
-    property vector2d origin: Qt.vector2d(0, 0)
-    property real smoothing: 52
-    property real dpr: Screen.devicePixelRatio
-
-    property vector4d s0: Qt.vector4d(0, 0, 0, 0)
-    property vector4d s1: Qt.vector4d(0, 0, 0, 0)
-    property vector4d s2: Qt.vector4d(0, 0, 0, 0)
-    property vector4d s3: Qt.vector4d(0, 0, 0, 0)
-    property vector4d s4: Qt.vector4d(0, 0, 0, 0)
-    property vector4d s5: Qt.vector4d(0, 0, 0, 0)
-    property vector4d r0: Qt.vector4d(0, 0, 0, 0)
-    property vector4d r1: Qt.vector4d(0, 0, 0, 0)
-    property vector4d r2: Qt.vector4d(0, 0, 0, 0)
-    property vector4d r3: Qt.vector4d(0, 0, 0, 0)
-    property vector4d r4: Qt.vector4d(0, 0, 0, 0)
-    property vector4d r5: Qt.vector4d(0, 0, 0, 0)
-    property vector4d k0: Qt.vector4d(0, 0, 0, 0)
-    property vector4d k1: Qt.vector4d(0, 0, 0, 0)
-    property vector4d o0: Qt.vector4d(0, 0, 0, 0)
-    property vector4d o1: Qt.vector4d(0, 0, 0, 0)
-
     property var coveredIds: ({})
     property int coveredCount: 0
     property int coverageRev: 0
@@ -70,9 +48,9 @@ PanelWindow {
     }
 
     function putV4(name, a, b, c, d) {
-        const v = backdropWin[name];
+        const v = fieldItem[name];
         if (v.x !== a || v.y !== b || v.z !== c || v.w !== d) {
-            backdropWin[name] = Qt.vector4d(a, b, c, d);
+            fieldItem[name] = Qt.vector4d(a, b, c, d);
         }
     }
 
@@ -104,8 +82,8 @@ PanelWindow {
         if (_inRebuild) return;
         _inRebuild = true;
 
-        if (itemSize.x !== width || itemSize.y !== height) {
-            itemSize = Qt.vector2d(width, height);
+        if (fieldItem.itemSize.x !== width || fieldItem.itemSize.y !== height) {
+            fieldItem.itemSize = Qt.vector2d(width, height);
         }
 
         const items = [];
@@ -154,8 +132,6 @@ PanelWindow {
             slots.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: [s.r, s.r, s.r, s.r], k: s.k, role: 0 });
         }
 
-        // Also allow nearby bar/dock surfaces from SurfaceField to merge seamlessly
-        // if free slots remain (role 1 = owner cutout so bar/dock keeps its own render).
         if (slots.length > 0 && slots.length < 6 && screenName !== "") {
             const all = SurfaceField.shapesOn(screenName);
             for (const id in all) {
@@ -229,22 +205,50 @@ PanelWindow {
         function onLiquidGlassChanged() { backdropWin.rebuild(); }
     }
 
-    Loader {
-        id: blurLoader
+    // QQuickItem carrier for WallpaperBlur.field / LiquidGlass.field (which require Item, not PanelWindow).
+    Item {
+        id: fieldItem
         anchors.fill: parent
-        active: backdropWin.active
-        sourceComponent: WallpaperBlur {
+
+        property vector2d itemSize: Qt.vector2d(width, height)
+        property vector2d origin: Qt.vector2d(0, 0)
+        property real smoothing: 52
+        property real dpr: Screen.devicePixelRatio
+
+        property vector4d s0: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s1: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s2: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s3: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s4: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s5: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r0: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r1: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r2: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r3: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r4: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r5: Qt.vector4d(0, 0, 0, 0)
+        property vector4d k0: Qt.vector4d(0, 0, 0, 0)
+        property vector4d k1: Qt.vector4d(0, 0, 0, 0)
+        property vector4d o0: Qt.vector4d(0, 0, 0, 0)
+        property vector4d o1: Qt.vector4d(0, 0, 0, 0)
+
+        Loader {
+            id: blurLoader
             anchors.fill: parent
-            standalone: true
-            radius: 0
-            field: backdropWin
-            crystalLens: true
-            liquidOverride: 1
-            forceEnabled: true
-            surfaceEnabled: backdropWin.active
-            visible: backdropWin.active
-            motionAmount: backdropWin.dragMotion
-            bezelSize: Math.max(12, Math.min(34, backdropWin.minWidgetDim * 0.36))
+            active: backdropWin.active
+            sourceComponent: WallpaperBlur {
+                anchors.fill: parent
+                standalone: true
+                radius: 0
+                field: fieldItem
+                crystalLens: true
+                liquidOverride: 1
+                forceEnabled: true
+                surfaceEnabled: backdropWin.active
+                visible: backdropWin.active
+                motionAmount: backdropWin.dragMotion
+                bezelSize: Math.max(12, Math.min(34, backdropWin.minWidgetDim * 0.36))
+            }
         }
     }
 }

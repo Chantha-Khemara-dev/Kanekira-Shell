@@ -68,7 +68,7 @@ Item {
         : ThemeBackend.liquidGlass
     readonly property int liquidOverride: widgetProxy.useUnifiedLiquid ? 1 : (widgetProxy.hasLiquidOverride ? (widgetProxy.liquidEnabled ? 1 : 0) : -1)
     readonly property bool liquidForcedOn: widgetProxy.hasLiquidOverride && widgetProxy.liquidEnabled
-    readonly property bool faceHasCardPlate: !!preview.item && (preview.item.hostLiquidForced !== undefined || preview.item.wantsSharedPlate === true)
+    property bool faceHasCardPlate: false
     readonly property bool useUnifiedLiquid: !ThemeBackend.brutalUi && (widgetProxy.liquidForcedOn || (widgetProxy.liquidEnabled && widgetProxy.faceHasCardPlate))
     readonly property bool isCircularFace: (widgetProxy.wType === "clock" && widgetProxy.wVariant === "analog") || widgetProxy.wVariant === "round"
     readonly property real liquidRadius: widgetProxy.isCircularFace
@@ -604,6 +604,7 @@ Item {
                 opacity: widgetProxy.isSelected ? Math.max(0.35, widgetProxy.wOpacity) : widgetProxy.wOpacity
                 source: WidgetRegistry.faceFile(widgetProxy.wType, widgetProxy.wVariant)
                 onLoaded: {
+                    widgetProxy.faceHasCardPlate = Boolean(item && (item.hostLiquidForced !== undefined || item.wantsSharedPlate === true));
                     if (item) {
                         try {
                             item.visible = Qt.binding(() => redactorMode.redactorWindow.visible);

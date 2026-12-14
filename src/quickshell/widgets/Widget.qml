@@ -47,7 +47,7 @@ PanelWindow {
         : ThemeBackend.liquidGlass
     readonly property int liquidOverride: root.hasLiquidOverride ? (root.liquidEnabled ? 1 : 0) : -1
     readonly property bool liquidForcedOn: root.hasLiquidOverride && root.liquidEnabled
-    readonly property bool faceHasCardPlate: !!faceLoader.item && (faceLoader.item.hostLiquidForced !== undefined || faceLoader.item.wantsSharedPlate === true)
+    property bool faceHasCardPlate: false
     readonly property bool useUnifiedLiquid: !ThemeBackend.brutalUi && (root.liquidForcedOn || (root.liquidEnabled && root.faceHasCardPlate))
     readonly property bool coveredByBackdrop: root.useUnifiedLiquid && !!root.liquidBackdrop && root.liquidBackdrop.isCovered(root.wId)
     readonly property bool isCircularFace: (root.wType === "clock" && root.wVariant === "analog") || root.wVariant === "round"
@@ -471,6 +471,7 @@ PanelWindow {
                 source: WidgetRegistry.faceFile(root.wType, root.wVariant)
 
                 onLoaded: {
+                    root.faceHasCardPlate = Boolean(item && (item.hostLiquidForced !== undefined || item.wantsSharedPlate === true));
                     if (item) {
                         try {
                             item.visible = true;
