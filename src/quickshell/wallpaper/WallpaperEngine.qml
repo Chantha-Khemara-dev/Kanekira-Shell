@@ -408,6 +408,8 @@ ShellRoot {
                 // still stage has no live glass to feed. Skipping grabs then
                 // frees the GUI thread for dragging/resizing the cards.
                 property bool livePaused: false
+                property double _lastDiskPublishA: 0
+                property double _lastDiskPublishB: 0
                 readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
                 onGrabLiveFramesChanged: {
                     if (!grabLiveFrames) {
@@ -431,12 +433,14 @@ ShellRoot {
                             if (result && result.url && barWindow.isVideoA) {
                                 barWindow._liveGrabResultA = result;
                                 barWindow.liveFrameUrlA = result.url;
-                                // Publish the frame into a rotating ring
-                                // file so readers never decode a file
-                                // that is being overwritten.
-                                barWindow.publishLayerFrameA(result);
-                                if (Date.now() - barWindow._lastGcAt > 15000) {
-                                    barWindow._lastGcAt = Date.now();
+                                // Throttle disk JPEG writes to 1s; in-process glass uses liveFrameUrlA directly.
+                                const now = Date.now();
+                                if (!barWindow.snapReadyA || now - barWindow._lastDiskPublishA > 1000) {
+                                    barWindow._lastDiskPublishA = now;
+                                    barWindow.publishLayerFrameA(result);
+                                }
+                                if (now - barWindow._lastGcAt > 15000) {
+                                    barWindow._lastGcAt = now;
                                     gc();
                                 }
                             }
@@ -451,9 +455,13 @@ ShellRoot {
                             if (result && result.url && barWindow.isVideoB) {
                                 barWindow._liveGrabResultB = result;
                                 barWindow.liveFrameUrlB = result.url;
-                                barWindow.publishLayerFrameB(result);
-                                if (Date.now() - barWindow._lastGcAt > 15000) {
-                                    barWindow._lastGcAt = Date.now();
+                                const now = Date.now();
+                                if (!barWindow.snapReadyB || now - barWindow._lastDiskPublishB > 1000) {
+                                    barWindow._lastDiskPublishB = now;
+                                    barWindow.publishLayerFrameB(result);
+                                }
+                                if (now - barWindow._lastGcAt > 15000) {
+                                    barWindow._lastGcAt = now;
                                     gc();
                                 }
                             }
@@ -461,11 +469,10 @@ ShellRoot {
                     }
                 }
 
-                // 100ms (~10fps) keeps glass tracking live video without starving
-                // the GUI/render thread with 60Hz glReadPixels readbacks.
+                // 150ms keeps live glass tracking without stalling the GUI/render thread.
                 Timer {
                     id: liveFrameGrabTimer
-                    interval: 100
+                    interval: 150
                     repeat: true
                     running: barWindow.grabLiveFrames
                     onTriggered: barWindow.grabLiveFrame()

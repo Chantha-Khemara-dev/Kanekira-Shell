@@ -224,12 +224,14 @@ Item {
     function engineLayerSource(e, slot) {
         if (slot === 0) {
             if (e.isVideoA) {
+                if (e.liveFrameUrlA && e.liveFrameUrlA !== "") return e.liveFrameUrlA;
                 if (!e.snapReadyA) return "";
                 return e.layerFrameUrlA !== "" ? e.layerFrameUrlA : ("file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA);
             }
             return e.pathA !== "" ? "file://" + e.pathA : "";
         }
         if (e.isVideoB) {
+            if (e.liveFrameUrlB && e.liveFrameUrlB !== "") return e.liveFrameUrlB;
             if (!e.snapReadyB) return "";
             return e.layerFrameUrlB !== "" ? e.layerFrameUrlB : ("file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB);
         }
