@@ -1,3 +1,16 @@
+### 2.5.4
+
+- feat(liquid-glass): add 3 selectable Liquid Glass styles in Settings (Navbar, Crystal, Prism) with refined non-glaring rims
+- feat(liquid-glass): expand unified desktop & Redactor Liquid Glass shader field from 6 to 12 slots with gooey metaball merging across widgets, Navbar pills, and Dock
+- feat(liquid-glass): add separate Settings toggles for widget merging and Navbar/Dock merging
+- feat(widgets): allow full-edge dragging to top/bottom/sides in both Desktop Menu ("Drag to move") and Open Redactor
+- fix(widgets): fix Music Cover widget 46px Wayland alignment offset and overly dark idle scrim under Liquid Glass
+- fix(redactor): match live Navbar/Dock Liquid Glass backdrop and remove jumpy open/close animation
+- fix(liquid-glass): keep Liquid Glass active when covering/fullscreen windows pause live video wallpapers and make popup glass appear instantly on frame 0
+- perf(liquid-glass): smooth live & static wallpaper transitions via shared Bar provider, persistent A/B slots, 4x faster FBO mipmaps, and deferred post-switch work
+- perf(daemon): reduce Quickshell startup & steady-state RAM, remove QSG_TRANSIENT_IMAGES crash, and auto-restart on crash
+- fix(install): sanitize hardware-specific Hyprland/Niri configs on update to prevent black screen on other laptops and auto-restart shell after update
+
 ### 2.5.1
 
 - fix(screenshot): silence missing qr_result FileView warning

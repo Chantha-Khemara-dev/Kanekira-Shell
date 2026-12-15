@@ -193,6 +193,12 @@ setup_services
 hand_over_from_easyeffects
 write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$TELEMETRY_ID" "$ENABLE_TELEMETRY" "${SELECTED_COMPOSITORS[*]}" "$OPT_SDDM" "$SDDM_WAYLAND" "$INSTALL_FULL_WALLPAPERS"
 
+if [[ "$INSTALL_STATE" == "current" && -n "${WAYLAND_DISPLAY:-}" && -x "$HOME/.local/bin/serpantinumd" ]]; then
+    if "$HOME/.local/bin/serpantinumd" status >/dev/null 2>&1; then
+        "$HOME/.local/bin/serpantinumd" restart >/dev/null 2>&1 || true
+    fi
+fi
+
 if [[ "$INSTALL_STATE" == "legacy" || "$INSTALL_STATE" == "fresh" || "$IS_REINSTALL" == true ]]; then
     rm -f "$HOME/.local/state/serpantinum/first_launch.done" "$HOME/.local/state/quickshell/first_launch.done"
 fi
