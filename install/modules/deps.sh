@@ -286,16 +286,41 @@ quickshell_is_current() {
     [ -n "$version" ] && [ "$(printf '%s\n%s\n' "$MIN_QUICKSHELL_VERSION" "$version" | sort -V | head -n 1)" = "$MIN_QUICKSHELL_VERSION" ]
 }
 
+quickshell_abi_healthy() {
+    local qs_bin
+    qs_bin="$(command -v quickshell 2>/dev/null)" || return 1
+    if command -v ldd >/dev/null 2>&1 && ldd "$qs_bin" 2>/dev/null | grep -q "not found"; then
+        return 1
+    fi
+    local probe_out
+    probe_out="$(timeout 4 quickshell -p /dev/null 2>&1 || true)"
+    if printf '%s\n' "$probe_out" | grep -qiE "was built against Qt .* without rebuilding|cannot open shared object|undefined symbol|symbol lookup error"; then
+        return 1
+    fi
+    return 0
+}
+
 ensure_quickshell_version() {
     command -v quickshell >/dev/null 2>&1 || return 0
-    quickshell_is_current && return 0
+    local ver_ok=true abi_ok=true
+    quickshell_is_current || ver_ok=false
+    quickshell_abi_healthy || abi_ok=false
+    if [ "$ver_ok" = true ] && [ "$abi_ok" = true ]; then
+        return 0
+    fi
 
-    echo -e "\n\e[33m  $(t "installer.deps.quickshell_outdated" "version=$(quickshell_version)" "minimum=$MIN_QUICKSHELL_VERSION")\e[0m"
+    if [ "$ver_ok" != true ]; then
+        echo -e "\n\e[33m  $(t "installer.deps.quickshell_outdated" "version=$(quickshell_version)" "minimum=$MIN_QUICKSHELL_VERSION")\e[0m"
+    else
+        echo -e "\n\e[33m  Quickshell Qt ABI/library mismatch detected (can cause crashes); upgrading/rebuilding quickshell...\e[0m"
+    fi
     if declare -f pm_upgrade_quickshell >/dev/null; then pm_upgrade_quickshell || true; fi
     hash -r
 
     if ! quickshell_is_current; then
         echo -e "\n\e[31m  $(t "installer.deps.quickshell_still_old" "minimum=$MIN_QUICKSHELL_VERSION")\e[0m"
+    elif ! quickshell_abi_healthy; then
+        echo -e "\n\e[33m  Warning: quickshell still reports a Qt ABI mismatch; rebuild quickshell against your current Qt6 if crashes occur.\e[0m"
     fi
 }
 
@@ -305,7 +330,11 @@ install_dependencies() {
     shift 2 2>/dev/null || true
     local compositors=("$@")
 
-    pm_remove_conflicting_pkg "quickshell-git"
+    # Keep a healthy quickshell-git build (e.g. rebuilt against a newer Qt6)
+    # instead of replacing it with an older/mismatched repo binary.
+    if pm_is_installed "quickshell-git" && (! quickshell_is_current || ! quickshell_abi_healthy); then
+        pm_remove_conflicting_pkg "quickshell-git"
+    fi
 
     local target_list=("${REQUIRED_PKGS[@]}")
     for comp in "${compositors[@]}"; do

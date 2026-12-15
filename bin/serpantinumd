@@ -352,23 +352,170 @@ if [ "$COMMAND" == "start" ]; then
         export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES-}"
     fi
     [ "$USE_VULKAN" = true ] && configure_vulkan
+
+    notify_crash() {
+        local title="$1" body="$2"
+        if command -v serpantinum-core >/dev/null 2>&1; then
+            serpantinum-core notify --app "Kanekira-Shell" --icon dialog-warning -- "$title" "$body" 9>&- >/dev/null 2>&1 || true
+        elif command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "Kanekira-Shell" -i dialog-warning "$title" "$body" 9>&- >/dev/null 2>&1 || true
+        fi
+    }
+
+    clear_qml_caches() {
+        rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/qmlcache" \
+               "${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum/qmlcache" \
+               "${XDG_CACHE_HOME:-$HOME/.cache}/qtshadercache-x86_64-little_endian-lp64" 2>/dev/null || true
+    }
+
+    quickshell_has_qt_mismatch() {
+        timeout 3 quickshell -p /dev/null 2>&1 | grep -qiE "was built against Qt .* without rebuilding|cannot open shared object|undefined symbol|symbol lookup error"
+    }
+
+    try_crash_hotfix_update() {
+        [ "${SERPANTINUM_NO_CRASH_UPDATE:-0}" = "1" ] && return 1
+        local shell_root
+        shell_root="$(dirname "$BIN_DIR")"
+        # Never overwrite a local git development checkout.
+        if [ -d "$shell_root/.git" ] || [ "$shell_root" != "$HOME/.local/share/serpantinum" ]; then
+            return 1
+        fi
+        command -v git >/dev/null 2>&1 || return 1
+
+        local state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum"
+        local stamp_file="$state_dir/last_crash_hotfix"
+        local now_ts
+        now_ts="$(date +%s)"
+        if [ -f "$stamp_file" ]; then
+            local last_ts
+            last_ts="$(cat "$stamp_file" 2>/dev/null || echo 0)"
+            if [[ "$last_ts" =~ ^[0-9]+$ ]] && [ $((now_ts - last_ts)) -lt 1800 ]; then
+                return 1
+            fi
+        fi
+        mkdir -p "$state_dir"
+        printf '%s\n' "$now_ts" > "$stamp_file"
+
+        local slug="${REPO_SLUG:-Chantha-Khemara-dev/Kanekira-Shell}"
+        local branch="${SERPANTINUM_BRANCH:-main}"
+        local remote_sha
+        remote_sha="$(timeout 8 git ls-remote "https://github.com/${slug}.git" "refs/heads/${branch}" 2>/dev/null | awk 'NR==1{print substr($1,1,7)}')"
+        [ -n "$remote_sha" ] || return 1
+
+        local version_file="$state_dir/version"
+        local old_commit=""
+        if [ -f "$version_file" ]; then
+            old_commit="$(awk -F= '/^SERPANTINUM_COMMIT=/{gsub(/["'\'' ]/, "", $2); print substr($2,1,7)}' "$version_file" 2>/dev/null)"
+        fi
+        if [ -n "$old_commit" ] && [ "$old_commit" = "$remote_sha" ]; then
+            return 1
+        fi
+
+        local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum-installer"
+        if [ ! -d "$cache_dir/.git" ]; then
+            rm -rf "$cache_dir"
+            mkdir -p "$cache_dir"
+            timeout 35 git clone --depth 1 --branch "$branch" "https://github.com/${slug}.git" "$cache_dir" 9>&- >/dev/null 2>&1 || return 1
+        else
+            git -C "$cache_dir" remote set-url origin "https://github.com/${slug}.git" 2>/dev/null || true
+            timeout 25 git -C "$cache_dir" fetch --depth 1 origin "$branch" 9>&- >/dev/null 2>&1 || return 1
+            git -C "$cache_dir" reset --hard FETCH_HEAD 9>&- >/dev/null 2>&1 || return 1
+        fi
+
+        if [ ! -f "$cache_dir/src/quickshell/Shell.qml" ] || [ ! -f "$cache_dir/src/assets/shaders/effects/liquid_glass.frag.qsb" ]; then
+            return 1
+        fi
+
+        # Zero-sudo hotfix sync of user-space shell files only (preserves ~/.config).
+        mkdir -p "$shell_root/src" "$shell_root/bin" "$shell_root/scripts" "$shell_root/modes"
+        cp -r "$cache_dir/src/." "$shell_root/src/" 2>/dev/null || return 1
+        cp -r "$cache_dir/bin/." "$shell_root/bin/" 2>/dev/null || true
+        [ -d "$cache_dir/scripts" ] && cp -r "$cache_dir/scripts/." "$shell_root/scripts/" 2>/dev/null || true
+        [ -d "$cache_dir/modes" ] && cp -r "$cache_dir/modes/." "$shell_root/modes/" 2>/dev/null || true
+        chmod +x "$shell_root/bin/"* 2>/dev/null || true
+        find "$shell_root/src/scripts" -type f \( -name "*.sh" -o -name "*.py" \) -exec chmod +x {} + 2>/dev/null || true
+        find "$shell_root/scripts" -type f -exec chmod +x {} + 2>/dev/null || true
+
+        local new_ver
+        new_ver="$(cat "$cache_dir/version.txt" 2>/dev/null | xargs || echo "")"
+        if [ -n "$new_ver" ]; then
+            printf '%s\n' "$new_ver" > "$shell_root/src/version.txt"
+        fi
+        if [ -f "$version_file" ]; then
+            [ -n "$new_ver" ] && sed -i "s|^SERPANTINUM_VERSION=.*|SERPANTINUM_VERSION=\"$new_ver\"|" "$version_file" 2>/dev/null || true
+            sed -i "s|^SERPANTINUM_COMMIT=.*|SERPANTINUM_COMMIT=\"$remote_sha\"|" "$version_file" 2>/dev/null || true
+        fi
+
+        clear_qml_caches
+        printf '[%s] Auto-hotfix applied (%s -> %s, v%s)\n' "$(date '+%F %T')" "${old_commit:-unknown}" "$remote_sha" "${new_ver:-?}" >> /tmp/serpantinum-crash.log
+        notify_crash "Kanekira-Shell Auto-Updated" "Applied latest crash fix (${new_ver:-$remote_sha}) and restarted shell."
+        return 0
+    }
+
     _crash_count=0
+    _crash_notified=false
     while [ "$CLEANUP_DONE" != true ]; do
+        _start_ts="$(date +%s)"
         setsid quickshell -p "$MAIN_QML" 9>&- &
         QS_PID=$!
 
-        while kill -0 "$QS_PID" 2>/dev/null; do
+        _qs_rc=0
+        while true; do
             wait "$QS_PID" 2>/dev/null
+            _qs_rc=$?
+            kill -0 "$QS_PID" 2>/dev/null || break
         done
-        _qs_rc=$?
 
         [ "$CLEANUP_DONE" = true ] && break
         if [ "$_qs_rc" -eq 0 ]; then
             break
         fi
+
+        _uptime=$(( $(date +%s) - _start_ts ))
+        if [ "$_uptime" -ge 30 ]; then
+            _crash_count=0
+            _crash_notified=false
+        fi
         _crash_count=$((_crash_count + 1))
-        if [ "$_crash_count" -ge 5 ]; then
-            echo "Quickshell crashed $_crash_count times in a row; stopping auto-restart." >&2
+        printf '[%s] Quickshell exited with code %s after %ss (crash #%s)\n' "$(date '+%F %T')" "$_qs_rc" "$_uptime" "$_crash_count" >> /tmp/serpantinum-crash.log
+
+        if [ "$_crash_count" -eq 2 ]; then
+            clear_qml_caches
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="none"
+        elif [ "$_crash_count" -eq 3 ]; then
+            if try_crash_hotfix_update; then
+                _crash_count=0
+                _crash_notified=false
+                unset SERPANTINUM_SAFE_MODE LIBGL_ALWAYS_SOFTWARE
+                sleep 1
+                continue
+            fi
+        elif [ "$_crash_count" -eq 4 ]; then
+            clear_qml_caches
+            export SERPANTINUM_SAFE_MODE=1
+            export QSG_RHI_BACKEND="opengl"
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="none"
+            if [ "$_crash_notified" != true ]; then
+                _crash_notified=true
+                if quickshell_has_qt_mismatch; then
+                    notify_crash "Quickshell Qt Mismatch Detected" "Started in Safe Mode. Run 'kanekira-update' in terminal to rebuild Quickshell for your Qt version."
+                else
+                    notify_crash "Kanekira-Shell Safe Mode" "Recovered after repeated crashes (glass shaders paused for this session). Run 'kanekira-update' to check for updates."
+                fi
+            fi
+        elif [ "$_crash_count" -eq 5 ]; then
+            clear_qml_caches
+            export SERPANTINUM_SAFE_MODE=1
+            export QSG_RHI_BACKEND="opengl"
+            export LIBGL_ALWAYS_SOFTWARE=1
+            export QT_FFMPEG_DECODING_HW_DEVICE_TYPES="none"
+        elif [ "$_crash_count" -ge 6 ]; then
+            echo "Quickshell crashed $_crash_count times in a row; stopping auto-restart. See /tmp/serpantinum-crash.log" >&2
+            if quickshell_has_qt_mismatch; then
+                notify_crash "Quickshell Crashed (Qt ABI Mismatch)" "Please run 'kanekira-update' in a terminal to rebuild Quickshell."
+            else
+                notify_crash "Quickshell Stopped After Crashes" "Run 'kanekira-update' in a terminal or check /tmp/serpantinum-crash.log."
+            fi
             break
         fi
         sleep 1

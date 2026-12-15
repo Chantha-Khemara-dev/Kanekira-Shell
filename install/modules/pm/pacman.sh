@@ -90,14 +90,14 @@ pm_install_pkg() {
 }
 
 pm_upgrade_quickshell() {
-    if sudo pacman -Syu --noconfirm --needed --ask=4 quickshell && quickshell_is_current; then
+    if sudo pacman -Syu --noconfirm --ask=4 quickshell && quickshell_is_current && quickshell_abi_healthy; then
         return 0
     fi
 
     local helper
     for helper in yay paru; do
         command -v "$helper" &>/dev/null || continue
-        "$helper" -S --noconfirm --needed --ask=4 quickshell-git && quickshell_is_current && return 0
+        "$helper" -S --noconfirm --rebuild --ask=4 quickshell-git && quickshell_is_current && quickshell_abi_healthy && return 0
         break
     done
     return 0

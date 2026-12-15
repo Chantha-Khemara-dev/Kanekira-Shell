@@ -1,3 +1,10 @@
+### 2.5.5
+
+- feat(daemon): add self-healing Quickshell crash recovery (uptime reset, stale QML/shader cache cleanup, hardware video fallback, Safe Mode shader bypass, and Software GL emergency fallback)
+- feat(daemon): auto-fetch zero-sudo hotfix updates from GitHub on repeated Quickshell crashes (rate-limited, preserves `~/.config` and local git dev checkouts)
+- fix(daemon): always capture fast-crash exit codes (`wait` loop fix) so instant segfaults still trigger recovery
+- fix(install): detect Quickshell Qt ABI / missing library mismatches during `kanekira-update` and automatically upgrade/rebuild `quickshell`, preserve healthy `quickshell-git`, and clear stale QML/shader caches on deploy
+
 ### 2.5.4
 
 - feat(liquid-glass): add 3 selectable Liquid Glass styles in Settings (Navbar, Crystal, Prism) with refined non-glaring rims

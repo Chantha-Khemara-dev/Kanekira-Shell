@@ -28,12 +28,13 @@ Item {
     property bool liquidGlassBarDockMerge: true
     property bool gameModeOverride: false
     onGameModeOverrideChanged: root.syncElementOpacity()
+    readonly property bool safeMode: (Quickshell.env("SERPANTINUM_SAFE_MODE") || "") === "1"
     readonly property bool hyprlandSession: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
     readonly property real liquidGlassOpacity: 0.1
-    readonly property bool glassActive: !gameModeOverride && blurBackground && elementOpacity < 0.999
+    readonly property bool glassActive: !safeMode && !gameModeOverride && blurBackground && elementOpacity < 0.999
     // liquid-native keeps the liquid visual preset but delegates the actual
     // backdrop to the compositor, so it stays aligned while windows move.
-    readonly property bool liquidGlass: !gameModeOverride && blurBackground && blurStyle === "liquid"
+    readonly property bool liquidGlass: !safeMode && !gameModeOverride && blurBackground && blurStyle === "liquid"
     // Count of active per-widget Liquid Glass surfaces (wLiquid) backed by
     // a live video wallpaper. WallpaperEngine keeps its frame-grab timer
     // running while this is > 0 so those widgets follow the live wallpaper

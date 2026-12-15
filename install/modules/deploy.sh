@@ -418,7 +418,9 @@ deploy_package() {
 
     local do_full_deploy=true
 
-    if [ "$IS_REINSTALL" != "true" ] && [ -n "$OLD_COMMIT" ] && [ "$OLD_COMMIT" != "unknown" ] && [ -d "$REPO_ROOT/.git" ]; then
+    if [ "$IS_REINSTALL" != "true" ] && [ -n "$OLD_COMMIT" ] && [ "$OLD_COMMIT" != "unknown" ] && [ -d "$REPO_ROOT/.git" ] \
+        && [ -f "$TARGET_BASE/src/quickshell/Shell.qml" ] \
+        && [ -f "$TARGET_BASE/src/assets/shaders/effects/liquid_glass.frag.qsb" ]; then
         if git -C "$REPO_ROOT" cat-file -e "$OLD_COMMIT" 2>/dev/null; then
             do_full_deploy=false
         fi
@@ -629,6 +631,12 @@ deploy_package() {
         rm -f "$TARGET_BASE/src/version.txt"
         cp "$REPO_ROOT/version.txt" "$TARGET_BASE/src/version.txt"
     fi
+
+    # Clear stale QML bytecode & Qt shader caches so updated QML/QSB files
+    # never collide with cached artifacts from an older release.
+    rm -rf "${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/qmlcache" \
+           "${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum/qmlcache" \
+           "${XDG_CACHE_HOME:-$HOME/.cache}/qtshadercache-x86_64-little_endian-lp64" 2>/dev/null || true
 
     if [ -f "$TARGET_BASE/bin/serpantinum" ]; then
         ln -sf "$TARGET_BASE/bin/serpantinum" "$BIN_DIR/serpantinum"
