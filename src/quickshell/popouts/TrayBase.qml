@@ -38,6 +38,17 @@ PanelWindow {
         }
     }
 
+    Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && (trayMenuWindow.isVisible || menuContainer.animProgress > 0.05) && menuContainer.width > 0 && menuContainer.height > 0
+    property Region nativeBlurRegion: Region {
+        Region { item: trayMenuWindow.nativeBlurActive ? menuBox : emptyBlurMask; radius: trayMenuWindow.cornerRadius }
+        Region { item: trayMenuWindow.nativeBlurActive && submenuRepeater.count > 0 && submenuRepeater.itemAt(0) && submenuRepeater.itemAt(0).visible ? submenuRepeater.itemAt(0) : emptyBlurMask; radius: trayMenuWindow.cornerRadius }
+        Region { item: trayMenuWindow.nativeBlurActive && submenuRepeater.count > 1 && submenuRepeater.itemAt(1) && submenuRepeater.itemAt(1).visible ? submenuRepeater.itemAt(1) : emptyBlurMask; radius: trayMenuWindow.cornerRadius }
+        Region { item: trayMenuWindow.nativeBlurActive && submenuRepeater.count > 2 && submenuRepeater.itemAt(2) && submenuRepeater.itemAt(2).visible ? submenuRepeater.itemAt(2) : emptyBlurMask; radius: trayMenuWindow.cornerRadius }
+        Region { item: trayMenuWindow.nativeBlurActive && submenuRepeater.count > 3 && submenuRepeater.itemAt(3) && submenuRepeater.itemAt(3).visible ? submenuRepeater.itemAt(3) : emptyBlurMask; radius: trayMenuWindow.cornerRadius }
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && trayMenuWindow.nativeBlurActive) ? trayMenuWindow.nativeBlurRegion : null
+
     anchors {
         top: true
         bottom: true

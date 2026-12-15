@@ -422,10 +422,10 @@ MusicEqualizerState {
         Rectangle {
             id: innerBg
             anchors.fill: parent
-            anchors.leftMargin: popupRoot.useBrutalShell ? 0 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
-            anchors.topMargin: popupRoot.useBrutalShell ? 0 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
-            anchors.rightMargin: popupRoot.useBrutalShell ? 4 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
-            anchors.bottomMargin: popupRoot.useBrutalShell ? 4 : (ThemeBackend.liquidGlass ? 0 : popupRoot.s(3))
+            anchors.leftMargin: popupRoot.useBrutalShell ? 0 : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? 0 : popupRoot.s(3))
+            anchors.topMargin: popupRoot.useBrutalShell ? 0 : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? 0 : popupRoot.s(3))
+            anchors.rightMargin: popupRoot.useBrutalShell ? 4 : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? 0 : popupRoot.s(3))
+            anchors.bottomMargin: popupRoot.useBrutalShell ? 4 : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? 0 : popupRoot.s(3))
             color: popupRoot.useBrutalShell
                 ? ThemeBackend.brutalCream
                 : (popupRoot.musicPopupStyle === "glass"

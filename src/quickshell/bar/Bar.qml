@@ -64,6 +64,7 @@ Variants {
                 }
             }
 
+            WlrLayershell.namespace: "qs-bar"
             WlrLayershell.keyboardFocus: (barWindowRoot.isNotifOpen || barWindowRoot.isSysOpen)
                 ? WlrKeyboardFocus.OnDemand
                 : WlrKeyboardFocus.None
@@ -328,6 +329,55 @@ Variants {
                 ? 0
                 : (barHeight + (isFill ? 0 : (edgePadding + s(2))))
             color: "transparent"
+
+            Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
+            readonly property var _activeBarLayout: barWindowRoot.isVertical ? verticalLoader.item : horizontalLoader.item
+            readonly property var _blurItems: (_activeBarLayout && _activeBarLayout.nativeBlurItems) ? _activeBarLayout.nativeBlurItems : []
+            readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && barWindowRoot.visible && barWindowRoot.isRevealed && !barWindowRoot.positionChanging && !barWindowRoot.isFullscreenActive
+
+            function _blurItemAt(idx) {
+                return (barWindowRoot.nativeBlurActive && idx < barWindowRoot._blurItems.length) ? barWindowRoot._blurItems[idx] : emptyBlurMask;
+            }
+            function _blurRadiusAt(idx) {
+                if (!barWindowRoot.nativeBlurActive || idx >= barWindowRoot._blurItems.length) return 0;
+                const it = barWindowRoot._blurItems[idx];
+                return (it && it.radius !== undefined) ? it.radius : 0;
+            }
+
+            property Region nativeBlurRegion: Region {
+                Region { item: barWindowRoot._blurItemAt(0);  radius: barWindowRoot._blurRadiusAt(0) }
+                Region { item: barWindowRoot._blurItemAt(1);  radius: barWindowRoot._blurRadiusAt(1) }
+                Region { item: barWindowRoot._blurItemAt(2);  radius: barWindowRoot._blurRadiusAt(2) }
+                Region { item: barWindowRoot._blurItemAt(3);  radius: barWindowRoot._blurRadiusAt(3) }
+                Region { item: barWindowRoot._blurItemAt(4);  radius: barWindowRoot._blurRadiusAt(4) }
+                Region { item: barWindowRoot._blurItemAt(5);  radius: barWindowRoot._blurRadiusAt(5) }
+                Region { item: barWindowRoot._blurItemAt(6);  radius: barWindowRoot._blurRadiusAt(6) }
+                Region { item: barWindowRoot._blurItemAt(7);  radius: barWindowRoot._blurRadiusAt(7) }
+                Region { item: barWindowRoot._blurItemAt(8);  radius: barWindowRoot._blurRadiusAt(8) }
+                Region { item: barWindowRoot._blurItemAt(9);  radius: barWindowRoot._blurRadiusAt(9) }
+                Region { item: barWindowRoot._blurItemAt(10); radius: barWindowRoot._blurRadiusAt(10) }
+                Region { item: barWindowRoot._blurItemAt(11); radius: barWindowRoot._blurRadiusAt(11) }
+                Region { item: barWindowRoot._blurItemAt(12); radius: barWindowRoot._blurRadiusAt(12) }
+                Region { item: barWindowRoot._blurItemAt(13); radius: barWindowRoot._blurRadiusAt(13) }
+                Region { item: barWindowRoot._blurItemAt(14); radius: barWindowRoot._blurRadiusAt(14) }
+                Region { item: barWindowRoot._blurItemAt(15); radius: barWindowRoot._blurRadiusAt(15) }
+            }
+
+            property bool _blurCommitPulse: false
+            BackgroundEffect.blurRegion: (ThemeBackend.niriSession && barWindowRoot.nativeBlurActive && !barWindowRoot._blurCommitPulse) ? barWindowRoot.nativeBlurRegion : null
+
+            Timer {
+                id: blurCommitTimer
+                interval: 60
+                repeat: false
+                onTriggered: {
+                    if (ThemeBackend.niriSession && barWindowRoot.nativeBlurActive) {
+                        barWindowRoot._blurCommitPulse = true;
+                        Qt.callLater(() => { barWindowRoot._blurCommitPulse = false; });
+                    }
+                }
+            }
+            on_BlurItemsChanged: if (ThemeBackend.niriSession && nativeBlurActive) blurCommitTimer.restart()
 
             readonly property bool isHiddenAutohide: autohide && !isRevealed
             readonly property bool showFillCornerMask: isFill && !fillAttached && !isHiddenAutohide && !shouldHideForRedact && !isFullscreenActive

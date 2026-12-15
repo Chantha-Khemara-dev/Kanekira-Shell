@@ -24,6 +24,13 @@ PanelWindow {
 
     mask: Region { item: topBarHole; intersection: Intersection.Xor }
 
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && clipboardWindow.visible && container.animProgress > 0.05 && container.width > 0 && container.height > 0
+    property Region nativeBlurRegion: Region {
+        item: clipboardWindow.nativeBlurActive ? bgCard : null
+        radius: clipboardWindow.panelRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && clipboardWindow.nativeBlurActive) ? clipboardWindow.nativeBlurRegion : null
+
     anchors {
         top: true
         bottom: true

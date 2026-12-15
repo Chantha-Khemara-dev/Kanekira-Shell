@@ -16,6 +16,21 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !airpodsWindow.useBrutalShell && airpodsWindow.airpodsPopupStyle !== "solid" && airpodsWindow.airpodsPopupStyle !== "minimal" && cardContainer.opacity > 0.05 && cardContainer.width > 0 && cardContainer.height > 0
+    Item {
+        id: airpodsBlurTarget
+        x: Math.round(cardContainer.x)
+        y: Math.round(cardContainer.y + cardSlide.y)
+        width: Math.round(cardContainer.width)
+        height: Math.round(cardContainer.height)
+        enabled: false
+    }
+    property Region nativeBlurRegion: Region {
+        item: airpodsWindow.nativeBlurActive ? airpodsBlurTarget : null
+        radius: airpodsWindow.cardRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && airpodsWindow.nativeBlurActive) ? airpodsWindow.nativeBlurRegion : null
+
     anchors {
         top: true
         bottom: true

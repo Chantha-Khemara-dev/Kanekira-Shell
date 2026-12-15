@@ -42,6 +42,27 @@ PanelWindow {
         item: (dockAppMenuWindow.isVisible || menuContainer.animProgress > 0.001) ? maskTarget : null
     }
 
+    Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
+    property bool _blurCommitPulse: false
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !dockAppMenuWindow.brutalUi && dockAppMenuWindow.visible && menuContainer.animProgress > 0.05
+    property Region nativeBlurRegion: Region {
+        Region { item: dockAppMenuWindow.nativeBlurActive ? appHeaderBox : emptyBlurMask; radius: dockAppMenuWindow.cornerRadius }
+        Region { item: dockAppMenuWindow.nativeBlurActive && dockAppMenuWindow.hasWindows ? appWindowsBox : emptyBlurMask; radius: dockAppMenuWindow.cornerRadius }
+        Region { item: dockAppMenuWindow.nativeBlurActive ? appActionsBox : emptyBlurMask; radius: dockAppMenuWindow.cornerRadius }
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && dockAppMenuWindow.nativeBlurActive && !dockAppMenuWindow._blurCommitPulse) ? dockAppMenuWindow.nativeBlurRegion : null
+    Timer {
+        id: dockMenuBlurSettleTimer
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (ThemeBackend.niriSession && dockAppMenuWindow.nativeBlurActive) {
+                dockAppMenuWindow._blurCommitPulse = true;
+                Qt.callLater(() => { dockAppMenuWindow._blurCommitPulse = false; });
+            }
+        }
+    }
+
     anchors {
         top: true
         bottom: true
@@ -156,6 +177,7 @@ PanelWindow {
                 duration: 150
                 easing.type: Easing.OutBack
                 easing.overshoot: 1.05
+                onFinished: dockMenuBlurSettleTimer.restart()
             }
 
             NumberAnimation {
@@ -235,6 +257,7 @@ PanelWindow {
                 spacing: dockAppMenuWindow.s(4)
 
                 Rectangle {
+                    id: appHeaderBox
                     Layout.fillWidth: true
                     Layout.preferredHeight: dockAppMenuWindow.s(32) + dockAppMenuWindow.s(8)
                     color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
@@ -314,6 +337,7 @@ PanelWindow {
                 }
 
                 Rectangle {
+                    id: appWindowsBox
                     visible: dockAppMenuWindow.hasWindows
                     Layout.fillWidth: true
                     Layout.preferredHeight: windowsCol.implicitHeight + dockAppMenuWindow.s(8)
@@ -409,6 +433,7 @@ PanelWindow {
                 }
 
                 Rectangle {
+                    id: appActionsBox
                     Layout.fillWidth: true
                     Layout.preferredHeight: actionsCol.implicitHeight + dockAppMenuWindow.s(8)
                     color: dockAppMenuWindow.brutalUi ? ThemeBackend.brutalCream : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)

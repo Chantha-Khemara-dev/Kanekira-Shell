@@ -38,8 +38,8 @@ SettingsBlob {
             : I18n.t("guide.theme.mode.fixed", "Fixed by the selected color theme. Choose Matugen to switch modes")
         searchKeywords: "color mode dark light theme night day white black gtk qt appearance"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -82,8 +82,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.font.desc")
         searchKeywords: "font typeface family typography text"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -161,8 +161,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.khmer_font.desc", "Choose the Khmer font used by serpantinum (restart shell to apply)")
         searchKeywords: "khmer font typeface family typography text ខ្មែរ"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -226,8 +226,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.radius.desc")
         searchKeywords: "border radius corner round curvature rounding px"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -278,8 +278,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.element_opacity.desc", "Opacity of the bar, dock, widgets and every other shell element")
         searchKeywords: "element opacity transparency transparent translucent alpha bar dock widgets"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -322,8 +322,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.blur_background.desc", "Blur the wallpaper behind every element that uses transparency")
         searchKeywords: "blur blurred wallpaper background frosted glass liquid glass apple transparency opacity"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -342,15 +342,15 @@ SettingsBlob {
                 options: [
                     I18n.t("guide.theme.blur_background.style.blur", "Blur"),
                     I18n.t("guide.theme.blur_background.style.liquid", "Liquid glass"),
-                    "Liquid glass (native)"
+                    I18n.t("guide.theme.blur_background.style.macos", "macOS Blur")
                 ]
-                currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : (section.tab.currentBlurStyle === "liquid-native" ? 2 : 0)
+                currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : ((section.tab.currentBlurStyle === "macos" || section.tab.currentBlurStyle === "liquid-native") ? 2 : 0)
                 accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
                 baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
                 textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
                 activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
                 onValueChanged: function(index, value) {
-                    section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : (index === 2 ? "liquid-native" : "blur"));
+                    section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : (index === 2 ? "macos" : "blur"));
                     if (!section.tab.currentBlurBackground) {
                         section.tab.updateBlurBackgroundSetting(true);
                     }
@@ -378,14 +378,51 @@ SettingsBlob {
 
     SettingsRow {
         rootObj: section.tab.rootObj
+        settingId: "macos_blur_style"
+        icon: "󰀵"
+        title: I18n.t("guide.theme.macos_style.title", "macOS blur style")
+        description: I18n.t("guide.theme.macos_style.desc", "Native compositor blur over apps & widgets with zero extra RAM (Sonoma, Tahoe, Smoke, Mist)")
+        searchKeywords: "macos blur style sonoma tahoe clear smoke dark mist visionos vibrancy frosted native compositor"
+        onLightBackground: section.isBrutal
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        borderWidth: 0
+        borderColor: "transparent"
+
+        Switch {
+            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+            implicitWidth: rootObj.s(300)
+            implicitHeight: rootObj.s(32)
+            cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
+            fontPixelSize: rootObj.s(10.5)
+            options: [
+                I18n.t("guide.theme.macos_style.sonoma", "Sonoma"),
+                I18n.t("guide.theme.macos_style.tahoe", "Tahoe"),
+                I18n.t("guide.theme.macos_style.smoke", "Smoke"),
+                I18n.t("guide.theme.macos_style.mist", "Mist")
+            ]
+            currentIndex: section.tab.currentMacosBlurStyle === "tahoe" ? 1 : (section.tab.currentMacosBlurStyle === "smoke" ? 2 : (section.tab.currentMacosBlurStyle === "mist" ? 3 : 0))
+            accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
+            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+            textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
+            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+            onValueChanged: function(index, value) {
+                const styles = ["sonoma", "tahoe", "smoke", "mist"];
+                section.tab.updateMacosBlurStyleSetting(styles[index] || "sonoma");
+            }
+        }
+    }
+
+    SettingsRow {
+        rootObj: section.tab.rootObj
         settingId: "liquid_glass_style"
         icon: "󰖌"
         title: I18n.t("guide.theme.liquid_style.title", "Liquid glass style")
         description: I18n.t("guide.theme.liquid_style.desc", "Choose soft navbar glass, clear crystal lens, or rainbow prism water")
         searchKeywords: "liquid glass style navbar soft frosted crystal clear prism rainbow water color"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -419,8 +456,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.liquid_merge.desc", "Smoothly merge nearby desktop widgets into one liquid shape")
         searchKeywords: "liquid glass merge join metaball widgets pull connect ទាញចូលគ្នា"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 
@@ -445,8 +482,8 @@ SettingsBlob {
         description: I18n.t("guide.theme.liquid_bar_dock_merge.desc", "Allow widgets to merge into the navbar and dock background when dragged close")
         searchKeywords: "liquid glass merge navbar bar dock topbar panel connect ទាញចូលគ្នា"
         onLightBackground: section.isBrutal
-        baseColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
-        hoverColor: section.isBrutal ? "#ffffff" : (ThemeBackend.liquidGlass ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
+        baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
+        hoverColor: section.isBrutal ? "#ffffff" : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? Qt.alpha(ThemeBackend.surface1, 0.22) : ThemeBackend.surface1)
         borderWidth: 0
         borderColor: "transparent"
 

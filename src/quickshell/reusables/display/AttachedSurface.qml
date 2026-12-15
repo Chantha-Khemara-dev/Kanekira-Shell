@@ -323,6 +323,7 @@ Item {
     property vector4d o1: Qt.vector4d(0, 0, 0, 0)
 
     readonly property Item backdrop: fieldBlur
+    readonly property bool macosActive: !root.brutalUi && root.blur && !root.hideVisual && ThemeBackend.macosBlur && root.live && width > 0 && height > 0
 
     WallpaperBlur {
         id: fieldBlur
@@ -339,9 +340,25 @@ Item {
         surfaceEnabled: root.blur && !root.brutalUi
     }
 
+    Repeater {
+        model: root.macosActive ? root.rects : []
+        delegate: MacosGlassSurface {
+            required property var modelData
+            x: (modelData && modelData.x !== undefined ? modelData.x : 0) - root.x
+            y: (modelData && modelData.y !== undefined ? modelData.y : 0) - root.y
+            width: modelData && modelData.w > 0 ? modelData.w : 0
+            height: modelData && modelData.h > 0 ? modelData.h : 0
+            topLeftRadius: (modelData && modelData.r && modelData.r.length > 0) ? modelData.r[0] : 0
+            topRightRadius: (modelData && modelData.r && modelData.r.length > 1) ? modelData.r[1] : 0
+            bottomRightRadius: (modelData && modelData.r && modelData.r.length > 2) ? modelData.r[2] : 0
+            bottomLeftRadius: (modelData && modelData.r && modelData.r.length > 3) ? modelData.r[3] : 0
+            visible: width > 0 && height > 0
+        }
+    }
+
     ShaderEffect {
         anchors.fill: parent
-        visible: !root.hideVisual
+        visible: !root.hideVisual && !root.macosActive
         property color color: root.effectiveColor
         property vector2d itemSize: root.itemSize
         property vector2d origin: root.origin

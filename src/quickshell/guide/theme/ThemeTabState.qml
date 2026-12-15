@@ -19,6 +19,7 @@ GuideTab {
         "liquidGlassStyle": "soft",
         "liquidGlassMerge": true,
         "liquidGlassBarDockMerge": true,
+        "macosBlurStyle": "sonoma",
         "activePreset": "Matugen",
         "matugen": true,
         "mode": "dark",
@@ -79,11 +80,12 @@ GuideTab {
     property bool khmerFontNeedsRestart: false
     property int currentBorderRadius: themeSettings.borderRadius !== undefined ? themeSettings.borderRadius : ThemeBackend.borderRadius
     property int currentElementOpacity: themeSettings.elementOpacity !== undefined ? Number(themeSettings.elementOpacity) : 100
-    property string currentBlurStyle: (themeSettings.blurStyle === "liquid" || themeSettings.blurStyle === "liquid-native") ? themeSettings.blurStyle : "blur"
+    property string currentBlurStyle: (themeSettings.blurStyle === "liquid" || themeSettings.blurStyle === "macos" || themeSettings.blurStyle === "liquid-native") ? themeSettings.blurStyle : "blur"
     property bool currentBlurBackground: themeSettings.blurBackground !== undefined ? Boolean(themeSettings.blurBackground) : false
     property string currentLiquidGlassStyle: (themeSettings.liquidGlassStyle === "crystal" || themeSettings.liquidGlassStyle === "prism") ? themeSettings.liquidGlassStyle : "soft"
     property bool currentLiquidGlassMerge: themeSettings.liquidGlassMerge !== undefined ? Boolean(themeSettings.liquidGlassMerge) : true
     property bool currentLiquidGlassBarDockMerge: themeSettings.liquidGlassBarDockMerge !== undefined ? Boolean(themeSettings.liquidGlassBarDockMerge) : true
+    property string currentMacosBlurStyle: (themeSettings.macosBlurStyle === "tahoe" || themeSettings.macosBlurStyle === "smoke" || themeSettings.macosBlurStyle === "mist") ? themeSettings.macosBlurStyle : "sonoma"
     property bool currentChristmasDecorations: themeSettings.christmasDecorations === true
     property string currentPreset: themeSettings.activePreset !== undefined ? themeSettings.activePreset : "Matugen"
     property bool useMatugen: themeSettings.matugen !== undefined ? themeSettings.matugen : true
@@ -466,10 +468,11 @@ GuideTab {
             themeTabRoot.currentBorderRadius = ts.borderRadius !== undefined ? ts.borderRadius : ThemeBackend.borderRadius;
             themeTabRoot.currentElementOpacity = ts.elementOpacity !== undefined ? Number(ts.elementOpacity) : 100;
             themeTabRoot.currentBlurBackground = ts.blurBackground !== undefined ? Boolean(ts.blurBackground) : false;
-            themeTabRoot.currentBlurStyle = (ts.blurStyle === "liquid" || ts.blurStyle === "liquid-native") ? ts.blurStyle : "blur";
+            themeTabRoot.currentBlurStyle = (ts.blurStyle === "liquid" || ts.blurStyle === "macos" || ts.blurStyle === "liquid-native") ? ts.blurStyle : "blur";
             themeTabRoot.currentLiquidGlassStyle = (ts.liquidGlassStyle === "crystal" || ts.liquidGlassStyle === "prism") ? ts.liquidGlassStyle : "soft";
             themeTabRoot.currentLiquidGlassMerge = ts.liquidGlassMerge !== undefined ? Boolean(ts.liquidGlassMerge) : true;
             themeTabRoot.currentLiquidGlassBarDockMerge = ts.liquidGlassBarDockMerge !== undefined ? Boolean(ts.liquidGlassBarDockMerge) : true;
+            themeTabRoot.currentMacosBlurStyle = (ts.macosBlurStyle === "tahoe" || ts.macosBlurStyle === "smoke" || ts.macosBlurStyle === "mist") ? ts.macosBlurStyle : "sonoma";
             themeTabRoot.currentPreset = ts.activePreset !== undefined ? ts.activePreset : "Matugen";
             themeTabRoot.useMatugen = ts.matugen !== undefined ? ts.matugen : true;
             themeTabRoot.currentMode = ts.mode === "light" ? "light" : "dark";
@@ -531,11 +534,24 @@ GuideTab {
         themeTabRoot.currentBlurStyle = val;
         let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
         current.blurStyle = val;
-        if (val === "liquid-native") {
-            current.elementOpacity = 24;
-            current.borderRadius = 8;
-            themeTabRoot.currentElementOpacity = 24;
-            themeTabRoot.currentBorderRadius = 8;
+        if (val === "macos" || val === "liquid-native") {
+            if (!current.macosBlurStyle) current.macosBlurStyle = themeTabRoot.currentMacosBlurStyle || "sonoma";
+        }
+        Config.setSetting("theme", current);
+    }
+
+    function updateMacosBlurStyleSetting(val) {
+        let nextStyle = (val === "tahoe" || val === "smoke" || val === "mist") ? val : "sonoma";
+        themeTabRoot.currentMacosBlurStyle = nextStyle;
+        let current = Config.getSetting("theme", themeTabRoot.defaultThemeSettings);
+        current.macosBlurStyle = nextStyle;
+        if (current.blurStyle !== "macos" && current.blurStyle !== "liquid-native") {
+            current.blurStyle = "macos";
+            themeTabRoot.currentBlurStyle = "macos";
+        }
+        if (!current.blurBackground) {
+            current.blurBackground = true;
+            themeTabRoot.currentBlurBackground = true;
         }
         Config.setSetting("theme", current);
     }

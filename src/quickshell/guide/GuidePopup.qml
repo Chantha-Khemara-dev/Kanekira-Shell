@@ -44,7 +44,7 @@ Item {
     // ancestor-inheritance pattern as glassScreen/glassSpace); a surface
     // with its own explicit liquidOverride (e.g. widget previews) keeps it.
     property bool asWindow: false
-    readonly property int glassLiquidOverride: asWindow ? 0 : -1
+    readonly property int glassLiquidOverride: (asWindow && !ThemeBackend.macosBlur) ? 0 : -1
     readonly property bool compact: width < s(780)
     property bool inspectorOpen: true
     readonly property bool showInspector: !compact && inspectorOpen && width >= s(960)
@@ -1332,8 +1332,8 @@ Item {
             radius: root.isBrutal ? root.s(12) : ThemeBackend.clampedBorderRadius
             color: root.isBrutal
                 ? root.brutalCream
-                : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92)
-            border.width: root.isBrutal ? root.brutalBorder : 1
+                : (ThemeBackend.macosBlur ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92))
+            border.width: root.isBrutal ? root.brutalBorder : (ThemeBackend.macosBlur ? 0 : 1)
             border.color: root.isBrutal ? root.brutalInk : ThemeBackend.subtleBorder(0.10)
 
             WallpaperBlur {

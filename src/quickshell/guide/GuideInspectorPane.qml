@@ -104,7 +104,7 @@ Rectangle {
     // mode is handled by Hyprland's native layerrule, so no fake wallpaper blur.
     color: inspector.isBrutal
         ? inspector.brutalCream
-        : (ThemeBackend.liquidGlass ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, Math.max(0.82, ThemeBackend.elementOpacity)))
+        : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, Math.max(0.82, ThemeBackend.elementOpacity)))
     topRightRadius: !I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0
     bottomRightRadius: !I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0
     topLeftRadius: I18n.rtl ? (inspector.isBrutal ? s(12) : ThemeBackend.clampedBorderRadius) : 0

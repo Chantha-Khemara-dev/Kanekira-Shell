@@ -70,6 +70,16 @@ layer-rule {
     }
 }
 
+// Serpantinum macOS Native Blur: per-region BackgroundEffect.blurRegion asks
+// Niri to blur only the exact rounded cards/pills (never fullscreen overlays);
+// xray false blurs real app windows and desktop widgets underneath too.
+layer-rule {
+    match namespace="^(qs-bar|qs-master|qs-dashboard|qs-clipboard|qs-dock|qs-applauncher|qs-popups|qs-floating-overlay|qs-overview|qs-altswitcher|qs-session|qs-osk|qs-closeconfirm|qs-lyrics-picker|qs-widget-.*|serpantinum-sidebar-left|quickshell:overlay|airpods-popup|osd|desktopmenu|dockappmenu|sidemusic|traymenu)$"
+    background-effect {
+        xray false
+    }
+}
+
 // ── Examples ────────────────────────────────────────────────────────────────
 // Make a specific layer surface semi-transparent:
 // layer-rule {

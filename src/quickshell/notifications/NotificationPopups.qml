@@ -107,6 +107,22 @@ PanelWindow {
         item: popupContainer
     }
 
+    Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && popupWindow.visible && popupList.count > 0
+    function _notifBlurItemAt(idx) {
+        if (!popupWindow.nativeBlurActive || idx >= popupList.count) return emptyBlurMask;
+        const it = popupList.itemAtIndex(idx);
+        return (it && it.visible && it.width > 0 && it.height > 0) ? it : emptyBlurMask;
+    }
+    property Region nativeBlurRegion: Region {
+        Region { item: popupWindow._notifBlurItemAt(0); radius: ThemeBackend.clampedBorderRadius }
+        Region { item: popupWindow._notifBlurItemAt(1); radius: ThemeBackend.clampedBorderRadius }
+        Region { item: popupWindow._notifBlurItemAt(2); radius: ThemeBackend.clampedBorderRadius }
+        Region { item: popupWindow._notifBlurItemAt(3); radius: ThemeBackend.clampedBorderRadius }
+        Region { item: popupWindow._notifBlurItemAt(4); radius: ThemeBackend.clampedBorderRadius }
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && popupWindow.nativeBlurActive) ? popupWindow.nativeBlurRegion : null
+
     property bool dndEnabled: {
         let n = Config.getSetting("notifications", { "dnd": false, "position": "top right" });
         return Boolean(n && n.dnd);

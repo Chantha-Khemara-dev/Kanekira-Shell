@@ -749,7 +749,53 @@ layer-rule {
 }
 KDL_MSW
         fi
+        if ! grep -Fq 'qs-floating-overlay' "$niri_rules" 2>/dev/null; then
+            sed -i '/^\/\/ Serpantinum macOS Native Blur:/,/^}/d' "$niri_rules"
+            cat >> "$niri_rules" <<'KDL_MACOS'
+
+// Serpantinum macOS Native Blur: per-region BackgroundEffect.blurRegion asks
+// Niri to blur only the exact rounded cards/pills (never fullscreen overlays);
+// xray false blurs real app windows and desktop widgets underneath too.
+layer-rule {
+    match namespace="^(qs-bar|qs-master|qs-dashboard|qs-clipboard|qs-dock|qs-applauncher|qs-popups|qs-floating-overlay|qs-overview|qs-altswitcher|qs-session|qs-osk|qs-closeconfirm|qs-lyrics-picker|qs-widget-.*|serpantinum-sidebar-left|quickshell:overlay|airpods-popup|osd|desktopmenu|dockappmenu|sidemusic|traymenu)$"
+    background-effect {
+        xray false
+    }
+}
+KDL_MACOS
+        fi
+        if ! grep -Eq '^[[:space:]]*blur[[:space:]]*\{' "$niri_rules" 2>/dev/null; then
+            cat >> "$niri_rules" <<'KDL_BLUR_GLOBAL'
+
+// Niri's blur behind surfaces that ask for it (macOS Native Blur / iRiS Blur).
+blur {
+    passes 4
+    offset 5.0
+}
+KDL_BLUR_GLOBAL
+        fi
     fi
+
+    # Allow Serpantinum Settings FloatingWindow to receive per-region macOS blur
+    # when macOS Blur is enabled (replacing old hardcoded `blur false` overrides).
+    for wr in "$HOME/.config/niri/config.d/30-window-rules.kdl" "$HOME/.config/niri/config.d/95-serpantinum-live.kdl"; do
+        if [ -f "$wr" ]; then
+            python3 - "$wr" <<'PY_WR'
+import re, sys, pathlib
+p = pathlib.Path(sys.argv[1])
+txt = p.read_text(encoding="utf-8", errors="ignore")
+orig = txt
+def repl_block(m):
+    blk = m.group(0)
+    if ("Serpantinum Settings" in blk or "org\\.quickshell" in blk or "org.quickshell" in blk):
+        blk = re.sub(r'(\bbackground-effect\s*\{\s*)blur\s+false(\s*\})', r'\1xray false\2', blk)
+    return blk
+txt = re.sub(r'window-rule\s*\{(?:[^{}]|\{[^{}]*\})*\}', repl_block, txt, flags=re.S)
+if txt != orig:
+    p.write_text(txt, encoding="utf-8")
+PY_WR
+        fi
+    done
 
     local hypr_conf="$HOME/.config/hypr/hyprland.conf"
     if [ -f "$hypr_conf" ] && ! grep -Fq 'hypr-mode-switcher' "$hypr_conf" 2>/dev/null; then
@@ -759,6 +805,14 @@ KDL_MSW
 layerrule = blur, match:namespace ^(hypr-mode-switcher|caelestia-drawers)$
 layerrule = ignorealpha 0.05, match:namespace ^(hypr-mode-switcher|caelestia-drawers)$
 HYPR_RULES
+    fi
+    if [ -f "$hypr_conf" ] && ! grep -Fq 'qs-bar' "$hypr_conf" 2>/dev/null; then
+        cat >> "$hypr_conf" <<'HYPR_QSBAR'
+
+# Kanekira Serpantinum top/side bar native blur
+layerrule = blur, match:namespace ^qs-bar$
+layerrule = ignorealpha 0.05, match:namespace ^qs-bar$
+HYPR_QSBAR
     fi
 
     if [ "$is_update" != "true" ]; then

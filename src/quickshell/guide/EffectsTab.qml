@@ -239,17 +239,22 @@ GuideTab {
                             Repeater {
                                 model: [
                                     { id: "blur", label: "Blur" },
-                                    { id: "liquidGlass", label: "Liquid Glass" }
+                                    { id: "liquid", label: "Liquid Glass" },
+                                    { id: "macos", label: "macOS Blur" }
                                 ]
                                 Rectangle {
                                     required property var modelData
-                                    readonly property bool active: effectsTab.blurStyle === modelData.id
+                                    readonly property bool active: effectsTab.blurStyle === modelData.id || (modelData.id === "macos" && effectsTab.blurStyle === "liquid-native")
                                     height: s(28); width: bsTxt.implicitWidth + s(16); radius: s(8)
                                     color: active ? "#74c7ec" : effectsTab.bChipBg
                                     border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 0
                                     border.color: effectsTab.brutalInk
                                     Text { id: bsTxt; anchors.centerIn: parent; text: modelData.label; color: active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: active }
-                                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: effectsTab.setTheme("blurStyle", modelData.id) }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: effectsTab.setThemeBatch({ "blurBackground": true, "blurStyle": modelData.id })
+                                    }
                                 }
                             }
                         }

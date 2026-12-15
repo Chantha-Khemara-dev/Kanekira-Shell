@@ -20,6 +20,34 @@ PanelWindow {
 
     mask: Region { item: topBarHole; intersection: Intersection.Xor }
 
+    property bool _blurCommitPulse: false
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !content.useBrutalShell && content.calendarPopupStyle !== "solid" && content.calendarPopupStyle !== "minimal" && dashboardWindow.visible && panel.width > 0 && panel.height > 0 && dashboardWindow.animProgress > 0.05
+    Item {
+        id: panelBlurTarget
+        x: Math.round(panel.x + revealShift.x)
+        y: Math.round(panel.y + revealShift.y)
+        width: Math.round(panel.width)
+        height: Math.round(panel.height)
+        enabled: false
+    }
+    property Region nativeBlurRegion: Region {
+        item: dashboardWindow.nativeBlurActive ? panelBlurTarget : null
+        radius: dashboardWindow.cornerRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && dashboardWindow.nativeBlurActive && !dashboardWindow._blurCommitPulse) ? dashboardWindow.nativeBlurRegion : null
+    Timer {
+        id: dashBlurSettleTimer
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (ThemeBackend.niriSession && dashboardWindow.nativeBlurActive) {
+                dashboardWindow._blurCommitPulse = true;
+                Qt.callLater(() => { dashboardWindow._blurCommitPulse = false; });
+            }
+        }
+    }
+    onAnimProgressChanged: if (animProgress >= 0.99 && ThemeBackend.niriSession && nativeBlurActive) dashBlurSettleTimer.restart()
+
     anchors {
         top: true
         bottom: true
@@ -274,6 +302,7 @@ PanelWindow {
         anchors.fill: parent
         opacity: dashboardWindow.floatingReveal ? Math.max(0, Math.min(1, dashboardWindow.animProgress)) : 1.0
         transform: Translate {
+            id: revealShift
             x: dashboardWindow.floatingReveal && dashboardWindow.isSideBar
                 ? (dashboardWindow.barPosition === "right" ? 1 : -1) * dashboardWindow.s(10) * (1 - dashboardWindow.animProgress)
                 : 0

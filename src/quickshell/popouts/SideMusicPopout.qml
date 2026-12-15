@@ -23,6 +23,13 @@ PanelWindow {
         item: (sideMusicPopout.isVisible || menuContainer.animProgress > 0.001) ? menuContainer : null
     }
 
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !sideMusicPopout.brutalUi && menuContainer.opacity > 0.05 && menuContainer.width > 0 && menuContainer.height > 0
+    property Region nativeBlurRegion: Region {
+        item: sideMusicPopout.nativeBlurActive ? menuContainer : null
+        radius: sideMusicPopout.cornerRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && sideMusicPopout.nativeBlurActive) ? sideMusicPopout.nativeBlurRegion : null
+
     anchors {
         top: true
         bottom: true

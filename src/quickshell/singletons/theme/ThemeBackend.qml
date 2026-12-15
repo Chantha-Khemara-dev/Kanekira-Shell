@@ -26,15 +26,113 @@ Item {
     property string liquidGlassStyle: "soft"
     property bool liquidGlassMerge: true
     property bool liquidGlassBarDockMerge: true
+    // macOS Native Compositor Blur preset: "sonoma" | "tahoe" | "smoke" | "mist"
+    property string macosBlurStyle: "sonoma"
     property bool gameModeOverride: false
     onGameModeOverrideChanged: root.syncElementOpacity()
     readonly property bool safeMode: (Quickshell.env("SERPANTINUM_SAFE_MODE") || "") === "1"
     readonly property bool hyprlandSession: (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "") !== ""
+    readonly property bool niriSession: (Quickshell.env("NIRI_SOCKET") || "") !== ""
     readonly property real liquidGlassOpacity: 0.1
     readonly property bool glassActive: !safeMode && !gameModeOverride && blurBackground && elementOpacity < 0.999
-    // liquid-native keeps the liquid visual preset but delegates the actual
-    // backdrop to the compositor, so it stays aligned while windows move.
+    // "macos" (and legacy alias "liquid-native") delegates actual backdrop blur
+    // straight to the Wayland compositor (Niri BackgroundEffect.blurRegion /
+    // Hyprland layerrule), blurring through all apps, widgets, and live videos
+    // with ZERO extra WallpaperBlur/LiquidGlass FBO RAM.
+    readonly property bool macosBlur: !safeMode && !gameModeOverride && blurBackground && (blurStyle === "macos" || blurStyle === "liquid-native")
     readonly property bool liquidGlass: !safeMode && !gameModeOverride && blurBackground && blurStyle === "liquid"
+
+    // ── Calibrated macOS Native Blur palette (4 presets × Dark/Light) ──
+    readonly property color macosSurfaceColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1.0, 1.0, 1.0, 0.28);
+            if (macosBlurStyle === "smoke") return Qt.rgba(232/255, 236/255, 245/255, 0.68);
+            if (macosBlurStyle === "mist")  return Qt.rgba(250/255, 252/255, 255/255, 0.44);
+            return Qt.rgba(246/255, 248/255, 255/255, 0.52); // sonoma
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(25/255, 28/255, 40/255, 0.18);
+        if (macosBlurStyle === "smoke") return Qt.rgba(12/255, 13/255, 19/255, 0.58);
+        if (macosBlurStyle === "mist")  return Qt.rgba(42/255, 46/255, 62/255, 0.34);
+        return Qt.rgba(22/255, 24/255, 34/255, 0.42); // sonoma
+    }
+    readonly property color macosBorderColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.82);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.54);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.78);
+            return Qt.rgba(1, 1, 1, 0.68);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.36);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.14);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.30);
+        return Qt.rgba(1, 1, 1, 0.22);
+    }
+    readonly property color macosTopSheenColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.50);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.30);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.48);
+            return Qt.rgba(1, 1, 1, 0.38);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.24);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.08);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.22);
+        return Qt.rgba(1, 1, 1, 0.14);
+    }
+    readonly property color macosMidSheenColor: {
+        if (isLight) {
+            if (macosBlurStyle === "mist") return Qt.rgba(1, 1, 1, 0.18);
+            return Qt.rgba(1, 1, 1, 0.08);
+        }
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.09);
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.04);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.01);
+        return Qt.rgba(1, 1, 1, 0.03);
+    }
+    readonly property color macosBottomSheenColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.18);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.20);
+            return Qt.rgba(1, 1, 1, 0.12);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.11);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.03);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.12);
+        return Qt.rgba(1, 1, 1, 0.06);
+    }
+    readonly property color macosTopEdgeColor: {
+        if (isLight) {
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.40);
+            return Qt.rgba(1, 1, 1, 0.85);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.44);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.12);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.36);
+        return Qt.rgba(1, 1, 1, 0.24);
+    }
+    readonly property color macosChipColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.36);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.50);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.48);
+            return Qt.rgba(1, 1, 1, 0.44);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.12);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.07);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.14);
+        return Qt.rgba(1, 1, 1, 0.10);
+    }
+    readonly property color macosChipBorderColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.72);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.44);
+            return Qt.rgba(1, 1, 1, 0.58);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.26);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.10);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.22);
+        return Qt.rgba(1, 1, 1, 0.16);
+    }
     // Count of active per-widget Liquid Glass surfaces (wLiquid) backed by
     // a live video wallpaper. WallpaperEngine keeps its frame-grab timer
     // running while this is > 0 so those widgets follow the live wallpaper
@@ -543,13 +641,16 @@ Item {
         const themeConfig = Config.getSetting("theme", {});
         const pct = themeConfig.elementOpacity !== undefined ? Number(themeConfig.elementOpacity) : 100;
         root.blurBackground = themeConfig.blurBackground !== undefined ? Boolean(themeConfig.blurBackground) : false;
-        root.blurStyle = (themeConfig.blurStyle === "liquid" || themeConfig.blurStyle === "liquid-native") ? themeConfig.blurStyle : "blur";
+        const rawStyle = String(themeConfig.blurStyle || "blur");
+        root.blurStyle = (rawStyle === "liquid" || rawStyle === "macos" || rawStyle === "liquid-native") ? rawStyle : "blur";
         root.liquidGlassStyle = (themeConfig.liquidGlassStyle === "crystal" || themeConfig.liquidGlassStyle === "prism") ? themeConfig.liquidGlassStyle : "soft";
         root.liquidGlassMerge = themeConfig.liquidGlassMerge !== undefined ? Boolean(themeConfig.liquidGlassMerge) : true;
         root.liquidGlassBarDockMerge = themeConfig.liquidGlassBarDockMerge !== undefined ? Boolean(themeConfig.liquidGlassBarDockMerge) : true;
+        const rawMacos = String(themeConfig.macosBlurStyle || "sonoma");
+        root.macosBlurStyle = (rawMacos === "tahoe" || rawMacos === "smoke" || rawMacos === "mist") ? rawMacos : "sonoma";
 
         const userAlpha = isNaN(pct) ? 1.0 : Math.max(0, Math.min(1.0, pct / 100.0));
-        root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : userAlpha;
+        root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : (root.macosBlur ? 0.0 : userAlpha);
     }
 
     function syncFontSettings() {

@@ -27,6 +27,13 @@ PanelWindow {
         item: (osdWindow.isVisible || osdContainer.animProgress > 0.001) ? osdContainer : null
     }
 
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !osdWindow.brutalUi && osdContainer.opacity > 0.05 && osdBox.width > 0 && osdBox.height > 0
+    property Region nativeBlurRegion: Region {
+        item: osdWindow.nativeBlurActive ? osdBox : null
+        radius: osdWindow.cornerRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && osdWindow.nativeBlurActive) ? osdWindow.nativeBlurRegion : null
+
     anchors {
         top: true
         bottom: true

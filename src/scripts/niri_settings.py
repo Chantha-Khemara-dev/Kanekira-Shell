@@ -419,7 +419,7 @@ def render_kdl(cfg):
         "    default-column-width { fixed 1160; }",
         "    default-window-height { fixed 740; }",
         "    background-effect {",
-        "        blur false",
+        "        xray false",
         "    }",
         "}",
         "",

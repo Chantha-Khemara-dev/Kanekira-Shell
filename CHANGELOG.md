@@ -1,3 +1,10 @@
+### 2.5.8
+
+- feat(theme): add zero-RAM **macOS Native Blur** mode (`blurStyle: "macos"`, backward-compatible with `"liquid-native"`) with 4 selectable presets in Settings -> Theme: **Sonoma** (balanced frosted), **Tahoe** (ultra-clear specular), **Smoke** (deep velvety dark), and **Mist** (VisionOS diffused frost) — all calibrated for both Dark & Light modes
+- feat(compositor): wire Wayland `BackgroundEffect.blurRegion` (Niri `xray false` + `passes 4, offset 5.0`) and Hyprland `layerrule = blur` across TopBar/SideBar (`qs-bar`), Dock, Desktop Widgets, Dashboard, SystemPanel, SidebarLeft, QuickActions Floating drawer, Settings window, Launcher, Clipboard, DesktopMenu, DockAppMenu, OSD, TrayMenu, SideMusic, AirPodsPopup, and NotificationPopups — blurring real app windows, underlying widgets, and live video wallpapers directly in the compositor with zero WallpaperBlur/LiquidGlass FBO RAM
+- feat(ui): add lightweight zero-FBO `MacosGlassSurface` (calibrated tint, 1px specular rim, top catchlight sheen) and macOS chip styling in `GlassFill` & `IconButton`, plus slide-tracking blur targets (`panelTranslateX`/`Y`) so sliding panels never leave phantom blur edges
+- fix(install): auto-deploy Niri `xray false` layer/window rules and Hyprland `qs-bar` blur rule on `kanekira-update`
+
 ### 2.5.7
 
 - perf(popups): replace heavy per-button `GlassFill` `LiquidGlass` shaders & `glassTexture` double-render mipmap FBOs with zero-FBO glossy glass chips so opening Dashboard/Calendar, Desktop right-click menu, Launcher, Clipboard, Settings, and Dock menu is instantaneous with zero freeze

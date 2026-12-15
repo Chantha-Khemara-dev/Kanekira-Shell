@@ -32,7 +32,7 @@ Item {
         ? root.textColor
         : (root.brutalUi
             ? ((0.2126 * brutalBgColor.r + 0.7152 * brutalBgColor.g + 0.0722 * brutalBgColor.b) > 0.55 ? "#141417" : "#fff8f0")
-            : ((ThemeBackend.liquidGlass && (0.2126 * textColor.r + 0.7152 * textColor.g + 0.0722 * textColor.b) < 0.5) ? ThemeBackend.text : textColor))
+            : (((ThemeBackend.liquidGlass || (ThemeBackend.macosBlur && !ThemeBackend.isLight)) && (0.2126 * textColor.r + 0.7152 * textColor.g + 0.0722 * textColor.b) < 0.5) ? ThemeBackend.text : textColor))
 
     property int brutalCfgRev: 0
 
@@ -168,8 +168,8 @@ Item {
             border.color: root.brutalUi ? root.brutalBorderColor : "transparent"
             color: root.brutalUi
                 ? root.brutalBgColor
-                : (ThemeBackend.liquidGlass ? "transparent" : (!root.visuallyEnabled ? root.accentColor : (btnMa.pressed ? Qt.darker(root.accentColor, 1.12) : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.accentColor, 1.12) : root.accentColor))))
-            opacity: (root.visuallyEnabled ? 1.0 : 0.5) * root.bgOpacity
+                : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : (!root.visuallyEnabled ? root.accentColor : (btnMa.pressed ? Qt.darker(root.accentColor, 1.12) : (root.isHoveredOrHighlighted ? ThemeBackend.stepSurface(root.accentColor, 1.12) : root.accentColor))))
+            opacity: (root.visuallyEnabled ? 1.0 : 0.5) * ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? 1.0 : root.bgOpacity)
 
             Behavior on color { ColorAnimation { duration: 150 } }
             Behavior on opacity { NumberAnimation { duration: 150 } }
@@ -177,7 +177,7 @@ Item {
             GlassFill {
                 id: glass
                 anchors.fill: parent
-                allowed: !root.brutalUi && parent.opacity > 0.005
+                allowed: !root.brutalUi && (ThemeBackend.liquidGlass || ThemeBackend.macosBlur || parent.opacity > 0.005)
                 shadow: root.glassShadow
                 press: btnMa.pressed ? 1 : (root.isHoveredOrHighlighted ? 0.25 : 0)
                 pulse: Math.min(1, root.flashOpacity * 2.5)

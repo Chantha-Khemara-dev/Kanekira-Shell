@@ -1264,14 +1264,15 @@ Item {
                                     model: [
                                         { id: "off", label: "Off" },
                                         { id: "blur", label: "Blur" },
-                                        { id: "liquid", label: "Liquid" }
+                                        { id: "liquid", label: "Liquid" },
+                                        { id: "macos", label: "macOS" }
                                     ]
                                     Rectangle {
                                         required property var modelData
                                         readonly property bool active: modelData.id === "off"
                                             ? !root.styleBlur
-                                            : (root.styleBlur && root.styleBlurType === modelData.id)
-                                        width: (parent.width - s(10)) / 3
+                                            : (root.styleBlur && (root.styleBlurType === modelData.id || (modelData.id === "macos" && root.styleBlurType === "liquid-native")))
+                                        width: (parent.width - s(15)) / 4
                                         height: s(32)
                                         radius: s(8)
                                         color: active ? ThemeBackend.peach : Qt.rgba(1, 1, 1, 0.07)

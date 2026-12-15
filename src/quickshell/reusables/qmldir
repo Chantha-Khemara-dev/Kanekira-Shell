@@ -37,6 +37,7 @@ WallpaperLayerProvider 1.0 display/WallpaperLayerProvider.qml
 LiquidGlass 1.0 display/LiquidGlass.qml
 AttachedSurface 1.0 display/AttachedSurface.qml
 GlassFill 1.0 display/GlassFill.qml
+MacosGlassSurface 1.0 display/MacosGlassSurface.qml
 OceanSurfaceDecor 1.0 display/OceanSurfaceDecor.qml
 MaterialDigitGrid 1.0 display/MaterialDigitGrid.qml
 GlassLens 1.0 display/GlassLens.qml

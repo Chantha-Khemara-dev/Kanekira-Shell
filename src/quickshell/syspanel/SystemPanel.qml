@@ -468,7 +468,7 @@ Item {
     Rectangle {
         id: sidebarPanel
         anchors.fill: parent
-        color: root.isBrutal ? ThemeBackend.brutalCream : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity)))
+        color: root.isBrutal ? ThemeBackend.brutalCream : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity)))
         radius: Math.min(ThemeBackend.borderRadius > 0 ? Math.max(ThemeBackend.borderRadius, root.s(18)) : root.s(18), root.s(28))
         // The panel floats with an edge gap, so round every corner.
         topLeftRadius: radius

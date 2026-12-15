@@ -40,6 +40,17 @@ PanelWindow {
         item: (desktopMenuWindow.isVisible || menuContainer.animProgress > 0.001) ? maskTarget : null
     }
 
+    Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && desktopMenuWindow.popupBlurEnabled && desktopMenuWindow.visible && menuContainer.opacity > 0.05
+    property Region nativeBlurRegion: Region {
+        Region { item: desktopMenuWindow.nativeBlurActive && !desktopMenuWindow.isWidgetMode ? iconButtonsBox : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }
+        Region { item: desktopMenuWindow.nativeBlurActive && !desktopMenuWindow.isWidgetMode ? clickButtonsBox : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }
+        Region { item: desktopMenuWindow.nativeBlurActive && !desktopMenuWindow.isWidgetMode ? quickAppsBox : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }
+        Region { item: desktopMenuWindow.nativeBlurActive && !desktopMenuWindow.isWidgetMode ? settingsBox : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }
+        Region { item: desktopMenuWindow.nativeBlurActive && desktopMenuWindow.isWidgetMode ? widgetMenuCard : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && desktopMenuWindow.nativeBlurActive) ? desktopMenuWindow.nativeBlurRegion : null
+
     anchors {
         top: true
         bottom: true
@@ -97,12 +108,12 @@ PanelWindow {
         if (isBrutal) return brutalCream;
         if (popupStyle === "solid") return Qt.alpha(menuBackgroundColor, 0.97);
         if (popupStyle === "soft") return Qt.alpha(menuBackgroundColor, 0.74);
-        return ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity));
+        return (ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(menuBackgroundColor, Math.max(0.72, ThemeBackend.elementOpacity));
     }
     property color popupBorderColor: isBrutal
         ? brutalInk
         : Qt.alpha(ThemeBackend.text, popupStyle === "solid" ? 0.18 : (popupStyle === "soft" ? 0.15 : 0.10))
-    property int popupBorderWidth: isBrutal ? brutalBorder : 1
+    property int popupBorderWidth: isBrutal ? brutalBorder : ((ThemeBackend.macosBlur && popupStyle === "glass") ? 0 : 1)
     property bool popupBlurEnabled: !isBrutal && popupStyle !== "solid"
 
     Connections {
@@ -427,7 +438,7 @@ PanelWindow {
                         id: iconButtonsBox
                         Layout.preferredWidth: desktopMenuWindow.menuWidth
                         Layout.preferredHeight: iconRow.implicitHeight + (desktopMenuWindow.isBrutal ? desktopMenuWindow.s(12) : desktopMenuWindow.s(8))
-                        color: (!desktopMenuWindow.isBrutal && desktopMenuWindow.popupStyle !== "solid" && ThemeBackend.liquidGlass)
+                        color: (!desktopMenuWindow.isBrutal && desktopMenuWindow.popupStyle !== "solid" && (ThemeBackend.liquidGlass || ThemeBackend.macosBlur))
                             ? "transparent"
                             : desktopMenuWindow.popupSectionColor
                         radius: desktopMenuWindow.cornerRadius

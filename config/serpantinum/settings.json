@@ -60,6 +60,7 @@
     "liquidGlassStyle": "soft",
     "liquidGlassMerge": true,
     "liquidGlassBarDockMerge": true,
+    "macosBlurStyle": "sonoma",
     "activePreset": "Matugen",
     "matugen": true,
     "mode": "dark",

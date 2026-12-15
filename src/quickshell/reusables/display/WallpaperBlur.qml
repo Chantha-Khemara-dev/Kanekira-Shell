@@ -206,6 +206,10 @@ Item {
     // cards, so it is disabled while brutalUi is on. Unchanged otherwise.
     readonly property bool brutalUi: ThemeBackend.brutalUi
     readonly property bool active: !root.brutalUi && !root.hostLiquidForced && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && (alwaysOn || liquidOverride === 1 || ThemeBackend.liquidGlass) && width > 0 && height > 0 && hostScreen !== null && (hostWindow ? hostWindow.visible : true)
+    // Native compositor macOS blur: zero FBOs, zero shaders, zero wallpaper textures.
+    // Actual backdrop blur is provided by the Wayland compositor (Niri/Hyprland);
+    // MacosGlassSurface paints only the calibrated tint + 1px specular rim + sheen.
+    readonly property bool macosActive: !root.brutalUi && !root.hostLiquidForced && completed && surfaceEnabled && !inheritedGlassOff && parentVisible && !root.liquid && !root.hideVisual && root.field === null && ThemeBackend.macosBlur && width > 0 && height > 0 && (hostWindow ? hostWindow.visible : true)
 
     readonly property var engine: snapshotMode ? null : (Wallpaper.engines[screenName] || null)
     // Snapshot surfaces (redactor stage, lock screen, notifications) used to
@@ -983,6 +987,16 @@ Item {
                 }
             }
         }
+    }
+
+    MacosGlassSurface {
+        anchors.fill: parent
+        visible: root.macosActive
+        radius: root.radius
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
     }
 
     HoverHandler {

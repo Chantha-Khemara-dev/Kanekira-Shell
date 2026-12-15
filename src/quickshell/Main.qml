@@ -285,6 +285,44 @@ PanelWindow {
         intersection: masterWindow.isCurrentDraggable ? Intersection.Combine : Intersection.Xor
     }
 
+    property bool _blurCommitPulse: false
+    readonly property var _activeItem: widgetStack.currentItem
+    readonly property real _slideX: (_activeItem && _activeItem.panelTranslateX !== undefined) ? Number(_activeItem.panelTranslateX) : 0
+    readonly property real _slideY: (_activeItem && _activeItem.panelTranslateY !== undefined) ? Number(_activeItem.panelTranslateY) : 0
+    readonly property real _itemAlpha: (_activeItem && _activeItem.introContent !== undefined) ? Number(_activeItem.introContent) : 1.0
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && masterWindow.isVisible && masterWindow.currentActive !== "hidden" && masterWindow.currentActive !== "" && masterWindow.currentActive !== "wallpaper" && animContainer.width > 0 && animContainer.height > 0 && _itemAlpha > 0.05
+    readonly property real nativeBlurRadius: masterWindow.currentActive === "system"
+        ? Math.min(Math.max(ThemeBackend.borderRadius, Scaler.s(18)), Scaler.s(28))
+        : ThemeBackend.clampedBorderRadius
+    Item {
+        id: masterBlurTarget
+        readonly property real rawX: animContainer.x + masterWindow._slideX
+        readonly property real rawY: animContainer.y + masterWindow._slideY
+        x: Math.max(0, Math.round(rawX))
+        y: Math.max(0, Math.round(rawY))
+        width: Math.max(0, Math.round(Math.min(masterWindow.width, rawX + animContainer.width) - x))
+        height: Math.max(0, Math.round(Math.min(masterWindow.height, rawY + animContainer.height) - y))
+        enabled: false
+    }
+    property Region nativeBlurRegion: Region {
+        item: masterWindow.nativeBlurActive ? masterBlurTarget : null
+        radius: masterWindow.nativeBlurRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && masterWindow.nativeBlurActive && !masterWindow._blurCommitPulse) ? masterWindow.nativeBlurRegion : null
+    Timer {
+        id: masterBlurSettleTimer
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (ThemeBackend.niriSession && masterWindow.nativeBlurActive) {
+                masterWindow._blurCommitPulse = true;
+                Qt.callLater(() => { masterWindow._blurCommitPulse = false; });
+            }
+        }
+    }
+    on_SlideXChanged: if (Math.abs(_slideX) < 0.5 && ThemeBackend.niriSession && nativeBlurActive) masterBlurSettleTimer.restart()
+    on_SlideYChanged: if (Math.abs(_slideY) < 0.5 && ThemeBackend.niriSession && nativeBlurActive) masterBlurSettleTimer.restart()
+
     property var rawBarSettings: (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar) ? Config.rawSettings.bar : ({})
     property string barPosition: (rawBarSettings && rawBarSettings.position !== undefined) ? rawBarSettings.position : "top"
     property bool barAutohide: (rawBarSettings && rawBarSettings.autohide !== undefined) ? Boolean(rawBarSettings.autohide) : false
@@ -521,6 +559,7 @@ PanelWindow {
 
     onCurrentActiveChanged: {
         reportWidgetState();
+        if (ThemeBackend.niriSession && nativeBlurActive) masterBlurSettleTimer.restart();
         if (currentActive === "hidden") cacheEvictTimer.restart();
         else cacheEvictTimer.stop();
         if (rawBarSettings && rawBarSettings.engine === "iris" && rawBarSettings.enabled !== false) {

@@ -94,7 +94,7 @@ Rectangle {
     }
 
     radius: ThemeBackend.borderRadius
-    color: root.liquidMerged || isGrouped || pillGlass.active ? "transparent" : (isSolid ? (distinctPills ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), root.barOpacity) : "transparent") : Qt.alpha(ThemeBackend.base, root.barOpacity))
+    color: root.liquidMerged || isGrouped || pillGlass.active || (ThemeBackend.macosBlur && ownBlur.macosActive) ? "transparent" : (isSolid ? (distinctPills ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), root.barOpacity) : "transparent") : Qt.alpha(ThemeBackend.base, root.barOpacity))
     clip: true
 
     WallpaperBlur {

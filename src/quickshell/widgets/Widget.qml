@@ -48,7 +48,15 @@ PanelWindow {
     readonly property int liquidOverride: root.hasLiquidOverride ? (root.liquidEnabled ? 1 : 0) : -1
     readonly property bool liquidForcedOn: root.hasLiquidOverride && root.liquidEnabled
     property bool faceHasCardPlate: false
+    property bool faceHasNativeBlurPlate: false
     readonly property bool useUnifiedLiquid: !ThemeBackend.brutalUi && (root.liquidForcedOn || (root.liquidEnabled && root.faceHasCardPlate))
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && !root.isRedacting && root.visible && (root.faceHasNativeBlurPlate || root.glassBgVisible) && !root.hasLiquidOverride
+    readonly property real macosBlurRadius: {
+        if (root.isCircularFace) return Math.min(contentContainer.width, contentContainer.height) * 0.5;
+        if (faceLoader.item && faceLoader.item.cardRadius !== undefined) return Number(faceLoader.item.cardRadius);
+        if (root.cornerRadiusExplicit) return root.wCornerRadius;
+        return ThemeBackend.clampedBorderRadius;
+    }
     readonly property bool coveredByBackdrop: root.useUnifiedLiquid && !!root.liquidBackdrop && root.liquidBackdrop.isCovered(root.wId)
     readonly property bool isCircularFace: (root.wType === "clock" && root.wVariant === "analog") || root.wVariant === "round"
     readonly property real liquidRadius: root.isCircularFace
@@ -95,7 +103,7 @@ PanelWindow {
         const raw = root.customProps ? root.customProps.wOutline : undefined
         return raw === true || raw === 1 || raw === "1" || raw === "true"
     }
-    readonly property bool outlineOverlayVisible: !root.useUnifiedLiquid && root.outlineOn
+    readonly property bool outlineOverlayVisible: !root.useUnifiedLiquid && !ThemeBackend.macosBlur && root.outlineOn
         && (root.glassBgVisible || root.wOutlineExplicit)
 
     // Keep auraMargin constant at 10 whenever the unified desktop backdrop can
@@ -274,6 +282,12 @@ PanelWindow {
         item: root.isSelected ? auraContainer : contentContainer
     }
 
+    property Region nativeBlurRegion: Region {
+        item: root.nativeBlurActive ? contentContainer : null
+        radius: root.macosBlurRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && root.nativeBlurActive) ? root.nativeBlurRegion : null
+
     Component.onCompleted: {
         Qt.callLater(() => {
             root.initialized = true;
@@ -434,7 +448,7 @@ PanelWindow {
                 radius: parent.radius
                 color: {
                     if (!root.glassBgVisible) return "transparent";
-                    if (root.sharedPlateOn) return Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity);
+                    if (root.sharedPlateOn) return ThemeBackend.macosBlur ? "transparent" : Qt.alpha(ThemeBackend.surface0, ThemeBackend.elementOpacity);
                     let c = ThemeBackend.base;
                     if (root.wGlassEnabled) {
                         let alpha = Math.max(0.16, 0.55 * (1.0 - (root.wGlass / 100) * 0.8));
@@ -473,6 +487,7 @@ PanelWindow {
 
                 onLoaded: {
                     root.faceHasCardPlate = Boolean(item && (item.hostLiquidForced !== undefined || item.wantsSharedPlate === true));
+                    root.faceHasNativeBlurPlate = Boolean(item && (item.hostLiquidForced !== undefined || item.wantsSharedPlate === true || item.cardRadius !== undefined));
                     if (item) {
                         try {
                             item.visible = true;

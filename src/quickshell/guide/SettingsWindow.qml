@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Window
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
 import "../"
 
 FloatingWindow {
@@ -30,8 +31,15 @@ FloatingWindow {
     implicitWidth: 1500
     implicitHeight: 900
     minimumSize: Qt.size(760, 520)
-    color: settingsWin.isBrutal ? settingsWin.brutalCream : ThemeBackend.crust
+    color: settingsWin.isBrutal ? settingsWin.brutalCream : (ThemeBackend.macosBlur ? "transparent" : ThemeBackend.crust)
     visible: false
+
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !settingsWin.isBrutal && settingsWin.visible
+    property Region nativeBlurRegion: Region {
+        item: settingsWin.nativeBlurActive ? guidePopup : null
+        radius: ThemeBackend.clampedBorderRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && settingsWin.nativeBlurActive) ? settingsWin.nativeBlurRegion : null
 
     property string lastTab: ""
     property real windowX: 0

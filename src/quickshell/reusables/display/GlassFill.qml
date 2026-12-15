@@ -34,6 +34,7 @@ Item {
     readonly property int inheritedGlassLiquidOverride: glassOverrideOwner ? glassOverrideOwner.glassLiquidOverride : -1
     readonly property bool inheritedGlassOff: liquidOverride < 0 && inheritedGlassLiquidOverride === 0
     readonly property bool liquidOn: liquidOverride >= 0 ? liquidOverride === 1 : (!inheritedGlassOff && ThemeBackend.liquidGlass)
+    readonly property bool macosOn: liquidOverride !== 0 && !inheritedGlassOff && ThemeBackend.macosBlur && !liquidOn
     property bool forceOpaque: false
     property bool followBackdropHover: true
     property int nestLevel: 0
@@ -42,7 +43,10 @@ Item {
     property Item backdropOverride: null
 
     readonly property bool brutalUi: ThemeBackend.brutalUi
-    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && width > 0 && height > 0
+    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && (root.liquidOn || root.macosOn) && width > 0 && height > 0
+
+    // Legacy compatibility no-op (GlassFill is zero-FBO / reactive).
+    function refresh(force) {}
 
     function findGlassOverrideOwner() {
         let e = root.parent;
@@ -88,9 +92,19 @@ Item {
     }
     readonly property real rimAlpha: Math.min(0.55, (0.14 + root.rim * 0.22 + root.energy * 0.18) * (1.0 - 0.25 * root.nest))
 
+    readonly property color macosFillColor: {
+        const c = ThemeBackend.macosChipColor;
+        const boost = root.energy * (ThemeBackend.isLight ? 0.16 : 0.10);
+        return Qt.rgba(c.r, c.g, c.b, Math.min(0.85, c.a + boost));
+    }
+    readonly property color macosRimColor: {
+        const c = ThemeBackend.macosChipBorderColor;
+        const boost = root.energy * 0.18;
+        return Qt.rgba(c.r, c.g, c.b, Math.min(0.95, c.a + boost));
+    }
+
     // Zero-FBO, zero-shader glossy glass surface layered directly over the
-    // enclosing panel's real Liquid Glass backdrop (eliminates per-button
-    // ShaderEffects, glassTexture double-render FBOs, and per-frame mapFromItem).
+    // enclosing panel's Liquid Glass or macOS Native Blur backdrop.
     Rectangle {
         anchors.fill: parent
         visible: root.active
@@ -98,9 +112,11 @@ Item {
         topRightRadius: root.topRightRadius
         bottomLeftRadius: root.bottomLeftRadius
         bottomRightRadius: root.bottomRightRadius
-        color: Qt.rgba(root.tintColor.r, root.tintColor.g, root.tintColor.b, root.baseTintAlpha)
+        color: root.macosOn
+            ? root.macosFillColor
+            : Qt.rgba(root.tintColor.r, root.tintColor.g, root.tintColor.b, root.baseTintAlpha)
         border.width: 1
-        border.color: Qt.rgba(1, 1, 1, root.rimAlpha)
+        border.color: root.macosOn ? root.macosRimColor : Qt.rgba(1, 1, 1, root.rimAlpha)
         clip: true
 
         Rectangle {
@@ -110,10 +126,25 @@ Item {
             bottomLeftRadius: parent.bottomLeftRadius
             bottomRightRadius: parent.bottomRightRadius
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Math.min(0.32, 0.13 + root.rim * 0.10 + root.energy * 0.10)) }
-                GradientStop { position: 0.38; color: Qt.rgba(1, 1, 1, Math.min(0.12, 0.03 + root.energy * 0.04)) }
-                GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, 0.03) }
-                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Math.min(0.16, 0.06 + root.rim * 0.06)) }
+                GradientStop {
+                    position: 0.0
+                    color: root.macosOn
+                        ? Qt.rgba(1, 1, 1, Math.min(0.45, ThemeBackend.macosTopSheenColor.a * 0.65 + root.energy * 0.10))
+                        : Qt.rgba(1, 1, 1, Math.min(0.32, 0.13 + root.rim * 0.10 + root.energy * 0.10))
+                }
+                GradientStop {
+                    position: 0.38
+                    color: root.macosOn
+                        ? Qt.rgba(1, 1, 1, Math.min(0.18, ThemeBackend.macosMidSheenColor.a * 0.6 + root.energy * 0.04))
+                        : Qt.rgba(1, 1, 1, Math.min(0.12, 0.03 + root.energy * 0.04))
+                }
+                GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, root.macosOn ? 0.01 : 0.03) }
+                GradientStop {
+                    position: 1.0
+                    color: root.macosOn
+                        ? Qt.rgba(1, 1, 1, Math.min(0.20, ThemeBackend.macosBottomSheenColor.a * 0.7))
+                        : Qt.rgba(1, 1, 1, Math.min(0.16, 0.06 + root.rim * 0.06))
+                }
             }
         }
     }

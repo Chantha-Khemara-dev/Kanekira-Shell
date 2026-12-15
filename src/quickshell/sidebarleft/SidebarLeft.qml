@@ -30,6 +30,37 @@ PanelWindow {
     WlrLayershell.keyboardFocus: isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
+    property bool _blurCommitPulse: false
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !root.isBrutal && root.visible && panel.width > 0 && panel.height > 0 && root.introContent > 0.05
+    Item {
+        id: panelBlurTarget
+        readonly property real rawX: panel.x + root.panelTranslateX
+        readonly property real rawY: panel.y + root.panelTranslateY
+        x: Math.max(0, Math.round(rawX))
+        y: Math.max(0, Math.round(rawY))
+        width: Math.max(0, Math.round(Math.min(root.width, rawX + panel.width) - x))
+        height: Math.max(0, Math.round(Math.min(root.height, rawY + panel.height) - y))
+        enabled: false
+    }
+    property Region nativeBlurRegion: Region {
+        item: root.nativeBlurActive ? panelBlurTarget : null
+        radius: panel.radius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && root.nativeBlurActive && !root._blurCommitPulse) ? root.nativeBlurRegion : null
+
+    function commitNativeBlur() {
+        if (ThemeBackend.niriSession && root.nativeBlurActive) {
+            root._blurCommitPulse = true;
+            Qt.callLater(() => { root._blurCommitPulse = false; });
+        }
+    }
+    Timer {
+        id: sidebarBlurSettleTimer
+        interval: 60
+        repeat: false
+        onTriggered: root.commitNativeBlur()
+    }
+
     anchors {
         top: true
         bottom: true
@@ -284,6 +315,7 @@ PanelWindow {
         }
         if (tabBarGlass.active) tabBarGlass.refresh(true);
         if (contentGlass.active) contentGlass.refresh(true);
+        sidebarBlurSettleTimer.restart();
     }
 
     // Failsafe: if the intro sequence is interrupted (hot-reload, rapid
@@ -434,7 +466,7 @@ PanelWindow {
         bottomLeftRadius: radius
         topRightRadius: radius
         bottomRightRadius: radius
-        color: root.isBrutal ? ThemeBackend.brutalCream : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity)))
+        color: root.isBrutal ? ThemeBackend.brutalCream : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, Math.max(0.75, ThemeBackend.elementOpacity)))
         border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0 // no hard line along the edge (standard)
         border.color: ThemeBackend.brutalInk
         clip: true

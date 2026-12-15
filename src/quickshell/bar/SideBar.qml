@@ -624,13 +624,13 @@ Item {
             visible: metrics.v && (barWindow ? !barWindow.positionChanging : true) && height > 0 && (!contentWrapper.isSolid || contentWrapper.distinctPills)
             onYChanged: barPillPublishTimer.restart()
             onHeightChanged: barPillPublishTimer.restart()
-            onVisibleChanged: barPillPublishTimer.restart()
+            onVisibleChanged: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
             opacity: visible ? 1.0 : 0.0
 
             readonly property string pillFieldKey: "sidebar-grp:" + index
             readonly property bool liquidMerged: !(barWindow && barWindow.isStagePreview) && SurfaceField.isMerged(barSurface.screenName, pillFieldKey)
 
-            color: (groupBgRect.liquidMerged || groupGlass.active || (ThemeBackend.liquidGlass && groupBlur.active)) ? "transparent" : ((contentWrapper.isSolid && contentWrapper.distinctPills)
+            color: (groupBgRect.liquidMerged || groupGlass.active || (ThemeBackend.liquidGlass && groupBlur.active) || (ThemeBackend.macosBlur && groupBlur.macosActive)) ? "transparent" : ((contentWrapper.isSolid && contentWrapper.distinctPills)
                 ? Qt.alpha(Qt.darker(ThemeBackend.surface0, 1.15), (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0)
                 : Qt.alpha(ThemeBackend.base, (barWindow && barWindow.barOpacity !== undefined) ? barWindow.barOpacity : 1.0))
             radius: contentWrapper.cornerRadius
@@ -698,8 +698,13 @@ Item {
             suppressAnimation: contentWrapper.suppressAnimation
             layoutAnimationsEnabled: contentWrapper.layoutAnimationsEnabled
 
+            onVisibleChanged: {
+                barPillPublishTimer.restart();
+                barBlurSyncTimer.restart();
+            }
             Component.onCompleted: {
                 contentWrapper.registerModuleInstance(modelData, barMod);
+                barBlurSyncTimer.restart();
             }
         }
     }
@@ -830,20 +835,52 @@ Item {
         onTriggered: contentWrapper.publishModularBarPills()
     }
 
-    onLayoutStateChanged: barPillPublishTimer.restart()
-    onGroupRevChanged: barPillPublishTimer.restart()
-    onIsSolidChanged: barPillPublishTimer.restart()
-    onIsFillChanged: barPillPublishTimer.restart()
-    onVisibleChanged: barPillPublishTimer.restart()
-    Component.onCompleted: barPillPublishTimer.restart()
+    property var nativeBlurItems: []
+
+    function syncNativeBlurItems() {
+        const out = [];
+        if (contentWrapper.visible && barWindow && barWindow.visible && !barWindow.positionChanging) {
+            if (contentWrapper.isSolid || contentWrapper.isFill) {
+                if (solidBackground.visible && solidBackground.width > 0 && solidBackground.height > 0) {
+                    out.push(solidBackground);
+                }
+            } else {
+                for (let i = 0; i < groupBgRepeater.count; i++) {
+                    const g = groupBgRepeater.itemAt(i);
+                    if (g && g.visible && g.width > 0 && g.height > 0) out.push(g);
+                }
+                for (let i = 0; i < moduleRepeater.count; i++) {
+                    const m = moduleRepeater.itemAt(i);
+                    if (m && m.visible && !m.isGrouped && m.width > 0 && m.height > 0) out.push(m);
+                }
+            }
+        }
+        contentWrapper.nativeBlurItems = out;
+    }
+
+    Timer {
+        id: barBlurSyncTimer
+        interval: 40
+        repeat: false
+        onTriggered: contentWrapper.syncNativeBlurItems()
+    }
+
+    onLayoutStateChanged: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
+    onGroupRevChanged: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
+    onModulesRevChanged: barBlurSyncTimer.restart()
+    onIsSolidChanged: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
+    onIsFillChanged: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
+    onVisibleChanged: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
+    Component.onCompleted: { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
     Component.onDestruction: _clearModularBarPills()
 
     Connections {
         target: ThemeBackend
         function onLiquidGlassChanged() { barPillPublishTimer.restart(); }
+        function onMacosBlurChanged() { barBlurSyncTimer.restart(); }
         function onLiquidGlassMergeChanged() { barPillPublishTimer.restart(); }
         function onLiquidGlassBarDockMergeChanged() { barPillPublishTimer.restart(); }
-        function onBrutalUiChanged() { barPillPublishTimer.restart(); }
-        function onBorderRadiusChanged() { barPillPublishTimer.restart(); }
+        function onBrutalUiChanged() { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
+        function onBorderRadiusChanged() { barPillPublishTimer.restart(); barBlurSyncTimer.restart(); }
     }
 }
