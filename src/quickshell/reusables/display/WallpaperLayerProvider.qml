@@ -9,7 +9,7 @@ Item {
     property var hostScreen: null
     property bool active: true
     // When false on a live video wallpaper, keep the last frame warm in GPU
-    // memory without decoding 10 video frames/sec while all popups are closed.
+    // memory without decoding live video frames while hidden.
     property bool followLiveUpdates: true
 
     readonly property bool isWallpaperLayerProvider: true
@@ -20,7 +20,9 @@ Item {
     readonly property bool transitioning: engine ? (engine.transitionProgress > 0.0 && engine.transitionProgress < 1.0) : false
     readonly property bool needsOldLayer: engine !== null && (transitioning || engine.isPreloading || engine.transitionProgress < 1.0)
     readonly property int incomingSlot: engine ? engine.activeLayer : 0
-    readonly property bool liveVideo: engine ? (incomingSlot === 0 ? engine.liveVideoPlayingA === true : engine.liveVideoPlayingB === true) : false
+    readonly property bool liveVideoA: engine ? (engine.liveVideoPlayingA === true) : false
+    readonly property bool liveVideoB: engine ? (engine.liveVideoPlayingB === true) : false
+    readonly property bool liveVideo: incomingSlot === 0 ? liveVideoA : liveVideoB
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
     readonly property real texDiv: liveVideo ? 4 : (effCrystal ? 1 : (liquid ? 2 : 4))
@@ -68,29 +70,151 @@ Item {
         onFileChanged: provider.revision++
     }
 
-    readonly property string rawNewSource: layerSource(incomingSlot)
-    readonly property string newSource: (!liveVideo || followLiveUpdates) ? rawNewSource : _frozenNewSource
-    property string _frozenNewSource: ""
-    onRawNewSourceChanged: {
-        if (!liveVideo || followLiveUpdates || _frozenNewSource === "" || (_frozenNewSource.startsWith("itemgrabber:") && !rawNewSource.startsWith("itemgrabber:"))) {
-            _frozenNewSource = rawNewSource;
+    readonly property bool keepA: incomingSlot === 0 || needsOldLayer
+    readonly property bool keepB: incomingSlot === 1 || needsOldLayer
+
+    readonly property string rawSourceA: keepA ? layerSource(0) : ""
+    readonly property string rawSourceB: keepB ? layerSource(1) : ""
+    property string _frozenA: ""
+    property string _frozenB: ""
+    readonly property string sourceA: (!liveVideoA || followLiveUpdates) ? rawSourceA : _frozenA
+    readonly property string sourceB: (!liveVideoB || followLiveUpdates) ? rawSourceB : _frozenB
+
+    onRawSourceAChanged: {
+        if (!liveVideoA || followLiveUpdates || _frozenA === "" || rawSourceA === "" || (_frozenA.startsWith("itemgrabber:") && !rawSourceA.startsWith("itemgrabber:"))) {
+            _frozenA = rawSourceA;
+        }
+    }
+    onRawSourceBChanged: {
+        if (!liveVideoB || followLiveUpdates || _frozenB === "" || rawSourceB === "" || (_frozenB.startsWith("itemgrabber:") && !rawSourceB.startsWith("itemgrabber:"))) {
+            _frozenB = rawSourceB;
         }
     }
     onFollowLiveUpdatesChanged: {
         if (followLiveUpdates) {
-            _frozenNewSource = rawNewSource;
+            _frozenA = rawSourceA;
+            _frozenB = rawSourceB;
             if (layerLoader.item) layerLoader.item.snapLiveNow();
         }
     }
-    readonly property string oldSource: needsOldLayer ? layerSource(incomingSlot === 0 ? 1 : 0) : ""
 
-    readonly property Item oldLayer: layerLoader.item ? layerLoader.item.oldLayer : null
-    readonly property Item newLayer: layerLoader.item ? layerLoader.item.newLayer : null
-    readonly property bool ready: !live || (layerLoader.item !== null && layerLoader.item.newReady)
+    readonly property Item newLayer: layerLoader.item ? (incomingSlot === 0 ? layerLoader.item.slotA : layerLoader.item.slotB) : null
+    readonly property Item oldLayer: layerLoader.item ? (incomingSlot === 0 ? layerLoader.item.slotB : layerLoader.item.slotA) : null
+    readonly property bool ready: {
+        if (!live) return true;
+        if (!layerLoader.item) return false;
+        const newR = incomingSlot === 0 ? layerLoader.item.readyA : layerLoader.item.readyB;
+        const oldR = incomingSlot === 0 ? layerLoader.item.readyB : layerLoader.item.readyA;
+        return newR || (needsOldLayer && oldR);
+    }
 
     visible: false
     width: 0
     height: 0
+
+    // Persistent A/B slot layer component: outgoing wallpaper stays in its own
+    // GPU FBO during transition (zero re-decode!), incoming loads cleanly off-thread.
+    component SlotLayer: Item {
+        id: slotRoot
+        property bool activeSlot: false
+        property bool keepLayer: false
+        property bool isLiveVideo: false
+        property string wantedSource: ""
+        property string shownSource: wantedSource
+        property string _pendingSource: ""
+        readonly property bool ready: mainImg.status === Image.Ready && shownSource !== ""
+
+        width: provider.screenWidth
+        height: provider.screenHeight
+        visible: false
+        layer.enabled: keepLayer
+        layer.textureSize: provider.textureSize
+        layer.smooth: true
+
+        function snapLiveNow() {
+            if (wantedSource !== "" && wantedSource !== shownSource) {
+                shownSource = wantedSource;
+                _pendingSource = "";
+            }
+        }
+
+        onKeepLayerChanged: {
+            if (!keepLayer) {
+                shownSource = "";
+                _pendingSource = "";
+            } else if (wantedSource !== "" && shownSource === "") {
+                if (provider.needsOldLayer && activeSlot) {
+                    _pendingSource = wantedSource;
+                } else {
+                    shownSource = wantedSource;
+                }
+            }
+        }
+
+        onWantedSourceChanged: {
+            if (wantedSource === "") {
+                if (!keepLayer) shownSource = "";
+                _pendingSource = "";
+            } else if (wantedSource.startsWith("itemgrabber:")) {
+                // Already decoded in RAM by grabToImage(); avoid duplicate preload load.
+                shownSource = wantedSource;
+                _pendingSource = "";
+            } else if (shownSource === "" || mainImg.status === Image.Error) {
+                // During a wallpaper transition, decode the incoming new wallpaper
+                // asynchronously in preloadImg so the main thread never stalls;
+                // on initial frame 0 (no old layer), load synchronously so glass
+                // appears instantaneously.
+                if (provider.needsOldLayer && activeSlot) {
+                    _pendingSource = wantedSource;
+                } else {
+                    shownSource = wantedSource;
+                    _pendingSource = "";
+                }
+            } else if (wantedSource !== shownSource) {
+                _pendingSource = wantedSource;
+            }
+        }
+
+        Image {
+            id: mainImg
+            anchors.fill: parent
+            source: slotRoot.keepLayer ? slotRoot.shownSource : ""
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: false
+            cache: !slotRoot.isLiveVideo
+            smooth: true
+            sourceSize: String(source).startsWith("itemgrabber:") ? undefined : provider.textureSize
+            onStatusChanged: {
+                if (status === Image.Error && slotRoot.wantedSource !== "" && slotRoot.wantedSource !== slotRoot.shownSource) {
+                    slotRoot.shownSource = slotRoot.wantedSource;
+                }
+                provider.textureReady();
+            }
+        }
+        Image {
+            id: preloadImg
+            anchors.fill: parent
+            visible: false
+            source: slotRoot._pendingSource
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            cache: !slotRoot.isLiveVideo
+            smooth: true
+            sourceSize: String(source).startsWith("itemgrabber:") ? undefined : provider.textureSize
+            function promoteIfReady() {
+                if (status === Image.Ready && slotRoot._pendingSource !== "") {
+                    const readySrc = slotRoot._pendingSource;
+                    slotRoot.shownSource = readySrc;
+                    slotRoot._pendingSource = "";
+                }
+            }
+            onStatusChanged: {
+                if (status === Image.Ready) Qt.callLater(promoteIfReady);
+                provider.textureReady();
+            }
+            Component.onCompleted: if (status === Image.Ready) Qt.callLater(promoteIfReady)
+        }
+    }
 
     Loader {
         id: layerLoader
@@ -98,141 +222,30 @@ Item {
         onLoaded: provider.textureReady()
         sourceComponent: Component {
             Item {
-                property alias oldLayer: oldLayerItem
-                property alias newLayer: newLayerItem
-                readonly property bool newReady: newLayerItem.ready
+                property alias slotA: layerSlotA
+                property alias slotB: layerSlotB
+                readonly property bool readyA: layerSlotA.ready
+                readonly property bool readyB: layerSlotB.ready
 
                 function snapLiveNow() {
-                    if (provider.newSource !== "" && provider.newSource !== newLayerItem.shownSource) {
-                        newLayerItem.shownSource = provider.newSource;
-                    }
+                    if (provider.incomingSlot === 0) layerSlotA.snapLiveNow();
+                    else layerSlotB.snapLiveNow();
                 }
 
-                Item {
-                    id: oldLayerItem
-                    width: provider.screenWidth
-                    height: provider.screenHeight
-                    visible: false
-                    layer.enabled: provider.needsOldLayer
-                    layer.textureSize: provider.textureSize
-                    layer.smooth: true
-
-                    property string shownSource: provider.needsOldLayer ? provider.oldSource : ""
-                    property string _pendingSource: ""
-                    readonly property string wantedSource: provider.needsOldLayer ? provider.oldSource : ""
-                    onWantedSourceChanged: {
-                        if (wantedSource === "") {
-                            shownSource = "";
-                            _pendingSource = "";
-                        } else if (shownSource === "") {
-                            shownSource = wantedSource;
-                            _pendingSource = "";
-                        } else if (wantedSource !== shownSource) {
-                            _pendingSource = wantedSource;
-                        }
-                    }
-
-                    Image {
-                        anchors.fill: parent
-                        source: provider.needsOldLayer ? oldLayerItem.shownSource : ""
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: false
-                        cache: !provider.liveVideo
-                        smooth: true
-                        sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : provider.textureSize
-                        onStatusChanged: {
-                            if (status === Image.Error && oldLayerItem.wantedSource !== "" && oldLayerItem.wantedSource !== oldLayerItem.shownSource) {
-                                oldLayerItem.shownSource = oldLayerItem.wantedSource;
-                            }
-                            provider.textureReady();
-                        }
-                    }
-                    Image {
-                        anchors.fill: parent
-                        visible: false
-                        source: oldLayerItem._pendingSource
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: !provider.liveVideo
-                        smooth: true
-                        sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : provider.textureSize
-                        function promoteIfReady() {
-                            if (status === Image.Ready && oldLayerItem._pendingSource !== "") {
-                                const readySrc = oldLayerItem._pendingSource;
-                                oldLayerItem.shownSource = readySrc;
-                                oldLayerItem._pendingSource = "";
-                            }
-                        }
-                        onStatusChanged: {
-                            if (status === Image.Ready) Qt.callLater(promoteIfReady);
-                            provider.textureReady();
-                        }
-                        Component.onCompleted: if (status === Image.Ready) Qt.callLater(promoteIfReady)
-                    }
+                SlotLayer {
+                    id: layerSlotA
+                    activeSlot: provider.incomingSlot === 0
+                    keepLayer: provider.keepA
+                    isLiveVideo: provider.liveVideoA
+                    wantedSource: provider.sourceA
                 }
 
-                Item {
-                    id: newLayerItem
-                    width: provider.screenWidth
-                    height: provider.screenHeight
-                    visible: false
-                    layer.enabled: true
-                    layer.textureSize: provider.textureSize
-                    layer.smooth: true
-
-                    property string shownSource: provider.newSource
-                    property string _pendingSource: ""
-                    readonly property string wantedSource: provider.newSource
-                    readonly property bool ready: newMainImg.status === Image.Ready && shownSource !== ""
-                    onWantedSourceChanged: {
-                        if (wantedSource === "") {
-                            _pendingSource = "";
-                        } else if (shownSource === "" || newMainImg.status === Image.Error) {
-                            shownSource = wantedSource;
-                            _pendingSource = "";
-                        } else if (wantedSource !== shownSource) {
-                            _pendingSource = wantedSource;
-                        }
-                    }
-
-                    Image {
-                        id: newMainImg
-                        anchors.fill: parent
-                        source: newLayerItem.shownSource
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: false
-                        cache: !provider.liveVideo
-                        smooth: true
-                        sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : provider.textureSize
-                        onStatusChanged: {
-                            if (status === Image.Error && newLayerItem.wantedSource !== "" && newLayerItem.wantedSource !== newLayerItem.shownSource) {
-                                newLayerItem.shownSource = newLayerItem.wantedSource;
-                            }
-                            provider.textureReady();
-                        }
-                    }
-                    Image {
-                        anchors.fill: parent
-                        visible: false
-                        source: newLayerItem._pendingSource
-                        fillMode: Image.PreserveAspectCrop
-                        asynchronous: true
-                        cache: !provider.liveVideo
-                        smooth: true
-                        sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : provider.textureSize
-                        function promoteIfReady() {
-                            if (status === Image.Ready && newLayerItem._pendingSource !== "") {
-                                const readySrc = newLayerItem._pendingSource;
-                                newLayerItem.shownSource = readySrc;
-                                newLayerItem._pendingSource = "";
-                            }
-                        }
-                        onStatusChanged: {
-                            if (status === Image.Ready) Qt.callLater(promoteIfReady);
-                            provider.textureReady();
-                        }
-                        Component.onCompleted: if (status === Image.Ready) Qt.callLater(promoteIfReady)
-                    }
+                SlotLayer {
+                    id: layerSlotB
+                    activeSlot: provider.incomingSlot === 1
+                    keepLayer: provider.keepB
+                    isLiveVideo: provider.liveVideoB
+                    wantedSource: provider.sourceB
                 }
             }
         }

@@ -402,10 +402,12 @@ ShellRoot {
                 onPathAChanged: {
                     liveFrameUrlA = "";
                     _liveGrabResultA = null;
+                    layerFrameUrlA = "";
                 }
                 onPathBChanged: {
                     liveFrameUrlB = "";
                     _liveGrabResultB = null;
+                    layerFrameUrlB = "";
                 }
 
                 // The redactor stage no longer asks for a boosted live grab:
@@ -418,11 +420,11 @@ ShellRoot {
                 property bool livePaused: false
                 property double _lastDiskPublishA: 0
                 property double _lastDiskPublishB: 0
-                readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
+                readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && !barWindow.transitionBusy && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
                 // Keep the last grabbed in-RAM frame alive when pausing for a
-                // covering/fullscreen app so bar/dock/popup Liquid Glass stays
-                // uninterrupted with zero texture reload; only release grab RAM
-                // when Liquid Glass itself is disabled or brutalUi turns on.
+                // covering/fullscreen app or mid-transition so bar/dock/popup
+                // Liquid Glass stays uninterrupted with zero texture reload;
+                // only release grab RAM when Liquid Glass itself is disabled.
                 readonly property bool keepLiveGrabAlive: !ThemeBackend.brutalUi && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
                 onKeepLiveGrabAliveChanged: {
                     if (!keepLiveGrabAlive) {
@@ -434,7 +436,7 @@ ShellRoot {
                 }
 
                 function grabLiveFrame() {
-                    if (barWindow.width <= 0 || barWindow.height <= 0) return;
+                    if (barWindow.width <= 0 || barWindow.height <= 0 || barWindow.transitionBusy) return;
                     const gw = Math.max(1, Math.round(barWindow.width / barWindow.grabDivisor));
                     const gh = Math.max(1, Math.round(barWindow.height / barWindow.grabDivisor));
                     if (barWindow.liveVideoPlayingA && (!barWindow._grabbingA || Date.now() - barWindow._grabStartA > 1000) && videoLoaderA.item) {
@@ -452,7 +454,7 @@ ShellRoot {
                                     barWindow._lastDiskPublishA = now;
                                     barWindow.publishLayerFrameA(result);
                                 }
-                                if (now - barWindow._lastGcAt > 15000) {
+                                if (!barWindow.transitionBusy && now - barWindow._lastGcAt > 12000) {
                                     barWindow._lastGcAt = now;
                                     gc();
                                 }
@@ -473,7 +475,7 @@ ShellRoot {
                                     barWindow._lastDiskPublishB = now;
                                     barWindow.publishLayerFrameB(result);
                                 }
-                                if (now - barWindow._lastGcAt > 15000) {
+                                if (!barWindow.transitionBusy && now - barWindow._lastGcAt > 12000) {
                                     barWindow._lastGcAt = now;
                                     gc();
                                 }
@@ -482,10 +484,11 @@ ShellRoot {
                     }
                 }
 
-                // 150ms keeps live glass tracking without stalling the GUI/render thread.
+                // 200ms keeps live glass smoothly tracking video while cutting
+                // grabToImage GPU readbacks and QQuickItemGrabResult churn.
                 Timer {
                     id: liveFrameGrabTimer
-                    interval: 150
+                    interval: 200
                     repeat: true
                     running: barWindow.grabLiveFrames
                     onTriggered: barWindow.grabLiveFrame()
@@ -493,9 +496,10 @@ ShellRoot {
 
                 property int activeDuration: 1000
                 property var pendingChange: null
+                property var _pendingPostSwitch: null
                 property bool capturingFrame: false
                 property bool frozenActive: false
-                readonly property bool transitionBusy: transitionAnim.running || videoWarmUpTimer.running || capturingFrame
+                readonly property bool transitionBusy: transitionAnim.running || videoWarmUpTimer.running || imgWarmUpTimer.running || capturingFrame
                 property real transitionProgress: 1.0
                 property bool isPreloading: false
                 property int activeTransitionType: 0
@@ -603,6 +607,47 @@ ShellRoot {
                     interval: 250
                     repeat: false
                     onTriggered: barWindow.triggerTransition()
+                }
+
+                // Safety cap while waiting for an incoming static wallpaper
+                // Image to finish async decoding before starting transitionAnim.
+                Timer {
+                    id: imgWarmUpTimer
+                    interval: 320
+                    repeat: false
+                    onTriggered: barWindow.triggerTransition()
+                }
+
+                // Runs heavy disk copies, lockscreen/awww sync, Matugen theme
+                // regeneration, and video poster extraction AFTER the smooth
+                // transition animation completes so nothing stalls mid-wipe.
+                Timer {
+                    id: postSwitchTimer
+                    interval: 40
+                    repeat: false
+                    onTriggered: barWindow.flushPostSwitch()
+                }
+
+                function flushPostSwitch() {
+                    const job = barWindow._pendingPostSwitch;
+                    barWindow._pendingPostSwitch = null;
+                    if (!job) return;
+                    Quickshell.execDetached(["bash", "-c",
+                        "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$3\" && printf '%s' \"$4\" > \"${3}_name\" && cp -f \"$2\" \"$5\"" +
+                        " && if [ \"$9\" != 1 ]; then cp -f \"$2\" \"$6\" && cp -f \"$2\" \"$7\"; fi" +
+                        " && ( HIST=\"$8\"; if [ -f \"$HIST\" ]; then grep -v -F -x -- \"$4\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\\n' \"$4\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\\n' \"$4\" > \"$HIST\"; fi )" +
+                        " && if [ -n \"${NIRI_SOCKET:-}\" ] && pgrep -x awww-daemon >/dev/null 2>&1 && command -v awww >/dev/null 2>&1; then if [ \"$9\" != 1 ]; then awww img --transition-type none \"$2\" >/dev/null 2>&1 || true; fi; fi" +
+                        " && python3 -c 'import json,os,sys; p=os.path.expanduser(\"~/.config/serpantinum/win11-config.json\"); wp=sys.argv[1]; d=json.load(open(p)); d.setdefault(\"background\",{})[\"wallpaperPath\"]=wp; wb=d.setdefault(\"waffles\",{}).setdefault(\"background\",{}); wb[\"useMainWallpaper\"]=True; wb[\"wallpaperPath\"]=wp; open(p,\"w\").write(json.dumps(d,indent=2,ensure_ascii=False))' \"$2\" 2>/dev/null || true" +
+                        " && (\"$HOME/.local/bin/sync-lockscreen-wallpaper.py\" --once >/dev/null 2>&1 || true)",
+                        "_", job.wpCopyDir, job.cleanPath, job.wpStatePath, job.origName, job.dest, job.snapshotPath, job.monSnapshotPath, job.histFile, job.vid ? "1" : "0"
+                    ]);
+                    if (job.vid) {
+                        videoSnapshotProcess.targetPath = job.cleanPath;
+                        videoSnapshotProcess.running = false;
+                        videoSnapshotProcess.running = true;
+                    } else if (typeof Matugen !== "undefined" && typeof Matugen.generate === "function") {
+                        Matugen.generate(job.cleanPath);
+                    }
                 }
 
                 Process {
@@ -729,6 +774,7 @@ ShellRoot {
 
                 function triggerTransition() {
                     videoWarmUpTimer.stop();
+                    imgWarmUpTimer.stop();
                     barWindow.isPreloading = false;
                     transitionAnim.restart();
                 }
@@ -748,12 +794,19 @@ ShellRoot {
                 function completeTransition() {
                     barWindow.clearOutgoingLayer();
                     barWindow.frozenActive = false;
+                    if (barWindow._pendingPostSwitch) {
+                        postSwitchTimer.restart();
+                    }
+                    if (barWindow.grabLiveFrames) {
+                        Qt.callLater(barWindow.grabLiveFrame);
+                    }
                 }
 
                 function applyFrozenFrame() {
                     captureWait.stop();
                     transitionAnim.stop();
                     videoWarmUpTimer.stop();
+                    imgWarmUpTimer.stop();
                     barWindow.capturingFrame = false;
                     barWindow.frozenActive = true;
                     let next = barWindow.pendingChange;
@@ -813,6 +866,7 @@ ShellRoot {
 
                     transitionAnim.stop();
                     videoWarmUpTimer.stop();
+                    imgWarmUpTimer.stop();
                     barWindow.transitionProgress = 0.0;
                     barWindow.isPreloading = true;
 
@@ -823,8 +877,10 @@ ShellRoot {
                         if (vid) {
                             barWindow.playA();
                             videoWarmUpTimer.restart();
-                        } else {
+                        } else if (imgA.status === Image.Ready && String(imgA.source) === ("file://" + cleanPath)) {
                             barWindow.triggerTransition();
+                        } else {
+                            imgWarmUpTimer.restart();
                         }
                     } else {
                         barWindow.pathB = cleanPath;
@@ -833,8 +889,10 @@ ShellRoot {
                         if (vid) {
                             barWindow.playB();
                             videoWarmUpTimer.restart();
-                        } else {
+                        } else if (imgB.status === Image.Ready && String(imgB.source) === ("file://" + cleanPath)) {
                             barWindow.triggerTransition();
+                        } else {
+                            imgWarmUpTimer.restart();
                         }
                     }
 
@@ -915,27 +973,24 @@ ShellRoot {
                     let vid = barWindow.isVideo(cleanPath);
                     let snapshotPath = barWindow.wpSnapshotPath;
                     let monSnapshotPath = barWindow.wpMonitorSnapshotPath;
-                    Quickshell.execDetached(["bash", "-c",
-                        "mkdir -p \"$1\" && printf '%s' \"$2\" > \"$3\" && printf '%s' \"$4\" > \"${3}_name\" && cp -f \"$2\" \"$5\"" +
-                        " && if [ \"$9\" != 1 ]; then cp -f \"$2\" \"$6\" && cp -f \"$2\" \"$7\"; fi" +
-                        " && ( HIST=\"$8\"; if [ -f \"$HIST\" ]; then grep -v -F -x -- \"$4\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\\n' \"$4\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\\n' \"$4\" > \"$HIST\"; fi )" +
-                        " && if [ -n \"${NIRI_SOCKET:-}\" ] && pgrep -x awww-daemon >/dev/null 2>&1 && command -v awww >/dev/null 2>&1; then if [ \"$9\" != 1 ]; then awww img --transition-type none \"$2\" >/dev/null 2>&1 || true; fi; fi" +
-                        " && python3 -c 'import json,os,sys; p=os.path.expanduser(\"~/.config/serpantinum/win11-config.json\"); wp=sys.argv[1]; d=json.load(open(p)); d.setdefault(\"background\",{})[\"wallpaperPath\"]=wp; wb=d.setdefault(\"waffles\",{}).setdefault(\"background\",{}); wb[\"useMainWallpaper\"]=True; wb[\"wallpaperPath\"]=wp; open(p,\"w\").write(json.dumps(d,indent=2,ensure_ascii=False))' \"$2\" 2>/dev/null || true" +
-                        " && (\"$HOME/.local/bin/sync-lockscreen-wallpaper.py\" --once >/dev/null 2>&1 || true)",
-                        "_", wpCopyDir, cleanPath, wpStatePath, origName, dest, snapshotPath, monSnapshotPath, histFile, vid ? "1" : "0"
-                    ]);
-
-                    if (vid) {
-                        videoSnapshotProcess.targetPath = cleanPath;
-                        videoSnapshotProcess.running = false;
-                        videoSnapshotProcess.running = true;
-                    } else {
-                        if (typeof Matugen !== "undefined" && typeof Matugen.generate === "function") {
-                            Matugen.generate(cleanPath);
-                        }
-                    }
+                    postSwitchTimer.stop();
+                    barWindow._pendingPostSwitch = {
+                        wpCopyDir: wpCopyDir,
+                        cleanPath: cleanPath,
+                        wpStatePath: wpStatePath,
+                        origName: origName,
+                        dest: dest,
+                        snapshotPath: snapshotPath,
+                        monSnapshotPath: monSnapshotPath,
+                        histFile: histFile,
+                        vid: vid
+                    };
 
                     barWindow._loadNew(cleanPath, true);
+                    // If no transition was queued (e.g. same wallpaper or instant), flush now.
+                    if (!barWindow.transitionBusy && barWindow._pendingPostSwitch) {
+                        postSwitchTimer.restart();
+                    }
                 }
 
                 function handleDrop(drop) {
@@ -1143,9 +1198,14 @@ ShellRoot {
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             visible: barWindow.pathA !== ""
-                            cache: false
+                            cache: !barWindow.isVideoA
                             sourceSize.width: Math.ceil((parent.width > 0 ? parent.width : Screen.width) * (Screen.devicePixelRatio || 1))
                             sourceSize.height: Math.ceil((parent.height > 0 ? parent.height : Screen.height) * (Screen.devicePixelRatio || 1))
+                            onStatusChanged: {
+                                if (barWindow.isPreloading && layerA.isIncoming && !barWindow.isVideoA && (status === Image.Ready || status === Image.Error)) {
+                                    barWindow.triggerTransition();
+                                }
+                            }
                         }
 
                         Timer {
@@ -1221,9 +1281,14 @@ ShellRoot {
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                             visible: barWindow.pathB !== ""
-                            cache: false
+                            cache: !barWindow.isVideoB
                             sourceSize.width: Math.ceil((parent.width > 0 ? parent.width : Screen.width) * (Screen.devicePixelRatio || 1))
                             sourceSize.height: Math.ceil((parent.height > 0 ? parent.height : Screen.height) * (Screen.devicePixelRatio || 1))
+                            onStatusChanged: {
+                                if (barWindow.isPreloading && layerB.isIncoming && !barWindow.isVideoB && (status === Image.Ready || status === Image.Error)) {
+                                    barWindow.triggerTransition();
+                                }
+                            }
                         }
 
                         Timer {

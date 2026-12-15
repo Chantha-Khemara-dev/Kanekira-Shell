@@ -6,6 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import "../reusables"
+import "../reusables/display"
 import "../"
 
 Variants {
@@ -419,41 +420,53 @@ Variants {
             property bool isDataReady: fastPollerLoaded
             Timer { interval: 400; running: true; onTriggered: barWindowRoot.isDataReady = true }
 
+            WallpaperLayerProvider {
+                id: barWallpaperProvider
+                hostScreen: barWindowRoot.screen
+                active: ThemeBackend.liquidGlass && !ThemeBackend.brutalUi
+                followLiveUpdates: barWindowRoot.visible && !barWindowRoot.shouldHideForRedact && !barWindowRoot.isFullscreenActive
+            }
+
             readonly property Item snapshotItem: isVertical ? verticalLoader : horizontalLoader
 
-            Loader {
-                id: verticalLoader
+            Item {
                 anchors.fill: parent
-                active: barWindowRoot.isVertical
-                sourceComponent: Component {
-                    SideBar {
-                        id: verticalWrapper
-                        barWindow: barWindowRoot
-                        property real hideOffsetX: {
-                            if (!barWindowRoot || barWindowRoot.isRevealed) return 0;
-                            let offset = barWindowRoot.barHeight + barWindowRoot.edgePadding + barWindowRoot.s(10);
-                            return barWindowRoot.barPosition === "right" ? offset : -offset;
-                        }
-                        readonly property real shiftX: sideShift.x
-                        transform: Translate {
-                            id: sideShift
-                            x: verticalWrapper.hideOffsetX
-                            Behavior on x {
-                                enabled: !barWindowRoot.positionChanging
-                                NumberAnimation { duration: 340; easing.type: Easing.OutExpo }
+                readonly property Item glassWallpaperProvider: barWallpaperProvider
+
+                Loader {
+                    id: verticalLoader
+                    anchors.fill: parent
+                    active: barWindowRoot.isVertical
+                    sourceComponent: Component {
+                        SideBar {
+                            id: verticalWrapper
+                            barWindow: barWindowRoot
+                            property real hideOffsetX: {
+                                if (!barWindowRoot || barWindowRoot.isRevealed) return 0;
+                                let offset = barWindowRoot.barHeight + barWindowRoot.edgePadding + barWindowRoot.s(10);
+                                return barWindowRoot.barPosition === "right" ? offset : -offset;
+                            }
+                            readonly property real shiftX: sideShift.x
+                            transform: Translate {
+                                id: sideShift
+                                x: verticalWrapper.hideOffsetX
+                                Behavior on x {
+                                    enabled: !barWindowRoot.positionChanging
+                                    NumberAnimation { duration: 340; easing.type: Easing.OutExpo }
+                                }
                             }
                         }
                     }
                 }
-            }
 
-            Loader {
-                id: horizontalLoader
-                anchors.fill: parent
-                active: !barWindowRoot.isVertical
-                sourceComponent: Component {
-                    TopBar {
-                        barWindow: barWindowRoot
+                Loader {
+                    id: horizontalLoader
+                    anchors.fill: parent
+                    active: !barWindowRoot.isVertical
+                    sourceComponent: Component {
+                        TopBar {
+                            barWindow: barWindowRoot
+                        }
                     }
                 }
             }

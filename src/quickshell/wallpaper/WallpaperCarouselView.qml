@@ -259,7 +259,7 @@ Item {
                                             source: cItem.imgSrc
                                             fillMode: Image.PreserveAspectCrop
                                             asynchronous: true
-                                            cache: false
+                                            cache: true
                                             sourceSize.width: 360
                                             sourceSize.height: 220
                                         }
