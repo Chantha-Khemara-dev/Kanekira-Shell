@@ -1,3 +1,9 @@
+### 2.5.7
+
+- perf(popups): replace heavy per-button `GlassFill` `LiquidGlass` shaders & `glassTexture` double-render mipmap FBOs with zero-FBO glossy glass chips so opening Dashboard/Calendar, Desktop right-click menu, Launcher, Clipboard, Settings, and Dock menu is instantaneous with zero freeze
+- perf(popups): keep `WallpaperLayerProvider` warm across `Dashboard`, `DesktopMenu`, `DockAppMenu`, `Launcher`, and `Clipboard`, remove degenerate `Scale` open re-renders on `DesktopMenu`, gate hidden-mode `WallpaperBlur` instances, and replace right-click widget `MultiEffect` aura blur with a zero-FBO halo
+- fix(glass): prevent `rendered.layer.enabled` from colliding with `glassTexture` when `consumers > 0`
+
 ### 2.5.6
 
 - perf(liquid-glass): 6x-12x faster 12-slot unified SDF & bezel gradient via nearest-4 tracking and zero O(N^2) work on non-overlapping pixels

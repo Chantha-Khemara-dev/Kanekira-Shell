@@ -133,7 +133,7 @@ PanelWindow {
     WallpaperLayerProvider {
         id: dockMenuWallpaperProvider
         hostScreen: dockAppMenuWindow.screen
-        active: ThemeBackend.liquidGlass && !dockAppMenuWindow.brutalUi && dockAppMenuWindow.visible
+        active: ThemeBackend.liquidGlass && !dockAppMenuWindow.brutalUi
         followLiveUpdates: dockAppMenuWindow.visible
     }
 

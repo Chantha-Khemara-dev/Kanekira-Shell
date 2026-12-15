@@ -1359,15 +1359,27 @@ PanelWindow {
         onClicked: closeLauncher()
     }
 
-    AttachedSurface {
-        kind: "launcher"
-        visible: container.animProgress > 0.001 && container.width > 0 && container.height > 0
-        opacity: container.opacity
-        rects: [{ x: container.x, y: container.y, w: container.width, h: container.height, r: [bgCard.topLeftRadius, bgCard.topRightRadius, bgCard.bottomRightRadius, bgCard.bottomLeftRadius] }]
-        filletRadius: launcherWindow.isCentered ? 0 : container.dynamicCornerRadius
-        attachTo: launcherWindow.barMatchesLauncher ? ["bar"] : []
-        publishShape: launcherWindow.barMatchesLauncher
-        edges: (launcherWindow.isCentered || launcherWindow.barMatchesLauncher) ? [] : [launcherWindow.attachEdge]
+    WallpaperLayerProvider {
+        id: launcherWallpaperProvider
+        hostScreen: launcherWindow.screen
+        active: ThemeBackend.liquidGlass && !ThemeBackend.brutalUi
+        followLiveUpdates: launcherWindow.visible
+    }
+
+    Item {
+        anchors.fill: parent
+        readonly property Item glassWallpaperProvider: launcherWallpaperProvider
+
+        AttachedSurface {
+            kind: "launcher"
+            visible: container.animProgress > 0.001 && container.width > 0 && container.height > 0
+            opacity: container.opacity
+            rects: [{ x: container.x, y: container.y, w: container.width, h: container.height, r: [bgCard.topLeftRadius, bgCard.topRightRadius, bgCard.bottomRightRadius, bgCard.bottomLeftRadius] }]
+            filletRadius: launcherWindow.isCentered ? 0 : container.dynamicCornerRadius
+            attachTo: launcherWindow.barMatchesLauncher ? ["bar"] : []
+            publishShape: launcherWindow.barMatchesLauncher
+            edges: (launcherWindow.isCentered || launcherWindow.barMatchesLauncher) ? [] : [launcherWindow.attachEdge]
+        }
     }
 
     Item {

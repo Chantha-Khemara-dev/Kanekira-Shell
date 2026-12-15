@@ -562,13 +562,25 @@ PanelWindow {
         onClicked: closeClipboard()
     }
 
-    AttachedSurface {
-        kind: "clipboard"
-        visible: container.animProgress > 0.001 && container.width > 0 && container.height > 0
-        opacity: container.opacity
-        rects: [{ x: container.x, y: container.y, w: container.width, h: container.height, r: [bgCard.topLeftRadius, bgCard.topRightRadius, bgCard.bottomRightRadius, bgCard.bottomLeftRadius] }]
-        filletRadius: container.dynamicCornerRadius
-        edges: [clipboardWindow.attachEdge]
+    WallpaperLayerProvider {
+        id: clipboardWallpaperProvider
+        hostScreen: clipboardWindow.screen
+        active: ThemeBackend.liquidGlass && !ThemeBackend.brutalUi
+        followLiveUpdates: clipboardWindow.visible
+    }
+
+    Item {
+        anchors.fill: parent
+        readonly property Item glassWallpaperProvider: clipboardWallpaperProvider
+
+        AttachedSurface {
+            kind: "clipboard"
+            visible: container.animProgress > 0.001 && container.width > 0 && container.height > 0
+            opacity: container.opacity
+            rects: [{ x: container.x, y: container.y, w: container.width, h: container.height, r: [bgCard.topLeftRadius, bgCard.topRightRadius, bgCard.bottomRightRadius, bgCard.bottomLeftRadius] }]
+            filletRadius: container.dynamicCornerRadius
+            edges: [clipboardWindow.attachEdge]
+        }
     }
 
     Item {
@@ -581,8 +593,8 @@ PanelWindow {
         SpringProgress {
             id: clipboardReveal
             open: clipboardWindow.isVisible
-            openDuration: 520
-            closeDuration: 200
+            openDuration: 240
+            closeDuration: 140
         }
 
         readonly property real animProgress: clipboardReveal.value

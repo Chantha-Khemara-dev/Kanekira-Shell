@@ -1,7 +1,6 @@
 import QtQuick
 import "../../"
 import "../"
-import "glassNesting.js" as Nesting
 
 Item {
     id: root
@@ -21,21 +20,16 @@ Item {
     property real shadow: 0
     property real press: 0
     property real pulse: 0
-    readonly property real pad: shadow > 0 ? 12 : 0
+    readonly property real pad: 0
 
     readonly property bool isGlassFill: true
     property bool allowed: true
     property bool forceClear: false
-    // -1 follows the global liquid-glass theme (default, unchanged);
-    // 0/1 force this surface off/on (per-widget override, see WallpaperBlur).
     property int liquidOverride: -1
     property var widgetHost: null
     readonly property int inheritedLiquidOverride: widgetHost ? widgetHost.liquidOverride : -1
     readonly property int effectiveLiquidOverride: liquidOverride >= 0 ? liquidOverride : inheritedLiquidOverride
     readonly property bool hostLiquidForced: liquidOverride < 0 && inheritedLiquidOverride === 1
-    // Ancestor forcing glass off (Settings window mode: Liquid Glass is
-    // popup-only, see GuidePopup.glassLiquidOverride). Followed only when
-    // this surface has no explicit liquidOverride of its own.
     property Item glassOverrideOwner: null
     readonly property int inheritedGlassLiquidOverride: glassOverrideOwner ? glassOverrideOwner.glassLiquidOverride : -1
     readonly property bool inheritedGlassOff: liquidOverride < 0 && inheritedGlassLiquidOverride === 0
@@ -45,19 +39,10 @@ Item {
     property int nestLevel: 0
     readonly property real nest: Math.min(1, nestLevel * 0.5)
     property Item backdrop: null
-    property Item registeredBackdrop: null
     property Item backdropOverride: null
-    // Ancestor Flickable (or explicit glassScrollY owner): scrolling moves
-    // this surface in its window without changing its own x/y, so the
-    // backdrop sample rect must be recomputed on scroll or the sampled
-    // wallpaper streaks behind the moving surface.
-    property Item scrollOwner: null
 
-    // Neo-Brutalism: glass is fully off in brutalUi mode (clean cream cards
-    // with ink borders/shadows instead of muddy tinted blur). Standard and
-    // liquid-glass behavior are unchanged when brutalUi is false.
     readonly property bool brutalUi: ThemeBackend.brutalUi
-    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && backdrop !== null && backdrop.active && (!backdrop.Window.window || !root.Window.window || backdrop.Window.window === root.Window.window) && width > 0 && height > 0
+    readonly property bool active: !root.brutalUi && allowed && tintColor.a > 0.02 && root.visible && root.liquidOn && width > 0 && height > 0
 
     function findGlassOverrideOwner() {
         let e = root.parent;
@@ -70,310 +55,65 @@ Item {
         return null;
     }
 
-    function findScrollOwner() {
+    function findWidgetHost() {
         let e = root.parent;
         let d = 0;
         while (e && d < 64) {
-            if (e.glassScrollY !== undefined) return e;
-            if (e.flickableDirection !== undefined && e.contentY !== undefined) return e;
+            if (e.isWidgetLiquidHost === true) return e;
             e = e.parent;
             d++;
         }
         return null;
     }
 
-    function findBackdrop() {
-        if (root.backdropOverride) {
-            root.explicitOwner = null;
-            return root.backdropOverride;
-        }
-        let e = root.parent;
-        let d = 0;
-        while (e && d < 48) {
-            if (e.glassBackdropItem !== undefined) {
-                root.explicitOwner = e;
-                return e.glassBackdropItem;
-            }
-            e = e.parent;
-            d++;
-        }
-        root.explicitOwner = null;
-        let fallback = null;
-        let a = root.parent;
-        let depth = 0;
-        while (a && depth < 32) {
-            const kids = a.children;
-            if (kids) {
-                for (let i = 0; i < kids.length; i++) {
-                    if (kids[i] && kids[i].isGlassBackdrop === true) {
-                        if (kids[i].surfaceEnabled !== false) return kids[i];
-                        if (!fallback) fallback = kids[i];
-                    }
-                }
-            }
-            a = a.parent;
-            depth++;
-        }
-        a = root.parent;
-        depth = 0;
-        while (a && depth < 32) {
-            const kids = a.children;
-            if (kids) {
-                for (let i = 0; i < kids.length; i++) {
-                    const sub = kids[i] ? kids[i].children : null;
-                    if (!sub) continue;
-                    for (let j = 0; j < sub.length; j++) {
-                        if (sub[j] && sub[j].isGlassBackdrop === true) {
-                            if (sub[j].surfaceEnabled !== false) return sub[j];
-                            if (!fallback) fallback = sub[j];
-                        }
-                    }
-                }
-            }
-            a = a.parent;
-            depth++;
-        }
-        return fallback;
-    }
-
-    function resolve() {
-        root.backdrop = root.findBackdrop();
-        root.updateNest();
-    }
-
-    function updateNest() {
-        root.nestLevel = Nesting.nestLevel(root, root.backdrop ? root.backdrop.parent : null, false);
-    }
-
-    function register() {
-        unregister();
-        if (root.active && root.backdrop) {
-            root.backdrop.consumers++;
-            root.registeredBackdrop = root.backdrop;
-        }
-    }
-
-    function unregister() {
-        if (root.registeredBackdrop) {
-            root.registeredBackdrop.consumers--;
-            root.registeredBackdrop = null;
-        }
-    }
-
-    property int resolveAttempts: 0
-    property bool completed: false
-    property Item explicitOwner: null
-
-    Connections {
-        target: root.explicitOwner
-        ignoreUnknownSignals: true
-        function onGlassBackdropItemChanged() { root.resolve(); }
-    }
-
-    Timer {
-        interval: root.resolveAttempts < 6 ? 24 : 250
-        repeat: true
-        running: !root.brutalUi && (root.backdrop === null || !root.backdrop.active) && root.allowed && root.liquidOn && root.visible && root.resolveAttempts < 24
-        onTriggered: {
-            root.resolveAttempts++;
-            root.resolve();
-        }
-    }
-
-    onBackdropOverrideChanged: resolve()
-    onVisibleChanged: {
-        if (visible && liquidOn) {
-            resolveAttempts = 0;
-            resolve();
-        }
-    }
-    onActiveChanged: {
-        rectPrimed = false;
-        armed = false;
-        armFrames = 0;
-        if (active) updateNest();
-        register();
-        refresh(true);
-    }
-    onBackdropChanged: {
-        register();
-        refresh(true);
-    }
     onParentChanged: {
-        widgetHost = Nesting.findWidgetLiquidHost(root);
+        widgetHost = findWidgetHost();
         glassOverrideOwner = findGlassOverrideOwner();
-        scrollOwner = findScrollOwner();
-        if (completed) resolve();
     }
-    onAllowedChanged: {
-        if (allowed && backdrop === null && visible && liquidOn) resolve();
-    }
-    onLiquidOverrideChanged: {
-        if (visible && liquidOn) resolve();
-    }
-    onLiquidOnChanged: {
-        if (visible && liquidOn) {
-            resolveAttempts = 0;
-            resolve();
-        }
-    }
+
     Component.onCompleted: {
-        widgetHost = Nesting.findWidgetLiquidHost(root);
+        widgetHost = findWidgetHost();
         glassOverrideOwner = findGlassOverrideOwner();
-        scrollOwner = findScrollOwner();
-        completed = true;
-        if (!root.brutalUi && allowed) resolve();
-    }
-    Component.onDestruction: unregister()
-
-    Connections {
-        target: ThemeBackend
-        function onLiquidGlassChanged() { root.resolve(); }
     }
 
-    property rect sampleRect: Qt.rect(0, 0, 1, 1)
-    property int turns: 0
-    property rect frameRect: Qt.rect(0, 0, 1, 1)
-    property point frameCursor: Qt.point(0, 0)
-
-    property var sig: [0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0]
-
-    function refresh(force) {
-        if (!root.active || !root.backdrop || !glassFrame) return;
-        const bd = root.backdrop;
-        const p0 = bd.mapFromItem(root, 0, 0);
-        const p1 = bd.mapFromItem(root, 1, 0);
-        const p2 = bd.mapFromItem(root, 0, 1);
-        const s = root.sig;
-        if (!force && p0.x === s[0] && p0.y === s[1] && p1.x === s[2] && p1.y === s[3] && p2.x === s[4] && p2.y === s[5]
-                && root.width === s[6] && root.height === s[7] && bd.width === s[8] && bd.height === s[9]
-                && bd.cursorX === s[10] && bd.cursorY === s[11] && root.pad === s[12]) return;
-        s[0] = p0.x; s[1] = p0.y; s[2] = p1.x; s[3] = p1.y; s[4] = p2.x; s[5] = p2.y;
-        s[6] = root.width; s[7] = root.height; s[8] = bd.width; s[9] = bd.height;
-        s[10] = bd.cursorX; s[11] = bd.cursorY; s[12] = root.pad;
-        const bw = Math.max(1, bd.width);
-        const bh = Math.max(1, bd.height);
-        const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x) * 180 / Math.PI;
-        const t = (((-Math.round(angle / 90)) % 4) + 4) % 4;
-        if (t !== root.turns) root.turns = t;
-        const a = bd.mapFromItem(root, -root.pad, -root.pad);
-        const b = bd.mapFromItem(root, root.width + root.pad, root.height + root.pad);
-        root.sampleRect = Qt.rect(a.x / bw, a.y / bh, (b.x - a.x) / bw, (b.y - a.y) / bh);
-        const fa = bd.mapFromItem(glassFrame, 0, 0);
-        const fb = bd.mapFromItem(glassFrame, glassFrame.width, glassFrame.height);
-        root.frameRect = Qt.rect(Math.min(fa.x, fb.x) / bw, Math.min(fa.y, fb.y) / bh, Math.abs(fb.x - fa.x) / bw, Math.abs(fb.y - fa.y) / bh);
-        const c = glassFrame.mapFromItem(bd, bd.cursorX, bd.cursorY);
-        root.frameCursor = Qt.point(c.x, c.y);
+    readonly property real energy: Math.max(0.0, Math.min(1.0, root.press + root.pulse))
+    readonly property real baseTintAlpha: {
+        const raw = root.tintAmount * root.tintStrength * root.tintColor.a;
+        const scaled = root.forceOpaque
+            ? Math.max(0.18, Math.min(0.68, raw * 1.15))
+            : (root.forceClear
+                ? Math.max(0.04, Math.min(0.32, raw * 0.55))
+                : Math.max(0.08, Math.min(0.46, raw * 0.85)));
+        return Math.min(0.76, scaled + root.energy * 0.14);
     }
+    readonly property real rimAlpha: Math.min(0.55, (0.14 + root.rim * 0.22 + root.energy * 0.18) * (1.0 - 0.25 * root.nest))
 
-    Connections {
-        target: root.active ? root.backdrop : null
-        ignoreUnknownSignals: true
-        function onFrameChanged() { root.refresh(); }
-    }
-
-    Connections {
-        target: root.active ? root.scrollOwner : null
-        ignoreUnknownSignals: true
-        function onContentYChanged() { root.refresh(true); }
-        function onContentXChanged() { root.refresh(true); }
-        function onGlassScrollYChanged() { root.refresh(true); }
-    }
-
-    onWidthChanged: refresh()
-    onHeightChanged: refresh()
-    onXChanged: refresh()
-    onYChanged: refresh()
-
-    function cornerRadius(i) {
-        const r = [root.topLeftRadius, root.topRightRadius, root.bottomRightRadius, root.bottomLeftRadius];
-        return r[(i + root.turns) % 4];
-    }
-
-    property real motion: 0
-    property point lastCenter: Qt.point(0, 0)
-    property size lastSize: Qt.size(0, 0)
-    property bool rectPrimed: false
-    property bool armed: false
-    property int armFrames: 0
-
-    FrameAnimation {
-        running: root.active && !root.armed
-        onTriggered: {
-            if (++root.armFrames >= 3) root.armed = true;
-        }
-    }
-
-    function bump(distance) {
-        if (!root.active || !root.armed || distance < 0.05) return;
-        root.motion = Math.min(1, root.motion + distance / 36);
-        if (!motionDecay.running) motionDecay.start();
-    }
-
-    onSampleRectChanged: {
-        if (!root.active) return;
-        const bw = root.backdrop.width;
-        const bh = root.backdrop.height;
-        const cx = (sampleRect.x + sampleRect.width * 0.5) * bw;
-        const cy = (sampleRect.y + sampleRect.height * 0.5) * bh;
-        const sw = sampleRect.width * bw;
-        const sh = sampleRect.height * bh;
-        const d = Math.abs(cx - lastCenter.x) + Math.abs(cy - lastCenter.y) + Math.abs(sw - lastSize.width) * 0.5 + Math.abs(sh - lastSize.height) * 0.5;
-        lastCenter = Qt.point(cx, cy);
-        lastSize = Qt.size(sw, sh);
-        if (!rectPrimed) {
-            rectPrimed = true;
-            return;
-        }
-        bump(Math.min(60, d));
-    }
-
-    FrameAnimation {
-        id: motionDecay
-        onTriggered: {
-            root.motion *= Math.pow(0.91, frameTime / 0.016);
-            if (root.motion < 0.004) {
-                root.motion = 0;
-                stop();
-            }
-        }
-    }
-
-    Loader {
-        id: glassFrame
-        anchors.centerIn: parent
-        width: (root.turns % 2 === 0 ? root.width : root.height) + root.pad * 2
-        height: (root.turns % 2 === 0 ? root.height : root.width) + root.pad * 2
-        rotation: root.turns * 90
+    // Zero-FBO, zero-shader glossy glass surface layered directly over the
+    // enclosing panel's real Liquid Glass backdrop (eliminates per-button
+    // ShaderEffects, glassTexture double-render FBOs, and per-frame mapFromItem).
+    Rectangle {
+        anchors.fill: parent
         visible: root.active
-        active: root.active
-        sourceComponent: Component {
-            LiquidGlass {
-                anchors.fill: parent
-                glassPad: root.pad
-                shadowAmt: root.shadow * (1 - 0.6 * root.nest)
-                nest: root.nest
-                morph: 0
-                dispersion: 0.02
-                clear: root.forceOpaque ? 0 : (root.forceClear ? 1 : 0)
-                unpremul: 1
-                energy: Math.min(1, root.press + root.pulse)
-                motion: root.motion
-                src: root.backdrop ? root.backdrop.texture : null
-                topLeftRadius: root.cornerRadius(0)
-                topRightRadius: root.cornerRadius(1)
-                bottomRightRadius: root.cornerRadius(2)
-                bottomLeftRadius: root.cornerRadius(3)
-                tintColor: root.tintColor
-                tintAmount: root.tintAmount * root.tintStrength * (1 - 0.25 * root.nest)
-                frost: root.nestLevel >= 1 ? Math.max(0.85, root.frost * 0.7) : Math.max(root.frost, 0.85)
-                rim: root.rim * 0.55 * (1 - 0.35 * root.nest)
-                saturation: 1 + (root.saturation - 1) * 0.4 * (1 - root.nest)
-                bezel: Math.max(3, Math.min(12, Math.min(root.width, root.height) * 0.24))
-                thickness: root.thickness >= 0 ? root.thickness : bezel * 0.8
-                sourceRect: root.frameRect
-                cursorPos: root.frameCursor
-                hover: (root.backdrop && root.followBackdropHover) ? root.backdrop.hoverAmount : 0
+        topLeftRadius: root.topLeftRadius
+        topRightRadius: root.topRightRadius
+        bottomLeftRadius: root.bottomLeftRadius
+        bottomRightRadius: root.bottomRightRadius
+        color: Qt.rgba(root.tintColor.r, root.tintColor.g, root.tintColor.b, root.baseTintAlpha)
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, root.rimAlpha)
+        clip: true
+
+        Rectangle {
+            anchors.fill: parent
+            topLeftRadius: parent.topLeftRadius
+            topRightRadius: parent.topRightRadius
+            bottomLeftRadius: parent.bottomLeftRadius
+            bottomRightRadius: parent.bottomRightRadius
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, Math.min(0.32, 0.13 + root.rim * 0.10 + root.energy * 0.10)) }
+                GradientStop { position: 0.38; color: Qt.rgba(1, 1, 1, Math.min(0.12, 0.03 + root.energy * 0.04)) }
+                GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, 0.03) }
+                GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, Math.min(0.16, 0.06 + root.rim * 0.06)) }
             }
         }
     }

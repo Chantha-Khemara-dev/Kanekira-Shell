@@ -37,8 +37,8 @@ PanelWindow {
     SpringProgress {
         id: reveal
         open: dashboardWindow.isOpen
-        openDuration: dashboardWindow.attachToBar ? (dashboardWindow.barSmaller ? 620 : 540) : 380
-        closeDuration: 190
+        openDuration: dashboardWindow.attachToBar ? (dashboardWindow.barSmaller ? 340 : 280) : 200
+        closeDuration: 140
         onActiveChanged: {
             if (!active) content.visible = false;
         }
@@ -261,26 +261,26 @@ PanelWindow {
         onClicked: dashboardWindow.closeDashboard()
     }
 
+    WallpaperLayerProvider {
+        id: dashboardWallpaperProvider
+        hostScreen: dashboardWindow.screen
+        active: ThemeBackend.liquidGlass && !ThemeBackend.brutalUi
+        followLiveUpdates: dashboardWindow.visible
+    }
+
     Item {
         id: revealHost
+        readonly property Item glassWallpaperProvider: dashboardWallpaperProvider
         anchors.fill: parent
         opacity: dashboardWindow.floatingReveal ? Math.max(0, Math.min(1, dashboardWindow.animProgress)) : 1.0
-        transform: [
-            Translate {
-                x: dashboardWindow.floatingReveal && dashboardWindow.isSideBar
-                    ? (dashboardWindow.barPosition === "right" ? 1 : -1) * dashboardWindow.s(14) * (1 - dashboardWindow.animProgress)
-                    : 0
-                y: dashboardWindow.floatingReveal && !dashboardWindow.isSideBar
-                    ? (dashboardWindow.barPosition === "bottom" ? 1 : -1) * dashboardWindow.s(14) * (1 - dashboardWindow.animProgress)
-                    : 0
-            },
-            Scale {
-                origin.x: panel.x + panel.width * 0.5
-                origin.y: panel.y + panel.height * 0.5
-                xScale: dashboardWindow.floatingReveal ? (0.96 + 0.04 * dashboardWindow.animProgress) : 1.0
-                yScale: dashboardWindow.floatingReveal ? (0.96 + 0.04 * dashboardWindow.animProgress) : 1.0
-            }
-        ]
+        transform: Translate {
+            x: dashboardWindow.floatingReveal && dashboardWindow.isSideBar
+                ? (dashboardWindow.barPosition === "right" ? 1 : -1) * dashboardWindow.s(10) * (1 - dashboardWindow.animProgress)
+                : 0
+            y: dashboardWindow.floatingReveal && !dashboardWindow.isSideBar
+                ? (dashboardWindow.barPosition === "bottom" ? 1 : -1) * dashboardWindow.s(10) * (1 - dashboardWindow.animProgress)
+                : 0
+        }
 
         AttachedSurface {
             id: dashboardSurface

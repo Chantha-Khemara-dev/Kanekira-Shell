@@ -23,7 +23,7 @@ PanelWindow {
         if (isVisible) {
             menuContainer.dragUiOpacity = 1.0;
             rootContainer.forceActiveFocus();
-            updateNightLightState();
+            if (!desktopMenuWindow.isWidgetMode) updateNightLightState();
             closeAnim.stop();
             openAnim.restart();
         } else {
@@ -332,7 +332,7 @@ PanelWindow {
     WallpaperLayerProvider {
         id: menuWallpaperProvider
         hostScreen: desktopMenuWindow.screen
-        active: ThemeBackend.liquidGlass && !desktopMenuWindow.isBrutal && desktopMenuWindow.visible
+        active: ThemeBackend.liquidGlass && !desktopMenuWindow.isBrutal
         followLiveUpdates: desktopMenuWindow.visible
     }
 
@@ -375,10 +375,10 @@ PanelWindow {
                 id: openAnim
                 target: menuContainer
                 property: "animProgress"
-                from: menuContainer.animProgress > 0.8 ? 0.2 : 0.0
+                from: menuContainer.animProgress > 0.8 ? 0.5 : 0.0
                 to: 1.0
-                duration: 240
-                easing.type: Easing.OutQuint
+                duration: 95
+                easing.type: Easing.OutCubic
             }
 
             NumberAnimation {
@@ -386,8 +386,8 @@ PanelWindow {
                 target: menuContainer
                 property: "animProgress"
                 to: 0.0
-                duration: 150
-                easing.type: Easing.InOutCubic
+                duration: 75
+                easing.type: Easing.InCubic
                 onFinished: {
                     if (!desktopMenuWindow.isVisible) {
                         menuContainer.animProgress = 0.0;
@@ -400,14 +400,9 @@ PanelWindow {
             width: desktopMenuWindow.menuWidth
             height: desktopMenuWindow.menuHeight
 
-            opacity: Math.max(0.0, Math.min(1.0, animProgress * 2.5)) * dragUiOpacity
-
-            transform: Scale {
-                origin.x: desktopMenuWindow.targetX - desktopMenuWindow.clampedX
-                origin.y: desktopMenuWindow.targetY - desktopMenuWindow.clampedY
-                xScale: Math.max(0.0, menuContainer.animProgress)
-                yScale: Math.max(0.0, menuContainer.animProgress)
-            }
+            // Pure opacity reveal (no Scale transform) so WallpaperBlur never
+            // recomputes geometry or reallocates FBOs across open frames.
+            opacity: animProgress * dragUiOpacity
 
             Column {
                 id: contentCol
@@ -445,7 +440,8 @@ PanelWindow {
                             z: -1
                             anchors.fill: parent
                             radius: parent.radius
-                            visible: desktopMenuWindow.popupBlurEnabled
+                            visible: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
+                            surfaceEnabled: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
                         }
 
                         Row {
@@ -565,7 +561,8 @@ PanelWindow {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
-                        visible: desktopMenuWindow.popupBlurEnabled
+                        visible: desktopMenuWindow.popupBlurEnabled && desktopMenuWindow.isWidgetMode
+                        surfaceEnabled: desktopMenuWindow.popupBlurEnabled && desktopMenuWindow.isWidgetMode
                     }
 
                     Column {
@@ -821,7 +818,8 @@ PanelWindow {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
-                        visible: desktopMenuWindow.popupBlurEnabled
+                        visible: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
+                        surfaceEnabled: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
                     }
 
                     Column {
@@ -978,7 +976,8 @@ PanelWindow {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
-                        visible: desktopMenuWindow.popupBlurEnabled
+                        visible: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
+                        surfaceEnabled: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
                     }
 
                     Column {
@@ -1063,7 +1062,8 @@ PanelWindow {
                         z: -1
                         anchors.fill: parent
                         radius: parent.radius
-                        visible: desktopMenuWindow.popupBlurEnabled
+                        visible: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
+                        surfaceEnabled: desktopMenuWindow.popupBlurEnabled && !desktopMenuWindow.isWidgetMode
                     }
 
                     Column {

@@ -547,23 +547,14 @@ PanelWindow {
             NumberAnimation { duration: 220; easing.type: Easing.OutQuint }
         }
 
-        // 1. Soft Outer Glow (lazy: MultiEffect only exists while aura shows)
-        Loader {
+        // 1. Soft Outer Glow (zero-FBO translucent halo instead of MultiEffect blur)
+        Rectangle {
             anchors.fill: parent
-            active: auraContainer.opacity > 0.001
-            sourceComponent: Rectangle {
-                anchors.fill: parent
-                radius: auraContainer.ringRadius
-                color: "transparent"
-                border.width: 3.5
-                border.color: Qt.alpha(auraContainer.ringColor, 0.35)
-                layer.enabled: auraContainer.opacity > 0.001
-                layer.effect: MultiEffect {
-                    blurEnabled: true
-                    blur: 0.65
-                    blurMax: 12
-                }
-            }
+            anchors.margins: -2
+            radius: auraContainer.ringRadius + 2
+            color: "transparent"
+            border.width: 4
+            border.color: Qt.alpha(auraContainer.ringColor, 0.24)
         }
 
         // 2. Main Crisp Concentric Border

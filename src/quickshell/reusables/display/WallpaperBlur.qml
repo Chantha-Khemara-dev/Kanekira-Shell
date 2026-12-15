@@ -765,7 +765,7 @@ Item {
                     // repaints (snow, marquee, clock ticks) blit in 0.01ms instead
                     // of re-running liquid_glass.frag on every pill every frame.
                     readonly property real layerDpr: (root.hostScreen && root.hostScreen.devicePixelRatio > 0) ? Math.min(2, root.hostScreen.devicePixelRatio) : 1
-                    readonly property bool canCacheRendered: root.liquid && root.field === null && !root.hideVisual && sceneItem.sourceReady && !root.transitioning && !root.trackingGeometry && root.width > 0 && root.height > 0 && (root.width * root.height) <= 262144
+                    readonly property bool canCacheRendered: root.liquid && root.field === null && root.consumers === 0 && !root.hideVisual && sceneItem.sourceReady && !root.transitioning && !root.trackingGeometry && root.width > 0 && root.height > 0 && (root.width * root.height) <= 262144
                     layer.enabled: canCacheRendered
                     layer.textureSize: Qt.size(Math.max(1, Math.round(width * layerDpr)), Math.max(1, Math.round(height * layerDpr)))
                     layer.smooth: false
