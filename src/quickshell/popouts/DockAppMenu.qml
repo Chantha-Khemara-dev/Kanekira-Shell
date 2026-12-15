@@ -42,26 +42,14 @@ PanelWindow {
         item: (dockAppMenuWindow.isVisible || menuContainer.animProgress > 0.001) ? maskTarget : null
     }
 
-    Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
-    property bool _blurCommitPulse: false
-    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !dockAppMenuWindow.brutalUi && dockAppMenuWindow.visible && menuContainer.animProgress > 0.05
+    Item { id: emptyBlurMask; width: 0; height: 0; enabled: false }
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !dockAppMenuWindow.brutalUi && dockAppMenuWindow.visible && (dockAppMenuWindow.isVisible || menuContainer.animProgress > 0.05)
     property Region nativeBlurRegion: Region {
         Region { item: dockAppMenuWindow.nativeBlurActive ? appHeaderBox : emptyBlurMask; radius: dockAppMenuWindow.cornerRadius }
         Region { item: dockAppMenuWindow.nativeBlurActive && dockAppMenuWindow.hasWindows ? appWindowsBox : emptyBlurMask; radius: dockAppMenuWindow.cornerRadius }
         Region { item: dockAppMenuWindow.nativeBlurActive ? appActionsBox : emptyBlurMask; radius: dockAppMenuWindow.cornerRadius }
     }
-    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && dockAppMenuWindow.nativeBlurActive && !dockAppMenuWindow._blurCommitPulse) ? dockAppMenuWindow.nativeBlurRegion : null
-    Timer {
-        id: dockMenuBlurSettleTimer
-        interval: 60
-        repeat: false
-        onTriggered: {
-            if (ThemeBackend.niriSession && dockAppMenuWindow.nativeBlurActive) {
-                dockAppMenuWindow._blurCommitPulse = true;
-                Qt.callLater(() => { dockAppMenuWindow._blurCommitPulse = false; });
-            }
-        }
-    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && dockAppMenuWindow.nativeBlurActive) ? dockAppMenuWindow.nativeBlurRegion : null
 
     anchors {
         top: true
@@ -177,7 +165,6 @@ PanelWindow {
                 duration: 150
                 easing.type: Easing.OutBack
                 easing.overshoot: 1.05
-                onFinished: dockMenuBlurSettleTimer.restart()
             }
 
             NumberAnimation {
@@ -245,8 +232,8 @@ PanelWindow {
             transform: Scale {
                 origin.x: dockAppMenuWindow.targetX - dockAppMenuWindow.clampedX
                 origin.y: dockAppMenuWindow.targetY - dockAppMenuWindow.clampedY
-                xScale: Math.max(0.0, menuContainer.animProgress)
-                yScale: Math.max(0.0, menuContainer.animProgress)
+                xScale: ThemeBackend.macosBlur ? 1.0 : Math.max(0.0, menuContainer.animProgress)
+                yScale: ThemeBackend.macosBlur ? 1.0 : Math.max(0.0, menuContainer.animProgress)
             }
 
             ColumnLayout {

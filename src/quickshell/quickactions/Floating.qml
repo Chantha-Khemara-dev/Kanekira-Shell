@@ -24,7 +24,6 @@ Variants {
             visible: surfaceNeeded
 
             Item { id: emptyBlurMask; width: 0; height: 0; enabled: false }
-            property bool _blurCommitPulse: false
             readonly property var _drawerRect: (sidebarSurface.rects && sidebarSurface.rects.length > 0) ? sidebarSurface.rects[0] : null
             readonly property bool drawerBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && floatingWidget.visible && sidebarContainer.visible && floatingWidget.visibleProgress > 0.05 && _drawerRect !== null && _drawerRect.w > 0 && _drawerRect.h > 0
             readonly property bool peekBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && floatingWidget.visible && floatingWidget.isPeekVisible && !drawerBlurActive && peekBar.width > 0 && peekBar.height > 0
@@ -53,25 +52,7 @@ Variants {
                     radius: peekBar.radius
                 }
             }
-            BackgroundEffect.blurRegion: (ThemeBackend.niriSession && floatingWidget.nativeBlurActive && !floatingWidget._blurCommitPulse) ? floatingWidget.nativeBlurRegion : null
-
-            Timer {
-                id: floatingBlurSettleTimer
-                interval: 60
-                repeat: false
-                onTriggered: {
-                    if (ThemeBackend.niriSession && floatingWidget.nativeBlurActive) {
-                        floatingWidget._blurCommitPulse = true;
-                        Qt.callLater(() => { floatingWidget._blurCommitPulse = false; });
-                    }
-                }
-            }
-            Connections {
-                target: floatingWidget
-                function onVisibleProgressChanged() { if (floatingWidget.visibleProgress >= 0.99 && ThemeBackend.niriSession && floatingWidget.nativeBlurActive) floatingBlurSettleTimer.restart(); }
-                function onExpandProgressChanged() { if ((floatingWidget.expandProgress >= 0.99 || floatingWidget.expandProgress <= 0.01) && ThemeBackend.niriSession && floatingWidget.nativeBlurActive) floatingBlurSettleTimer.restart(); }
-                function onActiveIndexChanged() { if (ThemeBackend.niriSession && floatingWidget.nativeBlurActive) floatingBlurSettleTimer.restart(); }
-            }
+            BackgroundEffect.blurRegion: (ThemeBackend.niriSession && floatingWidget.nativeBlurActive) ? floatingWidget.nativeBlurRegion : null
 
             readonly property real screenWidth: (screen && screen.width > 0) ? screen.width : width
             readonly property real screenHeight: (screen && screen.height > 0) ? screen.height : height

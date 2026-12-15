@@ -41,7 +41,7 @@ PanelWindow {
     }
 
     Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
-    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && desktopMenuWindow.popupBlurEnabled && desktopMenuWindow.visible && menuContainer.opacity > 0.05
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && desktopMenuWindow.popupBlurEnabled && desktopMenuWindow.visible && ((desktopMenuWindow.isVisible && menuContainer.dragUiOpacity > 0.5) || menuContainer.opacity > 0.05)
     property Region nativeBlurRegion: Region {
         Region { item: desktopMenuWindow.nativeBlurActive && !desktopMenuWindow.isWidgetMode ? iconButtonsBox : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }
         Region { item: desktopMenuWindow.nativeBlurActive && !desktopMenuWindow.isWidgetMode ? clickButtonsBox : emptyBlurMask; radius: desktopMenuWindow.cornerRadius }

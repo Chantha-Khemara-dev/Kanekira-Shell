@@ -75,6 +75,7 @@ Item {
     readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(36) : 0
     readonly property real panelDir: root.isLeftAnchored ? -1.0 : 1.0
     readonly property real panelTranslateX: {
+        if (ThemeBackend.macosBlur) return 0;
         let inv = 1.0 - root.introContent;
         if (animStyle === "slide" || animStyle === "spring") return panelDir * slideDistance * inv;
         if (animStyle === "elastic") return panelDir * (slideDistance * 0.55) * inv;
@@ -83,12 +84,14 @@ Item {
         return 0;
     }
     readonly property real panelTranslateY: {
+        if (ThemeBackend.macosBlur) return 0;
         let inv = 1.0 - root.introContent;
         if (animStyle === "drop") return -root.s(56) * inv;
         if (animStyle === "rise") return root.s(56) * inv;
         return 0;
     }
     readonly property real panelScale: {
+        if (ThemeBackend.macosBlur) return 1.0;
         let p = root.introContent;
         if (animStyle === "scale") return 0.92 + 0.08 * p;
         if (animStyle === "slideScale") return 0.95 + 0.05 * p;
@@ -383,8 +386,8 @@ Item {
         id: startupSequence
         NumberAnimation {
             target: root; property: "introContent"; to: 1.0
-            duration: root.animStyle === "elastic" ? Math.round(root.effectiveAnimDuration * 1.4) : root.effectiveAnimDuration
-            easing.type: root.openEasingType
+            duration: ThemeBackend.macosBlur ? 150 : (root.animStyle === "elastic" ? Math.round(root.effectiveAnimDuration * 1.4) : root.effectiveAnimDuration)
+            easing.type: ThemeBackend.macosBlur ? Easing.OutCubic : root.openEasingType
             easing.overshoot: root.animStyle === "spring" ? 1.15 : 1.3
             easing.amplitude: 0.9
             easing.period: 0.45

@@ -363,21 +363,13 @@ Variants {
                 Region { item: barWindowRoot._blurItemAt(15); radius: barWindowRoot._blurRadiusAt(15) }
             }
 
-            property bool _blurCommitPulse: false
-            BackgroundEffect.blurRegion: (ThemeBackend.niriSession && barWindowRoot.nativeBlurActive && !barWindowRoot._blurCommitPulse) ? barWindowRoot.nativeBlurRegion : null
+            BackgroundEffect.blurRegion: (ThemeBackend.niriSession && barWindowRoot.nativeBlurActive) ? barWindowRoot.nativeBlurRegion : null
 
-            Timer {
-                id: blurCommitTimer
-                interval: 60
-                repeat: false
-                onTriggered: {
-                    if (ThemeBackend.niriSession && barWindowRoot.nativeBlurActive) {
-                        barWindowRoot._blurCommitPulse = true;
-                        Qt.callLater(() => { barWindowRoot._blurCommitPulse = false; });
-                    }
+            on_BlurItemsChanged: {
+                if (ThemeBackend.niriSession && nativeBlurActive && barWindowRoot.contentItem && barWindowRoot.contentItem.Window.window) {
+                    barWindowRoot.contentItem.Window.window.update();
                 }
             }
-            on_BlurItemsChanged: if (ThemeBackend.niriSession && nativeBlurActive) blurCommitTimer.restart()
 
             readonly property bool isHiddenAutohide: autohide && !isRevealed
             readonly property bool showFillCornerMask: isFill && !fillAttached && !isHiddenAutohide && !shouldHideForRedact && !isFullscreenActive

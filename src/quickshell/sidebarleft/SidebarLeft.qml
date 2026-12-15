@@ -30,36 +30,20 @@ PanelWindow {
     WlrLayershell.keyboardFocus: isOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     WlrLayershell.exclusionMode: ExclusionMode.Ignore
 
-    property bool _blurCommitPulse: false
-    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !root.isBrutal && root.visible && panel.width > 0 && panel.height > 0 && root.introContent > 0.05
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !root.isBrutal && root.visible && panel.width > 0 && panel.height > 0 && (root.isOpen || root.introContent > 0.05)
     Item {
         id: panelBlurTarget
-        readonly property real rawX: panel.x + root.panelTranslateX
-        readonly property real rawY: panel.y + root.panelTranslateY
-        x: Math.max(0, Math.round(rawX))
-        y: Math.max(0, Math.round(rawY))
-        width: Math.max(0, Math.round(Math.min(root.width, rawX + panel.width) - x))
-        height: Math.max(0, Math.round(Math.min(root.height, rawY + panel.height) - y))
+        x: Math.round(panel.x)
+        y: Math.round(panel.y)
+        width: Math.round(panel.width)
+        height: Math.round(panel.height)
         enabled: false
     }
     property Region nativeBlurRegion: Region {
         item: root.nativeBlurActive ? panelBlurTarget : null
         radius: panel.radius
     }
-    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && root.nativeBlurActive && !root._blurCommitPulse) ? root.nativeBlurRegion : null
-
-    function commitNativeBlur() {
-        if (ThemeBackend.niriSession && root.nativeBlurActive) {
-            root._blurCommitPulse = true;
-            Qt.callLater(() => { root._blurCommitPulse = false; });
-        }
-    }
-    Timer {
-        id: sidebarBlurSettleTimer
-        interval: 60
-        repeat: false
-        onTriggered: root.commitNativeBlur()
-    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && root.nativeBlurActive) ? root.nativeBlurRegion : null
 
     anchors {
         top: true
@@ -264,6 +248,7 @@ PanelWindow {
     readonly property real rowSlideDistance: root.animStagger && root.animStyle !== "none" ? root.s(26) : 0
     readonly property real panelDir: root.onRight ? 1.0 : -1.0
     readonly property real panelTranslateX: {
+        if (ThemeBackend.macosBlur) return 0;
         let inv = 1.0 - root.introContent;
         if (animStyle === "slide" || animStyle === "spring") return panelDir * slideDistance * inv;
         if (animStyle === "elastic") return panelDir * (slideDistance * 0.55) * inv;
@@ -272,12 +257,14 @@ PanelWindow {
         return 0;
     }
     readonly property real panelTranslateY: {
+        if (ThemeBackend.macosBlur) return 0;
         let inv = 1.0 - root.introContent;
         if (animStyle === "drop") return -root.s(56) * inv;
         if (animStyle === "rise") return root.s(56) * inv;
         return 0;
     }
     readonly property real panelScale: {
+        if (ThemeBackend.macosBlur) return 1.0;
         let p = root.introContent;
         if (animStyle === "scale") return 0.92 + 0.08 * p;
         if (animStyle === "slideScale") return 0.95 + 0.05 * p;
@@ -315,7 +302,6 @@ PanelWindow {
         }
         if (tabBarGlass.active) tabBarGlass.refresh(true);
         if (contentGlass.active) contentGlass.refresh(true);
-        sidebarBlurSettleTimer.restart();
     }
 
     // Failsafe: if the intro sequence is interrupted (hot-reload, rapid
@@ -384,8 +370,8 @@ PanelWindow {
         id: startupSequence
         NumberAnimation {
             target: root; property: "introContent"; to: 1.0
-            duration: root.animStyle === "elastic" ? Math.round(root.effectiveAnimDuration * 1.4) : root.effectiveAnimDuration
-            easing.type: root.openEasingType
+            duration: ThemeBackend.macosBlur ? 150 : (root.animStyle === "elastic" ? Math.round(root.effectiveAnimDuration * 1.4) : root.effectiveAnimDuration)
+            easing.type: ThemeBackend.macosBlur ? Easing.OutCubic : root.openEasingType
             easing.overshoot: root.animStyle === "spring" ? 1.15 : 1.3
             easing.amplitude: 0.9
             easing.period: 0.45

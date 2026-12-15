@@ -304,7 +304,6 @@ DockWindowApps {
         }
     }
 
-    property bool _blurCommitPulse: false
     readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !ThemeBackend.brutalUi && dockWindowRoot.visible && dockWindowRoot.dockBackground && dockContainerItem.revealProgress > 0.05 && dockContainerItem.width > 0 && dockContainerItem.height > 0
     Item {
         id: dockBlurTarget
@@ -318,24 +317,7 @@ DockWindowApps {
         item: dockWindowRoot.nativeBlurActive ? dockBlurTarget : null
         radius: dockContainerItem.dynamicCornerRadius
     }
-    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && dockWindowRoot.nativeBlurActive && !dockWindowRoot._blurCommitPulse) ? dockWindowRoot.nativeBlurRegion : null
-    Timer {
-        id: dockBlurSettleTimer
-        interval: 60
-        repeat: false
-        onTriggered: {
-            if (ThemeBackend.niriSession && dockWindowRoot.nativeBlurActive) {
-                dockWindowRoot._blurCommitPulse = true;
-                Qt.callLater(() => { dockWindowRoot._blurCommitPulse = false; });
-            }
-        }
-    }
-    Connections {
-        target: dockContainerItem
-        function onWidthChanged() { if (ThemeBackend.niriSession && dockWindowRoot.nativeBlurActive) dockBlurSettleTimer.restart(); }
-        function onHeightChanged() { if (ThemeBackend.niriSession && dockWindowRoot.nativeBlurActive) dockBlurSettleTimer.restart(); }
-        function onRevealProgressChanged() { if (dockContainerItem.revealProgress >= 0.99 && ThemeBackend.niriSession && dockWindowRoot.nativeBlurActive) dockBlurSettleTimer.restart(); }
-    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && dockWindowRoot.nativeBlurActive) ? dockWindowRoot.nativeBlurRegion : null
 
     Item {
         id: dismissArea
