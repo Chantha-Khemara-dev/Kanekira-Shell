@@ -1687,7 +1687,7 @@ HostedPanel {
                             ? ThemeBackend.base
                             : (popupWindowRoot.wifiPopupStyle === "minimal"
                                 ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                                : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                                : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
                 border.width: popupWindowRoot.useBrutalShell
                     ? ThemeBackend.brutalBorderWidth
                     : (popupWindowRoot.wifiPopupStyle === "glass" || popupWindowRoot.wifiPopupStyle === "minimal" ? 1 : 0)

@@ -9,6 +9,7 @@ import Quickshell.Bluetooth
 import Quickshell.Networking
 import "WindowRegistry.js" as Registry
 import "notifications" as Notifs
+import "reusables/display"
 
 PanelWindow {
     id: masterWindow
@@ -822,8 +823,16 @@ PanelWindow {
         }
     }
 
+    WallpaperLayerProvider {
+        id: sharedGlassWallpaperProvider
+        hostScreen: masterWindow.screen
+        active: ThemeBackend.liquidGlass && !ThemeBackend.brutalUi
+        followLiveUpdates: masterWindow.isVisible || masterWindow.isClosing
+    }
+
     Item {
         id: animContainer
+        readonly property Item glassWallpaperProvider: sharedGlassWallpaperProvider
         x: masterWindow._animX
         y: masterWindow._animY
         width: masterWindow._animW
@@ -867,11 +876,11 @@ PanelWindow {
             transformOrigin: Item.Center
 
             readonly property bool isSideEdgePanel: masterWindow.currentActive === "system" || masterWindow.currentActive === "notifications"
-            scale: (masterWindow.isVisible || isSideEdgePanel) ? masterWindow._stageK : 0.94 * masterWindow._stageK
+            scale: (masterWindow.isVisible || isSideEdgePanel) ? masterWindow._stageK : 0.96 * masterWindow._stageK
             Behavior on scale {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 360 : 210
-                    easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.InOutCubic
+                    duration: masterWindow.isVisible ? 190 : 150
+                    easing.type: masterWindow.isVisible ? Easing.OutCubic : Easing.InOutCubic
                 }
             }
 
@@ -879,8 +888,8 @@ PanelWindow {
             visible: masterWindow.isVisible || opacity > 0
             Behavior on opacity {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 260 : 190
-                    easing.type: masterWindow.isVisible ? Easing.OutQuint : Easing.OutCubic
+                    duration: masterWindow.isVisible ? 130 : 130
+                    easing.type: Easing.OutCubic
                 }
             }
 

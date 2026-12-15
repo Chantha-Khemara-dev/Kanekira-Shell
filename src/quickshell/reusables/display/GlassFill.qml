@@ -98,13 +98,17 @@ Item {
             d++;
         }
         root.explicitOwner = null;
+        let fallback = null;
         let a = root.parent;
         let depth = 0;
         while (a && depth < 32) {
             const kids = a.children;
             if (kids) {
                 for (let i = 0; i < kids.length; i++) {
-                    if (kids[i] && kids[i].isGlassBackdrop === true && kids[i].surfaceEnabled !== false) return kids[i];
+                    if (kids[i] && kids[i].isGlassBackdrop === true) {
+                        if (kids[i].surfaceEnabled !== false) return kids[i];
+                        if (!fallback) fallback = kids[i];
+                    }
                 }
             }
             a = a.parent;
@@ -119,14 +123,17 @@ Item {
                     const sub = kids[i] ? kids[i].children : null;
                     if (!sub) continue;
                     for (let j = 0; j < sub.length; j++) {
-                        if (sub[j] && sub[j].isGlassBackdrop === true && sub[j].surfaceEnabled !== false) return sub[j];
+                        if (sub[j] && sub[j].isGlassBackdrop === true) {
+                            if (sub[j].surfaceEnabled !== false) return sub[j];
+                            if (!fallback) fallback = sub[j];
+                        }
                     }
                 }
             }
             a = a.parent;
             depth++;
         }
-        return null;
+        return fallback;
     }
 
     function resolve() {
@@ -164,7 +171,7 @@ Item {
     }
 
     Timer {
-        interval: 450
+        interval: root.resolveAttempts < 6 ? 24 : 250
         repeat: true
         running: !root.brutalUi && (root.backdrop === null || !root.backdrop.active) && root.allowed && root.liquidOn && root.visible && root.resolveAttempts < 24
         onTriggered: {
@@ -215,7 +222,7 @@ Item {
         glassOverrideOwner = findGlassOverrideOwner();
         scrollOwner = findScrollOwner();
         completed = true;
-        if (!root.brutalUi && allowed && visible) resolve();
+        if (!root.brutalUi && allowed) resolve();
     }
     Component.onDestruction: unregister()
 
@@ -232,7 +239,7 @@ Item {
     property var sig: [0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0]
 
     function refresh(force) {
-        if (!root.active) return;
+        if (!root.active || !root.backdrop || !glassFrame) return;
         const bd = root.backdrop;
         const p0 = bd.mapFromItem(root, 0, 0);
         const p1 = bd.mapFromItem(root, 1, 0);

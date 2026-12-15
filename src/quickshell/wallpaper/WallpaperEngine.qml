@@ -399,6 +399,14 @@ ShellRoot {
                         _liveGrabResultB = null;
                     }
                 }
+                onPathAChanged: {
+                    liveFrameUrlA = "";
+                    _liveGrabResultA = null;
+                }
+                onPathBChanged: {
+                    liveFrameUrlB = "";
+                    _liveGrabResultB = null;
+                }
 
                 // The redactor stage no longer asks for a boosted live grab:
                 // it shows the still wallpaper, so desktop glass stays on the
@@ -411,12 +419,17 @@ ShellRoot {
                 property double _lastDiskPublishA: 0
                 property double _lastDiskPublishB: 0
                 readonly property bool grabLiveFrames: !ThemeBackend.brutalUi && (barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB) && !barWindow.livePaused && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
-                onGrabLiveFramesChanged: {
-                    if (!grabLiveFrames) {
-                        barWindow._liveGrabResultA = null;
-                        barWindow._liveGrabResultB = null;
+                // Keep the last grabbed in-RAM frame alive when pausing for a
+                // covering/fullscreen app so bar/dock/popup Liquid Glass stays
+                // uninterrupted with zero texture reload; only release grab RAM
+                // when Liquid Glass itself is disabled or brutalUi turns on.
+                readonly property bool keepLiveGrabAlive: !ThemeBackend.brutalUi && (ThemeBackend.liquidGlass || ThemeBackend.liveLiquidSurfaces > 0)
+                onKeepLiveGrabAliveChanged: {
+                    if (!keepLiveGrabAlive) {
                         barWindow.liveFrameUrlA = "";
                         barWindow.liveFrameUrlB = "";
+                        barWindow._liveGrabResultA = null;
+                        barWindow._liveGrabResultB = null;
                     }
                 }
 

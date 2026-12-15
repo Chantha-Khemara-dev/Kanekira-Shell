@@ -122,14 +122,14 @@ Item {
     ParallelAnimation {
         id: introAnim
         running: false
-        NumberAnimation { target: window; property: "introMain"; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
+        NumberAnimation { target: window; property: "introMain"; to: 1.0; duration: 150; easing.type: Easing.OutCubic }
         SequentialAnimation {
-            PauseAnimation { duration: 25 }
-            NumberAnimation { target: window; property: "introHeader"; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 15 }
+            NumberAnimation { target: window; property: "introHeader"; to: 1.0; duration: 180; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 50 }
-            NumberAnimation { target: window; property: "introContent"; to: 1.0; duration: 340; easing.type: Easing.OutQuint }
+            PauseAnimation { duration: 30 }
+            NumberAnimation { target: window; property: "introContent"; to: 1.0; duration: 200; easing.type: Easing.OutCubic }
         }
     }
 
@@ -181,7 +181,7 @@ Item {
                         ? ThemeBackend.base
                         : (window.brightnessPopupStyle === "minimal"
                             ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                            : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                            : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
             border.width: window.useBrutalShell
                 ? ThemeBackend.brutalBorderWidth
                 : (window.brightnessPopupStyle === "glass" || window.brightnessPopupStyle === "minimal" ? 1 : 0)

@@ -230,16 +230,22 @@ Item {
     function engineLayerSource(e, slot) {
         if (slot === 0) {
             if (e.isVideoA) {
-                if (e.liveFrameUrlA && e.liveFrameUrlA !== "") return e.liveFrameUrlA;
-                if (!e.snapReadyA) return "";
-                return e.layerFrameUrlA !== "" ? e.layerFrameUrlA : ("file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA);
+                const liveUrl = e.liveFrameUrlA ? String(e.liveFrameUrlA) : "";
+                if (liveUrl !== "") return liveUrl;
+                if (e.layerFrameUrlA && String(e.layerFrameUrlA) !== "") return String(e.layerFrameUrlA);
+                if (e.snapReadyA) return "file://" + e.layerSnapshotPathA + "?rev=" + e.snapRevA;
+                if (e.posterPathA && e.posterPathA !== "") return "file://" + e.posterPathA + "?rev=" + e.posterRevA;
+                return root.snapshotUrl;
             }
             return e.pathA !== "" ? "file://" + e.pathA : "";
         }
         if (e.isVideoB) {
-            if (e.liveFrameUrlB && e.liveFrameUrlB !== "") return e.liveFrameUrlB;
-            if (!e.snapReadyB) return "";
-            return e.layerFrameUrlB !== "" ? e.layerFrameUrlB : ("file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB);
+            const liveUrl = e.liveFrameUrlB ? String(e.liveFrameUrlB) : "";
+            if (liveUrl !== "") return liveUrl;
+            if (e.layerFrameUrlB && String(e.layerFrameUrlB) !== "") return String(e.layerFrameUrlB);
+            if (e.snapReadyB) return "file://" + e.layerSnapshotPathB + "?rev=" + e.snapRevB;
+            if (e.posterPathB && e.posterPathB !== "") return "file://" + e.posterPathB + "?rev=" + e.posterRevB;
+            return root.snapshotUrl;
         }
         return e.pathB !== "" ? "file://" + e.pathB : "";
     }
@@ -435,12 +441,7 @@ Item {
 
     Timer {
         id: trackSettle
-        // Live-video surfaces get poked every frame grab; a long settle
-        // window would keep them repainting at vsync non-stop and judder
-        // the wallpaper video itself. The image swap + scheduleUpdate()
-        // already present the new texture, so live surfaces only need a
-        // couple of frames of geometry tracking.
-        interval: root.liveVideo ? 40 : 350
+        interval: 120
         repeat: false
         onTriggered: root.trackingGeometry = false
     }
@@ -500,6 +501,7 @@ Item {
     onActiveChanged: {
         syncLiveRegistration();
         if (active) {
+            geoSig[0] = NaN;
             refreshGeometry();
             pokeTrack();
         } else {
@@ -570,6 +572,7 @@ Item {
                     : (root.useSharedProvider
                         ? (root.sharedProvider !== null && root.sharedProvider.ready)
                         : (localLayers.item !== null && localLayers.item.newReady))
+                onSourceReadyChanged: if (sourceReady) root.refreshTexture()
 
                 Loader {
                     id: localLayers
@@ -580,12 +583,11 @@ Item {
                             property alias newLayer: newLayerItem
                             readonly property bool newReady: newLayerItem.ready
 
-                            // Double-buffered layer images: a hidden preloader
-                            // decodes the next frame (live video revs arrive
-                            // ~10x/s) and only then swaps the visible image,
-                            // which hits the pixmap cache instantly. Pointing
-                            // the visible Image straight at each new source
-                            // blanked it while loading -> black flicker.
+                            // Double-buffered layer images: frame 0 loads synchronously
+                            // straight into the main Image (so popups/menus show glass
+                            // immediately on frame 0 even on live video wallpapers), while
+                            // subsequent live-video grabs decode asynchronously in the
+                            // preloader and swap cleanly without black flicker.
                             Item {
                                 id: oldLayerItem
                                 width: root.screenWidth
@@ -595,39 +597,58 @@ Item {
                                 layer.textureSize: root.textureSize
                                 layer.smooth: true
 
-                                property string shownSource: ""
+                                property string shownSource: root.needsOldLayer ? root.oldSource : ""
+                                property string _pendingSource: ""
                                 readonly property string wantedSource: root.needsOldLayer ? root.oldSource : ""
-                                onWantedSourceChanged: if (wantedSource === "") shownSource = ""
+                                onWantedSourceChanged: {
+                                    if (wantedSource === "") {
+                                        shownSource = "";
+                                        _pendingSource = "";
+                                    } else if (shownSource === "") {
+                                        shownSource = wantedSource;
+                                        _pendingSource = "";
+                                    } else if (wantedSource !== shownSource) {
+                                        _pendingSource = wantedSource;
+                                    }
+                                }
 
                                 Image {
                                     anchors.fill: parent
                                     source: root.needsOldLayer ? oldLayerItem.shownSource : ""
                                     fillMode: Image.PreserveAspectCrop
-                                    asynchronous: oldLayerItem.shownSource !== "" && (root.liveVideo || root.snapshotLiveVideo)
+                                    asynchronous: false
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
-                                    sourceSize: root.textureSize
-                                    onStatusChanged: root.refreshTexture()
+                                    sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : root.textureSize
+                                    onStatusChanged: {
+                                        if (status === Image.Error && oldLayerItem.wantedSource !== "" && oldLayerItem.wantedSource !== oldLayerItem.shownSource) {
+                                            oldLayerItem.shownSource = oldLayerItem.wantedSource;
+                                        }
+                                        root.refreshTexture();
+                                    }
                                 }
                                 Image {
                                     id: oldPreloadImg
                                     anchors.fill: parent
                                     visible: false
-                                    source: oldLayerItem.wantedSource
+                                    source: oldLayerItem._pendingSource
                                     fillMode: Image.PreserveAspectCrop
-                                    asynchronous: oldLayerItem.shownSource !== "" || root.liveVideo || root.snapshotLiveVideo
+                                    asynchronous: true
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
-                                    sourceSize: root.textureSize
+                                    sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : root.textureSize
                                     function promoteIfReady() {
-                                        if (status === Image.Ready && source !== "" && String(source) !== oldLayerItem.shownSource)
-                                            oldLayerItem.shownSource = String(source);
+                                        if (status === Image.Ready && oldLayerItem._pendingSource !== "") {
+                                            const readySrc = oldLayerItem._pendingSource;
+                                            oldLayerItem.shownSource = readySrc;
+                                            oldLayerItem._pendingSource = "";
+                                        }
                                     }
                                     onStatusChanged: {
-                                        promoteIfReady();
+                                        if (status === Image.Ready) Qt.callLater(promoteIfReady);
                                         root.refreshTexture();
                                     }
-                                    Component.onCompleted: promoteIfReady()
+                                    Component.onCompleted: if (status === Image.Ready) Qt.callLater(promoteIfReady)
                                 }
                             }
 
@@ -640,9 +661,20 @@ Item {
                                 layer.textureSize: root.textureSize
                                 layer.smooth: true
 
-                                property string shownSource: ""
+                                property string shownSource: root.newSource
+                                property string _pendingSource: ""
                                 readonly property string wantedSource: root.newSource
                                 readonly property bool ready: newMainImg.status === Image.Ready && shownSource !== ""
+                                onWantedSourceChanged: {
+                                    if (wantedSource === "") {
+                                        _pendingSource = "";
+                                    } else if (shownSource === "" || newMainImg.status === Image.Error) {
+                                        shownSource = wantedSource;
+                                        _pendingSource = "";
+                                    } else if (wantedSource !== shownSource) {
+                                        _pendingSource = wantedSource;
+                                    }
+                                }
 
                                 Image {
                                     id: newMainImg
@@ -652,32 +684,36 @@ Item {
                                     asynchronous: false
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
-                                    sourceSize: root.textureSize
-                                    onStatusChanged: root.refreshTexture()
+                                    sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : root.textureSize
+                                    onStatusChanged: {
+                                        if (status === Image.Error && newLayerItem.wantedSource !== "" && newLayerItem.wantedSource !== newLayerItem.shownSource) {
+                                            newLayerItem.shownSource = newLayerItem.wantedSource;
+                                        }
+                                        root.refreshTexture();
+                                    }
                                 }
                                 Image {
                                     id: newPreloadImg
                                     anchors.fill: parent
                                     visible: false
-                                    source: newLayerItem.wantedSource
+                                    source: newLayerItem._pendingSource
                                     fillMode: Image.PreserveAspectCrop
-                                    // First static frame loads synchronously from Qt's
-                                    // pixmap cache so newly opened overlays (Redactor,
-                                    // Calendar, menus) never flash black; subsequent
-                                    // live-video grabs stay async.
-                                    asynchronous: newLayerItem.shownSource !== "" || root.liveVideo || root.snapshotLiveVideo
+                                    asynchronous: true
                                     cache: !(root.liveVideo || root.snapshotLiveVideo)
                                     smooth: true
-                                    sourceSize: root.textureSize
+                                    sourceSize: String(source).startsWith("itemgrabber:") ? Qt.size(0, 0) : root.textureSize
                                     function promoteIfReady() {
-                                        if (status === Image.Ready && source !== "" && String(source) !== newLayerItem.shownSource)
-                                            newLayerItem.shownSource = String(source);
+                                        if (status === Image.Ready && newLayerItem._pendingSource !== "") {
+                                            const readySrc = newLayerItem._pendingSource;
+                                            newLayerItem.shownSource = readySrc;
+                                            newLayerItem._pendingSource = "";
+                                        }
                                     }
                                     onStatusChanged: {
-                                        promoteIfReady();
+                                        if (status === Image.Ready) Qt.callLater(promoteIfReady);
                                         root.refreshTexture();
                                     }
-                                    Component.onCompleted: promoteIfReady()
+                                    Component.onCompleted: if (status === Image.Ready) Qt.callLater(promoteIfReady)
                                 }
                             }
                         }

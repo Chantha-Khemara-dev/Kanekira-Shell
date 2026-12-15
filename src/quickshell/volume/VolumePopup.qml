@@ -180,14 +180,14 @@ HostedPanel {
     ParallelAnimation {
         id: introAnim
         running: false
-        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 800; easing.type: Easing.OutExpo }
+        NumberAnimation { target: window; property: "introMain"; from: 0; to: 1.0; duration: 160; easing.type: Easing.OutCubic }
         SequentialAnimation {
-            PauseAnimation { duration: 100 }
-            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 700; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+            PauseAnimation { duration: 20 }
+            NumberAnimation { target: window; property: "introHeader"; from: 0; to: 1.0; duration: 200; easing.type: Easing.OutCubic }
         }
         SequentialAnimation {
-            PauseAnimation { duration: 250 }
-            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 800; easing.type: Easing.OutExpo }
+            PauseAnimation { duration: 40 }
+            NumberAnimation { target: window; property: "introContent"; from: 0; to: 1.0; duration: 220; easing.type: Easing.OutCubic }
         }
     }
 
@@ -264,7 +264,7 @@ HostedPanel {
                             ? ThemeBackend.base
                             : (window.volumePopupStyle === "minimal"
                                 ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                                : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                                : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
                 border.width: window.useBrutalShell
                     ? ThemeBackend.brutalBorderWidth
                     : (window.volumePopupStyle === "glass" || window.volumePopupStyle === "minimal" ? 1 : 0)
