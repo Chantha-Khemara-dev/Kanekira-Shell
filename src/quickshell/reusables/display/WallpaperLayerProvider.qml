@@ -25,7 +25,8 @@ Item {
     readonly property bool liveVideo: incomingSlot === 0 ? liveVideoA : liveVideoB
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
-    readonly property real texDiv: liveVideo ? 4 : (effCrystal ? 1 : (liquid ? 2 : 4))
+    readonly property real baseTexDiv: liveVideo ? 4 : (effCrystal ? 1 : (liquid ? 2 : 4))
+    readonly property real texDiv: Math.max(baseTexDiv, screenWidth / 1920.0)
     readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / texDiv)), Math.max(1, Math.round(screenHeight / texDiv)))
 
     readonly property bool live: active && hostScreen !== null && ThemeBackend.liquidGlass
@@ -37,12 +38,16 @@ Item {
 
     signal textureReady()
 
+    function isVideoPath(p) {
+        return /\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(String(p || ""));
+    }
+
     function layerSource(slot) {
         if (!provider.live) return "";
         if (!provider.engine) return slot === 0 ? provider.snapshotUrl : "";
         const e = provider.engine;
         if (slot === 0) {
-            if (e.isVideoA) {
+            if (e.isVideoA || isVideoPath(e.pathA)) {
                 const liveUrl = e.liveFrameUrlA ? String(e.liveFrameUrlA) : "";
                 if (liveUrl !== "") return liveUrl;
                 if (e.layerFrameUrlA && String(e.layerFrameUrlA) !== "") return String(e.layerFrameUrlA);
@@ -52,7 +57,7 @@ Item {
             }
             return e.pathA !== "" ? "file://" + e.pathA : "";
         }
-        if (e.isVideoB) {
+        if (e.isVideoB || isVideoPath(e.pathB)) {
             const liveUrl = e.liveFrameUrlB ? String(e.liveFrameUrlB) : "";
             if (liveUrl !== "") return liveUrl;
             if (e.layerFrameUrlB && String(e.layerFrameUrlB) !== "") return String(e.layerFrameUrlB);
@@ -122,6 +127,7 @@ Item {
         property string wantedSource: ""
         property string shownSource: wantedSource
         property string _pendingSource: ""
+        property string _preloadedUrl: ""
         readonly property bool ready: mainImg.status === Image.Ready && shownSource !== ""
 
         width: provider.screenWidth
@@ -180,7 +186,7 @@ Item {
             anchors.fill: parent
             source: slotRoot.keepLayer ? slotRoot.shownSource : ""
             fillMode: Image.PreserveAspectCrop
-            asynchronous: false
+            asynchronous: !String(source).startsWith("itemgrabber:") && String(source) !== slotRoot._preloadedUrl
             cache: !slotRoot.isLiveVideo
             smooth: true
             sourceSize: String(source).startsWith("itemgrabber:") ? undefined : provider.textureSize
@@ -204,6 +210,7 @@ Item {
             function promoteIfReady() {
                 if (status === Image.Ready && slotRoot._pendingSource !== "") {
                     const readySrc = slotRoot._pendingSource;
+                    slotRoot._preloadedUrl = readySrc;
                     slotRoot.shownSource = readySrc;
                     slotRoot._pendingSource = "";
                 }

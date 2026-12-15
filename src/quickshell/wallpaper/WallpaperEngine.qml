@@ -448,9 +448,10 @@ ShellRoot {
                             if (result && result.url && barWindow.isVideoA) {
                                 barWindow._liveGrabResultA = result;
                                 barWindow.liveFrameUrlA = result.url;
-                                // Throttle disk JPEG writes to 1s; in-process glass uses liveFrameUrlA directly.
+                                // Throttle disk JPEG writes to 15s (only needed for snapshot surfaces);
+                                // in-process glass uses liveFrameUrlA directly from RAM.
                                 const now = Date.now();
-                                if (!barWindow.snapReadyA || now - barWindow._lastDiskPublishA > 1000) {
+                                if (!barWindow.snapReadyA || now - barWindow._lastDiskPublishA > 15000) {
                                     barWindow._lastDiskPublishA = now;
                                     barWindow.publishLayerFrameA(result);
                                 }
@@ -471,7 +472,7 @@ ShellRoot {
                                 barWindow._liveGrabResultB = result;
                                 barWindow.liveFrameUrlB = result.url;
                                 const now = Date.now();
-                                if (!barWindow.snapReadyB || now - barWindow._lastDiskPublishB > 1000) {
+                                if (!barWindow.snapReadyB || now - barWindow._lastDiskPublishB > 15000) {
                                     barWindow._lastDiskPublishB = now;
                                     barWindow.publishLayerFrameB(result);
                                 }
@@ -484,11 +485,11 @@ ShellRoot {
                     }
                 }
 
-                // 200ms keeps live glass smoothly tracking video while cutting
+                // 250ms keeps live glass smoothly tracking video while cutting
                 // grabToImage GPU readbacks and QQuickItemGrabResult churn.
                 Timer {
                     id: liveFrameGrabTimer
-                    interval: 200
+                    interval: 250
                     repeat: true
                     running: barWindow.grabLiveFrames
                     onTriggered: barWindow.grabLiveFrame()

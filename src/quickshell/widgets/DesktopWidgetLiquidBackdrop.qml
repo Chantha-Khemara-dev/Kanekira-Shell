@@ -83,10 +83,6 @@ PanelWindow {
         if (_inRebuild) return;
         _inRebuild = true;
 
-        if (fieldItem.itemSize.x !== width || fieldItem.itemSize.y !== height) {
-            fieldItem.itemSize = Qt.vector2d(width, height);
-        }
-
         const mergeOn = ThemeBackend.liquidGlassMerge !== false;
         const items = [];
         // Keep widget coverage intact while redacting so widgets never flip
@@ -187,6 +183,7 @@ PanelWindow {
             SurfaceField.setMerged(screenName, nextMerged);
         }
 
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
         for (let i = 0; i < MAX_SLOTS; i++) {
             const s = slots[i];
             if (s) {
@@ -194,6 +191,10 @@ PanelWindow {
                 putV4("r" + i, s.r[0], s.r[1], s.r[2], s.r[3]);
                 ks[i] = s.k;
                 os[i] = s.role;
+                if (s.x < minX) minX = s.x;
+                if (s.y < minY) minY = s.y;
+                if (s.x + s.w > maxX) maxX = s.x + s.w;
+                if (s.y + s.h > maxY) maxY = s.y + s.h;
             } else {
                 putV4("s" + i, 0, 0, 0, 0);
                 putV4("r" + i, 0, 0, 0, 0);
@@ -205,6 +206,41 @@ PanelWindow {
         putV4("o0", os[0], os[1], os[2], os[3]);
         putV4("o1", os[4], os[5], os[6], os[7]);
         putV4("o2", os[8], os[9], os[10], os[11]);
+
+        // Crop fieldItem tightly to the active widgets' union bounding box
+        // (with 64px quantization + hysteresis) so liquid_glass.frag and the
+        // content FBO never waste GPU fillrate on empty screen pixels, while
+        // avoiding FBO reallocations during smooth dragging.
+        if (slots.length > 0 && width > 0 && height > 0) {
+            const pad = 72;
+            const reqX0 = Math.max(0, Math.floor((minX - pad) / 64) * 64);
+            const reqY0 = Math.max(0, Math.floor((minY - pad) / 64) * 64);
+            const reqX1 = Math.min(width, Math.ceil((maxX + pad) / 64) * 64);
+            const reqY1 = Math.min(height, Math.ceil((maxY + pad) / 64) * 64);
+            const curX0 = fieldItem.x;
+            const curY0 = fieldItem.y;
+            const curX1 = curX0 + fieldItem.width;
+            const curY1 = curY0 + fieldItem.height;
+            const anyDragging = items.some(it => it.priority >= 2);
+            const fitsCurrent = fieldItem.width > 0 && fieldItem.height > 0
+                && (minX - 48) >= curX0 && (minY - 48) >= curY0
+                && (maxX + 48) <= curX1 && (maxY + 48) <= curY1;
+            const excessSlack = (curX1 - curX0) - (reqX1 - reqX0) > 192
+                || (curY1 - curY0) - (reqY1 - reqY0) > 192;
+            if (!fitsCurrent || (!anyDragging && excessSlack)) {
+                const bx = reqX0;
+                const by = reqY0;
+                const bw = Math.max(1, reqX1 - reqX0);
+                const bh = Math.max(1, reqY1 - reqY0);
+                if (fieldItem.x !== bx) fieldItem.x = bx;
+                if (fieldItem.y !== by) fieldItem.y = by;
+                if (fieldItem.width !== bw) fieldItem.width = bw;
+                if (fieldItem.height !== bh) fieldItem.height = bh;
+                if (fieldItem.origin.x !== bx || fieldItem.origin.y !== by) fieldItem.origin = Qt.vector2d(bx, by);
+                if (fieldItem.itemSize.x !== bw || fieldItem.itemSize.y !== bh) fieldItem.itemSize = Qt.vector2d(bw, bh);
+                if (blurLoader.item) blurLoader.item.refreshGeometry();
+            }
+        }
 
         minWidgetDim = minD < 9999 ? minD : 120;
         coveredIds = nextCov;
@@ -245,7 +281,10 @@ PanelWindow {
     // QQuickItem carrier for WallpaperBlur.field / LiquidGlass.field (which require Item, not PanelWindow).
     Item {
         id: fieldItem
-        anchors.fill: parent
+        x: 0
+        y: 0
+        width: backdropWin.width
+        height: backdropWin.height
 
         property vector2d itemSize: Qt.vector2d(width, height)
         property vector2d origin: Qt.vector2d(0, 0)
@@ -291,6 +330,8 @@ PanelWindow {
             sourceComponent: WallpaperBlur {
                 anchors.fill: parent
                 standalone: true
+                interactiveHover: false
+                staticGeometry: true
                 radius: 0
                 field: fieldItem
                 crystalLens: true

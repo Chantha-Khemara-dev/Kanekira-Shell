@@ -27,12 +27,16 @@ Item {
 
     property bool isVisVisible: visible
 
+    readonly property string _screenName: (QsWindow.window && QsWindow.window.screen && QsWindow.window.screen.name) ? QsWindow.window.screen.name : ""
+    readonly property var _wpEngine: (_screenName !== "" && typeof Wallpaper !== "undefined" && Wallpaper.engines) ? (Wallpaper.engines[_screenName] || null) : null
+    readonly property bool _desktopCovered: !root.previewMode && Boolean(_wpEngine && _wpEngine.autoPausedByFullscreen)
+
     SubscriptionGate {
         id: spectrumGate
         target: Spectrum
         acquire: "registerConsumer"
         release: "unregisterConsumer"
-        wanted: root.isVisVisible && root.showWave
+        wanted: root.isVisVisible && root.showWave && !root._desktopCovered
     }
 
     Visualizer {

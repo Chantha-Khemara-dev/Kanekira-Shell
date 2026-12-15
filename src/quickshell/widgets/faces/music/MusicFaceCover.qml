@@ -59,12 +59,16 @@ Item {
     property bool isMediaActive: player !== null && player.playbackState !== MprisPlaybackState.Stopped && player.trackTitle !== ""
     readonly property string artSource: (root.isMediaActive && MprisController.artUrl) ? (MprisController.artUrl.startsWith("file://") || MprisController.artUrl.startsWith("http") ? MprisController.artUrl : "file://" + MprisController.artUrl) : ""
 
+    readonly property string _screenName: (QsWindow.window && QsWindow.window.screen && QsWindow.window.screen.name) ? QsWindow.window.screen.name : ""
+    readonly property var _wpEngine: (_screenName !== "" && typeof Wallpaper !== "undefined" && Wallpaper.engines) ? (Wallpaper.engines[_screenName] || null) : null
+    readonly property bool _desktopCovered: !root.previewMode && Boolean(_wpEngine && _wpEngine.autoPausedByFullscreen)
+
     SubscriptionGate {
         id: spectrumGate
         target: Spectrum
         acquire: "registerConsumer"
         release: "unregisterConsumer"
-        wanted: root.visible && root.showVisualizer
+        wanted: root.visible && root.showVisualizer && !root._desktopCovered
     }
 
     function formatTime(sec) {
@@ -85,7 +89,7 @@ Item {
 
     Item {
         anchors.fill: parent
-        layer.enabled: true
+        layer.enabled: artImg.opacity > 0.001
         layer.effect: MultiEffect {
             maskEnabled: true
             maskSource: bgMask
@@ -93,6 +97,7 @@ Item {
 
         Rectangle {
             anchors.fill: parent
+            radius: bgMask.radius
             color: root.hostLiquidForced || root.plateNone ? "transparent" : Qt.alpha(root.effPlateColor, root.effPlateAlpha)
 
             WallpaperBlur {
@@ -125,6 +130,7 @@ Item {
         Rectangle {
             id: coverScrim
             anchors.fill: parent
+            radius: bgMask.radius
             readonly property real scrimScale: root.hostLiquidForced
                 ? (0.28 + 0.72 * artImg.opacity)
                 : 1.0
@@ -134,22 +140,24 @@ Item {
                 GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.88 * root.surfaceOpacity * coverScrim.scrimScale) }
             }
         }
+    }
 
-        Visualizer {
-            visible: root.showVisualizer
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            height: root.u(28)
-            active: spectrumGate.active
-            count: Math.min(40, Math.max(4, Math.floor(Math.round(root.width / 20) * 20 / (5 + spacing))))
-            spacing: Math.max(2, Math.floor(root.width * 0.008))
-            rise: 0.5
-            fall: 0.5
-            color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
-            opacityBase: 0.35
-            opacityRange: 0.3
-        }
+    Visualizer {
+        visible: root.showVisualizer
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: root.u(6)
+        anchors.rightMargin: root.u(6)
+        height: root.u(28)
+        active: spectrumGate.active
+        count: Math.min(40, Math.max(4, Math.floor(Math.round(root.width / 20) * 20 / (5 + spacing))))
+        spacing: Math.max(2, Math.floor(root.width * 0.008))
+        rise: 0.5
+        fall: 0.5
+        color: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
+        opacityBase: 0.35
+        opacityRange: 0.3
     }
 
     ColumnLayout {
@@ -192,6 +200,7 @@ Item {
             to: root.player ? root.player.length : 100.0
             value: MprisController.livePosition
             playing: root.player ? root.player.isPlaying : false
+            active: root.visible && !root._desktopCovered && (!QsWindow.window || QsWindow.window.visible)
             waveColor: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
             strokeWidth: handleSize * 0.5
             enabled: root.isMediaActive

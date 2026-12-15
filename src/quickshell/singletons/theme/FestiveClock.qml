@@ -8,7 +8,7 @@ Item {
     property int _refCount: 0
     readonly property bool active: _refCount > 0
     property real time: 0
-    property real tickRate: 30
+    property real tickRate: 20
     property real lastTick: 0
 
     function subscribe() { _refCount++; }

@@ -130,9 +130,17 @@ PanelWindow {
     visible: isVisible || menuContainer.animProgress > 0.001
 
 
+    WallpaperLayerProvider {
+        id: dockMenuWallpaperProvider
+        hostScreen: dockAppMenuWindow.screen
+        active: ThemeBackend.liquidGlass && !dockAppMenuWindow.brutalUi && dockAppMenuWindow.visible
+        followLiveUpdates: dockAppMenuWindow.visible
+    }
+
     Item {
         id: rootContainer
         anchors.fill: parent
+        readonly property Item glassWallpaperProvider: dockMenuWallpaperProvider
 
         Item {
             id: menuContainer

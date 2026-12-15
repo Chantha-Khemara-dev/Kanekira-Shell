@@ -203,7 +203,7 @@ Item {
         running: root.settling && root.visible
         onTriggered: {
             levelAnimation.pendingTime += frameTime;
-            if (levelAnimation.pendingTime + frameTime / 2 < 1 / 60) return;
+            if (levelAnimation.pendingTime + frameTime / 2 < 1 / 30) return;
             let elapsed = levelAnimation.pendingTime;
             levelAnimation.pendingTime = 0.0;
 

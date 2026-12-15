@@ -66,7 +66,11 @@ Item {
     property bool showArtist: true
     property bool showBars: true
 
-    property bool isVisVisible: visible && showBars
+    readonly property string _screenName: (QsWindow.window && QsWindow.window.screen && QsWindow.window.screen.name) ? QsWindow.window.screen.name : ""
+    readonly property var _wpEngine: (_screenName !== "" && typeof Wallpaper !== "undefined" && Wallpaper.engines) ? (Wallpaper.engines[_screenName] || null) : null
+    readonly property bool _desktopCovered: !root.previewMode && Boolean(_wpEngine && _wpEngine.autoPausedByFullscreen)
+
+    property bool isVisVisible: visible && showBars && !_desktopCovered
 
     property bool isSubscribed: false
 
@@ -429,6 +433,7 @@ Item {
                             to: root.player ? root.player.length : 100.0
                             value: MprisController.livePosition
                             playing: root.player ? root.player.isPlaying : false
+                            active: root.visible && !root._desktopCovered && (!QsWindow.window || QsWindow.window.visible)
                             waveColor: Festive.onFor("widgets") ? Festive.red : ThemeBackend.mauve
 
                             Loader {

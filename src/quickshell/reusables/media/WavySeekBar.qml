@@ -60,7 +60,7 @@ Item {
         running: bar.active && bar.visible && (bar.playing || bar.ampFactor > 0.001)
         onTriggered: {
             bar._frameAccum += Math.min(frameTime, 0.1);
-            if (bar._frameAccum < 0.015) return;
+            if (bar._frameAccum < 0.032) return;
             let dt = bar._frameAccum;
             bar._frameAccum = 0;
             let period = Math.max(1, bar.cycleMs);

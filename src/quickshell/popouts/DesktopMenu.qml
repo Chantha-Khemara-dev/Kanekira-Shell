@@ -329,9 +329,17 @@ PanelWindow {
         Quickshell.execDetached(["bash", "-c", cmd]);
     }
 
+    WallpaperLayerProvider {
+        id: menuWallpaperProvider
+        hostScreen: desktopMenuWindow.screen
+        active: ThemeBackend.liquidGlass && !desktopMenuWindow.isBrutal && desktopMenuWindow.visible
+        followLiveUpdates: desktopMenuWindow.visible
+    }
+
     Item {
         id: rootContainer
         anchors.fill: parent
+        readonly property Item glassWallpaperProvider: menuWallpaperProvider
         focus: desktopMenuWindow.isVisible
         Keys.onEscapePressed: DesktopMenuController.hide()
 

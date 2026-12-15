@@ -176,6 +176,8 @@ Item {
         id: stageBlur
         anchors.fill: parent
         standalone: true
+        interactiveHover: false
+        staticGeometry: true
         radius: 0
         field: stageField
         crystalLens: true

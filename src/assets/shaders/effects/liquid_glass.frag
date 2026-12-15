@@ -65,8 +65,9 @@ layout(std140, binding = 0) uniform buf {
 
 layout(binding = 1) uniform sampler2D src;
 
-const int TAPS = 10;
+const int TAPS = 6;
 const float GOLDEN = 2.39996323;
+const mat2 GOLDEN_ROT = mat2(-0.73736888, 0.67549029, -0.67549029, -0.73736888);
 const float LENS_ZOOM = 0.045;
 const float LENS_FULL = 180.0;
 const float LENS_NONE = 420.0;
@@ -102,11 +103,20 @@ vec2 screenPos(vec2 p) {
 }
 
 const int MAX_SHAPES = 12;
+const int MAX_NEAR = 4;
 vec4 gS[MAX_SHAPES];
 vec4 gR[MAX_SHAPES];
 float gK[MAX_SHAPES];
 float gO[MAX_SHAPES];
 int gActiveCount = 0;
+
+// Subset of shapes within merge range of the current pixel so the O(N^2)
+// smin pass and the 4-point bezel gradient only touch 1..4 shapes instead of 12.
+vec4 gNearS[MAX_NEAR];
+vec4 gNearR[MAX_NEAR];
+float gNearK[MAX_NEAR];
+float gNearO[MAX_NEAR];
+int gNearCount = 0;
 
 float pairRadius(float ka, float kb, vec4 sa, vec4 sb) {
     float k = max(ka, kb);
@@ -135,38 +145,67 @@ void prepareField() {
 
 void fieldEval(vec2 p, out float dist, out float cover, out float mergeAmt, out float upVal) {
     vec2 q = screenPos(p);
-    float d[MAX_SHAPES];
+    float nd[MAX_NEAR];
     float rawAll = 1e9;
     float own = 1e9;
     float up = 1e9;
+    gNearCount = 0;
     for (int i = 0; i < MAX_SHAPES; ++i) {
         if (i >= gActiveCount) break;
-        float di = sdShape(q, gS[i], gR[i]);
-        d[i] = di;
+        vec4 si = gS[i];
+        if (si.z <= 0.0 || si.w <= 0.0) continue;
+        float di = sdShape(q, si, gR[i]);
         rawAll = min(rawAll, di);
-        if (gO[i] < 1.5) own = min(own, di);
-        if (gO[i] > 0.5 && gO[i] < 1.5) up = min(up, di);
+        float oi = gO[i];
+        if (oi < 1.5) own = min(own, di);
+        if (oi > 0.5 && oi < 1.5) up = min(up, di);
+        if (di < 72.0) {
+            if (gNearCount < MAX_NEAR) {
+                nd[gNearCount] = di;
+                gNearS[gNearCount] = si;
+                gNearR[gNearCount] = gR[i];
+                gNearK[gNearCount] = gK[i];
+                gNearO[gNearCount] = oi;
+                gNearCount++;
+            } else {
+                int worst = 0;
+                float worstD = nd[0];
+                for (int w = 1; w < MAX_NEAR; ++w) {
+                    if (nd[w] > worstD) {
+                        worstD = nd[w];
+                        worst = w;
+                    }
+                }
+                if (di < worstD) {
+                    nd[worst] = di;
+                    gNearS[worst] = si;
+                    gNearR[worst] = gR[i];
+                    gNearK[worst] = gK[i];
+                    gNearO[worst] = oi;
+                }
+            }
+        }
     }
     float all = rawAll;
-    for (int i = 0; i < MAX_SHAPES; ++i) {
-        if (i >= gActiveCount) break;
-        float di = d[i];
-        if (di >= 72.0) continue;
-        float ki = gK[i];
-        for (int j = i + 1; j < MAX_SHAPES; ++j) {
-            if (j >= gActiveCount) break;
-            float dj = d[j];
-            if (dj >= 72.0) continue;
-            float k = pairRadius(ki, gK[j], gS[i], gS[j]);
-            if (k > 0.0 && max(di, dj) < k) {
-                float s = smin(di, dj, k);
-                all = min(all, s);
-                if (gO[i] < 1.5 && gO[j] < 1.5) own = min(own, s);
+    if (gNearCount >= 2) {
+        for (int i = 0; i < MAX_NEAR; ++i) {
+            if (i >= gNearCount) break;
+            float di = nd[i];
+            float ki = gNearK[i];
+            for (int j = i + 1; j < MAX_NEAR; ++j) {
+                if (j >= gNearCount) break;
+                float dj = nd[j];
+                float k = pairRadius(ki, gNearK[j], gNearS[i], gNearS[j]);
+                if (k > 0.0 && max(di, dj) < k) {
+                    float s = smin(di, dj, k);
+                    all = min(all, s);
+                    if (gNearO[i] < 1.5 && gNearO[j] < 1.5) own = min(own, s);
+                }
             }
         }
     }
     dist = all + glassPad;
-    mergeAmt = smoothstep(0.35, 12.0, rawAll - all);
+    mergeAmt = gNearCount >= 2 ? smoothstep(0.35, 12.0, rawAll - all) : 0.0;
     upVal = up;
     // Slight 0.75px feather offset on `up` eliminates the 1px premultiplied
     // srcOver seam where two separate PanelWindows meet inside a liquid bridge.
@@ -175,8 +214,40 @@ void fieldEval(vec2 p, out float dist, out float cover, out float mergeAmt, out 
     cover = max(ownCov - upCov, 0.0);
 }
 
+// Fast SDF evaluation over only the 1..4 shapes near the current pixel
+// (mathematically identical to full fieldEval for finite-difference gradients).
+float fieldSdfNear(vec2 p) {
+    vec2 q = screenPos(p);
+    if (gNearCount == 1) {
+        return sdShape(q, gNearS[0], gNearR[0]) + glassPad;
+    }
+    float nd[MAX_NEAR];
+    float all = 1e9;
+    for (int i = 0; i < MAX_NEAR; ++i) {
+        if (i >= gNearCount) break;
+        float di = sdShape(q, gNearS[i], gNearR[i]);
+        nd[i] = di;
+        all = min(all, di);
+    }
+    for (int i = 0; i < MAX_NEAR; ++i) {
+        if (i >= gNearCount) break;
+        float di = nd[i];
+        float ki = gNearK[i];
+        for (int j = i + 1; j < MAX_NEAR; ++j) {
+            if (j >= gNearCount) break;
+            float dj = nd[j];
+            float k = pairRadius(ki, gNearK[j], gNearS[i], gNearS[j]);
+            if (k > 0.0 && max(di, dj) < k) {
+                all = min(all, smin(di, dj, k));
+            }
+        }
+    }
+    return all + glassPad;
+}
+
 float sdf(vec2 p) {
     if (fieldInfo.x > 0.5) {
+        if (gNearCount > 0) return fieldSdfNear(p);
         float d;
         float c;
         float m;
@@ -201,33 +272,31 @@ float ign(vec2 p) {
     return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715))));
 }
 
-float hash12(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-    p3 += dot(p3, p3.yzx + 33.33);
-    return fract((p3.x + p3.y) * p3.z);
-}
-
 float blurLod(float rad, int taps) {
     float R = max(rad, 0.5) * 0.9;
     float gap = R * sqrt(3.14159265 / float(taps));
     return clamp(log2(max(gap, 1.0)) - 0.15, 0.0, 6.0);
 }
 
-vec3 blurredAt(vec2 p, float rad, float lod, int taps) {
+vec4 blurredAt(vec2 p, float rad, float lod, int taps) {
     float R = max(rad, 0.5) * 0.9;
     float rot = ign(gl_FragCoord.xy) * 6.2831853;
+    vec2 dir = vec2(cos(rot), sin(rot));
     vec4 acc = vec4(0.0);
     float wsum = 0.0;
+    float invTaps = 1.0 / float(taps);
     for (int i = 0; i < TAPS; ++i) {
         if (i >= taps) break;
-        float fi = float(i) + 0.5;
-        float r = sqrt(fi / float(taps));
-        float a = fi * GOLDEN + rot;
-        float w = exp(-2.2 * r * r);
-        acc += fetchLod4(p + vec2(cos(a), sin(a)) * r * R, lod) * w;
+        float r2 = (float(i) + 0.5) * invTaps;
+        float r = sqrt(r2);
+        float w = exp(-2.2 * r2);
+        acc += fetchLod4(p + dir * (r * R), lod) * w;
         wsum += w;
+        dir = GOLDEN_ROT * dir;
     }
-    return acc.a > 1e-4 * wsum ? acc.rgb / acc.a : vec3(0.0);
+    float avgA = acc.a / max(wsum, 1e-4);
+    vec3 rgb = acc.a > 1e-4 * wsum ? acc.rgb / acc.a : vec3(0.0);
+    return vec4(rgb, avgA);
 }
 
 vec3 spectrum(float x) {
@@ -324,7 +393,7 @@ void main() {
     vec2 follow = clamp((cursor - itemSize * 0.5) / max(itemSize * 0.5, vec2(1.0)), vec2(-1.0), vec2(1.0));
     ps -= follow * 6.0 * near * morph * (1.0 - zr * zr * 0.5);
     bool interior = t >= bz && near < 0.02;
-    int taps = interior ? 6 : (frost <= 1.2 ? 6 : TAPS);
+    int taps = interior ? 4 : (frost <= 1.2 ? 4 : TAPS);
     float lod = crystal > 0.5 ? 0.0 : blurLod(rad, taps);
     vec3 col;
     float srcAlpha = 1.0;
@@ -333,30 +402,39 @@ void main() {
         srcAlpha = cCenter.a;
         col = cCenter.a > 1e-4 ? cCenter.rgb / cCenter.a : vec3(0.0);
     } else {
-        vec4 cProbe = fetchLod4(ps + dG, lod);
-        srcAlpha = cProbe.a;
-        col = blurredAt(ps + dG, rad, lod, taps);
+        vec4 bRes = blurredAt(ps + dG, rad, lod, taps);
+        srcAlpha = bRes.a;
+        col = bRes.rgb;
     }
     if (unpremul > 0.5 && srcAlpha < 0.01) {
         fragColor = vec4(0.0);
         return;
     }
-    if (!interior && dot(dG, dG) > 0.12) {
+    if (!interior && spread >= 0.025 && dot(dG, dG) > 0.12) {
         float dispLod = crystal > 0.5 ? 0.0 : (lod + 0.25);
-        vec4 cR = fetchLod4(ps + dG * (1.0 + 1.00 * spread), dispLod);
-        vec4 cO = fetchLod4(ps + dG * (1.0 + 0.50 * spread), dispLod);
-        vec4 cC = fetchLod4(ps + dG * (1.0 - 0.50 * spread), dispLod);
-        vec4 cB = fetchLod4(ps + dG * (1.0 - 1.00 * spread), dispLod);
-        vec3 sR = cR.a > 0.05 ? cR.rgb / cR.a : col;
-        vec3 sO = cO.a > 0.05 ? cO.rgb / cO.a : col;
-        vec3 sC = cC.a > 0.05 ? cC.rgb / cC.a : col;
-        vec3 sB = cB.a > 0.05 ? cB.rgb / cB.a : col;
-        vec3 prism = vec3(
-            0.50 * sR.r + 0.50 * sO.r,
-            0.33 * sO.g + 0.34 * col.g + 0.33 * sC.g,
-            0.50 * sC.b + 0.50 * sB.b
-        );
-        col = mix(col, prism, mix(0.85, 1.0, crystal));
+        if (prismAmt > 0.01) {
+            vec4 cR = fetchLod4(ps + dG * (1.0 + 1.00 * spread), dispLod);
+            vec4 cO = fetchLod4(ps + dG * (1.0 + 0.50 * spread), dispLod);
+            vec4 cC = fetchLod4(ps + dG * (1.0 - 0.50 * spread), dispLod);
+            vec4 cB = fetchLod4(ps + dG * (1.0 - 1.00 * spread), dispLod);
+            vec3 sR = cR.a > 0.05 ? cR.rgb / cR.a : col;
+            vec3 sO = cO.a > 0.05 ? cO.rgb / cO.a : col;
+            vec3 sC = cC.a > 0.05 ? cC.rgb / cC.a : col;
+            vec3 sB = cB.a > 0.05 ? cB.rgb / cB.a : col;
+            vec3 prismCol = vec3(
+                0.50 * sR.r + 0.50 * sO.r,
+                0.33 * sO.g + 0.34 * col.g + 0.33 * sC.g,
+                0.50 * sC.b + 0.50 * sB.b
+            );
+            col = mix(col, prismCol, mix(0.85, 1.0, crystal));
+        } else {
+            vec4 cR = fetchLod4(ps + dG * (1.0 + 0.85 * spread), dispLod);
+            vec4 cB = fetchLod4(ps + dG * (1.0 - 0.85 * spread), dispLod);
+            vec3 sR = cR.a > 0.05 ? cR.rgb / cR.a : col;
+            vec3 sB = cB.a > 0.05 ? cB.rgb / cB.a : col;
+            vec3 splitCol = vec3(sR.r, col.g, sB.b);
+            col = mix(col, splitCol, mix(0.82, 0.95, crystal));
+        }
     }
 
     float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
@@ -372,8 +450,8 @@ void main() {
     float spec = pow(max(facing, 0.0), 1.6) + 0.55 * pow(max(-facing, 0.0), 2.2);
 
     float fres = pow(1.0 - normal.z, 1.5) * (1.0 - 0.6 * nest);
-    if (fres > 0.001) {
-        vec4 e = fetchLod4(p + g * (t + bz * 1.4), min(lod + mix(2.0, 0.6, crystal), 6.0));
+    if (fres > 0.004) {
+        vec4 e = fetchLod4(p + g * (t + bz * 1.4), crystal > 0.5 ? 0.0 : min(lod + 2.0, 6.0));
         vec3 env = e.a > 1e-3 ? e.rgb / e.a : col;
         env = env * 1.15 + 0.04;
         col = mix(col, env, clamp(fres * FRESNEL * (0.4 + 0.6 * max(facing, 0.0)), 0.0, mix(0.62, 0.48, crystal)));
@@ -422,7 +500,7 @@ void main() {
     premul += light;
     float alpha = mix(1.0, clearA, clear);
 
-    float gn = hash12(gl_FragCoord.xy) + hash12(gl_FragCoord.xy * 1.7 + 17.0) - 1.0;
+    float gn = ign(gl_FragCoord.xy) - 0.5;
     premul += vec3(gn * GRAIN * (1.0 - 0.7 * nest)) * alpha;
 
     float a = coverage * qt_Opacity;

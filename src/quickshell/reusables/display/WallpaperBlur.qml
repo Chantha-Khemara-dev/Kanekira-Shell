@@ -53,6 +53,8 @@ Item {
     readonly property real nest: Math.min(1, nestLevel * 0.5)
 
     property bool standalone: false
+    property bool interactiveHover: true
+    property bool staticGeometry: false
     property bool surfaceEnabled: true
     property bool alwaysOn: false
     property bool crystalLens: false
@@ -227,9 +229,13 @@ Item {
     readonly property string snapshotPath: snapshotDir + (screenName !== "" ? "/current_wallpaper_" + screenName + ".png" : "/current_wallpaper.png")
     readonly property string snapshotUrl: "file://" + snapshotPath + "?rev=" + revision
 
+    function isVideoPath(p) {
+        return /\.(mp4|webm|mkv|mov|avi|m4v)$/i.test(String(p || ""));
+    }
+
     function engineLayerSource(e, slot) {
         if (slot === 0) {
-            if (e.isVideoA) {
+            if (e.isVideoA || isVideoPath(e.pathA)) {
                 const liveUrl = e.liveFrameUrlA ? String(e.liveFrameUrlA) : "";
                 if (liveUrl !== "") return liveUrl;
                 if (e.layerFrameUrlA && String(e.layerFrameUrlA) !== "") return String(e.layerFrameUrlA);
@@ -239,7 +245,7 @@ Item {
             }
             return e.pathA !== "" ? "file://" + e.pathA : "";
         }
-        if (e.isVideoB) {
+        if (e.isVideoB || isVideoPath(e.pathB)) {
             const liveUrl = e.liveFrameUrlB ? String(e.liveFrameUrlB) : "";
             if (liveUrl !== "") return liveUrl;
             if (e.layerFrameUrlB && String(e.layerFrameUrlB) !== "") return String(e.layerFrameUrlB);
@@ -298,10 +304,10 @@ Item {
 
     Timer {
         id: liveResyncTimer
-        interval: 1000
+        interval: 10000
         repeat: true
-        running: root.active && root.liquid
-        onTriggered: root.resyncLiveRegistration()
+        running: root.active && root.liquid && (root.liveVideo || root.snapshotLiveVideo)
+        onTriggered: root.syncLiveRegistration()
     }
     readonly property bool keepSlotA: !root.useSharedProvider && !root.useSharedBlur && root.active && (root.incomingSlot === 0 || root.needsOldLayer)
     readonly property bool keepSlotB: !root.useSharedProvider && !root.useSharedBlur && root.active && (root.incomingSlot === 1 || root.needsOldLayer)
@@ -311,15 +317,11 @@ Item {
     readonly property string oldSource: needsOldLayer ? (incomingSlot === 0 ? slotSourceB : slotSourceA) : ""
     readonly property real screenWidth: hostScreen ? hostScreen.width : 1
     readonly property real screenHeight: hostScreen ? hostScreen.height : 1
-    // Live standalone surfaces (desktop widget hosts) sample the engine's
-    // /4 JPEG grab (480x270): rendering their layers at screen/2 upscaled
-    // that 4x for zero extra detail. Match the grab resolution instead -
-    // same pixels on screen, a fraction of the layer fragment/decode cost.
-    // Snapshot surfaces (redactor) should decode the live frame at its real
-    // grab size (engine.grabDivisor): requesting a larger texture upscales
-    // every frame and gives the stage and glass different pixmap-cache keys,
-    // which showed as extra softness/jitter inside the card.
-    readonly property real texDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (root.effCrystal && !root.liveVideo && !root.snapshotLiveVideo ? 1 : (liquid ? 2 : 4)))
+    // Live standalone surfaces sample the engine's /4 grab (480x270).
+    // Static Crystal/Prism stays crisp up to 1920px wide and caps HiDPI/4K
+    // screens automatically so weak laptop iGPUs never allocate 4K FBOs.
+    readonly property real baseTexDiv: (root.snapshotMode && root.snapshotEngine) ? root.snapshotEngine.grabDivisor : ((root.liveVideo && root.standalone) ? 4 : (root.effCrystal && !root.liveVideo && !root.snapshotLiveVideo ? 1 : (liquid ? 2 : 4)))
+    readonly property real texDiv: Math.max(baseTexDiv, screenWidth / 1920.0)
     readonly property size textureSize: Qt.size(Math.max(1, Math.round(screenWidth / texDiv)), Math.max(1, Math.round(screenHeight / texDiv)))
 
     visible: active
@@ -328,9 +330,8 @@ Item {
     signal blurUpdateNeeded()
 
     function refreshTexture() {
-        // New live-video frame sampled: repaint for a beat so the glass
-        // refraction/texture picks it up instead of freezing.
-        if (root.liveVideo || root.snapshotLiveVideo) root.pokeTrack();
+        // Video frames update the texture in-place without moving geometry;
+        // do NOT call pokeTrack() here or every live grab spins FrameAnimation.
         if (root.liquid) {
             if (root.consumers > 0 && root.texture) root.texture.scheduleUpdate();
         } else if (root.active) {
@@ -494,9 +495,9 @@ Item {
     // as soon as movement is detected, hand over to the per-frame tracker.
     Timer {
         id: geometryProbe
-        interval: 80
+        interval: 200
         repeat: true
-        running: root.active && !root.trackingGeometry
+        running: root.active && !root.staticGeometry && !root.trackingGeometry
         onTriggered: {
             if (root.refreshGeometry()) root.pokeTrack();
         }
@@ -588,6 +589,7 @@ Item {
                     property string wantedSource: ""
                     property string shownSource: wantedSource
                     property string _pendingSource: ""
+                    property string _preloadedUrl: ""
                     readonly property bool ready: slotMainImg.status === Image.Ready && shownSource !== ""
 
                     width: root.screenWidth
@@ -636,7 +638,9 @@ Item {
                         anchors.fill: parent
                         source: slotItem.keepLayer ? slotItem.shownSource : ""
                         fillMode: Image.PreserveAspectCrop
-                        asynchronous: false
+                        // Decode static initial loads off-thread so toggling Liquid Glass
+                        // never stalls the GUI thread; keep itemgrabber:/preloaded instant.
+                        asynchronous: !String(source).startsWith("itemgrabber:") && String(source) !== slotItem._preloadedUrl
                         cache: !(root.liveVideo || root.snapshotLiveVideo)
                         smooth: true
                         sourceSize: String(source).startsWith("itemgrabber:") ? undefined : root.textureSize
@@ -659,6 +663,7 @@ Item {
                         function promoteIfReady() {
                             if (status === Image.Ready && slotItem._pendingSource !== "") {
                                 const readySrc = slotItem._pendingSource;
+                                slotItem._preloadedUrl = readySrc;
                                 slotItem.shownSource = readySrc;
                                 slotItem._pendingSource = "";
                             }
@@ -703,10 +708,12 @@ Item {
                     anchors.fill: parent
                     anchors.margins: -root.blurPad
                     visible: false
-                    readonly property real contentDiv: root.liquid ? (root.effCrystal && !root.liveVideo && !root.snapshotLiveVideo ? 1 : 2) : 2
+                    readonly property real contentDiv: root.liquid ? (root.effCrystal && !root.liveVideo && !root.snapshotLiveVideo ? Math.max(1, width / 1920.0) : 2) : 2
                     layer.enabled: !root.useSharedBlur
                     layer.textureSize: Qt.size(Math.max(1, Math.round(width / contentDiv)), Math.max(1, Math.round(height / contentDiv)))
-                    layer.mipmap: root.liquid
+                    // Crystal & Prism always sample lod 0.0; skipping GPU mipmap
+                    // pyramid generation saves substantial iGPU bandwidth per frame.
+                    layer.mipmap: root.liquid && !root.effCrystal
                     layer.smooth: true
 
                     Loader {
@@ -753,6 +760,15 @@ Item {
                     id: rendered
                     anchors.fill: parent
                     visible: !root.hideVisual && sceneItem.sourceReady
+                    // Cache small Liquid Glass pills (Navbar pills, Dock, small
+                    // popups) in a tiny GPU texture so unrelated 30-60fps window
+                    // repaints (snow, marquee, clock ticks) blit in 0.01ms instead
+                    // of re-running liquid_glass.frag on every pill every frame.
+                    readonly property real layerDpr: (root.hostScreen && root.hostScreen.devicePixelRatio > 0) ? Math.min(2, root.hostScreen.devicePixelRatio) : 1
+                    readonly property bool canCacheRendered: root.liquid && root.field === null && !root.hideVisual && sceneItem.sourceReady && !root.transitioning && !root.trackingGeometry && root.width > 0 && root.height > 0 && (root.width * root.height) <= 262144
+                    layer.enabled: canCacheRendered
+                    layer.textureSize: Qt.size(Math.max(1, Math.round(width * layerDpr)), Math.max(1, Math.round(height * layerDpr)))
+                    layer.smooth: false
 
                     Loader {
                         id: sharedBlurLoader
@@ -971,19 +987,19 @@ Item {
 
     HoverHandler {
         id: pointer
-        enabled: root.liquid && root.active
+        enabled: root.interactiveHover && root.liquid && root.active
     }
 
-    property real hoverAmount: pointer.hovered ? 1.0 : 0.0
-    Behavior on hoverAmount { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+    property real hoverAmount: (root.interactiveHover && pointer.hovered) ? 1.0 : 0.0
+    Behavior on hoverAmount { enabled: root.interactiveHover; NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
     property real cursorX: width / 2
     property real cursorY: height / 2
-    Behavior on cursorX { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-    Behavior on cursorY { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on cursorX { enabled: root.interactiveHover; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+    Behavior on cursorY { enabled: root.interactiveHover; NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
     Connections {
-        target: pointer
+        target: root.interactiveHover ? pointer : null
         function onPointChanged() {
             if (pointer.hovered) {
                 root.cursorX = pointer.point.position.x;

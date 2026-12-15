@@ -1,3 +1,12 @@
+### 2.5.6
+
+- perf(liquid-glass): 6x-12x faster 12-slot unified SDF & bezel gradient via nearest-4 tracking and zero O(N^2) work on non-overlapping pixels
+- perf(liquid-glass): optimize `liquid_glass.frag` blur & dispersion (mat2 golden-angle spiral, 4/6-tap hardware mipmaps, 2-tap subtle dispersion, skip subpixel dispersion on inner buttons, single IGN grain)
+- perf(liquid-glass): tightly crop `DesktopWidgetLiquidBackdrop` FBO to active widgets' union bounding box with 64px hysteresis, disable GPU mipmap generation in Crystal/Prism styles, and cap HiDPI FBO width at 1920px
+- perf(liquid-glass): cache small Liquid Glass pills (Navbar & Dock) in lightweight GPU layers so unrelated repaints blit in ~0.01ms instead of re-executing `liquid_glass.frag`
+- perf(ui): decode initial Liquid Glass wallpaper layers off-thread (`asynchronous`) to eliminate UI freezes on toggle, share `WallpaperLayerProvider` in `DesktopMenu` and `DockAppMenu`, stop video-path decode errors in `QQuickImage`, remove idle `pokeTrack()`/`liveResyncTimer`/`geometryProbe` churn, and throttle disk JPEG writes during live video to 15s
+- perf(audio): pause hidden desktop Music/Visualizer widgets when covered by fullscreen/maximized windows, remove per-frame `MultiEffect` FBO rebuild in `MusicFaceCover`, and cap visualizer/seekbar/snow tick rates cleanly
+
 ### 2.5.5
 
 - feat(daemon): add self-healing Quickshell crash recovery (uptime reset, stale QML/shader cache cleanup, hardware video fallback, Safe Mode shader bypass, and Software GL emergency fallback)
