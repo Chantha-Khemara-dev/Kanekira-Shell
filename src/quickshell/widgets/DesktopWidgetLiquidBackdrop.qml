@@ -114,48 +114,24 @@ PanelWindow {
             }
         }
 
-        let chosen = items;
-        if (items.length > 6) {
-            let anchor = items.slice().sort((a, b) => b.priority - a.priority)[0];
-            chosen = items.slice().sort((a, b) => {
-                if (a === anchor) return -1;
-                if (b === anchor) return 1;
-                return rectGap(anchor, a) - rectGap(anchor, b);
-            }).slice(0, 6);
-        }
-
-        const nextCov = {};
-        let minD = 9999;
-        const ks = [0, 0, 0, 0, 0, 0];
-        const os = [0, 0, 0, 0, 0, 0];
-        const slots = [];
-        for (let i = 0; i < chosen.length && slots.length < 6; i++) {
-            const s = chosen[i];
-            nextCov[s.id] = true;
-            minD = Math.min(minD, Math.min(s.w, s.h));
-            slots.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: [s.r, s.r, s.r, s.r], k: s.k, role: 0 });
-        }
-
+        const MAX_SLOTS = 12;
         const barDockMergeOn = mergeOn && (ThemeBackend.liquidGlassBarDockMerge !== false);
-        const nextMerged = {};
-        if (!isRedacting && barDockMergeOn && slots.length > 0 && slots.length < 6 && screenName !== "") {
+        const candidates = [];
+        if (!isRedacting && barDockMergeOn && items.length > 0 && screenName !== "") {
             const all = SurfaceField.shapesOn(screenName);
-            const candidates = [];
             for (const id in all) {
                 const e = all[id];
                 if (!e || !(e.w > 0 && e.h > 0)) continue;
                 if (e.kind !== "bar" && e.kind !== "bar-pill" && e.kind !== "dock" && e.kind !== "dock-pill") continue;
                 const pillMinDim = Math.min(e.w, e.h);
-                // Match smin touch range (~0.586 * k) with slight handoff margin
-                // so the navbar/dock pill seamlessly fuses right as the bridge forms.
-                const mergeThresh = Math.min(36, Math.max(18, pillMinDim * 0.68));
+                const mergeThresh = Math.min(44, Math.max(24, pillMinDim * 0.85));
                 let bestGap = Infinity;
                 let bestPrio = -1;
-                for (let j = 0; j < chosen.length; j++) {
-                    const g = rectGap(chosen[j], e);
-                    if (g <= mergeThresh && (g < bestGap || (g === bestGap && chosen[j].priority > bestPrio))) {
+                for (let j = 0; j < items.length; j++) {
+                    const g = rectGap(items[j], e);
+                    if (g <= mergeThresh && (g < bestGap || (g === bestGap && items[j].priority > bestPrio))) {
                         bestGap = g;
-                        bestPrio = chosen[j].priority;
+                        bestPrio = items[j].priority;
                     }
                 }
                 if (bestGap <= mergeThresh) {
@@ -163,7 +139,35 @@ PanelWindow {
                 }
             }
             candidates.sort((a, b) => (b.prio !== a.prio) ? (b.prio - a.prio) : (a.gap - b.gap));
-            for (let i = 0; i < candidates.length && slots.length < 6; i++) {
+        }
+
+        const reservedForBarDock = Math.min(candidates.length, 4);
+        const maxWidgets = MAX_SLOTS - reservedForBarDock;
+        let chosen = items;
+        if (items.length > maxWidgets) {
+            let anchor = items.slice().sort((a, b) => b.priority - a.priority)[0];
+            chosen = items.slice().sort((a, b) => {
+                if (a === anchor) return -1;
+                if (b === anchor) return 1;
+                return rectGap(anchor, a) - rectGap(anchor, b);
+            }).slice(0, maxWidgets);
+        }
+
+        const nextCov = {};
+        let minD = 9999;
+        const ks = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const os = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        const slots = [];
+        for (let i = 0; i < chosen.length && slots.length < MAX_SLOTS; i++) {
+            const s = chosen[i];
+            nextCov[s.id] = true;
+            minD = Math.min(minD, Math.min(s.w, s.h));
+            slots.push({ x: s.x, y: s.y, w: s.w, h: s.h, r: [s.r, s.r, s.r, s.r], k: s.k, role: 0 });
+        }
+
+        const nextMerged = {};
+        if (!isRedacting && barDockMergeOn && slots.length > 0 && slots.length < MAX_SLOTS && screenName !== "") {
+            for (let i = 0; i < candidates.length && slots.length < MAX_SLOTS; i++) {
                 const c = candidates[i];
                 const e = c.e;
                 const er = e.r || [0, 0, 0, 0];
@@ -183,7 +187,7 @@ PanelWindow {
             SurfaceField.setMerged(screenName, nextMerged);
         }
 
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < MAX_SLOTS; i++) {
             const s = slots[i];
             if (s) {
                 putV4("s" + i, s.x, s.y, s.w, s.h);
@@ -196,9 +200,11 @@ PanelWindow {
             }
         }
         putV4("k0", ks[0], ks[1], ks[2], ks[3]);
-        putV4("k1", ks[4], ks[5], 0, 0);
+        putV4("k1", ks[4], ks[5], ks[6], ks[7]);
+        putV4("k2", ks[8], ks[9], ks[10], ks[11]);
         putV4("o0", os[0], os[1], os[2], os[3]);
-        putV4("o1", os[4], os[5], 0, 0);
+        putV4("o1", os[4], os[5], os[6], os[7]);
+        putV4("o2", os[8], os[9], os[10], os[11]);
 
         minWidgetDim = minD < 9999 ? minD : 120;
         coveredIds = nextCov;
@@ -252,16 +258,30 @@ PanelWindow {
         property vector4d s3: Qt.vector4d(0, 0, 0, 0)
         property vector4d s4: Qt.vector4d(0, 0, 0, 0)
         property vector4d s5: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s6: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s7: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s8: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s9: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s10: Qt.vector4d(0, 0, 0, 0)
+        property vector4d s11: Qt.vector4d(0, 0, 0, 0)
         property vector4d r0: Qt.vector4d(0, 0, 0, 0)
         property vector4d r1: Qt.vector4d(0, 0, 0, 0)
         property vector4d r2: Qt.vector4d(0, 0, 0, 0)
         property vector4d r3: Qt.vector4d(0, 0, 0, 0)
         property vector4d r4: Qt.vector4d(0, 0, 0, 0)
         property vector4d r5: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r6: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r7: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r8: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r9: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r10: Qt.vector4d(0, 0, 0, 0)
+        property vector4d r11: Qt.vector4d(0, 0, 0, 0)
         property vector4d k0: Qt.vector4d(0, 0, 0, 0)
         property vector4d k1: Qt.vector4d(0, 0, 0, 0)
+        property vector4d k2: Qt.vector4d(0, 0, 0, 0)
         property vector4d o0: Qt.vector4d(0, 0, 0, 0)
         property vector4d o1: Qt.vector4d(0, 0, 0, 0)
+        property vector4d o2: Qt.vector4d(0, 0, 0, 0)
 
         Loader {
             id: blurLoader

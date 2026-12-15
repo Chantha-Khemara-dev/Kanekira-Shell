@@ -31,16 +31,14 @@ QtObject {
     }
 
     function clampBounds(itemOrType, x, y, w, h) {
-        const free = allowsChromeOverlap(itemOrType);
-        const minX = free ? 0 : Math.max(0, safeLeft);
-        const minY = free ? 0 : Math.max(0, safeTop);
-        const maxRight = free ? safeWidth : Math.max(minX, safeWidth - Math.max(0, safeRight));
-        const maxBottom = free ? safeHeight : Math.max(minY, safeHeight - Math.max(0, safeBottom));
-        const maxX = Math.max(minX, maxRight - w);
-        const maxY = Math.max(minY, maxBottom - h);
+        // Keep safeLeft/Top/Right/Bottom as magnetic snap guides, while
+        // letting widgets drag freely all the way to the screen edges so they
+        // can sit beside or merge smoothly with the navbar and dock.
+        const maxX = Math.max(0, safeWidth - w);
+        const maxY = Math.max(0, safeHeight - h);
         return {
-            x: Math.max(minX, Math.min(maxX, x)),
-            y: Math.max(minY, Math.min(maxY, y))
+            x: Math.max(0, Math.min(maxX, x)),
+            y: Math.max(0, Math.min(maxY, y))
         };
     }
 
@@ -407,9 +405,8 @@ QtObject {
 
         let normRot = ((Math.round(rot || 0) % 360) + 360) % 360;
         let isRot90 = (normRot % 180 !== 0);
-        let free = allowsChromeOverlap(loaderItem);
-        let availW = free ? safeWidth : Math.max(10, safeWidth - Math.max(0, safeLeft) - Math.max(0, safeRight));
-        let availH = free ? safeHeight : Math.max(10, safeHeight - Math.max(0, safeTop) - Math.max(0, safeBottom));
+        let availW = Math.max(10, safeWidth);
+        let availH = Math.max(10, safeHeight);
         let maxAllowedW = isRot90 ? availH : availW;
         let maxAllowedH = isRot90 ? availW : availH;
 

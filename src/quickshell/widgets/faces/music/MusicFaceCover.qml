@@ -76,7 +76,9 @@ Item {
     Rectangle {
         id: bgMask
         anchors.fill: parent
-        radius: root.widgetCornerRadius >= 0 ? root.widgetCornerRadius : (ThemeBackend.borderRadius)
+        radius: root.widgetCornerRadius >= 0
+            ? root.widgetCornerRadius
+            : (root.hostLiquidForced ? Math.max(18, ThemeBackend.clampedBorderRadius) : ThemeBackend.borderRadius)
         visible: false
         layer.enabled: true
     }
@@ -121,11 +123,15 @@ Item {
         }
 
         Rectangle {
+            id: coverScrim
             anchors.fill: parent
+            readonly property real scrimScale: root.hostLiquidForced
+                ? (0.28 + 0.72 * artImg.opacity)
+                : 1.0
             gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.crust, 0.15 * root.surfaceOpacity) }
-                GradientStop { position: 0.45; color: Qt.alpha(ThemeBackend.crust, 0.3 * root.surfaceOpacity) }
-                GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.9 * root.surfaceOpacity) }
+                GradientStop { position: 0.0; color: Qt.alpha(ThemeBackend.crust, (root.hostLiquidForced ? 0.0 : 0.15) * root.surfaceOpacity * coverScrim.scrimScale) }
+                GradientStop { position: 0.45; color: Qt.alpha(ThemeBackend.crust, 0.28 * root.surfaceOpacity * coverScrim.scrimScale) }
+                GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.crust, 0.88 * root.surfaceOpacity * coverScrim.scrimScale) }
             }
         }
 

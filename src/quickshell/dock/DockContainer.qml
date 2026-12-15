@@ -255,7 +255,9 @@ Item {
             && ThemeBackend.liquidGlassBarDockMerge
             && !ThemeBackend.brutalUi
             && dockWindow.dockBackground
+            && dockWindow.visible
             && containerRoot.visible
+            && containerRoot.revealProgress > 0.05
             && !publishedByAttached
             && containerRoot.width > 0 && containerRoot.height > 0
             && scr !== "";
@@ -277,7 +279,7 @@ Item {
     }
     Timer {
         id: dockPillTimer
-        interval: 60
+        interval: 16
         repeat: false
         onTriggered: containerRoot._syncFloatingDockPill()
     }
@@ -286,6 +288,7 @@ Item {
     onWidthChanged: dockPillTimer.restart()
     onHeightChanged: dockPillTimer.restart()
     onVisibleChanged: dockPillTimer.restart()
+    onRevealProgressChanged: dockPillTimer.restart()
     onIsAttachedChanged: dockPillTimer.restart()
     Component.onCompleted: dockPillTimer.restart()
     Component.onDestruction: {
@@ -294,6 +297,9 @@ Item {
     Connections {
         target: containerRoot.dockWindow
         ignoreUnknownSignals: true
+        function onVisibleChanged() { dockPillTimer.restart(); }
+        function onWidthChanged() { dockPillTimer.restart(); }
+        function onHeightChanged() { dockPillTimer.restart(); }
         function onDockBackgroundChanged() { dockPillTimer.restart(); }
         function onDockPositionChanged() { dockPillTimer.restart(); }
         function onSameSideAsBarChanged() { dockPillTimer.restart(); }

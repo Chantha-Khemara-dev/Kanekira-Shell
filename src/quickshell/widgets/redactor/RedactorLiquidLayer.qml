@@ -21,16 +21,30 @@ Item {
     property vector4d s3: Qt.vector4d(0, 0, 0, 0)
     property vector4d s4: Qt.vector4d(0, 0, 0, 0)
     property vector4d s5: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s6: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s7: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s8: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s9: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s10: Qt.vector4d(0, 0, 0, 0)
+    property vector4d s11: Qt.vector4d(0, 0, 0, 0)
     property vector4d r0: Qt.vector4d(0, 0, 0, 0)
     property vector4d r1: Qt.vector4d(0, 0, 0, 0)
     property vector4d r2: Qt.vector4d(0, 0, 0, 0)
     property vector4d r3: Qt.vector4d(0, 0, 0, 0)
     property vector4d r4: Qt.vector4d(0, 0, 0, 0)
     property vector4d r5: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r6: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r7: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r8: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r9: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r10: Qt.vector4d(0, 0, 0, 0)
+    property vector4d r11: Qt.vector4d(0, 0, 0, 0)
     property vector4d k0: Qt.vector4d(0, 0, 0, 0)
     property vector4d k1: Qt.vector4d(0, 0, 0, 0)
+    property vector4d k2: Qt.vector4d(0, 0, 0, 0)
     property vector4d o0: Qt.vector4d(0, 0, 0, 0)
     property vector4d o1: Qt.vector4d(0, 0, 0, 0)
+    property vector4d o2: Qt.vector4d(0, 0, 0, 0)
 
     property var coveredIds: ({})
     property int coveredCount: 0
@@ -103,20 +117,21 @@ Item {
             }
         }
 
+        const MAX_SLOTS = 12;
         let chosen = items;
-        if (items.length > 6) {
+        if (items.length > MAX_SLOTS) {
             let anchor = items.find(it => it.selected) || items[0];
             chosen = items.slice().sort((a, b) => {
                 if (a === anchor) return -1;
                 if (b === anchor) return 1;
                 return rectGap(anchor, a) - rectGap(anchor, b);
-            }).slice(0, 6);
+            }).slice(0, MAX_SLOTS);
         }
 
         const nextCov = {};
         let minD = 9999;
-        const ks = [0, 0, 0, 0, 0, 0];
-        for (let i = 0; i < 6; i++) {
+        const ks = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        for (let i = 0; i < MAX_SLOTS; i++) {
             const s = chosen[i];
             if (s) {
                 nextCov[s.id] = true;
@@ -130,9 +145,11 @@ Item {
             }
         }
         putV4("k0", ks[0], ks[1], ks[2], ks[3]);
-        putV4("k1", ks[4], ks[5], 0, 0);
+        putV4("k1", ks[4], ks[5], ks[6], ks[7]);
+        putV4("k2", ks[8], ks[9], ks[10], ks[11]);
         putV4("o0", 0, 0, 0, 0);
         putV4("o1", 0, 0, 0, 0);
+        putV4("o2", 0, 0, 0, 0);
 
         minWidgetDim = minD < 9999 ? minD : 120;
         coveredIds = nextCov;

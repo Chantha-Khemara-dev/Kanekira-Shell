@@ -36,16 +36,30 @@ layout(std140, binding = 0) uniform buf {
     vec4 fs3;
     vec4 fs4;
     vec4 fs5;
+    vec4 fs6;
+    vec4 fs7;
+    vec4 fs8;
+    vec4 fs9;
+    vec4 fs10;
+    vec4 fs11;
     vec4 fr0;
     vec4 fr1;
     vec4 fr2;
     vec4 fr3;
     vec4 fr4;
     vec4 fr5;
+    vec4 fr6;
+    vec4 fr7;
+    vec4 fr8;
+    vec4 fr9;
+    vec4 fr10;
+    vec4 fr11;
     vec4 fk0;
     vec4 fk1;
+    vec4 fk2;
     vec4 fo0;
     vec4 fo1;
+    vec4 fo2;
     float prism;
 };
 
@@ -87,18 +101,12 @@ vec2 screenPos(vec2 p) {
     return fieldInfo.zw + p + itemSize * 0.5;
 }
 
-vec4 pairK0;
-vec4 pairK1;
-vec4 pairK2;
-vec4 pairK3;
-vec4 pairX0;
-vec4 pairX1;
-vec4 pairX2;
-vec4 pairX3;
-vec4 ownX0;
-vec2 ownX1;
-vec4 upX0;
-vec2 upX1;
+const int MAX_SHAPES = 12;
+vec4 gS[MAX_SHAPES];
+vec4 gR[MAX_SHAPES];
+float gK[MAX_SHAPES];
+float gO[MAX_SHAPES];
+int gActiveCount = 0;
 
 float pairRadius(float ka, float kb, vec4 sa, vec4 sb) {
     float k = max(ka, kb);
@@ -107,57 +115,56 @@ float pairRadius(float ka, float kb, vec4 sa, vec4 sb) {
 }
 
 void prepareField() {
-    ownX0 = step(vec4(1.5), fo0) * 1e9;
-    ownX1 = step(vec2(1.5), fo1.xy) * 1e9;
-    upX0 = (1.0 - vec4(greaterThan(fo0, vec4(0.5))) * vec4(lessThan(fo0, vec4(1.5)))) * 1e9;
-    upX1 = (1.0 - vec2(greaterThan(fo1.xy, vec2(0.5))) * vec2(lessThan(fo1.xy, vec2(1.5)))) * 1e9;
-    pairK0 = vec4(pairRadius(fk0.x, fk0.y, fs0, fs1), pairRadius(fk0.x, fk0.z, fs0, fs2), pairRadius(fk0.x, fk0.w, fs0, fs3), pairRadius(fk0.x, fk1.x, fs0, fs4));
-    pairK1 = vec4(pairRadius(fk0.x, fk1.y, fs0, fs5), pairRadius(fk0.y, fk0.z, fs1, fs2), pairRadius(fk0.y, fk0.w, fs1, fs3), pairRadius(fk0.y, fk1.x, fs1, fs4));
-    pairK2 = vec4(pairRadius(fk0.y, fk1.y, fs1, fs5), pairRadius(fk0.z, fk0.w, fs2, fs3), pairRadius(fk0.z, fk1.x, fs2, fs4), pairRadius(fk0.z, fk1.y, fs2, fs5));
-    pairK3 = vec4(pairRadius(fk0.w, fk1.x, fs3, fs4), pairRadius(fk0.w, fk1.y, fs3, fs5), pairRadius(fk1.x, fk1.y, fs4, fs5), 0.0);
-    pairX0 = vec4(max(ownX0.x, ownX0.y), max(ownX0.x, ownX0.z), max(ownX0.x, ownX0.w), max(ownX0.x, ownX1.x));
-    pairX1 = vec4(max(ownX0.x, ownX1.y), max(ownX0.y, ownX0.z), max(ownX0.y, ownX0.w), max(ownX0.y, ownX1.x));
-    pairX2 = vec4(max(ownX0.y, ownX1.y), max(ownX0.z, ownX0.w), max(ownX0.z, ownX1.x), max(ownX0.z, ownX1.y));
-    pairX3 = vec4(max(ownX0.w, ownX1.x), max(ownX0.w, ownX1.y), max(ownX1.x, ownX1.y), 0.0);
-}
-
-void blendPair(float a, float b, float k, float x, inout float all, inout float own) {
-    if (k <= 0.0) return;
-    float hi = max(a, b);
-    if (hi < k) {
-        float s = smin(a, b, k);
-        all = min(all, s);
-        own = min(own, s + x);
+    gS[0] = fs0; gS[1] = fs1; gS[2] = fs2; gS[3] = fs3;
+    gS[4] = fs4; gS[5] = fs5; gS[6] = fs6; gS[7] = fs7;
+    gS[8] = fs8; gS[9] = fs9; gS[10] = fs10; gS[11] = fs11;
+    gR[0] = fr0; gR[1] = fr1; gR[2] = fr2; gR[3] = fr3;
+    gR[4] = fr4; gR[5] = fr5; gR[6] = fr6; gR[7] = fr7;
+    gR[8] = fr8; gR[9] = fr9; gR[10] = fr10; gR[11] = fr11;
+    gK[0] = fk0.x; gK[1] = fk0.y; gK[2] = fk0.z; gK[3] = fk0.w;
+    gK[4] = fk1.x; gK[5] = fk1.y; gK[6] = fk1.z; gK[7] = fk1.w;
+    gK[8] = fk2.x; gK[9] = fk2.y; gK[10] = fk2.z; gK[11] = fk2.w;
+    gO[0] = fo0.x; gO[1] = fo0.y; gO[2] = fo0.z; gO[3] = fo0.w;
+    gO[4] = fo1.x; gO[5] = fo1.y; gO[6] = fo1.z; gO[7] = fo1.w;
+    gO[8] = fo2.x; gO[9] = fo2.y; gO[10] = fo2.z; gO[11] = fo2.w;
+    gActiveCount = 0;
+    for (int i = 0; i < MAX_SHAPES; ++i) {
+        if (gS[i].z > 0.0 && gS[i].w > 0.0) gActiveCount = i + 1;
     }
 }
 
 void fieldEval(vec2 p, out float dist, out float cover, out float mergeAmt, out float upVal) {
     vec2 q = screenPos(p);
-    float d0 = sdShape(q, fs0, fr0);
-    float d1 = sdShape(q, fs1, fr1);
-    float d2 = sdShape(q, fs2, fr2);
-    float d3 = sdShape(q, fs3, fr3);
-    float d4 = sdShape(q, fs4, fr4);
-    float d5 = sdShape(q, fs5, fr5);
-    float rawAll = min(min(min(d0, d1), min(d2, d3)), min(d4, d5));
+    float d[MAX_SHAPES];
+    float rawAll = 1e9;
+    float own = 1e9;
+    float up = 1e9;
+    for (int i = 0; i < MAX_SHAPES; ++i) {
+        if (i >= gActiveCount) break;
+        float di = sdShape(q, gS[i], gR[i]);
+        d[i] = di;
+        rawAll = min(rawAll, di);
+        if (gO[i] < 1.5) own = min(own, di);
+        if (gO[i] > 0.5 && gO[i] < 1.5) up = min(up, di);
+    }
     float all = rawAll;
-    float own = min(min(min(d0 + ownX0.x, d1 + ownX0.y), min(d2 + ownX0.z, d3 + ownX0.w)), min(d4 + ownX1.x, d5 + ownX1.y));
-    float up = min(min(min(d0 + upX0.x, d1 + upX0.y), min(d2 + upX0.z, d3 + upX0.w)), min(d4 + upX1.x, d5 + upX1.y));
-    blendPair(d0, d1, pairK0.x, pairX0.x, all, own);
-    blendPair(d0, d2, pairK0.y, pairX0.y, all, own);
-    blendPair(d0, d3, pairK0.z, pairX0.z, all, own);
-    blendPair(d0, d4, pairK0.w, pairX0.w, all, own);
-    blendPair(d0, d5, pairK1.x, pairX1.x, all, own);
-    blendPair(d1, d2, pairK1.y, pairX1.y, all, own);
-    blendPair(d1, d3, pairK1.z, pairX1.z, all, own);
-    blendPair(d1, d4, pairK1.w, pairX1.w, all, own);
-    blendPair(d1, d5, pairK2.x, pairX2.x, all, own);
-    blendPair(d2, d3, pairK2.y, pairX2.y, all, own);
-    blendPair(d2, d4, pairK2.z, pairX2.z, all, own);
-    blendPair(d2, d5, pairK2.w, pairX2.w, all, own);
-    blendPair(d3, d4, pairK3.x, pairX3.x, all, own);
-    blendPair(d3, d5, pairK3.y, pairX3.y, all, own);
-    blendPair(d4, d5, pairK3.z, pairX3.z, all, own);
+    for (int i = 0; i < MAX_SHAPES; ++i) {
+        if (i >= gActiveCount) break;
+        float di = d[i];
+        if (di >= 72.0) continue;
+        float ki = gK[i];
+        for (int j = i + 1; j < MAX_SHAPES; ++j) {
+            if (j >= gActiveCount) break;
+            float dj = d[j];
+            if (dj >= 72.0) continue;
+            float k = pairRadius(ki, gK[j], gS[i], gS[j]);
+            if (k > 0.0 && max(di, dj) < k) {
+                float s = smin(di, dj, k);
+                all = min(all, s);
+                if (gO[i] < 1.5 && gO[j] < 1.5) own = min(own, s);
+            }
+        }
+    }
     dist = all + glassPad;
     mergeAmt = smoothstep(0.35, 12.0, rawAll - all);
     upVal = up;

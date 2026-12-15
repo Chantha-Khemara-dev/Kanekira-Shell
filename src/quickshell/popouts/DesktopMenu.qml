@@ -21,6 +21,7 @@ PanelWindow {
 
     onIsVisibleChanged: {
         if (isVisible) {
+            menuContainer.dragUiOpacity = 1.0;
             rootContainer.forceActiveFocus();
             updateNightLightState();
             closeAnim.stop();
@@ -353,6 +354,15 @@ PanelWindow {
 
             property real animProgress: 0.0
 
+            // 0 while a widget is being dragged from the handle below, 1 otherwise.
+            // Opacity (not visible/hide()) so the MouseArea keeps its grab and
+            // position updates keep flowing while the UI is off-screen.
+            property real dragUiOpacity: 1.0
+
+            Behavior on dragUiOpacity {
+                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
+
             NumberAnimation {
                 id: openAnim
                 target: menuContainer
@@ -382,7 +392,7 @@ PanelWindow {
             width: desktopMenuWindow.menuWidth
             height: desktopMenuWindow.menuHeight
 
-            opacity: Math.max(0.0, Math.min(1.0, animProgress * 2.5))
+            opacity: Math.max(0.0, Math.min(1.0, animProgress * 2.5)) * dragUiOpacity
 
             transform: Scale {
                 origin.x: desktopMenuWindow.targetX - desktopMenuWindow.clampedX
@@ -651,10 +661,23 @@ PanelWindow {
                                 property real startPointerY: 0
                                 property real startWidgetX: 0
                                 property real startWidgetY: 0
+                                property real startTargetX: 0
+                                property real startTargetY: 0
+                                property bool hasMoved: false
 
                                 function endDrag() {
+                                    let moved = hasMoved;
+                                    hasMoved = false;
                                     DesktopMenuController.draggingWidgetId = "";
-                                    DesktopMenuController.hide();
+                                    if (moved) {
+                                        // Re-anchor the menu by the same delta the
+                                        // widget moved, so it reappears next to the
+                                        // widget (fading in via dragUiOpacity), not
+                                        // at the spot where it was first opened.
+                                        DesktopMenuController.targetX = startTargetX + (DesktopMenuController.targetWidgetX - startWidgetX);
+                                        DesktopMenuController.targetY = startTargetY + (DesktopMenuController.targetWidgetY - startWidgetY);
+                                    }
+                                    menuContainer.dragUiOpacity = 1.0;
                                 }
 
                                 onPressed: (mouse) => {
@@ -665,6 +688,9 @@ PanelWindow {
                                     startPointerY = p.y;
                                     startWidgetX = DesktopMenuController.targetWidgetX;
                                     startWidgetY = DesktopMenuController.targetWidgetY;
+                                    startTargetX = DesktopMenuController.targetX;
+                                    startTargetY = DesktopMenuController.targetY;
+                                    hasMoved = false;
                                     DesktopMenuController.draggingWidgetId = String(wId);
                                     mouse.accepted = true;
                                 }
@@ -674,6 +700,12 @@ PanelWindow {
                                     let wId = DesktopMenuController.targetWidgetId;
                                     if (!wId || typeof WidgetSync === "undefined") return;
                                     let p = dragHandle.mapToItem(null, mouse.x, mouse.y);
+                                    if (!hasMoved) {
+                                        let thresh = desktopMenuWindow.s(5);
+                                        if (Math.abs(p.x - startPointerX) < thresh && Math.abs(p.y - startPointerY) < thresh) return;
+                                        hasMoved = true;
+                                        menuContainer.dragUiOpacity = 0.0;
+                                    }
                                     let maxX = Math.max(0, desktopMenuWindow.width - DesktopMenuController.targetWidgetW);
                                     let maxY = Math.max(0, desktopMenuWindow.height - DesktopMenuController.targetWidgetH);
                                     let nx = Math.round(Math.max(0, Math.min(maxX, startWidgetX + (p.x - startPointerX))));
