@@ -23,7 +23,7 @@ Rectangle {
     readonly property real subIndent: popup.compact ? 0 : popup.s(22)
     readonly property real iconBox: popup.s(28)
     property color activeColor: (popup && popup.currentTabModel)
-        ? tabAccent(popup.currentTabModel.key || popup.currentTabModel.id)
+        ? popup.tabAccent(popup.currentTabModel.key || popup.currentTabModel.id)
         : ThemeBackend.mauve
     Behavior on activeColor { ColorAnimation { duration: 160 } }
     readonly property color idleColor: sidebar.brutalUiEnabled ? "#3d352e" : ThemeBackend.subtext1
@@ -99,38 +99,8 @@ Rectangle {
         Config.setSetting("guide.hiddenTabs", arr);
     }
 
-    function tabAccent(key) {
-        let k = (key || "").toLowerCase();
-        if (k === "home" || k === "welcome") return "#89b4fa";
-        if (k === "hub") return "#fab387";
-        if (k === "theme") return "#cba6f7";
-        if (k === "theme_wallpapers") return "#f5c2e7";
-        if (k === "display_widgets") return "#f9e2af";
-        if (k === "ricelin") return "#a6e3a1";
-        if (k === "theme_apps") return "#b4befe";
-        if (k === "bar") return "#fab387";
-        if (k === "bar_modules") return "#f9e2af";
-        if (k === "orbit") return "#cba6f7";
-        if (k === "dock") return "#74c7ec";
-        if (k === "launcher") return "#89b4fa";
-        if (k === "sidebar") return "#f9e2af";
-        if (k === "overlay") return "#f38ba8";
-        if (k === "display_lockscreen") return "#94e2d5";
-        if (k === "notifications") return "#f5c2e7";
-        if (k === "notifications_styles") return "#cba6f7";
-        if (k === "osd") return "#74c7ec";
-        if (k === "screenshot") return "#a6e3a1";
-        if (k === "general_weather") return "#89b4fa";
-        if (k === "general") return "#b4befe";
-        if (k === "display") return "#74c7ec";
-        if (k === "general_presets") return "#fab387";
-        if (k === "hyprland") return "#a6e3a1";
-        if (k === "shortcuts") return "#f9e2af";
-        if (k === "wellbeing") return "#94e2d5";
-        if (k === "idle") return "#cba6f7";
-        if (k === "about") return "#bac2de";
-        return ThemeBackend.mauve;
-    }
+    // Per-tab accent colors live in GuidePopup.tabAccent() (shared with
+    // the content header badge) so sidebar and header never drift apart.
 
     function sectionLabelFor(key) {
         let k = (key || "").toLowerCase();
@@ -149,7 +119,15 @@ Rectangle {
     width: popup.compact ? popup.s(64) : (popup.width < popup.s(960) ? popup.s(220) : popup.s(280))
     color: sidebar.brutalUiEnabled
         ? sidebar.brutalCream
-        : (sidebarGlass.active ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.78))
+        : (ThemeBackend.macosBlur
+            // macOS mode: a flat translucent sidebar wash instead of the
+            // GlassFill white sheen (which made this pane lighter than the
+            // content area and looked like a mismatched stripe). Keep it a
+            // gentle darkening so the two-pane split still reads on top of
+            // the shared window material — mantle at 0.35 double-darkened
+            // the whole left column compared to the content pane.
+            ? (ThemeBackend.isLight ? Qt.rgba(0, 0, 0, 0.035) : Qt.rgba(0, 0, 0, 0.10))
+            : (sidebarGlass.active ? "transparent" : Qt.rgba(ThemeBackend.mantle.r, ThemeBackend.mantle.g, ThemeBackend.mantle.b, 0.78)))
 
     topLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
     bottomLeftRadius: !I18n.rtl ? ThemeBackend.clampedBorderRadius : 0
@@ -172,7 +150,7 @@ Rectangle {
 
     GlassFill {
         id: sidebarGlass
-        visible: !sidebar.brutalUiEnabled
+        visible: !sidebar.brutalUiEnabled && !ThemeBackend.macosBlur
         anchors.fill: parent
         topLeftRadius: sidebar.topLeftRadius
         topRightRadius: sidebar.topRightRadius
@@ -575,7 +553,7 @@ Rectangle {
                         readonly property string tabKey: String(modelData.key || modelData.id || "")
                         readonly property bool isHidden: sidebar.isTabHidden(tabKey)
                         visible: sidebar.navEditMode || !isHidden
-                        readonly property color tabColor: sidebar.tabAccent(modelData.key || modelData.id)
+                        readonly property color tabColor: popup.tabAccent(modelData.key || modelData.id)
                         readonly property string secLabel: sidebar.sectionLabelFor(modelData.key || modelData.id)
                         opacity: isHidden ? 0.45 : popup.getTabOpacity(tabIndex)
                         transform: Translate { x: (I18n.rtl ? popup.s(24) : popup.s(-24)) * (1.0 - popup.getTabProgress(tabIndex)) }

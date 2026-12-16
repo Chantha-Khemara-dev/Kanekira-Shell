@@ -41,6 +41,20 @@ Item {
 
     readonly property real searchHeaderHeight: popup.s(64)
 
+    // macOS mode: the content pane gets the same subtle material lift as the
+    // rest of the window (Apple-style two-pane look) so the area under the
+    // last card no longer reads as a black void with wallpaper bleeding
+    // through. Solid/liquid modes keep the panel's own crust background.
+    Rectangle {
+        anchors.fill: parent
+        z: -1
+        visible: ThemeBackend.macosBlur && !contentArea.isBrutal
+        radius: ThemeBackend.clampedBorderRadius
+        topLeftRadius: 0
+        bottomLeftRadius: 0
+        color: ThemeBackend.isLight ? Qt.rgba(1, 1, 1, 0.05) : Qt.rgba(1, 1, 1, 0.035)
+    }
+
     opacity: popup.introContent
     scale: 0.95 + (0.05 * popup.introContent)
     transform: Translate { y: popup.s(20) * (1.0 - popup.introContent) }
@@ -66,19 +80,14 @@ Item {
                 Layout.alignment: Qt.AlignVCenter
                 radius: popup.s(19)
 
-                readonly property color rawAccent: {
-                    const k = popup.currentTabModel ? String(popup.currentTabModel.key || "").toLowerCase() : "";
-                    if (k === "home") return "#89b4fa";
-                    if (k === "hub") return "#fab387";
-                    if (k === "theme") return "#cba6f7";
-                    if (k === "ricelin") return "#a6e3a1";
-                    if (k === "orbit") return "#cba6f7";
-                    if (k === "dock") return "#74c7ec";
-                    if (k === "launcher") return "#89b4fa";
-                    if (k === "overlay") return "#f38ba8";
-                    if (k === "shortcuts") return "#f9e2af";
-                    return ThemeBackend.mauve;
-                }
+                // Shared with the sidebar (GuidePopup.tabAccent) so the
+                // header badge changes color with every tab, like the
+                // sidebar icon — previously this copy only knew a few
+                // keys (no "bar", "sidebar", "notifications", ...) and
+                // fell back to ThemeBackend.mauve for the rest.
+                readonly property color rawAccent: (popup && typeof popup.tabAccent === "function")
+                    ? popup.tabAccent(popup.currentTabModel ? (popup.currentTabModel.key || popup.currentTabModel.id || "") : "")
+                    : ThemeBackend.mauve
 
                 color: contentArea.isBrutal ? Qt.alpha(rawAccent, 0.28) : rawAccent
 

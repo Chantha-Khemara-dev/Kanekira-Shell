@@ -179,13 +179,20 @@ Flickable {
         let d = new Date(utcMs + offsetHours * 3600000);
         let hh = String(d.getHours()).padStart(2, "0");
         let mm = String(d.getMinutes()).padStart(2, "0");
+        // Follow the global 12h/24h clock setting like the main clocks do.
+        let timeStr = hh + ":" + mm;
+        if (typeof DateTime !== "undefined" && DateTime.is12Hour) {
+            let h12 = d.getHours() % 12;
+            if (h12 === 0) h12 = 12;
+            timeStr = h12 + ":" + mm + " " + (d.getHours() >= 12 ? "PM" : "AM");
+        }
         let days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
         let dd = String(d.getDate()).padStart(2, "0");
         let mo = String(d.getMonth() + 1).padStart(2, "0");
         let sign = offsetHours >= 0 ? "+" : "-";
         let absH = String(Math.abs(Math.trunc(offsetHours))).padStart(2, "0");
         return {
-            time: hh + ":" + mm,
+            time: timeStr,
             sub: days[d.getDay()] + " " + dd + "/" + mo + " · GMT" + sign + absH,
             isNight: d.getHours() < 6 || d.getHours() >= 19
         };

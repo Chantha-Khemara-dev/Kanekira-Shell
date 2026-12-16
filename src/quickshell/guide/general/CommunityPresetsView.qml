@@ -37,13 +37,20 @@ ColumnLayout {
         Layout.fillWidth: true
         implicitHeight: installedCol.implicitHeight + rootObj.s(24)
         radius: view.tab.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
-        border.width: view.tab.isBrutal ? view.tab.brutalBorder : 0
-        border.color: view.tab.brutalInk
-        color: view.tab.isBrutal ? view.tab.brutalCreamAlt : (installedGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
+        border.width: view.tab.isBrutal ? view.tab.brutalBorder : (ThemeBackend.macosBlur ? 1 : 0)
+        border.color: view.tab.isBrutal ? view.tab.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : "transparent")
+        // Match the macOS grouped-card material used by SettingsBlob/
+        // SettingsRow. The plain GlassFill chip (a≈0.07) made this section
+        // look like a black slab next to every other Settings card.
+        color: view.tab.isBrutal
+            ? view.tab.brutalCreamAlt
+            : (ThemeBackend.macosBlur
+                ? ThemeBackend.macosCardColor
+                : (installedGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)))
 
         GlassFill {
             id: installedGlass
-            allowed: !view.tab.isBrutal
+            allowed: !view.tab.isBrutal && !ThemeBackend.macosBlur
             anchors.fill: parent
             radius: parent.radius
             tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)

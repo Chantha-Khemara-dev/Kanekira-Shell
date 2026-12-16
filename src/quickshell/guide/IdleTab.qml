@@ -920,13 +920,15 @@ GuideTab {
                 radius: idleTabRoot.isBrutal ? rootObj.s(10) : ThemeBackend.borderRadius
                 color: idleTabRoot.isBrutal
                     ? idleTabRoot.brutalCream
-                    : (gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
-                border.width: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : 0
-                border.color: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : "transparent"
+                    : (ThemeBackend.macosBlur
+                        ? ThemeBackend.macosCardColor
+                        : (gf1.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)))
+                border.width: idleTabRoot.isBrutal ? idleTabRoot.brutalBorder : (ThemeBackend.macosBlur ? 1 : 0)
+                border.color: idleTabRoot.isBrutal ? idleTabRoot.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : "transparent")
 
                 GlassFill {
                     id: gf1
-                    visible: !idleTabRoot.isBrutal
+                    visible: !idleTabRoot.isBrutal && !ThemeBackend.macosBlur
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)

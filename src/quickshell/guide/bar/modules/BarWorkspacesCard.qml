@@ -25,7 +25,9 @@ BarModuleCard {
             moduleActive: tab ? tab.visible : false
             property int workspaceCount: 5
             property string workspacesAccent: tab.accentFor("workspaces")
-            property color moduleAccent: ThemeBackend.accentColor(workspacesAccent)
+            // (was: ThemeBackend.accentColor(...) — no such function exists;
+            // the preview widget resolves the accent name itself, and this
+            // unused property only threw a TypeError on creation.)
             property int activeIndex: 1
             property var shownIndices: [0, 1, 2, 3, 4]
             property int shownCount: 5

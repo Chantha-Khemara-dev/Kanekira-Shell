@@ -18,10 +18,18 @@ GuideTab {
     readonly property color textDim: ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : (ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.overlay0)
     readonly property color textAccent: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : (ThemeBackend.liquidGlass ? "#ffffff" : ThemeBackend.mauve)
 
-    // Neo-Brutal card tokens shared by every wellbeing sub-view.
-    readonly property color wbCardBg: ThemeBackend.brutalUi ? ThemeBackend.brutalCreamAlt : Qt.alpha(ThemeBackend.surface0, 0.4)
-    readonly property color wbCardBorder: ThemeBackend.brutalUi ? ThemeBackend.brutalInk : "transparent"
-    readonly property int wbCardBorderWidth: ThemeBackend.brutalUi ? Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2)) : 0
+    // Neo-Brutal / macOS card tokens shared by every wellbeing sub-view.
+    // macOS uses the same grouped-card material as SettingsBlob so the
+    // dashboard doesn't render as dark slabs next to regular settings cards.
+    readonly property color wbCardBg: ThemeBackend.brutalUi
+        ? ThemeBackend.brutalCreamAlt
+        : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : Qt.alpha(ThemeBackend.surface0, 0.4))
+    readonly property color wbCardBorder: ThemeBackend.brutalUi
+        ? ThemeBackend.brutalInk
+        : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : "transparent")
+    readonly property int wbCardBorderWidth: ThemeBackend.brutalUi
+        ? Math.max(2, Math.round(rootObj ? rootObj.s(2) : 2))
+        : (ThemeBackend.macosBlur ? 1 : 0)
     readonly property int wbCardRadius: ThemeBackend.brutalUi ? (rootObj ? rootObj.s(9) : 9) : ThemeBackend.borderRadius
 
     readonly property var monthNames: [

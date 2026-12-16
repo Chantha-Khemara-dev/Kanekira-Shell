@@ -19,6 +19,14 @@ Item {
 
     readonly property bool brutalUi: ThemeBackend.brutalUi
 
+    // macOS mode: the selected segment uses a subtle light fill like native
+    // macOS segmented controls instead of the solid accent — the full peach
+    // fill glares against the dark smoked panel, especially in Settings.
+    readonly property bool macosMode: !brutalUi && ThemeBackend.macosBlur
+    readonly property color highlightColor: macosMode
+        ? Qt.alpha(ThemeBackend.text, ThemeBackend.isLight ? 0.14 : 0.20)
+        : accentColor
+
     property int cornerRadius: 8
     property int smallRadius: 2
     property int fontPixelSize: 11
@@ -136,7 +144,7 @@ Item {
             id: baseGlass
             anchors.fill: parent
             radius: root.cornerRadius
-            allowed: !root.brutalUi
+            allowed: !root.brutalUi && !ThemeBackend.macosBlur
             tintColor: root.baseColor
             tintAmount: 0.22 * root.bgOpacity
         }
@@ -159,9 +167,9 @@ Item {
             x: bgShape.currentTabItem ? bgShape.currentTabItem.x : 0
             width: bgShape.currentTabItem ? bgShape.currentTabItem.width : 0
             z: 0
-            color: root.accentColor
-            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
-            border.color: ThemeBackend.brutalInk
+            color: root.highlightColor
+            border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : (root.macosMode ? 1 : 0)
+            border.color: root.brutalUi ? ThemeBackend.brutalInk : Qt.alpha(ThemeBackend.text, 0.10)
             topLeftRadius: bgShape.hlTopLeftRadius
             bottomLeftRadius: bgShape.hlBottomLeftRadius
             topRightRadius: bgShape.hlTopRightRadius
@@ -274,11 +282,11 @@ Item {
                         verticalAlignment: Text.AlignVCenter
                         text: optionItem.modelData
                         font.family: ThemeBackend.fontFamily
-                        font.weight: Font.Normal
+                        font.weight: (root.currentIndex === optionItem.index && root.macosMode) ? Font.DemiBold : Font.Normal
                         font.pixelSize: root.fontPixelSize
                         fontSizeMode: Text.Fit
                         minimumPixelSize: root.minFontPixelSize
-                        color: root.brutalUi ? (root.currentIndex === optionItem.index ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInkSub) : ((root.currentIndex === optionItem.index && !ThemeBackend.liquidGlass) ? root.activeTextColor : root.textColor)
+                        color: root.brutalUi ? (root.currentIndex === optionItem.index ? (((0.2126 * root.accentColor.r + 0.7152 * root.accentColor.g + 0.0722 * root.accentColor.b) > 0.45) ? ThemeBackend.brutalInk : ThemeBackend.brutalCream) : ThemeBackend.brutalInkSub) : ((root.currentIndex === optionItem.index && !ThemeBackend.liquidGlass && !root.macosMode) ? root.activeTextColor : root.textColor)
                         Behavior on color { ColorAnimation { duration: 250 } }
                     }
 
@@ -313,7 +321,8 @@ Item {
             anchors.fill: parent
             radius: root.cornerRadius
             color: "#ffffff"
-            opacity: root.flashOpacity
+            // The click flash glares even more over the macOS panel — tone it way down there.
+            opacity: root.flashOpacity * (root.macosMode ? 0.3 : 1.0)
             visible: !baseGlass.active && root.flashOpacity > 0.001
             z: 2
             PropertyAnimation on opacity { id: btnFlashAnim; to: 0; duration: 400; easing.type: Easing.OutExpo }

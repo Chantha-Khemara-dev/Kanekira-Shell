@@ -214,11 +214,11 @@ GuideTab {
                 radius: shortcutsTab.isBrutal ? s(10) : s(14)
                 color: shortcutsTab.isBrutal
                     ? shortcutsTab.brutalCream
-                    : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+                    : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55))
                 border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 1
                 border.color: shortcutsTab.isBrutal
                     ? shortcutsTab.brutalInk
-                    : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                    : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
 
                 ColumnLayout {
                     id: hdrCol
@@ -402,11 +402,11 @@ GuideTab {
                     radius: shortcutsTab.isBrutal ? s(10) : s(14)
                     color: shortcutsTab.isBrutal
                         ? shortcutsTab.brutalCream
-                        : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
+                        : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55))
                     border.width: shortcutsTab.isBrutal ? shortcutsTab.brutalBorder : 1
                     border.color: shortcutsTab.isBrutal
                         ? shortcutsTab.brutalInk
-                        : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+                        : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
 
                     ColumnLayout {
                         id: secCol

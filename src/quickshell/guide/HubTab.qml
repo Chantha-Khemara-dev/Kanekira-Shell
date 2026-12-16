@@ -39,6 +39,12 @@ GuideTab {
         if (brutalUi) {
             return hovered ? "#ffffff" : (elevated ? brutalCreamAlt : brutalCream);
         }
+        // macOS mode: shared grouped-card material like every other tab —
+        // surface0 @ 0.62 made Hub read as dark slabs.
+        if (ThemeBackend.macosBlur) {
+            const c = elevated ? ThemeBackend.macosInsetColor : ThemeBackend.macosCardColor;
+            return hovered ? Qt.rgba(c.r, c.g, c.b, Math.min(0.7, c.a + 0.10)) : c;
+        }
         let c = elevated ? ThemeBackend.surface1 : ThemeBackend.surface0;
         if (ThemeBackend.liquidGlass) {
             let a = elevated ? (hovered ? 0.46 : 0.34) : (hovered ? 0.40 : 0.24);
@@ -50,6 +56,7 @@ GuideTab {
     function cardBorder(active, accent) {
         if (brutalUi) return brutalInk;
         if (active) return Qt.alpha(accent || ThemeBackend.mauve, 0.58);
+        if (ThemeBackend.macosBlur) return ThemeBackend.macosCardBorderColor;
         return Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, ThemeBackend.liquidGlass ? 0.13 : 0.08);
     }
 
@@ -421,13 +428,17 @@ GuideTab {
                         id: hubCard
                         required property var modelData
                         readonly property bool isLaunch: modelData.tabKey === "orbit"
+                        // Rainbow per-card accents (cyan/blue/green…) broke the
+                        // shared accent in Settings — use the theme accent like
+                        // every other tab; brutal mode keeps the catalog colors.
+                        readonly property color accent: hubTab.brutalUi ? modelData.accent : ThemeBackend.mauve
 
                         Layout.fillWidth: true
                         implicitHeight: cardCol.implicitHeight + s(24)
                         radius: hubTab.brutalUi ? s(10) : s(14)
                         color: hubTab.cardBg(rowHov.containsMouse, rowHov.containsMouse)
                         border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
-                        border.color: hubTab.cardBorder(rowHov.containsMouse, hubCard.modelData.accent)
+                        border.color: hubTab.cardBorder(rowHov.containsMouse, hubCard.accent)
                         scale: rowHov.pressed ? 0.985 : 1.0
                         Behavior on color { ColorAnimation { duration: 140 } }
                         Behavior on border.color { ColorAnimation { duration: 140 } }
@@ -451,18 +462,18 @@ GuideTab {
                                     Layout.preferredHeight: s(40)
                                     radius: hubTab.brutalUi ? s(8) : s(11)
                                     color: hubTab.brutalUi
-                                        ? hubCard.modelData.accent
-                                        : Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.28 : 0.16)
+                                        ? hubCard.accent
+                                        : Qt.alpha(hubCard.accent, rowHov.containsMouse ? 0.28 : 0.16)
                                     border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                                     border.color: hubTab.brutalUi
                                         ? hubTab.brutalInk
-                                        : Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.6 : 0.3)
+                                        : Qt.alpha(hubCard.accent, rowHov.containsMouse ? 0.6 : 0.3)
                                     Behavior on color { ColorAnimation { duration: 140 } }
 
                                     Text {
                                         anchors.centerIn: parent
                                         text: hubCard.modelData.icon
-                                        color: hubTab.brutalUi ? hubTab.brutalInk : hubCard.modelData.accent
+                                        color: hubTab.brutalUi ? hubTab.brutalInk : hubCard.accent
                                         font.family: ThemeBackend.iconFont
                                         font.pixelSize: s(18)
                                     }
@@ -490,8 +501,8 @@ GuideTab {
                                             implicitHeight: s(16)
                                             radius: s(5)
                                             color: hubTab.brutalUi
-                                                ? hubCard.modelData.accent
-                                                : Qt.alpha(hubCard.modelData.accent, 0.15)
+                                                ? hubCard.accent
+                                                : Qt.alpha(hubCard.accent, 0.15)
                                             border.width: hubTab.brutalUi ? 1.5 : 0
                                             border.color: hubTab.brutalInk
                                             Text {
@@ -501,7 +512,7 @@ GuideTab {
                                                 font.family: ThemeBackend.fontFamily
                                                 font.pixelSize: s(7.5)
                                                 font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
-                                                color: hubTab.brutalUi ? hubTab.brutalInk : hubCard.modelData.accent
+                                                color: hubTab.brutalUi ? hubTab.brutalInk : hubCard.accent
                                             }
                                         }
 
@@ -547,14 +558,14 @@ GuideTab {
                                     implicitWidth: actRow.implicitWidth + s(16)
                                     radius: hubTab.brutalUi ? s(7) : s(13)
                                     color: hubTab.brutalUi
-                                        ? (rowHov.containsMouse ? hubCard.modelData.accent : hubTab.brutalCreamAlt)
+                                        ? (rowHov.containsMouse ? hubCard.accent : hubTab.brutalCreamAlt)
                                         : (rowHov.containsMouse
-                                            ? hubCard.modelData.accent
-                                            : Qt.alpha(hubCard.modelData.accent, 0.15))
+                                            ? hubCard.accent
+                                            : Qt.alpha(hubCard.accent, 0.15))
                                     border.width: hubTab.brutalUi ? hubTab.brutalBorder : 1
                                     border.color: hubTab.brutalUi
                                         ? hubTab.brutalInk
-                                        : Qt.alpha(hubCard.modelData.accent, rowHov.containsMouse ? 0.9 : 0.35)
+                                        : Qt.alpha(hubCard.accent, rowHov.containsMouse ? 0.9 : 0.35)
                                     Behavior on color { ColorAnimation { duration: 140 } }
 
                                     RowLayout {
@@ -565,7 +576,7 @@ GuideTab {
                                             text: hubCard.isLaunch ? "Launch" : "Open"
                                             color: hubTab.brutalUi
                                                 ? hubTab.brutalInk
-                                                : (rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent)
+                                                : (rowHov.containsMouse ? hubTab.textOn(hubCard.accent) : hubCard.accent)
                                             font.family: ThemeBackend.fontFamily
                                             font.pixelSize: s(9.5)
                                             font.weight: hubTab.brutalUi ? Font.Black : Font.Bold
@@ -576,7 +587,7 @@ GuideTab {
                                             font.pixelSize: s(11)
                                             color: hubTab.brutalUi
                                                 ? hubTab.brutalInk
-                                                : (rowHov.containsMouse ? hubTab.textOn(hubCard.modelData.accent) : hubCard.modelData.accent)
+                                                : (rowHov.containsMouse ? hubTab.textOn(hubCard.accent) : hubCard.accent)
                                             transform: Translate {
                                                 x: rowHov.containsMouse ? s(2) : 0
                                                 Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }

@@ -47,6 +47,12 @@ GuideTab {
         if (brutalUi) {
             return hovered ? "#ffffff" : (elevated ? brutalCreamAlt : brutalCream);
         }
+        // macOS mode: shared grouped-card material like every other tab —
+        // surface0 @ 0.62 made Home read as dark slabs.
+        if (ThemeBackend.macosBlur) {
+            const c = elevated ? ThemeBackend.macosInsetColor : ThemeBackend.macosCardColor;
+            return hovered ? Qt.rgba(c.r, c.g, c.b, Math.min(0.7, c.a + 0.10)) : c;
+        }
         let c = elevated ? ThemeBackend.surface1 : ThemeBackend.surface0;
         if (ThemeBackend.liquidGlass) {
             let a = elevated ? (hovered ? 0.46 : 0.34) : (hovered ? 0.40 : 0.24);
@@ -58,6 +64,7 @@ GuideTab {
     function cardBorder(active, accent) {
         if (brutalUi) return brutalInk;
         if (active) return Qt.alpha(accent || ThemeBackend.mauve, 0.55);
+        if (ThemeBackend.macosBlur) return ThemeBackend.macosCardBorderColor;
         return Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, ThemeBackend.liquidGlass ? 0.13 : 0.08);
     }
 
@@ -686,7 +693,7 @@ GuideTab {
                                 height: s(28)
                                 implicitWidth: orbRow.implicitWidth + s(18)
                                 radius: homeTab.brutalUi ? s(7) : s(14)
-                                color: orbCardMa.containsMouse ? Qt.lighter("#89b4fa", 1.08) : "#89b4fa"
+                                color: homeTab.brutalUi ? homeTab.brutalInk : (orbCardMa.containsMouse ? Qt.lighter(ThemeBackend.mauve, 1.08) : ThemeBackend.mauve)
                                 border.width: homeTab.brutalUi ? homeTab.brutalBorder : 0
                                 border.color: homeTab.brutalInk
                                 Behavior on color { ColorAnimation { duration: 130 } }
@@ -817,7 +824,7 @@ GuideTab {
 
                                 Toggle {
                                     checked: modelData.val
-                                    accentColor: homeTab.brutalUi ? modelData.accent : modelData.accent
+                                    accentColor: homeTab.brutalUi ? modelData.accent : ThemeBackend.mauve
                                     baseColor: homeTab.brutalUi ? "#ede3d7" : ThemeBackend.surface1
                                     handleColor: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.crust
                                     handleOffColor: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.text
@@ -841,7 +848,7 @@ GuideTab {
                         text: "󰕮"
                         font.family: ThemeBackend.iconFont
                         font.pixelSize: s(11)
-                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.blue
+                        color: homeTab.brutalUi ? homeTab.brutalInk : ThemeBackend.subtext0
                     }
                     Text {
                         text: "EXPLORE SETTINGS"

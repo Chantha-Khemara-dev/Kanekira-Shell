@@ -58,8 +58,8 @@ GuideTab {
     readonly property string wallTrans: String(getSub("wallpaperTransition", "mode", "random"))
     readonly property string wallPause: String(getSub("wallpaper", "pauseMode", "never"))
 
-    readonly property color bCardBg: isBrutal ? brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-    readonly property color bCardBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    readonly property color bCardBg: isBrutal ? brutalCreamAlt : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55))
+    readonly property color bCardBorder: isBrutal ? brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
     readonly property color bChipBg: isBrutal ? brutalCream : ThemeBackend.surface1
     readonly property color bChipBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
     readonly property color bFg: isBrutal ? brutalInk : ThemeBackend.text
@@ -246,7 +246,7 @@ GuideTab {
                                     required property var modelData
                                     readonly property bool active: effectsTab.blurStyle === modelData.id || (modelData.id === "macos" && effectsTab.blurStyle === "liquid-native")
                                     height: s(28); width: bsTxt.implicitWidth + s(16); radius: s(8)
-                                    color: active ? "#74c7ec" : effectsTab.bChipBg
+                                    color: active ? ThemeBackend.mauve : effectsTab.bChipBg
                                     border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 0
                                     border.color: effectsTab.brutalInk
                                     Text { id: bsTxt; anchors.centerIn: parent; text: modelData.label; color: active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: active }
@@ -391,7 +391,7 @@ GuideTab {
                                     required property string modelData
                                     readonly property bool active: effectsTab.wallPause === modelData
                                     height: s(26); width: wpTxt.implicitWidth + s(14); radius: s(8)
-                                    color: active ? "#f9e2af" : effectsTab.bChipBg
+                                    color: active ? ThemeBackend.mauve : effectsTab.bChipBg
                                     border.width: effectsTab.isBrutal ? effectsTab.brutalBorder : 0
                                     border.color: effectsTab.brutalInk
                                     Text { id: wpTxt; anchors.centerIn: parent; text: modelData.charAt(0).toUpperCase() + modelData.slice(1); color: active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10); font.bold: active }

@@ -17,8 +17,11 @@ GuideTab {
 
     // Shared brutal palette for this tab's raw cards/chips (SettingsBlob is
     // not used here), mirroring the rest of the settings pages.
-    readonly property color bCardBg: isBrutal ? brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-    readonly property color bCardBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    // macOS mode uses the shared grouped-card material (same as
+    // SettingsBlob/SettingsRow) — surface0 @ 0.55 made this tab read as a
+    // dark slab next to every other Settings tab.
+    readonly property color bCardBg: isBrutal ? brutalCreamAlt : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55))
+    readonly property color bCardBorder: isBrutal ? brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
     readonly property color bChipBg: isBrutal ? brutalCream : ThemeBackend.surface1
     readonly property color bChipBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
     readonly property color bFg: isBrutal ? brutalInk : ThemeBackend.text
@@ -231,7 +234,7 @@ GuideTab {
                         icon: "󰍜"; iconColor: "#a6e3a1"
                         label: "Enable Status Bar"
                         desc: "Show or hide the active status bar engine"
-                        Toggle { checked: ricelinTab.barEnabled; accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("enabled", val); } }
+                        Toggle { checked: ricelinTab.barEnabled; accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("enabled", val); } }
                     }
 
                     RowLayout {
@@ -253,7 +256,7 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(28)
                                 radius: s(8)
-                                color: active ? "#74c7ec" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: catBtn.modelData.label; color: catBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: catBtn.active }
@@ -282,7 +285,7 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(40)
                                 radius: s(10)
-                                color: active ? "#a6e3a1" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 RowLayout {
@@ -315,7 +318,7 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(30)
                                 radius: s(8)
-                                color: active ? "#74c7ec" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: posBtn.modelData.label; color: posBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: posBtn.active }
@@ -343,7 +346,7 @@ GuideTab {
                                 Layout.fillWidth: true
                                 height: s(30)
                                 radius: s(8)
-                                color: active ? "#cba6f7" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: csBtn.modelData.label; color: csBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: csBtn.active }
@@ -382,21 +385,21 @@ GuideTab {
                         icon: "󰖲"; iconColor: "#74c7ec"
                         label: "Floating Bar"
                         desc: "Detach bar from screen edges with outer margin"
-                        Toggle { checked: ricelinTab.barFloating; accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("floating", val); } }
+                        Toggle { checked: ricelinTab.barFloating; accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("floating", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰂵"; iconColor: "#94e2d5"
                         label: "Distinct Module Pills"
                         desc: "Render each module group as its own rounded pill island"
-                        Toggle { checked: ricelinTab.barDistinctPills; accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("distinctPills", val); } }
+                        Toggle { checked: ricelinTab.barDistinctPills; accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("distinctPills", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰘕"; iconColor: "#cba6f7"
                         label: "Auto-hide Bar"
                         desc: "Automatically hide bar until pointer touches screen edge"
-                        Toggle { checked: ricelinTab.barAutohide; accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("autohide", val); } }
+                        Toggle { checked: ricelinTab.barAutohide; accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setBar("autohide", val); } }
                     }
 
                     RicelinRow {
@@ -407,7 +410,7 @@ GuideTab {
                             spacing: s(6)
                             Rectangle {
                                 height: s(30); width: thTxt.implicitWidth + s(16); radius: s(8)
-                                color: ricelinTab.barRounding < 0 ? "#cba6f7" : ricelinTab.bChipBg
+                                color: ricelinTab.barRounding < 0 ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { id: thTxt; anchors.centerIn: parent; text: "Auto"; color: ricelinTab.barRounding < 0 ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(10.5); font.bold: ricelinTab.barRounding < 0 }
@@ -416,7 +419,7 @@ GuideTab {
                             NumberSelector {
                                 id: brndSel; implicitWidth: s(108); implicitHeight: s(30)
                                 from: 0; to: 28; stepSize: 1; decimals: 0; value: ricelinTab.barRounding >= 0 ? ricelinTab.barRounding : 12
-                                baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                                baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                                 textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                                 cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                                 onValueChanged: { const v = Math.round(brndSel.value); if (!isNaN(v) && v !== ricelinTab.barRounding) ricelinTab.setBar("rounding", v); }
@@ -431,7 +434,7 @@ GuideTab {
                         NumberSelector {
                             id: bhSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 24; to: 56; stepSize: 1; decimals: 0; value: ricelinTab.barHeight
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(bhSel.value); if (!isNaN(v) && v !== ricelinTab.barHeight) ricelinTab.setBar("height", v); }
@@ -445,7 +448,7 @@ GuideTab {
                         NumberSelector {
                             id: bwSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 40; to: 100; stepSize: 2; decimals: 0; value: ricelinTab.barWidth
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(bwSel.value); if (!isNaN(v) && v !== ricelinTab.barWidth) ricelinTab.setBar("width", v); }
@@ -459,7 +462,7 @@ GuideTab {
                         NumberSelector {
                             id: boSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 10; to: 100; stepSize: 5; decimals: 0; value: ricelinTab.barOpacity
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(boSel.value); if (!isNaN(v) && v !== ricelinTab.barOpacity) ricelinTab.setBar("opacity", v); }
@@ -506,7 +509,7 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: Boolean(ricelinTab.getPill("bar.bottom", false)) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#74c7ec" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: pPosBtn.modelData.label; color: pPosBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: pPosBtn.active }
@@ -519,21 +522,21 @@ GuideTab {
                         icon: "󰘔"; iconColor: "#89b4fa"
                         label: "Bar Mode"
                         desc: "Render the Pill as a full-width bar surface"
-                        Toggle { checked: Boolean(ricelinTab.getPill("barMode", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("barMode", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("barMode", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("barMode", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰘕"; iconColor: "#cba6f7"
                         label: "Auto-hide Pill"
                         desc: "Hide the Pill until the pointer touches the screen edge"
-                        Toggle { checked: Boolean(ricelinTab.getPill("bar.autoHide.enable", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("bar.autoHide.enable", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("bar.autoHide.enable", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("bar.autoHide.enable", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰖲"; iconColor: "#74c7ec"
                         label: "Float Over Windows"
                         desc: "Allow the Pill to float without pushing tiled windows"
-                        Toggle { checked: Boolean(ricelinTab.getPill("floatOverWindows", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("floatOverWindows", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("floatOverWindows", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("floatOverWindows", val); } }
                     }
                 }
             }
@@ -566,49 +569,49 @@ GuideTab {
                         icon: "󰥔"; iconColor: "#f5c2e7"
                         label: "Clock Seconds"
                         desc: "Show seconds on the Pill clock"
-                        Toggle { checked: Boolean(ricelinTab.getPill("clockSeconds", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("clockSeconds", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("clockSeconds", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("clockSeconds", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰥔"; iconColor: "#cba6f7"
                         label: "12-Hour Clock"
                         desc: "Use 12-hour AM/PM clock format"
-                        Toggle { checked: Boolean(ricelinTab.getPill("time12h", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("time12h", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("time12h", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("time12h", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰀻"; iconColor: "#89b4fa"
                         label: "Show Module Glyphs"
                         desc: "Show status icons on the resting Pill"
-                        Toggle { checked: Boolean(ricelinTab.getPill("showGlyphs", true)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("showGlyphs", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("showGlyphs", true)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("showGlyphs", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰎈"; iconColor: "#f38ba8"
                         label: "Music Spectrum Wings"
                         desc: "Show live audio spectrum wings beside the Pill while music plays"
-                        Toggle { checked: Boolean(ricelinTab.getPill("musicViz", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("musicViz", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("musicViz", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("musicViz", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰂚"; iconColor: "#f9e2af"
                         label: "Notifications in Pill"
                         desc: "Show notification toasts inside the morphing Pill"
-                        Toggle { checked: Boolean(ricelinTab.getPill("toasts", true)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("toasts", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("toasts", true)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("toasts", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰕾"; iconColor: "#fab387"
                         label: "OSD in Pill"
                         desc: "Show volume, brightness and media OSD inside the Pill"
-                        Toggle { checked: Boolean(ricelinTab.getPill("osd", true)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("osd", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("osd", true)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("osd", val); } }
                     }
 
                     RicelinRow {
                         icon: "󰂵"; iconColor: "#94e2d5"
                         label: "Compact Announces"
                         desc: "Use compact inline announcements inside the Pill"
-                        Toggle { checked: Boolean(ricelinTab.getPill("compactAnnounces", false)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("compactAnnounces", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("compactAnnounces", false)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("compactAnnounces", val); } }
                     }
 
                     RowLayout {
@@ -625,7 +628,7 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: String(ricelinTab.getPill("mediaAccess", "row")) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#89b4fa" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: maBtn.modelData.label; color: maBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: maBtn.active }
@@ -649,7 +652,7 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: String(ricelinTab.getPill("batteryDisplay", "both")) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#a6e3a1" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: batBtn.modelData.label; color: batBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: batBtn.active }
@@ -691,7 +694,7 @@ GuideTab {
                         NumberSelector {
                             id: pScaleSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 75; to: 150; stepSize: 5; decimals: 0; value: Math.round(Number(ricelinTab.getPill("scale", 1.0)) * 100)
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pScaleSel.value) / 100; if (!isNaN(v) && Math.abs(v - Number(ricelinTab.getPill("scale", 1.0))) > 0.005) ricelinTab.setPill("scale", v); }
@@ -705,7 +708,7 @@ GuideTab {
                         NumberSelector {
                             id: pRwSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 160; to: 360; stepSize: 4; decimals: 0; value: Number(ricelinTab.getPill("restWidth", 176))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pRwSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("restWidth", 176))) ricelinTab.setPill("restWidth", v); }
@@ -719,7 +722,7 @@ GuideTab {
                         NumberSelector {
                             id: pRhSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 38; to: 64; stepSize: 1; decimals: 0; value: Number(ricelinTab.getPill("restHeight", 44))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pRhSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("restHeight", 44))) ricelinTab.setPill("restHeight", v); }
@@ -733,7 +736,7 @@ GuideTab {
                         NumberSelector {
                             id: pEhSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 58; to: 100; stepSize: 2; decimals: 0; value: Number(ricelinTab.getPill("expandedHeight", 66))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pEhSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("expandedHeight", 66))) ricelinTab.setPill("expandedHeight", v); }
@@ -747,7 +750,7 @@ GuideTab {
                         NumberSelector {
                             id: pIsSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 17; to: 28; stepSize: 1; decimals: 0; value: Number(ricelinTab.getPill("iconSize", 19))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pIsSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("iconSize", 19))) ricelinTab.setPill("iconSize", v); }
@@ -761,7 +764,7 @@ GuideTab {
                         NumberSelector {
                             id: pIspSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 2; to: 16; stepSize: 1; decimals: 0; value: Number(ricelinTab.getPill("iconSpacing", 8))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pIspSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("iconSpacing", 8))) ricelinTab.setPill("iconSpacing", v); }
@@ -775,7 +778,7 @@ GuideTab {
                         NumberSelector {
                             id: pRspSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 4; to: 20; stepSize: 1; decimals: 0; value: Number(ricelinTab.getPill("rowSpacing", 10))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pRspSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("rowSpacing", 10))) ricelinTab.setPill("rowSpacing", v); }
@@ -789,7 +792,7 @@ GuideTab {
                         NumberSelector {
                             id: pMixSel; implicitWidth: s(116); implicitHeight: s(30)
                             from: 3; to: 8; stepSize: 1; decimals: 0; value: Number(ricelinTab.getPill("mixerAppRows", 5))
-                            baseColor: ThemeBackend.surface0; accentColor: "#a6e3a1"; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
+                            baseColor: ThemeBackend.surface0; accentColor: ThemeBackend.mauve; buttonColor: ThemeBackend.surface1; buttonTextColor: ThemeBackend.text
                             textColor: ThemeBackend.text; subTextColor: ThemeBackend.subtext0; borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
                             cornerRadius: ThemeBackend.borderRadius; fontFamily: ThemeBackend.fontFamily; fontPixelSize: s(11)
                             onValueChanged: { const v = Math.round(pMixSel.value); if (!isNaN(v) && v !== Number(ricelinTab.getPill("mixerAppRows", 5))) ricelinTab.setPill("mixerAppRows", v); }
@@ -838,7 +841,7 @@ GuideTab {
                             desc: surfRow.modelData.desc
                             Toggle {
                                 checked: Boolean(ricelinTab.getPill("surfaces." + surfRow.modelData.key, surfRow.modelData.fallback))
-                                accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text
+                                accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text
                                 onToggled: function(val) { ricelinTab.setPill("surfaces." + surfRow.modelData.key, val); }
                             }
                         }
@@ -848,7 +851,7 @@ GuideTab {
                         icon: "󰄛"; iconColor: "#f5c2e7"
                         label: "Soul Bead"
                         desc: "Animated ambient bead indicator on the Pill"
-                        Toggle { checked: Boolean(ricelinTab.getPill("soul.enable", true)); accentColor: "#a6e3a1"; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("soul.enable", val); } }
+                        Toggle { checked: Boolean(ricelinTab.getPill("soul.enable", true)); accentColor: ThemeBackend.mauve; baseColor: ThemeBackend.surface1; handleColor: ThemeBackend.crust; handleOffColor: ThemeBackend.text; onToggled: function(val) { ricelinTab.setPill("soul.enable", val); } }
                     }
 
                     RowLayout {
@@ -866,7 +869,7 @@ GuideTab {
                                 required property var modelData
                                 readonly property bool active: String(ricelinTab.getPill("soul.style", "orb")) === modelData.id
                                 Layout.fillWidth: true; height: s(30); radius: s(8)
-                                color: active ? "#cba6f7" : ricelinTab.bChipBg
+                                color: active ? ThemeBackend.mauve : ricelinTab.bChipBg
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: ssBtn.modelData.label; color: ssBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: ssBtn.active }

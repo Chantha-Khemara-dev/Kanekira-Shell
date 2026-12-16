@@ -42,18 +42,24 @@ Item {
     readonly property bool macosBlur: !safeMode && !gameModeOverride && blurBackground && (blurStyle === "macos" || blurStyle === "liquid-native")
     readonly property bool liquidGlass: !safeMode && !gameModeOverride && blurBackground && blurStyle === "liquid"
 
+    readonly property real macosOpacityScale: 0.35 + 0.72 * _userOpacityRatio
+    property real _userOpacityRatio: 0.90
+
     // ── Calibrated macOS Native Blur palette (4 presets × Dark/Light) ──
+    function _macosAlpha(baseA) {
+        return Math.max(0.08, Math.min(0.88, baseA * macosOpacityScale));
+    }
     readonly property color macosSurfaceColor: {
         if (isLight) {
-            if (macosBlurStyle === "tahoe") return Qt.rgba(1.0, 1.0, 1.0, 0.28);
-            if (macosBlurStyle === "smoke") return Qt.rgba(232/255, 236/255, 245/255, 0.68);
-            if (macosBlurStyle === "mist")  return Qt.rgba(250/255, 252/255, 255/255, 0.44);
-            return Qt.rgba(246/255, 248/255, 255/255, 0.52); // sonoma
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1.0, 1.0, 1.0, _macosAlpha(0.28));
+            if (macosBlurStyle === "smoke") return Qt.rgba(232/255, 236/255, 245/255, _macosAlpha(0.68));
+            if (macosBlurStyle === "mist")  return Qt.rgba(250/255, 252/255, 255/255, _macosAlpha(0.44));
+            return Qt.rgba(246/255, 248/255, 255/255, _macosAlpha(0.52)); // sonoma
         }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(25/255, 28/255, 40/255, 0.18);
-        if (macosBlurStyle === "smoke") return Qt.rgba(12/255, 13/255, 19/255, 0.58);
-        if (macosBlurStyle === "mist")  return Qt.rgba(42/255, 46/255, 62/255, 0.34);
-        return Qt.rgba(22/255, 24/255, 34/255, 0.42); // sonoma
+        if (macosBlurStyle === "tahoe") return Qt.rgba(25/255, 28/255, 40/255, _macosAlpha(0.18));
+        if (macosBlurStyle === "smoke") return Qt.rgba(12/255, 13/255, 19/255, _macosAlpha(0.58));
+        if (macosBlurStyle === "mist")  return Qt.rgba(42/255, 46/255, 62/255, _macosAlpha(0.34));
+        return Qt.rgba(22/255, 24/255, 34/255, _macosAlpha(0.42)); // sonoma
     }
     readonly property color macosBorderColor: {
         if (isLight) {
@@ -133,6 +139,22 @@ Item {
         if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.22);
         return Qt.rgba(1, 1, 1, 0.16);
     }
+    // Full-card variants of the chip tints. macosChipColor is calibrated for
+    // tiny controls sitting on a blurred backdrop (dark presets sit near a
+    // 0.07 alpha), which is far too faint for a full-width grouped row. Same
+    // hue, alpha boosted so Settings cards read as Apple-style grouped rows
+    // while staying consistent with the bar/dock material instead of turning
+    // near-black.
+    readonly property color macosCardColor: Qt.rgba(
+        macosChipColor.r, macosChipColor.g, macosChipColor.b,
+        Math.min(0.5, macosChipColor.a * 2.2 + 0.04))
+    readonly property color macosCardBorderColor: Qt.rgba(
+        macosChipBorderColor.r, macosChipBorderColor.g, macosChipBorderColor.b,
+        Math.min(0.65, macosChipBorderColor.a * 1.9 + 0.04))
+    // Subtle lift for nested/inset rows (groups inside a card).
+    readonly property color macosInsetColor: isLight
+        ? Qt.rgba(0, 0, 0, 0.04)
+        : Qt.rgba(1, 1, 1, 0.05)
     // Count of active per-widget Liquid Glass surfaces (wLiquid) backed by
     // a live video wallpaper. WallpaperEngine keeps its frame-grab timer
     // running while this is > 0 so those widgets follow the live wallpaper
@@ -650,7 +672,8 @@ Item {
         root.macosBlurStyle = (rawMacos === "tahoe" || rawMacos === "smoke" || rawMacos === "mist") ? rawMacos : "sonoma";
 
         const userAlpha = isNaN(pct) ? 1.0 : Math.max(0, Math.min(1.0, pct / 100.0));
-        root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : (root.macosBlur ? 0.0 : userAlpha);
+        root._userOpacityRatio = userAlpha;
+        root.elementOpacity = root.liquidGlass ? root.liquidGlassOpacity : (root.macosBlur ? Math.max(0.10, userAlpha * 0.14) : userAlpha);
     }
 
     function syncFontSettings() {

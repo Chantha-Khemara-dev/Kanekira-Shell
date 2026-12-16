@@ -23,9 +23,12 @@ SettingsBlob {
         ? section.tab.brutalBorder
         : Math.max(2, Math.round(rootObj.s(2)))
 
-    color: section.isBrutal ? section.brutalCream : "transparent"
-    border.width: section.isBrutal ? section.brutalBorder : 0
-    border.color: section.isBrutal ? section.brutalInk : "transparent"
+    // Non-brutal used to force a transparent fill (GlassFill drew the card),
+    // but GlassFill is hidden in macOS mode, leaving this section see-through
+    // to the black panel while grouped rows below render as proper cards.
+    color: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : "transparent")
+    border.width: section.isBrutal ? section.brutalBorder : (ThemeBackend.macosBlur ? 1 : 0)
+    border.color: section.isBrutal ? section.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : "transparent")
     radius: section.isBrutal ? rootObj.s(10) : (typeof blobRadius !== "undefined" ? blobRadius : ThemeBackend.borderRadius)
 
     SettingsRow {
@@ -62,9 +65,9 @@ SettingsBlob {
                 value: section.tab.effectiveMode === "light" ? 0 : 1
             }
             accentColor: section.isBrutal ? section.brutalYellow : ThemeBackend.mauve
-            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+            baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface1)
             textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
-            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.onColor(ThemeBackend.mauve)
             onValueChanged: function(index, value) {
                 let mode = index === 0 ? "light" : "dark";
                 if (mode !== section.tab.currentMode) {
@@ -134,10 +137,10 @@ SettingsBlob {
                 fontFamily: ThemeBackend.fontFamily
                 useOptionAsFontFamily: true
                 accentColor: section.isBrutal ? section.brutalPurple : ThemeBackend.mauve
-                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+                baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface0)
                 hoverColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface1
                 dropdownColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
-                borderColor: section.isBrutal ? section.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                borderColor: section.isBrutal ? section.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosChipBorderColor : Qt.alpha(ThemeBackend.surface2, 0.6))
                 textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
                 activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
                 cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
@@ -197,10 +200,10 @@ SettingsBlob {
                 fontFamily: ThemeBackend.fontFamily
                 useOptionAsFontFamily: true
                 accentColor: section.isBrutal ? section.brutalPurple : ThemeBackend.mauve
-                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+                baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface0)
                 hoverColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface1
                 dropdownColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
-                borderColor: section.isBrutal ? section.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+                borderColor: section.isBrutal ? section.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosChipBorderColor : Qt.alpha(ThemeBackend.surface2, 0.6))
                 textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
                 activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
                 cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
@@ -241,13 +244,13 @@ SettingsBlob {
             decimals: 0
             suffix: "px"
             value: section.tab.currentBorderRadius
-            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface0
+            baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface0)
             accentColor: section.isBrutal ? section.brutalYellow : ThemeBackend.mauve
-            buttonColor: section.isBrutal ? section.brutalCreamAlt : ThemeBackend.surface1
+            buttonColor: section.isBrutal ? section.brutalCreamAlt : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface1)
             buttonTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
             textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
             subTextColor: section.isBrutal ? "#3d352e" : ThemeBackend.subtext0
-            borderColor: section.isBrutal ? section.brutalInk : Qt.alpha(ThemeBackend.surface2, 0.6)
+            borderColor: section.isBrutal ? section.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosChipBorderColor : Qt.alpha(ThemeBackend.surface2, 0.6))
             cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
             fontFamily: ThemeBackend.fontFamily
             fontPixelSize: rootObj.s(11)
@@ -275,7 +278,9 @@ SettingsBlob {
         visible: true
         icon: "󰃟"
         title: I18n.t("guide.theme.element_opacity.title", "Element opacity")
-        description: I18n.t("guide.theme.element_opacity.desc", "Opacity of the bar, dock, widgets and every other shell element")
+        description: ThemeBackend.macosBlur
+            ? I18n.t("guide.theme.element_opacity.macos_desc", "Adjust macOS blur tint density across bar, dock, widgets and popups")
+            : I18n.t("guide.theme.element_opacity.desc", "Opacity of the bar, dock, widgets and every other shell element")
         searchKeywords: "element opacity transparency transparent translucent alpha bar dock widgets"
         onLightBackground: section.isBrutal
         baseColor: section.isBrutal ? section.brutalCreamAlt : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.52))
@@ -333,7 +338,7 @@ SettingsBlob {
 
             Switch {
                 Layout.alignment: Qt.AlignVCenter
-                implicitWidth: rootObj.s(290)
+                implicitWidth: rootObj.s(300)
                 implicitHeight: rootObj.s(32)
                 cornerRadius: section.isBrutal ? rootObj.s(7) : ThemeBackend.borderRadius
                 fontPixelSize: rootObj.s(10.5)
@@ -346,9 +351,9 @@ SettingsBlob {
                 ]
                 currentIndex: section.tab.currentBlurStyle === "liquid" ? 1 : ((section.tab.currentBlurStyle === "macos" || section.tab.currentBlurStyle === "liquid-native") ? 2 : 0)
                 accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
-                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+                baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface1)
                 textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
-                activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+                activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.onColor(ThemeBackend.mauve)
                 onValueChanged: function(index, value) {
                     section.tab.updateBlurStyleSetting(index === 1 ? "liquid" : (index === 2 ? "macos" : "blur"));
                     if (!section.tab.currentBlurBackground) {
@@ -366,8 +371,8 @@ SettingsBlob {
                 Layout.alignment: Qt.AlignVCenter
                 checked: section.tab.currentBlurBackground
                 accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
-                baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
-                handleColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+                baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface1)
+                handleColor: section.isBrutal ? section.brutalInk : ThemeBackend.onColor(ThemeBackend.mauve)
                 handleOffColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
                 onToggled: function(val) {
                     section.tab.updateBlurBackgroundSetting(val);
@@ -379,6 +384,8 @@ SettingsBlob {
     SettingsRow {
         rootObj: section.tab.rootObj
         settingId: "macos_blur_style"
+        hiddenByConfig: !section.tab.currentBlurBackground || (section.tab.currentBlurStyle !== "macos" && section.tab.currentBlurStyle !== "liquid-native")
+        unavailableReason: I18n.t("guide.theme.macos_style.unavailable", "Select macOS Blur above to switch Sonoma, Tahoe, Smoke, or Mist presets")
         icon: "󰀵"
         title: I18n.t("guide.theme.macos_style.title", "macOS blur style")
         description: I18n.t("guide.theme.macos_style.desc", "Native compositor blur over apps & widgets with zero extra RAM (Sonoma, Tahoe, Smoke, Mist)")
@@ -403,9 +410,9 @@ SettingsBlob {
             ]
             currentIndex: section.tab.currentMacosBlurStyle === "tahoe" ? 1 : (section.tab.currentMacosBlurStyle === "smoke" ? 2 : (section.tab.currentMacosBlurStyle === "mist" ? 3 : 0))
             accentColor: section.isBrutal ? section.brutalTeal : ThemeBackend.mauve
-            baseColor: section.isBrutal ? section.brutalCream : ThemeBackend.surface1
+            baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : ThemeBackend.surface1)
             textColor: section.isBrutal ? section.brutalInk : ThemeBackend.text
-            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.crust
+            activeTextColor: section.isBrutal ? section.brutalInk : ThemeBackend.onColor(ThemeBackend.mauve)
             onValueChanged: function(index, value) {
                 const styles = ["sonoma", "tahoe", "smoke", "mist"];
                 section.tab.updateMacosBlurStyleSetting(styles[index] || "sonoma");
@@ -416,6 +423,8 @@ SettingsBlob {
     SettingsRow {
         rootObj: section.tab.rootObj
         settingId: "liquid_glass_style"
+        hiddenByConfig: !section.tab.currentBlurBackground || section.tab.currentBlurStyle !== "liquid"
+        unavailableReason: I18n.t("guide.theme.liquid_style.unavailable", "Select Liquid glass above to configure refractive water lens styles")
         icon: "󰖌"
         title: I18n.t("guide.theme.liquid_style.title", "Liquid glass style")
         description: I18n.t("guide.theme.liquid_style.desc", "Choose soft navbar glass, clear crystal lens, or rainbow prism water")
@@ -451,6 +460,8 @@ SettingsBlob {
     SettingsRow {
         rootObj: section.tab.rootObj
         settingId: "liquid_glass_merge"
+        hiddenByConfig: !section.tab.currentBlurBackground || section.tab.currentBlurStyle !== "liquid"
+        unavailableReason: I18n.t("guide.theme.liquid_style.unavailable", "Select Liquid glass above to enable liquid merging")
         icon: "󰘔"
         title: I18n.t("guide.theme.liquid_merge.title", "Liquid glass merge")
         description: I18n.t("guide.theme.liquid_merge.desc", "Smoothly merge nearby desktop widgets into one liquid shape")
@@ -477,6 +488,8 @@ SettingsBlob {
     SettingsRow {
         rootObj: section.tab.rootObj
         settingId: "liquid_glass_bar_dock_merge"
+        hiddenByConfig: !section.tab.currentBlurBackground || section.tab.currentBlurStyle !== "liquid"
+        unavailableReason: I18n.t("guide.theme.liquid_style.unavailable", "Select Liquid glass above to enable navbar & dock merging")
         icon: "󰯌"
         title: I18n.t("guide.theme.liquid_bar_dock_merge.title", "Merge with navbar & dock")
         description: I18n.t("guide.theme.liquid_bar_dock_merge.desc", "Allow widgets to merge into the navbar and dock background when dragged close")

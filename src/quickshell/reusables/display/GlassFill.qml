@@ -92,10 +92,21 @@ Item {
     }
     readonly property real rimAlpha: Math.min(0.55, (0.14 + root.rim * 0.22 + root.energy * 0.18) * (1.0 - 0.25 * root.nest))
 
+    readonly property real _tintSpread: Math.max(root.tintColor.r, root.tintColor.g, root.tintColor.b) - Math.min(root.tintColor.r, root.tintColor.g, root.tintColor.b)
+    readonly property bool _hasChromaticTint: _tintSpread > 0.10 && root.tintAmount >= 0.25
     readonly property color macosFillColor: {
-        const c = ThemeBackend.macosChipColor;
+        const base = ThemeBackend.macosChipColor;
         const boost = root.energy * (ThemeBackend.isLight ? 0.16 : 0.10);
-        return Qt.rgba(c.r, c.g, c.b, Math.min(0.85, c.a + boost));
+        if (_hasChromaticTint) {
+            const blend = Math.min(0.45, 0.18 + root.tintAmount * 0.25 + boost);
+            return Qt.rgba(
+                base.r * (1 - blend) + root.tintColor.r * blend,
+                base.g * (1 - blend) + root.tintColor.g * blend,
+                base.b * (1 - blend) + root.tintColor.b * blend,
+                Math.min(0.78, base.a + blend * 0.55)
+            );
+        }
+        return Qt.rgba(base.r, base.g, base.b, Math.min(0.85, base.a + boost));
     }
     readonly property color macosRimColor: {
         const c = ThemeBackend.macosChipBorderColor;

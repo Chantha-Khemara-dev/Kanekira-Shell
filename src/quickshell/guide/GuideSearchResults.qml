@@ -230,9 +230,16 @@ Flickable {
                                 readonly property color legacyColor: directItemRow.isSelected
                                     ? Qt.alpha(ThemeBackend.mauve, 0.16)
                                     : (directItemMa.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.6) : Qt.alpha(ThemeBackend.surface0, 0.35))
+                                readonly property color macosRowColor: directItemRow.isSelected
+                                    ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.18)
+                                    : (directItemMa.containsMouse
+                                        ? (ThemeBackend.isLight ? Qt.rgba(0, 0, 0, 0.05) : Qt.rgba(1, 1, 1, 0.09))
+                                        : ThemeBackend.macosCardColor)
                                 color: searchResultsFlickable.isBrutal
                                     ? brutalRowColor
-                                    : (ThemeBackend.liquidGlass ? "transparent" : legacyColor)
+                                    : (ThemeBackend.liquidGlass
+                                        ? "transparent"
+                                        : (ThemeBackend.macosBlur ? macosRowColor : legacyColor))
                                 border.width: searchResultsFlickable.isBrutal ? Math.max(1.5, Math.round(popup.s(1.6))) : 0
                                 border.color: searchResultsFlickable.isBrutal ? searchResultsFlickable.brutalInk : "transparent"
 

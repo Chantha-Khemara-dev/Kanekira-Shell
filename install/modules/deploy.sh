@@ -757,12 +757,17 @@ KDL_MSW
 // Niri to blur only the exact rounded cards/pills (never fullscreen overlays);
 // xray false blurs real app windows and desktop widgets underneath too.
 layer-rule {
-    match namespace="^(qs-bar|qs-master|qs-dashboard|qs-clipboard|qs-dock|qs-applauncher|qs-popups|qs-floating-overlay|qs-overview|qs-altswitcher|qs-session|qs-osk|qs-closeconfirm|qs-lyrics-picker|qs-widget-.*|serpantinum-sidebar-left|quickshell:overlay|airpods-popup|osd|desktopmenu|dockappmenu|sidemusic|traymenu)$"
+    match namespace="^(qs-bar|qs-master|qs-dashboard|qs-clipboard|qs-dock|qs-applauncher|qs-popups|qs-floating-overlay|qs-overview|qs-altswitcher|qs-session|qs-osk|qs-closeconfirm|qs-lyrics-picker|qs-widget-.*|serpantinum-sidebar-left|serpantinum-settings-overlay|qs-settings-test-overlay|quickshell:overlay|airpods-popup|osd|desktopmenu|dockappmenu|sidemusic|traymenu)$"
     background-effect {
         xray false
     }
 }
 KDL_MACOS
+        elif ! grep -Fq 'serpantinum-settings-overlay' "$niri_rules" 2>/dev/null; then
+            # Upgrade: the Settings overlay surface (serpantinum-settings-overlay)
+            # was missing from the regex, so its per-region blurRegion was
+            # ignored by Niri and Settings rendered transparent/unreadable.
+            sed -i 's#serpantinum-sidebar-left#serpantinum-sidebar-left|serpantinum-settings-overlay|qs-settings-test-overlay#' "$niri_rules"
         fi
         if ! grep -Eq '^[[:space:]]*blur[[:space:]]*\{' "$niri_rules" 2>/dev/null; then
             cat >> "$niri_rules" <<'KDL_BLUR_GLOBAL'

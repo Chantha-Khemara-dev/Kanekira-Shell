@@ -222,9 +222,11 @@ Flickable {
             "if ! command -v docker >/dev/null 2>&1; then echo INSTALLED=0; exit 0; fi; " +
             "echo INSTALLED=1; " +
             "docker --version | sed -E 's/.*version ([0-9.]+).*/VER=\\1/'; " +
-            "if docker info >/dev/null 2>&1; then echo DAEMON=1; " +
+            // Gate every docker CLI probe behind is-active: with socket-activated
+            // dockerd, a bare `docker info` would wake the daemon on every refresh.
+            "if systemctl is-active --quiet docker.service && docker info >/dev/null 2>&1; then echo DAEMON=1; " +
             "docker ps -a --format '{{.Names}}|{{.State}}|{{.Image}}|{{.Ports}}'; " +
-            "elif newgrp docker -c 'docker info' >/dev/null 2>&1; then echo DAEMON=1; " +
+            "elif systemctl is-active --quiet docker.service && newgrp docker -c 'docker info' >/dev/null 2>&1; then echo DAEMON=1; " +
             "newgrp docker -c \"docker ps -a --format '{{.Names}}|{{.State}}|{{.Image}}|{{.Ports}}'\"; " +
             "else echo DAEMON=0; fi"]
         stdout: StdioCollector {
@@ -336,7 +338,7 @@ Flickable {
             font.pixelSize: s(11)
             font.bold: true
             color: !btn.enabledState ? (btn.brutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
-                 : btn.kind === "primary" ? (btn.brutal ? "#ffffff" : ThemeBackend.crust2)
+                 : btn.kind === "primary" ? (btn.brutal ? "#ffffff" : ThemeBackend.onColor(ThemeBackend.mauve))
                  : ThemeBackend.brutalInk
         }
         MouseArea {
@@ -405,7 +407,7 @@ Flickable {
                 font.pixelSize: s(10)
                 font.bold: true
                 color: tabBtn.active
-                    ? (tabBtn.brutal ? "#ffffff" : ThemeBackend.crust2)
+                    ? (tabBtn.brutal ? "#ffffff" : ThemeBackend.onColor(ThemeBackend.mauve))
                     : (tabBtn.brutal ? ThemeBackend.brutalInk : ThemeBackend.text)
             }
 
@@ -417,7 +419,7 @@ Flickable {
                 font.pixelSize: s(9)
                 font.bold: true
                 color: tabBtn.active
-                    ? (tabBtn.brutal ? "#ffffff" : ThemeBackend.crust2)
+                    ? (tabBtn.brutal ? "#ffffff" : ThemeBackend.onColor(ThemeBackend.mauve))
                     : (tabBtn.brutal ? ThemeBackend.brutalInkSub : ThemeBackend.subtext0)
             }
         }

@@ -567,15 +567,49 @@ Item {
         } catch(e) {}
     }
 
-    function ensureTabVisible(idx) {
+    // Re-checks tab visibility once layout/expand animations settle. Without
+    // this, opening Settings directly on a tab (IPC gotoTab before the overlay
+    // is laid out, view.height still 0/stale) scrolled the nav list far past
+    // the active row, leaving it half-clipped at the top of the sidebar.
+    property int _ensureTabIdx: -1
+    Timer {
+        id: ensureTabSettleTimer
+        interval: 300
+        repeat: false
+        onTriggered: root.ensureTabVisible(root._ensureTabIdx, true)
+    }
+
+    function ensureTabVisible(idx, isRetry) {
         if (!sidebar.tabsView || idx < 0 || !sidebar.tabsItems || idx >= sidebar.tabsItems.count) return;
         let item = sidebar.tabsItems.itemAt(idx);
         if (!item) return;
         let view = sidebar.tabsView;
+        if (view.height <= 0 || item.height <= 0 || view.contentHeight <= 0) {
+            if (!isRetry) {
+                root._ensureTabIdx = idx;
+                ensureTabSettleTimer.restart();
+            }
+            return;
+        }
+        let desired = -1;
         if (item.y < view.contentY) {
-            view.contentY = Math.max(0, item.y - s(8));
+            desired = Math.max(0, item.y - s(8));
         } else if (item.y + item.height > view.contentY + view.height) {
-            view.contentY = Math.min(Math.max(0, view.contentHeight - view.height), item.y + item.height - view.height + s(8));
+            desired = Math.min(Math.max(0, view.contentHeight - view.height), item.y + item.height - view.height + s(8));
+        }
+        if (desired >= 0) {
+            // Snap to a row boundary so the first row is never left
+            // half-clipped at the top of the nav list after scrolling.
+            let snapped = 0;
+            for (let i = 0; i < sidebar.tabsItems.count; i++) {
+                let d = sidebar.tabsItems.itemAt(i);
+                if (d && d.visible && d.y <= desired && d.y > snapped) snapped = d.y;
+            }
+            view.contentY = Math.max(0, Math.min(Math.max(0, view.contentHeight - view.height), snapped));
+        }
+        if (!isRetry) {
+            root._ensureTabIdx = idx;
+            ensureTabSettleTimer.restart();
         }
     }
 
@@ -769,6 +803,44 @@ Item {
 
     readonly property var currentTabModel: tabsModel[currentTab] || null
     readonly property bool hasSubTabs: !!(currentTabModel && currentTabModel.subtabs && currentTabModel.subtabs.length > 0)
+
+    // Single source of truth for per-tab accent colors, shared by the
+    // sidebar rows and the content header badge so both always match.
+    function tabAccent(key) {
+        let k = (key || "").toLowerCase();
+        if (k === "home" || k === "welcome") return "#89b4fa";
+        if (k === "hub") return "#fab387";
+        if (k === "theme") return "#cba6f7";
+        if (k === "theme_wallpapers") return "#f5c2e7";
+        if (k === "display_widgets") return "#f9e2af";
+        if (k === "ricelin") return "#a6e3a1";
+        if (k === "theme_apps") return "#b4befe";
+        if (k === "bar") return "#fab387";
+        if (k === "bar_modules") return "#f9e2af";
+        if (k === "orbit") return "#cba6f7";
+        if (k === "dock") return "#74c7ec";
+        if (k === "launcher") return "#89b4fa";
+        if (k === "sidebar") return "#f9e2af";
+        if (k === "overlay") return "#f38ba8";
+        if (k === "display_lockscreen") return "#94e2d5";
+        if (k === "notifications") return "#f5c2e7";
+        if (k === "notifications_styles") return "#cba6f7";
+        if (k === "osd") return "#74c7ec";
+        if (k === "screenshot") return "#a6e3a1";
+        if (k === "general_weather") return "#89b4fa";
+        if (k === "popup") return "#89dceb";
+        if (k === "general") return "#b4befe";
+        if (k === "display") return "#74c7ec";
+        if (k === "general_presets") return "#fab387";
+        if (k === "general_presets_community") return "#eba0ac";
+        if (k === "hyprland") return "#a6e3a1";
+        if (k === "shortcuts") return "#f9e2af";
+        if (k === "wellbeing") return "#94e2d5";
+        if (k === "idle") return "#cba6f7";
+        if (k === "sddm") return "#f2cdcd";
+        if (k === "about") return "#bac2de";
+        return ThemeBackend.mauve;
+    }
 
     StackView.onStatusChanged: {
         if (StackView.status === StackView.Active) {
@@ -1330,11 +1402,22 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: root.isBrutal ? root.s(12) : ThemeBackend.clampedBorderRadius
+            readonly property color _macosTint: ThemeBackend.macosSurfaceColor
+            // The WallpaperBlur child below already paints the calibrated
+            // MacosGlassSurface plate (same tint as bar/dock/popups). This
+            // rectangle only adds a small readability lift on top of it —
+            // adding the full surface alpha here too made Settings ~89%
+            // opaque near-black, visibly darker than every other macOS
+            // surface in the shell. Keep the supplement proportional to the
+            // preset so Tahoe stays airy and Smoke stays readable.
+            readonly property real _macosAlpha: Math.min(0.16, _macosTint.a * 0.28)
             color: root.isBrutal
                 ? root.brutalCream
-                : (ThemeBackend.macosBlur ? "transparent" : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92))
-            border.width: root.isBrutal ? root.brutalBorder : (ThemeBackend.macosBlur ? 0 : 1)
-            border.color: root.isBrutal ? root.brutalInk : ThemeBackend.subtleBorder(0.10)
+                : (ThemeBackend.macosBlur
+                    ? Qt.rgba(_macosTint.r, _macosTint.g, _macosTint.b, _macosAlpha)
+                    : Qt.rgba(ThemeBackend.crust.r, ThemeBackend.crust.g, ThemeBackend.crust.b, ThemeBackend.elementOpacity * 0.92))
+            border.width: root.isBrutal ? root.brutalBorder : 1
+            border.color: root.isBrutal ? root.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosBorderColor : ThemeBackend.subtleBorder(0.10))
 
             WallpaperBlur {
                 id: guideBlur

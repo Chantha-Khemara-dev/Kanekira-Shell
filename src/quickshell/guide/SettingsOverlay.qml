@@ -40,6 +40,17 @@ PanelWindow {
     color: "transparent"
     visible: false
 
+    // Per-region native blur on Niri: without this binding on the host
+    // surface, Niri has no region to blur (the layer rule alone only opts
+    // the surface in) and Settings renders as a sharp see-through panel
+    // with windows behind it bleeding through. Mirrors SettingsWindow/Main.
+    readonly property bool nativeBlurActive: ThemeBackend.macosBlur && !settingsOverlay.isBrutal && settingsOverlay.visible && guidePopup.width > 0 && guidePopup.height > 0
+    property Region nativeBlurRegion: Region {
+        item: settingsOverlay.nativeBlurActive ? guidePopup : null
+        radius: ThemeBackend.clampedBorderRadius
+    }
+    BackgroundEffect.blurRegion: (ThemeBackend.niriSession && settingsOverlay.nativeBlurActive) ? settingsOverlay.nativeBlurRegion : null
+
     property string lastTab: ""
     property var windowSwitchHandler: null
 

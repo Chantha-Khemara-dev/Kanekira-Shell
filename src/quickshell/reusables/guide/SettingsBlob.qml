@@ -43,10 +43,14 @@ Rectangle {
 
     default property alias content: blobCol.data
 
+    // macOS cards use ThemeBackend.macosCardColor (a boosted full-card variant
+    // of the chip tint) so every blob stays visible as a card and matches the
+    // row fill used by SettingsRow on tabs without blob grouping.
+
     radius: root.cornerRadius
-    color: root.isBrutal ? root.baseColor : (blobGlass.active ? "transparent" : root.baseColor)
+    color: root.isBrutal ? root.baseColor : (blobGlass.active ? "transparent" : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : root.baseColor))
     border.width: root.isBrutal ? root.brutalBorder : 1
-    border.color: root.isBrutal ? root.brutalInk : ThemeBackend.subtleBorder(0.11)
+    border.color: root.isBrutal ? root.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : ThemeBackend.subtleBorder(0.11))
     clip: true
 
     implicitHeight: blobCol.implicitHeight + root.brutalInset * 2
@@ -54,7 +58,7 @@ Rectangle {
 
     GlassFill {
         id: blobGlass
-        visible: !root.isBrutal
+        visible: !root.isBrutal && !ThemeBackend.macosBlur
         anchors.fill: parent
         radius: root.cornerRadius
         tintColor: ThemeBackend.surface0

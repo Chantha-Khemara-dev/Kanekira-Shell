@@ -19,8 +19,11 @@ GuideTab {
 
     // Brutal palette helpers keep every raw card/chip in this tab on the same
     // cream + ink language as the shared SettingsBlob / SettingsRow widgets.
-    readonly property color bCardBg: isBrutal ? brutalCreamAlt : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55)
-    readonly property color bCardBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
+    // macOS mode uses the shared grouped-card material (same as
+    // SettingsBlob/SettingsRow) — surface0 @ 0.55 made this tab read as a
+    // dark slab next to every other Settings tab.
+    readonly property color bCardBg: isBrutal ? brutalCreamAlt : (ThemeBackend.macosBlur ? ThemeBackend.macosCardColor : Qt.rgba(ThemeBackend.surface0.r, ThemeBackend.surface0.g, ThemeBackend.surface0.b, 0.55))
+    readonly property color bCardBorder: isBrutal ? brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08))
     readonly property color bChipBg: isBrutal ? brutalCream : ThemeBackend.surface1
     readonly property color bChipBgHover: isBrutal ? Qt.lighter(brutalCream, 1.06) : ThemeBackend.surface1
     readonly property color bChipBorder: isBrutal ? brutalInk : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.08)
@@ -488,9 +491,9 @@ GuideTab {
                     Layout.fillWidth: true
                     height: s(32)
                     radius: orbitTab.isBrutal ? s(9) : s(10)
-                    color: active ? ThemeBackend.sapphire : (secHov.containsMouse ? orbitTab.bChipBgHover : orbitTab.bChipBg)
+                    color: active ? ThemeBackend.mauve : (secHov.containsMouse ? orbitTab.bChipBgHover : orbitTab.bChipBg)
                     border.width: orbitTab.isBrutal ? orbitTab.brutalBorder : 1
-                    border.color: orbitTab.isBrutal ? orbitTab.brutalInk : (active ? ThemeBackend.sapphire : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1))
+                    border.color: orbitTab.isBrutal ? orbitTab.brutalInk : (active ? ThemeBackend.mauve : Qt.rgba(ThemeBackend.text.r, ThemeBackend.text.g, ThemeBackend.text.b, 0.1))
 
                     Text {
                         anchors.centerIn: parent

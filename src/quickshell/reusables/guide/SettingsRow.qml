@@ -417,9 +417,19 @@ Rectangle {
     // Callers often pass their own baseColor for standard glass mode. In
     // brutal mode those dark tints must not override the cream surface, so
     // the actual fill always resolves through this effective value.
+    // macOS mode ignores per-tab dark baseColor overrides (many tabs pass
+    // Qt.alpha(surface0, 0.52) explicitly). Those made some tabs read as
+    // near-black cards while blob-grouped tabs used the standard material,
+    // so Settings looked inconsistent tab-to-tab. Rows inside a blob stay
+    // transparent (the blob is the card); standalone rows use the same
+    // full-card macOS tint as SettingsBlob.
     readonly property color effectiveBaseColor: root.isBrutal
         ? (root.inBlob && !root.blobPlacement.nested ? root.brutalCream : root.brutalCreamAlt)
-        : root.baseColor
+        : (ThemeBackend.macosBlur
+            ? (root.inBlob
+                ? (root.blobPlacement.nested ? ThemeBackend.macosInsetColor : "transparent")
+                : ThemeBackend.macosCardColor)
+            : root.baseColor)
     property color hoverColor: root.isBrutal ? "#ffffff" : Qt.alpha(ThemeBackend.surface1, 0.5)
     property color borderColor: root.isBrutal
         ? root.brutalInk
@@ -499,8 +509,13 @@ Rectangle {
     property alias bottomContent: bottomCol.data
 
     radius: root.cornerRadius
+    readonly property color macosHoverColor: ThemeBackend.isLight
+        ? Qt.rgba(0, 0, 0, 0.045)
+        : Qt.rgba(1, 1, 1, 0.075)
     readonly property color stateColor: {
-        let base = (root.clickable && cardMa.containsMouse) ? root.hoverColor : root.effectiveBaseColor;
+        let base = (root.clickable && cardMa.containsMouse)
+            ? (ThemeBackend.macosBlur && !root.isBrutal ? root.macosHoverColor : root.hoverColor)
+            : root.effectiveBaseColor;
         if (root.dimmed) base = Qt.alpha(base, base.a * 0.5);
         if (root.highlightFlash > 0.001) {
             let k = root.dimmed ? 0.2 : 0.16;
@@ -526,7 +541,7 @@ Rectangle {
     Loader {
         id: rowGlassLoader
         anchors.fill: parent
-        active: !root.isBrutal && (!root.inBlob || root.blobPlacement.nested)
+        active: !root.isBrutal && !ThemeBackend.macosBlur && (!root.inBlob || root.blobPlacement.nested)
         sourceComponent: GlassFill {
             radius: root.cornerRadius
             tintColor: ThemeBackend.surface0

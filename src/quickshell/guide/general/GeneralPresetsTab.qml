@@ -522,13 +522,17 @@ GuideTab {
                 Layout.fillWidth: true
                 implicitHeight: presetsCol.implicitHeight + rootObj.s(24)
                 radius: presetsTabRoot.isBrutal ? rootObj.s(9) : ThemeBackend.borderRadius
-                border.width: presetsTabRoot.isBrutal ? Math.max(2, Math.round(rootObj.s(2))) : 0
-                border.color: presetsTabRoot.brutalInk
-                color: presetsTabRoot.isBrutal ? presetsTabRoot.brutalCreamAlt : (presetsCardGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4))
+                border.width: presetsTabRoot.isBrutal ? Math.max(2, Math.round(rootObj.s(2))) : (ThemeBackend.macosBlur ? 1 : 0)
+                border.color: presetsTabRoot.isBrutal ? presetsTabRoot.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosCardBorderColor : "transparent")
+                color: presetsTabRoot.isBrutal
+                    ? presetsTabRoot.brutalCreamAlt
+                    : (ThemeBackend.macosBlur
+                        ? ThemeBackend.macosCardColor
+                        : (presetsCardGlass.active ? "transparent" : Qt.alpha(ThemeBackend.surface0, 0.4)))
 
                 GlassFill {
                     id: presetsCardGlass
-                    allowed: !presetsTabRoot.isBrutal
+                    allowed: !presetsTabRoot.isBrutal && !ThemeBackend.macosBlur
                     anchors.fill: parent
                     radius: parent.radius
                     tintColor: Qt.alpha(ThemeBackend.surface0, 0.4)

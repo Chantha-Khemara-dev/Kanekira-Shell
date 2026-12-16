@@ -173,23 +173,23 @@ Item {
 
         ParallelAnimation {
             SequentialAnimation {
-                PauseAnimation { duration: 20 }
-                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 360; easing.type: Easing.OutSine }
-            }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 30 }
-                NumberAnimation { target: window; property: "introClock"; from: 0; to: 1.0; duration: 340; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
+                PauseAnimation { duration: 40 }
+                NumberAnimation { target: window; property: "introAmbient"; from: 0; to: 1.0; duration: 560; easing.type: Easing.OutSine }
             }
 
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
-                NumberAnimation { target: window; property: "introCalendar"; from: 0; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
+                NumberAnimation { target: window; property: "introClock"; from: 0; to: 1.0; duration: 520; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
             }
 
             SequentialAnimation {
-                PauseAnimation { duration: 60 }
-                NumberAnimation { target: window; property: "introWeather"; from: 0; to: 1.0; duration: 320; easing.type: Easing.OutQuint }
+                PauseAnimation { duration: 120 }
+                NumberAnimation { target: window; property: "introCalendar"; from: 0; to: 1.0; duration: 460; easing.type: Easing.OutQuint }
+            }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 120 }
+                NumberAnimation { target: window; property: "introWeather"; from: 0; to: 1.0; duration: 460; easing.type: Easing.OutQuint }
             }
         }
         ScriptAction { script: window.startupComplete = true }
@@ -198,7 +198,7 @@ Item {
     property real secondPulse: 1.0
     NumberAnimation on secondPulse {
         id: pulseReset
-        to: 1.0; duration: 220; easing.type: Easing.OutQuint; running: false
+        to: 1.0; duration: 600; easing.type: Easing.OutQuint; running: false
     }
 
     Connections {
@@ -347,6 +347,25 @@ Item {
         let c = window.parseClock(str);
         if (!c) return "";
         return DateTime.format(DateTime.timeFormat.replace(/[:.]s{1,2}/, ""), new Date(2000, 0, 1, c.h, c.m));
+    }
+
+    // Short hour label for the forecast pills — follows the global 12h/24h
+    // clock setting, same compact style as the weather widgets ("3PM"/"15:00").
+    function fmtHourPill(str) {
+        if (!str) return "";
+        let s = String(str).trim();
+        let low = s.toLowerCase();
+        let period = low.indexOf("pm") !== -1 ? "PM" : (low.indexOf("am") !== -1 ? "AM" : "");
+        let c = window.parseClock(s.replace(/am|pm/gi, "").trim());
+        if (!c) return s;
+        let h = c.h;
+        if (period === "PM" && h < 12) h += 12;
+        if (DateTime.is12Hour) {
+            let h12 = h % 12;
+            if (h12 === 0) h12 = 12;
+            return h12 + (h >= 12 ? "PM" : "AM");
+        }
+        return (h < 10 ? "0" + h : h) + ":" + (c.m < 10 ? "0" + c.m : c.m);
     }
 
     function clockMinutes(str) {
@@ -1273,7 +1292,7 @@ Item {
 
                                                     Text {
                                                         Layout.alignment: Qt.AlignHCenter
-                                                        text: hourPill.slotData ? hourPill.slotData.time : ""
+                                                        text: hourPill.slotData ? window.fmtHourPill(hourPill.slotData.time) : ""
                                                         font.family: ThemeBackend.fontFamily
                                                         font.weight: Font.Bold
                                                         font.pixelSize: window.s(10.5)
