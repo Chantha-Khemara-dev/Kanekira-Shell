@@ -95,7 +95,7 @@ Singleton {
     readonly property string kernelVersion: _rigKernelVersion.length > 0 ? _rigKernelVersion : "--"
 
     readonly property string mangoHudLogDirectory: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/mangohud"
-    readonly property string accelPath: (Quickshell.env("XDG_DATA_HOME") || (Quickshell.env("HOME") + "/.local/share")) + "/inir/accel/current/inir-accel"
+    readonly property string accelPath: Quickshell.env("HOME") + "/.config/quickshell/serpantinum/bin/serpantinum-accel"
     property bool hasAccel: false
 
     readonly property real averageFps: {

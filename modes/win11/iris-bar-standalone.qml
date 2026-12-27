@@ -9,11 +9,25 @@ import Quickshell.Io
 import qs
 import qs.services
 import qs.modules.common
-import qs.modules.ii.bar
 import qs.modules.ii.pill
 
 ShellRoot {
     id: root
+
+    function _normalizePath(p) {
+        const parts = String(p || "").replace(/^file:\/\//, "").split("/");
+        const out = [];
+        for (let i = 0; i < parts.length; i++) {
+            const seg = parts[i];
+            if (!seg || seg === ".") continue;
+            if (seg === "..") {
+                if (out.length > 0) out.pop();
+            } else {
+                out.push(seg);
+            }
+        }
+        return "/" + out.join("/");
+    }
 
     Component.onCompleted: {
         MaterialThemeLoader.reapplyTheme();
@@ -30,7 +44,8 @@ ShellRoot {
         }
     }
 
-    readonly property string serpShell: Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src/quickshell/Shell.qml"
+    readonly property string serpShell: _normalizePath(Quickshell.shellPath("../../src/quickshell/Shell.qml"))
+    readonly property string orbitToggleScript: _normalizePath(Quickshell.shellPath("../../scripts/bin/serp-orbit-toggle.sh"))
     function callSerp(args) {
         Quickshell.execDetached(["quickshell", "-p", root.serpShell, "ipc", "call"].concat(args));
     }
@@ -39,6 +54,20 @@ ShellRoot {
         target: "serpPill"
         function setMusicOpen(open: string): void {
             GlobalStates.serpMusicOpen = (open === "true");
+        }
+        function flashOsd(kind: string, value: string): void {
+            GlobalStates.pillOsdTrigger(kind, value);
+        }
+        function pushNotif(payload: string): void {
+            try {
+                const obj = JSON.parse(payload);
+                PillNotifs.pushExternal(obj);
+            } catch (e) {
+                console.warn("[irisBar] pushNotif parse error:", e);
+            }
+        }
+        function clearNotifs(): void {
+            PillNotifs.clearAll();
         }
     }
 
@@ -84,7 +113,7 @@ ShellRoot {
         function onOverviewOpenChanged() {
             if (GlobalStates.overviewOpen) {
                 GlobalStates.overviewOpen = false;
-                Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/serp-orbit-toggle.sh"]);
+                Quickshell.execDetached([root.orbitToggleScript]);
             }
         }
         function onSettingsOverlayOpenChanged() {
@@ -103,16 +132,11 @@ ShellRoot {
 
     Loader {
         active: Config.ready
-        sourceComponent: (Config.options?.material?.bar?.appearanceStyle ?? "classic") === "pill" ? pillBarComp : iiBarComp
+        sourceComponent: pillBarComp
     }
 
     Component {
         id: pillBarComp
         PillBar {}
-    }
-
-    Component {
-        id: iiBarComp
-        Bar {}
     }
 }

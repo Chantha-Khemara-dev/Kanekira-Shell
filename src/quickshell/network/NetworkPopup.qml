@@ -1687,10 +1687,10 @@ HostedPanel {
                             ? ThemeBackend.base
                             : (popupWindowRoot.wifiPopupStyle === "minimal"
                                 ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                                : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
+                                : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
                 border.width: popupWindowRoot.useBrutalShell
                     ? ThemeBackend.brutalBorderWidth
-                    : (popupWindowRoot.wifiPopupStyle === "glass" || popupWindowRoot.wifiPopupStyle === "minimal" ? 1 : 0)
+                    : ((popupWindowRoot.wifiPopupStyle === "glass" || popupWindowRoot.wifiPopupStyle === "minimal") && !ThemeBackend.macosBlur ? 1 : 0)
                 border.color: popupWindowRoot.useBrutalShell
                     ? ThemeBackend.brutalInk
                     : (popupWindowRoot.wifiPopupStyle === "glass"

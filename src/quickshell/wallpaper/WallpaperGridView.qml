@@ -30,7 +30,7 @@ Item {
         || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallhaven"
     readonly property string whThumbDir: whCacheDir + "/thumbs"
     readonly property string whScript: (Quickshell.env("QS_WALLHAVEN_SCRIPT")
-        || (Caching.serpantinumDir + "/../scripts/wallhaven_fetch.py"))
+        || (Caching.serpantinumDir + "/../scripts/wallhaven_fetch"))
 
     property var filteredItems: []
     readonly property var activeItems: sourceTab === "online" ? onlineItems : filteredItems
@@ -350,14 +350,14 @@ Item {
         root._fetchSeq += 1;
         const seq = root._fetchSeq;
         const cmd = [
-            "python3", root.whScript,
+            root.whScript,
             "--provider", prov,
             "--page", String(pg),
             "--query", q,
             "--sort", root.onlineSort,
             "--nsfw", root.nsfwMode ? "1" : "0",
             "--live", isLive ? "1" : "0",
-            "--max-age", "0",
+            "--max-age", "600",
             "--cache-dir", root.whCacheDir,
             "--thumb-dir", root.whThumbDir
         ];
@@ -464,6 +464,10 @@ Item {
                             fileUrl: vid ? vidUrl : String(r.path || r.thumb || ""),
                             previewUrl: vid ? vidPrev : String(r.path || r.thumb || ""),
                             fallbackUrl: vid ? String(r.videoFallback || r.fallbackPath || "") : String(r.fallbackPath || r.thumb || ""),
+                            // Image-only fallback (motion thumbs); fallbackUrl
+                            // above may be a full video download URL and must
+                            // never be handed to an Image element.
+                            imgFallbackUrl: String(r.source || "") === "motionbgs" ? String(r.fallbackPath || "") : "",
                             posterUrl: String(r.smallThumb || r.thumb || ""),
                             isVideo: vid,
                             isOnline: true
@@ -579,15 +583,15 @@ Item {
         wheel.accepted = true;
     }
 
-    // Background wheel to browse; a click outside the grid container closes the picker
+    // Background wheel to browse; a click above the full-width guard
+    // band closes the picker (see WallpaperPicker.backdropReleased)
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton
         onWheel: (wheel) => root.handleWheel(wheel)
+        onPressed: (mouse) => { if (root.pickerRoot) root.pickerRoot.backdropPressed(mouse.x, mouse.y); }
         onClicked: (mouse) => {
-            const p = mapToItem(gridWindow, mouse.x, mouse.y);
-            const inside = p.x >= 0 && p.x <= gridWindow.width && p.y >= 0 && p.y <= gridWindow.height;
-            if (!inside && root.pickerRoot) root.pickerRoot.closePicker();
+            if (root.pickerRoot) root.pickerRoot.backdropReleased(mouse.x, mouse.y);
         }
     }
 
@@ -624,8 +628,17 @@ Item {
                     : root.currentIndex
                 readonly property var previewData: (previewIdx >= 0 && previewIdx < root.activeItems.length)
                     ? root.activeItems[previewIdx] : null
-                readonly property string previewSrc: previewData
-                    ? ((previewData.isVideo || previewData.isOnline) ? (previewData.posterUrl || previewData.fileUrl) : previewData.fileUrl) : ""
+                readonly property string previewSrc: {
+                    if (!previewData) return "";
+                    if (previewData.isVideo || previewData.isOnline) {
+                        if (previewData.posterUrl) return previewData.posterUrl;
+                        if (previewData.isOnline && !previewData.isVideo && previewData.fileUrl) return previewData.fileUrl;
+                        let pp = previewData.posterPath || "";
+                        if (pp === "") return "";
+                        return String(pp).indexOf("://") !== -1 ? pp : "file://" + pp;
+                    }
+                    return previewData.fileUrl || "";
+                }
                 readonly property bool isPreviewVideo: !!(previewData && previewData.isVideo)
                 readonly property string previewVideoUrl: {
                     if (!previewData || !previewData.isVideo) return "";
@@ -652,6 +665,13 @@ Item {
                         if (u.indexOf("http://") === 0 || u.indexOf("https://") === 0) {
                             let safeId = String((sidebarItem.previewData && sidebarItem.previewData.id) || "prev").replace(/[^a-zA-Z0-9_-]/g, "");
                             let dest = root.whThumbDir + "/prev_" + safeId + ".mp4";
+                            // Drop the previous item's video at once so its
+                            // frame cannot linger over the new poster while
+                            // this preview downloads on a slow link.
+                            livePreviewPlayer.stop();
+                            if (livePreviewPlayer.source.toString() !== "file://" + dest) {
+                                livePreviewPlayer.source = "";
+                            }
                             if (previewFetchProc.running) previewFetchProc.signal(15);
                             previewFetchProc.targetUrl = u;
                             previewFetchProc.targetDest = dest;
@@ -684,8 +704,14 @@ Item {
                             fullPreviewPlayer.source = localUrl;
                             fullPreviewPlayer.play();
                         } else if (!forFull && pickerRoot && pickerRoot.visible && sidebarItem.isPreviewVideo) {
-                            livePreviewPlayer.source = localUrl;
-                            livePreviewPlayer.play();
+                            // A fast hover swipe may have moved to another
+                            // item while this download ran; ignore stale
+                            // results so the wrong preview cannot stick.
+                            let curId = String((sidebarItem.previewData && sidebarItem.previewData.id) || "prev").replace(/[^a-zA-Z0-9_-]/g, "");
+                            if (root.whThumbDir + "/prev_" + curId + ".mp4" === targetDest) {
+                                livePreviewPlayer.source = localUrl;
+                                livePreviewPlayer.play();
+                            }
                         }
                     }
                 }
@@ -1254,12 +1280,17 @@ Item {
                             Image {
                                 anchors.fill: parent
                                 anchors.margins: cardFrame.border.width
-                                source: (cell && (cell.inWindow || (root.preloadNear && cell.isNear)) && root.imagesReady) ? cell.imgSrc : ""
+                                source: (cell && (cell.inWindow || (root.preloadNear && cell.isNear)) && root.imagesReady) ? (cell.imgFailed ? cell.fallbackSrc : cell.imgSrc) : ""
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
                                 sourceSize.width: 360
                                 sourceSize.height: 220
+                                onStatusChanged: {
+                                    if (status === Image.Error && cell && !cell.imgFailed && cell.fallbackSrc !== "" && cell.fallbackSrc !== cell.imgSrc) {
+                                        cell.imgFailed = true;
+                                    }
+                                }
                             }
 
                             // Video pill
@@ -1341,7 +1372,24 @@ Item {
                         readonly property bool isHovered: gridDragArea.hoveredIndex === index
                         readonly property bool isFav: !modelData.isOnline && pickerRoot
                             && !!pickerRoot.favoriteKeys[pickerRoot.getCleanBaseName(modelData.fileName)]
-                        readonly property string imgSrc: modelData.posterUrl || modelData.fileUrl
+                        // Preview source: online/video items must never fall
+                        // back to fileUrl (a full-size mp4) as an Image source;
+                        // that downloads the whole video to decode one frame
+                        // and stalls the cell (and bandwidth) on slow links.
+                        readonly property string imgSrc: {
+                            let p = modelData.posterUrl || "";
+                            if (p !== "") return p;
+                            if (modelData.isOnline) return modelData.isVideo ? "" : (modelData.fileUrl || "");
+                            if (modelData.isVideo) {
+                                let pp = modelData.posterPath || "";
+                                if (pp === "") return "";
+                                return String(pp).indexOf("://") !== -1 ? pp : "file://" + pp;
+                            }
+                            return modelData.fileUrl || "";
+                        }
+                        readonly property string fallbackSrc: modelData.isOnline ? (modelData.imgFallbackUrl || "") : ""
+                        property bool imgFailed: false
+                        onImgSrcChanged: imgFailed = false
 
                         x: col * gridStage.cellWidth
                         y: row * gridStage.cellHeight
@@ -1382,7 +1430,7 @@ Item {
 
         readonly property var item: root.fullPreviewItem
         readonly property bool isVid: !!(item && item.isVideo)
-        readonly property string thumbUrl: item ? (item.posterUrl || item.fileUrl || "") : ""
+        readonly property string thumbUrl: item ? (item.isVideo ? (item.posterUrl || "") : (item.posterUrl || item.fileUrl || "")) : ""
         readonly property string fullImgUrl: item ? (item.isOnline ? (item.fileUrl || item.posterUrl || "") : (item.isVideo ? (item.posterUrl || "") : (item.fileUrl || ""))) : ""
         readonly property string videoUrl: {
             if (!item || !item.isVideo) return "";

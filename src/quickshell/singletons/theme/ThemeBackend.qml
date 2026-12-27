@@ -47,114 +47,131 @@ Item {
 
     // ── Calibrated macOS Native Blur palette (4 presets × Dark/Light) ──
     function _macosAlpha(baseA) {
-        return Math.max(0.08, Math.min(0.88, baseA * macosOpacityScale));
+        return Math.max(0.10, Math.min(0.90, baseA * macosOpacityScale));
     }
     readonly property color macosSurfaceColor: {
         if (isLight) {
-            if (macosBlurStyle === "tahoe") return Qt.rgba(1.0, 1.0, 1.0, _macosAlpha(0.28));
-            if (macosBlurStyle === "smoke") return Qt.rgba(232/255, 236/255, 245/255, _macosAlpha(0.68));
-            if (macosBlurStyle === "mist")  return Qt.rgba(250/255, 252/255, 255/255, _macosAlpha(0.44));
-            return Qt.rgba(246/255, 248/255, 255/255, _macosAlpha(0.52)); // sonoma
+            if (macosBlurStyle === "tahoe") return Qt.rgba(250/255, 252/255, 255/255, _macosAlpha(0.42));
+            if (macosBlurStyle === "smoke") return Qt.rgba(228/255, 232/255, 242/255, _macosAlpha(0.74));
+            if (macosBlurStyle === "mist")  return Qt.rgba(246/255, 249/255, 255/255, _macosAlpha(0.56));
+            return Qt.rgba(244/255, 246/255, 252/255, _macosAlpha(0.62)); // sonoma
         }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(25/255, 28/255, 40/255, _macosAlpha(0.18));
-        if (macosBlurStyle === "smoke") return Qt.rgba(12/255, 13/255, 19/255, _macosAlpha(0.58));
-        if (macosBlurStyle === "mist")  return Qt.rgba(42/255, 46/255, 62/255, _macosAlpha(0.34));
-        return Qt.rgba(22/255, 24/255, 34/255, _macosAlpha(0.42)); // sonoma
+        if (macosBlurStyle === "tahoe") return Qt.rgba(20/255, 22/255, 32/255, _macosAlpha(0.32));
+        if (macosBlurStyle === "smoke") return Qt.rgba(16/255, 17/255, 23/255, _macosAlpha(0.66));
+        if (macosBlurStyle === "mist")  return Qt.rgba(34/255, 38/255, 52/255, _macosAlpha(0.46));
+        return Qt.rgba(24/255, 26/255, 34/255, _macosAlpha(0.52)); // sonoma
     }
     readonly property color macosBorderColor: {
         if (isLight) {
-            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.82);
-            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.54);
-            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.78);
-            return Qt.rgba(1, 1, 1, 0.68);
+            if (macosBlurStyle === "tahoe") return Qt.rgba(15/255, 20/255, 35/255, 0.12);
+            if (macosBlurStyle === "smoke") return Qt.rgba(15/255, 20/255, 35/255, 0.15);
+            if (macosBlurStyle === "mist")  return Qt.rgba(15/255, 20/255, 35/255, 0.11);
+            return Qt.rgba(15/255, 20/255, 35/255, 0.13);
         }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.36);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.14);
-        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.30);
-        return Qt.rgba(1, 1, 1, 0.22);
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.24);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.12);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.20);
+        return Qt.rgba(1, 1, 1, 0.16);
     }
     readonly property color macosTopSheenColor: {
         if (isLight) {
-            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.50);
-            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.30);
-            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.48);
-            return Qt.rgba(1, 1, 1, 0.38);
-        }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.24);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.08);
-        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.22);
-        return Qt.rgba(1, 1, 1, 0.14);
-    }
-    readonly property color macosMidSheenColor: {
-        if (isLight) {
-            if (macosBlurStyle === "mist") return Qt.rgba(1, 1, 1, 0.18);
-            return Qt.rgba(1, 1, 1, 0.08);
-        }
-        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.09);
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.04);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.01);
-        return Qt.rgba(1, 1, 1, 0.03);
-    }
-    readonly property color macosBottomSheenColor: {
-        if (isLight) {
-            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.18);
-            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.20);
-            return Qt.rgba(1, 1, 1, 0.12);
-        }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.11);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.03);
-        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.12);
-        return Qt.rgba(1, 1, 1, 0.06);
-    }
-    readonly property color macosTopEdgeColor: {
-        if (isLight) {
-            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.40);
-            return Qt.rgba(1, 1, 1, 0.85);
-        }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.44);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.12);
-        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.36);
-        return Qt.rgba(1, 1, 1, 0.24);
-    }
-    readonly property color macosChipColor: {
-        if (isLight) {
             if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.36);
-            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.50);
-            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.48);
-            return Qt.rgba(1, 1, 1, 0.44);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.22);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.34);
+            return Qt.rgba(1, 1, 1, 0.28);
         }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.12);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.07);
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.16);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.06);
         if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.14);
         return Qt.rgba(1, 1, 1, 0.10);
     }
+    readonly property color macosMidSheenColor: {
+        if (isLight) {
+            if (macosBlurStyle === "mist") return Qt.rgba(1, 1, 1, 0.12);
+            return Qt.rgba(1, 1, 1, 0.06);
+        }
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.06);
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.03);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.01);
+        return Qt.rgba(1, 1, 1, 0.02);
+    }
+    readonly property color macosBottomSheenColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.14);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.16);
+            return Qt.rgba(1, 1, 1, 0.10);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.07);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.02);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.08);
+        return Qt.rgba(1, 1, 1, 0.04);
+    }
+    readonly property color macosTopEdgeColor: {
+        if (isLight) {
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.58);
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.88);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.82);
+            return Qt.rgba(1, 1, 1, 0.74);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.30);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.13);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.25);
+        return Qt.rgba(1, 1, 1, 0.19);
+    }
+    readonly property color macosChipColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.46);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.58);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.54);
+            return Qt.rgba(1, 1, 1, 0.52);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.10);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.06);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.11);
+        return Qt.rgba(1, 1, 1, 0.08);
+    }
     readonly property color macosChipBorderColor: {
         if (isLight) {
-            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.72);
-            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.44);
-            return Qt.rgba(1, 1, 1, 0.58);
+            if (macosBlurStyle === "tahoe") return Qt.rgba(15/255, 20/255, 35/255, 0.09);
+            if (macosBlurStyle === "smoke") return Qt.rgba(15/255, 20/255, 35/255, 0.11);
+            return Qt.rgba(15/255, 20/255, 35/255, 0.08);
         }
-        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.26);
-        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.10);
-        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.22);
-        return Qt.rgba(1, 1, 1, 0.16);
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.16);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.09);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.15);
+        return Qt.rgba(1, 1, 1, 0.12);
     }
-    // Full-card variants of the chip tints. macosChipColor is calibrated for
-    // tiny controls sitting on a blurred backdrop (dark presets sit near a
-    // 0.07 alpha), which is far too faint for a full-width grouped row. Same
-    // hue, alpha boosted so Settings cards read as Apple-style grouped rows
-    // while staying consistent with the bar/dock material instead of turning
-    // near-black.
-    readonly property color macosCardColor: Qt.rgba(
-        macosChipColor.r, macosChipColor.g, macosChipColor.b,
-        Math.min(0.5, macosChipColor.a * 2.2 + 0.04))
-    readonly property color macosCardBorderColor: Qt.rgba(
-        macosChipBorderColor.r, macosChipBorderColor.g, macosChipBorderColor.b,
-        Math.min(0.65, macosChipBorderColor.a * 1.9 + 0.04))
+    // Grouped full-card surfaces tuned separately per mode so Dark cards stay
+    // sleek translucent glass (never milky grey) and Light cards stay crisp
+    // frosted white with a subtle dark hairline edge (never flat white-on-white).
+    readonly property color macosCardColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.44);
+            if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.62);
+            if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.52);
+            return Qt.rgba(1, 1, 1, 0.56); // sonoma
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.08);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.055);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.09);
+        return Qt.rgba(1, 1, 1, 0.07); // sonoma
+    }
+    readonly property color macosCardBorderColor: {
+        if (isLight) {
+            if (macosBlurStyle === "tahoe") return Qt.rgba(15/255, 20/255, 35/255, 0.07);
+            if (macosBlurStyle === "smoke") return Qt.rgba(15/255, 20/255, 35/255, 0.10);
+            if (macosBlurStyle === "mist")  return Qt.rgba(15/255, 20/255, 35/255, 0.07);
+            return Qt.rgba(15/255, 20/255, 35/255, 0.08);
+        }
+        if (macosBlurStyle === "tahoe") return Qt.rgba(1, 1, 1, 0.13);
+        if (macosBlurStyle === "smoke") return Qt.rgba(1, 1, 1, 0.09);
+        if (macosBlurStyle === "mist")  return Qt.rgba(1, 1, 1, 0.12);
+        return Qt.rgba(1, 1, 1, 0.11);
+    }
     // Subtle lift for nested/inset rows (groups inside a card).
     readonly property color macosInsetColor: isLight
-        ? Qt.rgba(0, 0, 0, 0.04)
-        : Qt.rgba(1, 1, 1, 0.05)
+        ? Qt.rgba(15/255, 20/255, 35/255, 0.045)
+        : Qt.rgba(1, 1, 1, 0.045)
     // Count of active per-widget Liquid Glass surfaces (wLiquid) backed by
     // a live video wallpaper. WallpaperEngine keeps its frame-grab timer
     // running while this is > 0 so those widgets follow the live wallpaper
@@ -747,10 +764,23 @@ Item {
             }
         }
 
+        let nextBaseHex = resolveHex(c.base);
+        let polarityChanged = nextBaseHex !== "" && (root.luma(Qt.color(nextBaseHex)) > 0.5) !== root.isLight;
+
         root._colorQueue = queue;
         if (queue.length > 0) {
-            root._flushColorQueue();
-            if (root._colorQueue.length > 0) colorStepTimer.restart();
+            if (polarityChanged) {
+                // Dark <-> Light transitions must flip base, surfaces, and text
+                // atomically in one frame so isLight never clashes with stale ink.
+                colorStepTimer.stop();
+                for (let j = 0; j < queue.length; j++) {
+                    root[queue[j].name] = queue[j].value;
+                }
+                root._colorQueue = [];
+            } else {
+                root._flushColorQueue();
+                if (root._colorQueue.length > 0) colorStepTimer.restart();
+            }
         }
     }
 
@@ -775,6 +805,7 @@ Item {
         id: matugenColorsWatcher
         path: root.matugenConfigPath
         watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             let txt = text().trim();
             if (txt !== "") {

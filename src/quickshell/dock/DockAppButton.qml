@@ -20,7 +20,10 @@ Item {
     Layout.alignment: Qt.AlignCenter
     z: (dockButton.isBeingDragged || dockWindow.dragSourceIndex === index) ? 99999 : Math.round(btnShape.scale * 100)
 
-    property int itemIndex: index
+    // When running apps sit at the start (left/top side), pinned buttons are
+    // offset past them plus the divider gap slot, mirroring how running
+    // buttons are offset past pinned buttons in the default right-side layout.
+    property int itemIndex: (dockContainer.runningAtStart && dockContainer.runningDockCount > 0) ? (dockContainer.runningDockCount + 1 + index) : index
     property real popScale: 1.0
     property real flashOpacity: 0.0
     property color btnColor: ThemeBackend.surface0

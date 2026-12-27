@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-preview_dir="$HOME/.cache/inir/window-previews"
+preview_dir="$HOME/.cache/serpantinum/window-previews"
 mkdir -p "$preview_dir"
 
 resolve_bin() {

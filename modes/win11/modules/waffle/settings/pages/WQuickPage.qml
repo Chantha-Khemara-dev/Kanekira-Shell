@@ -186,7 +186,7 @@ WSettingsPage {
                 continue
 
             const filePath = model.get(i, "filePath")
-            if (filePath && filePath.length > 0)
+            if (filePath && filePath.length > 0 && filePath !== root.displayWallpaperPath)
                 candidates.push(filePath)
         }
 
@@ -223,7 +223,7 @@ WSettingsPage {
     Rectangle {
         id: heroCard
         Layout.fillWidth: true
-        Layout.preferredHeight: 200
+        Layout.preferredHeight: 240
         radius: Looks.radius.large
         color: Looks.colors.bg1Base
         clip: true
@@ -273,7 +273,13 @@ WSettingsPage {
             }
             asynchronous: true
             cache: false
-            Component.onCompleted: Wallpapers.ensureVideoFirstFrame(root.displayWallpaperPath)
+            Component.onCompleted: if (root.wpIsVideo) Wallpapers.ensureVideoFirstFrame(root.displayWallpaperPath)
+            Connections {
+                target: root
+                function onDisplayWallpaperPathChanged() {
+                    if (root.wpIsVideo) Wallpapers.ensureVideoFirstFrame(root.displayWallpaperPath)
+                }
+            }
         }
 
         // Top gradient — fades from dark to transparent for upper controls
@@ -581,7 +587,7 @@ WSettingsPage {
         // Cells come from the column's width, not the card's: a short folder (the three pictures a new install has)
         // hugs its pictures, where a full-width plate left two thirds of it empty (10-29).
         readonly property int itemCount: Wallpapers.folderModel?.count ?? 0
-        readonly property int cols: Math.max(1, Math.floor(((parent?.width ?? 0) - 12) / 140))
+        readonly property int cols: Math.max(1, Math.floor(((parent?.width ?? 0) - 12) / 160))
         readonly property real cell: ((parent?.width ?? 0) - 12) / cols
         readonly property bool hugs: itemCount > 0 && itemCount < cols && !root.isInSubfolder
         Layout.fillWidth: !hugs
@@ -592,7 +598,7 @@ WSettingsPage {
                 return Math.max(160, navH + 80)
 
             // ends at its last row: a short folder left a plate of air under its pictures (10-29)
-            return Math.min(380, Math.ceil(itemCount / cols) * cell * 0.625 + 12 + navH)
+            return Math.min(460, Math.ceil(itemCount / cols) * cell * 0.625 + 12 + navH)
         }
         radius: Looks.radius.large
         color: Looks.colors.bg1Base

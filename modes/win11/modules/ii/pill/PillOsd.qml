@@ -1,9 +1,14 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Hyprland
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import Quickshell.Services.Pipewire
 import qs
 import qs.services
+import qs.services.deferred
 import qs.modules.common
 import qs.modules.common.pill
 
@@ -54,12 +59,91 @@ Item {
         return u.indexOf("file:") === 0 ? u + "#" + PillPlayers.keyFor(subject) : u;
     }
 
-    /** Brightness is per-monitor; pick this pill's screen by name. */
-    readonly property real brightness: {
-        const m = (Brightness.monitors ?? []).find(x => x && x.screen && x.screen.name === root.screenName);
-        return m ? m.brightness : 0;
+    /** Brightness is per-monitor; pick this pill's screen by name, synced with external hardware events. */
+    property real _extBrightness: -1
+    readonly property real _monBrightness: {
+        const m = (Brightness.monitors ?? []).find(x => x && x.screen && x.screen.name === root.screenName)
+            ?? (Brightness.monitors ?? [])[0];
+        return (m && Number.isFinite(m.brightness)) ? m.brightness : 0;
     }
+    readonly property real brightness: _extBrightness >= 0 ? _extBrightness : _monBrightness
     property bool recordStarted: false
+
+    // Keyboard layout state (Niri + Hyprland)
+    property string kbLayoutName: ""
+    property string kbLayoutCode: ""
+    property bool _kbInitialized: false
+
+    // Lock keys & airplane mode state
+    property bool capsLockOn: false
+    property bool numLockOn: false
+    property bool _locksInitialized: false
+    readonly property bool airplaneOn: (typeof Networking !== "undefined" && Networking ? !Networking.wifiEnabled : false)
+        && !((typeof Bluetooth !== "undefined" && Bluetooth && Bluetooth.defaultAdapter) ? Bluetooth.defaultAdapter.enabled : false)
+    property bool _airplaneInitialized: false
+    property bool _lastAirplane: false
+
+    Component.onCompleted: {
+        if (!root._kbInitialized && root._niriLayoutName.length > 0)
+            root._applyLayoutChange(root._niriLayoutName, false);
+        else if (!root._kbInitialized && root._hyprLayoutName.length > 0)
+            root._applyLayoutChange(root._hyprLayoutName, false);
+    }
+
+    function _layoutCode(name) {
+        const raw = String(name ?? "").trim();
+        if (!raw.length) return "US";
+        const low = raw.toLowerCase();
+        if (low.includes("khmer") || low.includes("cambod")) return "KH";
+        if (low.includes("english (us)") || low === "us" || low === "english") return "US";
+        if (low.includes("english (uk)") || low.includes("british")) return "UK";
+        if (low.includes("french")) return "FR";
+        if (low.includes("german")) return "DE";
+        if (low.includes("japanese")) return "JP";
+        if (low.includes("korean")) return "KR";
+        if (low.includes("chinese")) return "ZH";
+        if (low.includes("thai")) return "TH";
+        if (low.includes("vietnam")) return "VN";
+        if (low.includes("russian")) return "RU";
+        if (low.includes("spanish")) return "ES";
+        const paren = raw.match(/\(([^)]+)\)/);
+        if (paren && paren[1].length <= 3) return paren[1].toUpperCase();
+        return raw.slice(0, 2).toUpperCase();
+    }
+
+    function _layoutLabel(name) {
+        const raw = String(name ?? "").trim();
+        if (!raw.length) return "English";
+        const idx = raw.indexOf(" (");
+        return idx > 0 ? raw.slice(0, idx) : raw;
+    }
+
+    function _applyLayoutChange(name, forceFlash = false) {
+        const raw = String(name ?? "").trim();
+        if (!raw.length) return;
+        const code = _layoutCode(raw);
+        const changed = root._kbInitialized && (raw !== root.kbLayoutName || code !== root.kbLayoutCode);
+        root.kbLayoutName = raw;
+        root.kbLayoutCode = code;
+        if (!root._kbInitialized) {
+            root._kbInitialized = true;
+            if (!forceFlash) return;
+        }
+        if (changed || forceFlash) {
+            root.flash("kb");
+        }
+    }
+
+    readonly property string _niriLayoutName: {
+        if (!CompositorService.isNiri) return "";
+        const names = NiriService.keyboardLayoutNames ?? [];
+        const idx = NiriService.currentKeyboardLayoutIndex ?? 0;
+        return (idx >= 0 && idx < names.length) ? String(names[idx] ?? "") : "";
+    }
+    on_NiriLayoutNameChanged: if (_niriLayoutName.length > 0) _applyLayoutChange(_niriLayoutName)
+
+    readonly property string _hyprLayoutName: CompositorService.isHyprland ? String(HyprlandXkb.currentLayoutName ?? "") : ""
+    on_HyprLayoutNameChanged: if (_hyprLayoutName.length > 0) _applyLayoutChange(_hyprLayoutName)
 
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
@@ -70,7 +154,9 @@ Item {
     readonly property real micVolume: source && source.audio ? Math.max(0, Math.min(1, source.audio.volume)) : 0
 
     readonly property real desiredW: kind === "workspace" ? Math.max(120 * s, wsIndicator.implicitWidth + 40 * s)
-        : (kind === "track" ? 344 * s : (kind === "record" ? 256 * s : 248 * s))
+        : (kind === "track" ? 344 * s
+        : (kind === "record" ? 256 * s
+        : (kind === "kb" || kind === "capslock" || kind === "numlock" || kind === "airplane" ? 228 * s : 248 * s)))
     readonly property real desiredH: kind === "track" ? 64 * s : 44 * s
 
     /**
@@ -133,7 +219,7 @@ Item {
             return false;
         if (!outputAllowed || !armed || suppressed)
             return false;
-        if (which === "track" && flashing && (kind === "volume" || kind === "brightness" || kind === "mic"))
+        if (which === "track" && flashing && (kind === "volume" || kind === "brightness" || kind === "mic" || kind === "kb" || kind === "capslock" || kind === "numlock" || kind === "airplane"))
             return false;
         if (which === "track")
             holdExtends = 0;
@@ -307,17 +393,115 @@ Item {
     }
 
     /**
-     * Brightness has no change signal of its own; the per-monitor value is a
-     * binding, so flash on its transitions. Skip the first settle after load,
-     * where it goes 0 → real value.
+     * Brightness updates from both external hardware keys (serpantinum-core watcher)
+     * and in-shell sliders. Skip the first settle after load, where it goes 0 → real value.
      */
     property bool _brightnessArmed: false
     Timer {
         interval: 1200
         running: true
-        onTriggered: root._brightnessArmed = true
+        onTriggered: {
+            root._brightnessArmed = true;
+            root._lastAirplane = root.airplaneOn;
+            root._airplaneInitialized = true;
+            if (!root._kbInitialized && root._niriLayoutName.length > 0)
+                root._applyLayoutChange(root._niriLayoutName, false);
+            else if (!root._kbInitialized && root._hyprLayoutName.length > 0)
+                root._applyLayoutChange(root._hyprLayoutName, false);
+        }
     }
-    onBrightnessChanged: if (root._brightnessArmed) root.flash("brightness")
+    on_MonBrightnessChanged: {
+        if (!root._brightnessArmed) return;
+        if (root._extBrightness >= 0 && Math.abs(root._monBrightness - root._extBrightness) < 0.004) return;
+        root._extBrightness = root._monBrightness;
+        root.flash("brightness");
+    }
+
+    Connections {
+        target: Brightness
+        function onExternalBrightnessChanged(level) {
+            root._extBrightness = Math.max(0, Math.min(1, level));
+            root.flash("brightness");
+        }
+    }
+
+    Connections {
+        target: CompositorService.isHyprland ? Hyprland : null
+        function onRawEvent(event) {
+            if (!event || event.name !== "activelayout") return;
+            const args = event.parse(2);
+            if (args.length >= 2) {
+                const dev = String(args[0] ?? "");
+                if (!dev.includes("button") && !dev.includes("bus") && !dev.includes("virtual") && !dev.includes("extra")) {
+                    root._applyLayoutChange(String(args[1] ?? ""), false);
+                }
+            }
+        }
+    }
+
+    onAirplaneOnChanged: {
+        if (!root._airplaneInitialized) return;
+        if (root.airplaneOn !== root._lastAirplane) {
+            root._lastAirplane = root.airplaneOn;
+            root.flash("airplane");
+        }
+    }
+
+    Process {
+        id: lockWatchProc
+        running: true
+        command: ["serpantinum-core", "watch", "locks"]
+        stdout: SplitParser {
+            onRead: data => {
+                let locks;
+                try {
+                    locks = JSON.parse(data);
+                } catch (e) {
+                    return;
+                }
+                const caps = Boolean(locks.capsLock);
+                const num = Boolean(locks.numLock);
+                if (!root._locksInitialized) {
+                    root.capsLockOn = caps;
+                    root.numLockOn = num;
+                    root._locksInitialized = true;
+                    return;
+                }
+                if (caps !== root.capsLockOn) {
+                    root.capsLockOn = caps;
+                    root.flash("capslock");
+                }
+                if (num !== root.numLockOn) {
+                    root.numLockOn = num;
+                    root.flash("numlock");
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: GlobalStates
+        function onPillOsdTrigger(kind, value) {
+            if (kind === "brightness") {
+                const v = Number(value);
+                if (Number.isFinite(v))
+                    root._extBrightness = v > 1 ? Math.max(0, Math.min(1, v / 100)) : Math.max(0, Math.min(1, v));
+                root.flash("brightness");
+            } else if (kind === "kb") {
+                root._applyLayoutChange(value || root.kbLayoutName || "US", true);
+            } else if (kind === "capslock") {
+                if (value !== "") root.capsLockOn = (value === "on" || value === "true" || value === "1");
+                root.flash("capslock");
+            } else if (kind === "numlock") {
+                if (value !== "") root.numLockOn = (value === "on" || value === "true" || value === "1");
+                root.flash("numlock");
+            } else if (kind === "airplane") {
+                root.flash("airplane");
+            } else if (kind === "volume" || kind === "mic") {
+                root.flash(kind);
+            }
+        }
+    }
 
     Item {
         id: volRow
@@ -734,6 +918,125 @@ Item {
             color: PillTheme.cream
             font.family: PillTheme.font
             font.pixelSize: (root.compact ? 9.5 : 11.5) * root.s
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            maximumLineCount: 1
+        }
+    }
+
+    Item {
+        id: kbRow
+        anchors.fill: parent
+        opacity: root.kind === "kb" ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: PillMotion.fast } }
+
+        GlyphIcon {
+            id: kbGlyph
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: (root.compact ? 14 : 17) * root.s
+            height: width
+            name: "language"
+            color: PillTheme.vermLit
+            stroke: 1.7
+        }
+
+        Rectangle {
+            id: kbBadge
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max((root.compact ? 26 : 32) * root.s, kbCodeTxt.implicitWidth + (root.compact ? 10 : 12) * root.s)
+            height: (root.compact ? 18 : 22) * root.s
+            radius: height / 2
+            color: Qt.alpha(PillTheme.vermLit, 0.22)
+            border.width: 1
+            border.color: Qt.alpha(PillTheme.vermLit, 0.48)
+
+            Text {
+                id: kbCodeTxt
+                anchors.centerIn: parent
+                text: root.kbLayoutCode || "US"
+                color: PillTheme.cream
+                font.family: PillTheme.font
+                font.pixelSize: (root.compact ? 9 : 10.5) * root.s
+                font.weight: Font.Bold
+            }
+        }
+
+        Text {
+            anchors.left: kbGlyph.right
+            anchors.leftMargin: (root.compact ? 7 : 11) * root.s
+            anchors.right: kbBadge.left
+            anchors.rightMargin: (root.compact ? 6 : 10) * root.s
+            anchors.verticalCenter: parent.verticalCenter
+            text: root._layoutLabel(root.kbLayoutName)
+            color: PillTheme.cream
+            font.family: PillTheme.font
+            font.pixelSize: (root.compact ? 10 : 12) * root.s
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            maximumLineCount: 1
+        }
+    }
+
+    Item {
+        id: toggleRow
+        anchors.fill: parent
+        readonly property bool isToggle: root.kind === "capslock" || root.kind === "numlock" || root.kind === "airplane"
+        readonly property bool toggleOn: root.kind === "capslock" ? root.capsLockOn
+            : (root.kind === "numlock" ? root.numLockOn : root.airplaneOn)
+        readonly property string toggleGlyphName: root.kind === "capslock" ? "capslock"
+            : (root.kind === "numlock" ? "numlock" : "airplane")
+        readonly property string toggleTitle: root.kind === "capslock" ? (root.compact ? "Caps" : "Caps Lock")
+            : (root.kind === "numlock" ? (root.compact ? "Num" : "Num Lock")
+            : (root.compact ? "Airplane" : "Airplane Mode"))
+        opacity: isToggle ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: PillMotion.fast } }
+
+        GlyphIcon {
+            id: toggleGlyph
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            width: (root.compact ? 14 : 17) * root.s
+            height: width
+            name: toggleRow.toggleGlyphName
+            color: toggleRow.toggleOn ? PillTheme.vermLit : PillTheme.dim
+            stroke: 1.7
+        }
+
+        Rectangle {
+            id: toggleBadge
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: (root.compact ? 30 : 38) * root.s
+            height: (root.compact ? 18 : 22) * root.s
+            radius: height / 2
+            color: toggleRow.toggleOn ? Qt.alpha(PillTheme.vermLit, 0.24) : PillTheme.threadBg
+            border.width: 1
+            border.color: toggleRow.toggleOn ? Qt.alpha(PillTheme.vermLit, 0.5) : PillTheme.hair
+
+            Text {
+                anchors.centerIn: parent
+                text: toggleRow.toggleOn ? "ON" : "OFF"
+                color: toggleRow.toggleOn ? PillTheme.cream : PillTheme.dim
+                font.family: PillTheme.font
+                font.pixelSize: (root.compact ? 8.5 : 10) * root.s
+                font.weight: Font.Bold
+            }
+        }
+
+        Text {
+            anchors.left: toggleGlyph.right
+            anchors.leftMargin: (root.compact ? 7 : 11) * root.s
+            anchors.right: toggleBadge.left
+            anchors.rightMargin: (root.compact ? 6 : 10) * root.s
+            anchors.verticalCenter: parent.verticalCenter
+            text: toggleRow.toggleTitle
+            color: toggleRow.toggleOn ? PillTheme.cream : PillTheme.dim
+            font.family: PillTheme.font
+            font.pixelSize: (root.compact ? 10 : 12) * root.s
             font.weight: Font.DemiBold
             elide: Text.ElideRight
             maximumLineCount: 1

@@ -31,6 +31,99 @@ Item {
         property int prevIdx: 0
         property int curIdx: widget ? widget.activeIndex : -1
 
+        property real dragOffset: 0
+        property bool isDragging: false
+        property real dragPressPos: 0
+        property int draggedWorkspaceIdx: -1
+
+        function axisPos(mouse) {
+            let pt = dragMouse.mapToItem(pillsFaceRoot, mouse.x, mouse.y);
+            return pillsFaceRoot.isVertical ? pt.y : pt.x;
+        }
+
+        function nearestIndex(center) {
+            if (!widget) return -1;
+            let activeLen = widget.s(widget.isCompact ? 34 : 36);
+            let inactiveLen = widget.s(widget.isCompact ? 16 : 18);
+            let best = -1, bestDist = 1e9;
+            for (let i = 0; i < widget.workspaceCount; i++) {
+                if (typeof widget.isShown === "function" && !widget.isShown(i)) continue;
+                let len = (i === curIdx) ? activeLen : inactiveLen;
+                let c = getPos(i, curIdx) + len / 2;
+                let d = Math.abs(c - center);
+                if (d < bestDist) { bestDist = d; best = i; }
+            }
+            return best;
+        }
+
+        MouseArea {
+            id: dragMouse
+            anchors.fill: parent
+            z: 10
+            acceptedButtons: Qt.LeftButton
+            hoverEnabled: true
+            preventStealing: true
+            cursorShape: activeHighlight.isDragging ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+
+            onPressed: (mouse) => {
+                activeHighlight.dragPressPos = activeHighlight.axisPos(mouse);
+                activeHighlight.dragOffset = 0;
+                activeHighlight.isDragging = true;
+            }
+
+            onPositionChanged: (mouse) => {
+                if (!activeHighlight.isDragging || !pressed || !widget) return;
+                let off = activeHighlight.axisPos(mouse) - activeHighlight.dragPressPos;
+                let len = activeHighlight.actualEnd - activeHighlight.actualStart;
+                let total = pillsFaceRoot.isVertical ? wsLayout.height : wsLayout.width;
+                let minOff = -activeHighlight.actualStart;
+                let maxOff = total - len - activeHighlight.actualStart;
+                activeHighlight.dragOffset = Math.max(minOff, Math.min(maxOff, off));
+
+                // Update the visual position to follow the dragged workspace
+                if (activeHighlight.draggedWorkspaceIdx >= 0) {
+                    let spacing = widget.s(widget.isCompact ? 7 : 8);
+                    let activeLen = widget.s(widget.isCompact ? 34 : 36);
+                    let activeStart = activeHighlight.getPos(activeHighlight.draggedWorkspaceIdx, activeHighlight.draggedWorkspaceIdx);
+                    activeHighlight.actualStart = activeStart + activeHighlight.dragOffset;
+                    activeHighlight.actualEnd = activeHighlight.actualStart + activeLen;
+                }
+            }
+
+            onReleased: (mouse) => {
+                if (!activeHighlight.isDragging) return;
+                let moved = Math.abs(activeHighlight.dragOffset) > 3;
+                let len = activeHighlight.actualEnd - activeHighlight.actualStart;
+                let center = activeHighlight.actualStart + activeHighlight.dragOffset + len / 2;
+                let target = activeHighlight.nearestIndex(center);
+                activeHighlight.isDragging = false;
+                activeHighlight.dragOffset = 0;
+                activeHighlight.draggedWorkspaceIdx = -1;
+
+                // Reset actualStart/actualEnd to match curIdx
+                activeHighlight.actualStart = activeHighlight.getPos(activeHighlight.curIdx, activeHighlight.curIdx);
+                activeHighlight.actualEnd = activeHighlight.actualStart + widget.s(activeHighlight.isCompact ? 34 : 36);
+
+                if (moved && widget && target >= 0 && target !== activeHighlight.curIdx)
+                    widget.focusWorkspace(target);
+            }
+
+            onCanceled: {
+                activeHighlight.isDragging = false;
+                activeHighlight.dragOffset = 0;
+                activeHighlight.draggedWorkspaceIdx = -1;
+
+                // Reset to current workspace
+                activeHighlight.actualStart = activeHighlight.getPos(activeHighlight.curIdx, activeHighlight.curIdx);
+                activeHighlight.actualEnd = activeHighlight.actualStart + widget.s(activeHighlight.isCompact ? 34 : 36);
+            }
+        }
+
+        Behavior on dragOffset {
+            enabled: !activeHighlight.isDragging
+            NumberAnimation { duration: 250; easing.type: Easing.OutQuint }
+        }
+
         onCurIdxChanged: {
             if (curIdx >= 0 && prevIdx >= 0) {
                 if (curIdx > prevIdx) {
@@ -85,8 +178,8 @@ Item {
 
         readonly property real thickness: widget ? widget.s(widget.isCompact ? 16 : 18) : 18
 
-        x: pillsFaceRoot.isVertical ? wsLayout.x + (wsLayout.width - width) / 2 : wsLayout.x + actualStart
-        y: pillsFaceRoot.isVertical ? wsLayout.y + actualStart : wsLayout.y + (wsLayout.height - height) / 2
+        x: pillsFaceRoot.isVertical ? wsLayout.x + (wsLayout.width - width) / 2 : wsLayout.x + actualStart + dragOffset
+        y: pillsFaceRoot.isVertical ? wsLayout.y + actualStart + dragOffset : wsLayout.y + (wsLayout.height - height) / 2
         width: pillsFaceRoot.isVertical ? thickness : actualEnd - actualStart
         height: pillsFaceRoot.isVertical ? actualEnd - actualStart : thickness
         opacity: (widget && widget.workspaceCount > 0 && widget.activeIndex >= 0) ? 1.0 : 0.0

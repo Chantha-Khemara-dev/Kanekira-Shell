@@ -2,8 +2,8 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
-import qs.modules.common
 import "root:"
+import qs.modules.common
 import qs.services
 
 /**

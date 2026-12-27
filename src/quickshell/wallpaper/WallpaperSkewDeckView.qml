@@ -151,11 +151,15 @@ Item {
         }
     }
 
-    // Click outside to close
+    // Click outside to close; the guard band handles protection
+    // (see WallpaperPicker.backdropReleased)
     MouseArea {
         anchors.fill: parent
         z: -1
-        onClicked: if (pickerRoot) pickerRoot.closePicker()
+        onPressed: (mouse) => { if (pickerRoot) pickerRoot.backdropPressed(mouse.x, mouse.y); }
+        onClicked: (mouse) => {
+            if (pickerRoot) pickerRoot.backdropReleased(mouse.x, mouse.y);
+        }
     }
 
     // Wheel anywhere on screen steps cleanly & locks active card to center

@@ -821,8 +821,8 @@ Item {
             border.color: Looks.settings.cardStroke
             clip: true
 
-            readonly property int sidePadding: width < Looks.dp(640) ? Looks.dp(20) : Looks.dp(40)
-            readonly property int columnWidth: Math.min(width - sidePadding * 2, Looks.dp(1000))
+            readonly property int sidePadding: width < Looks.dp(640) ? Looks.dp(20) : Looks.dp(28)
+            readonly property int columnWidth: Math.max(0, width - sidePadding * 2)
 
             // Sticky header bar with background so scrolled page content never overlaps header text
             Item {

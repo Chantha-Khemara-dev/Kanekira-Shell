@@ -597,6 +597,11 @@ Item {
         target: root.noticeOn("jobs") ? LiveActivities : null
         function onFinished(activity: var): void { root.showDone(activity) }
     }
+    function showLayout(): void {
+        const name = KeyboardIndicators.currentLayoutName
+        const code = KeyboardIndicators.currentLayoutCodeInline
+        root.showEvent("language", IrisStyle.accent, name.length > 0 ? name : code, code, -1, "status")
+    }
     property var badge: ({ icon: "", tint: IrisStyle.text, text: "" })
     function showBadge(icon: string, tint: color, text: string): void {
         if (!root.eventsEnabled || !eventsWarm.ready || root.fullscreenCovered
@@ -753,6 +758,8 @@ Item {
             if (!KeyboardIndicators.ready || !root.osdKeyboard) return
             const kind = KeyboardIndicators.popupKind
             const active = KeyboardIndicators.popupActive
+            // A layout switch speaks inside the Island, as the sound level does; caps/num keep the side badge.
+            if (kind === "layout") { root.showLayout(); return }
             root.showBadge(KeyboardIndicators.popupMaterialIcon,
                 kind === "layout" ? IrisStyle.accent : active ? IrisStyle.secondaryAccent : IrisStyle.subtext,
                 kind === "layout"
@@ -1384,8 +1391,7 @@ Item {
         function onOsdMicOpenChanged(): void { if (GlobalStates.osdMicOpen) root.showFeedback("mic", true) }
         function onOsdKeyboardLayoutOpenChanged(): void {
             if (!GlobalStates.osdKeyboardLayoutOpen || !root.osdKeyboard) return
-            root.showBadge("language", IrisStyle.accent,
-                KeyboardIndicators.currentLayoutCodeInline || KeyboardIndicators.currentLayoutName)
+            root.showLayout()
         }
         function onWallpaperSelectorOpenChanged(): void {
             root.publishRestOrigin()

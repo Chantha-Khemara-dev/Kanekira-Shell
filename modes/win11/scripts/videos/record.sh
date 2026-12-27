@@ -462,7 +462,7 @@ maybe_compress_recording() {
     input_base="$(basename "$input_file")"
     input_stem="${input_base%.*}"
     output_file="$input_dir/${input_stem}.discord.mp4"
-    local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/inir"
+    local cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum"
     local lock_file="$cache_dir/discord-compress.lock"
     mkdir -p "$cache_dir"
 
@@ -733,7 +733,7 @@ start_recording_command() {
 }
 
 # Try to get save path from config, fallback to XDG Videos
-CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/illogical-impulse/config.json"
+CONFIG_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/win11-config.json"
 if [[ ! -f "$CONFIG_FILE" ]]; then
     CONFIG_FILE="$(inir_config_file)"
 fi
@@ -776,7 +776,7 @@ DISCORD_COMPRESS_ONLY_IF_NEEDED="true"
 DISCORD_COMPRESS_AUDIO_BITRATE_KBPS="96"
 DISCORD_COMPRESS_PRESET="slow"
 DISCORD_COMPRESS_MAX_DIMENSION="1280"
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/inir"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/serpantinum"
 RECORDER_PID_FILE="$STATE_DIR/recorder.pid"
 RECORDER_STOP_FILE="$STATE_DIR/recorder.stop"
 RECORDER_STATUS_FILE="$STATE_DIR/recorder-status.json"

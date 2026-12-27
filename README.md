@@ -77,7 +77,7 @@ kanekira-update
 
 ## Running & Keybinds
 
-The installer symlinks helpers into `~/.local/bin/`: `serpantinum`, `serpantinumd`, `hypr-shell-start.sh`, `hypr-mode-toggle.sh`, `hypr-ui-cmd.sh`, `caelestia`, `display-switcher`, and `sync-lockscreen-wallpaper.py`.
+The installer symlinks helpers into `~/.local/bin/`: `serpantinum`, `serpantinumd`, `hypr-shell-start.sh`, `hypr-mode-toggle.sh`, `hypr-ui-cmd.sh`, `caelestia`, `display-switcher`, and `sync-lockscreen-wallpaper`.
 
 - **Start shell (mode-aware, Niri & Hyprland):** `hypr-shell-start.sh`
 - **Open 3-Mode UI Switcher:** `hypr-mode-toggle.sh` (default bind: `Mod + Shift + W`)

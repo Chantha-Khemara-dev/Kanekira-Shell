@@ -204,9 +204,9 @@ Item {
         id: bgTrack
         anchors.fill: parent
         radius: root.cornerRadius
-        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : 0
-        border.color: ThemeBackend.brutalInk
-        color: trackGlass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : root.backgroundColor)
+        border.width: root.brutalUi ? ThemeBackend.brutalBorderWidth : (ThemeBackend.macosBlur ? 1 : 0)
+        border.color: root.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.macosChipBorderColor
+        color: trackGlass.active ? "transparent" : (root.brutalUi ? ThemeBackend.brutalCreamAlt : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : root.backgroundColor))
         opacity: root.enabled ? 1.0 : 0.5
         clip: true
 
@@ -214,7 +214,7 @@ Item {
             id: trackGlass
             anchors.fill: parent
             radius: root.cornerRadius
-            allowed: !root.brutalUi
+            allowed: !root.brutalUi && !ThemeBackend.macosBlur
             tintColor: root.backgroundColor
             tintAmount: 0.1
         }
@@ -255,7 +255,7 @@ Item {
                 anchors.fill: parent
                 radius: root.cornerRadius
                 forceClear: true
-                allowed: !root.brutalUi
+                allowed: !root.brutalUi && !ThemeBackend.macosBlur
                 tintColor: root.accentColor
                 tintAmount: root.glassTint
                 tintStrength: 1.0
@@ -291,7 +291,7 @@ Item {
             id: handleGlass
             anchors.fill: parent
             radius: parent.radius
-            allowed: !root.brutalUi
+            allowed: !root.brutalUi && !ThemeBackend.macosBlur
             tintColor: root.handleColor
             tintAmount: root.glassTint * 0.8
             frost: root.glassFrost

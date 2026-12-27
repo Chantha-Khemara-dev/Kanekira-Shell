@@ -14,6 +14,7 @@ import "reusables/display"
 PanelWindow {
     id: masterWindow
     color: "transparent"
+    property bool suppressNotificationPopups: false
 
     anchors {
         top: true
@@ -456,7 +457,14 @@ PanelWindow {
 
         if (comp.status === Component.Loading) return null;
         if (comp.status === Component.Error) {
-            console.warn("Widget component failed to load:", name, comp.errorString());
+            if (!masterWindow.warnedComponents[name]) {
+                masterWindow.warnedComponents[name] = true;
+                console.warn("Widget component failed to load:", name, comp.errorString());
+            }
+            // Evict the broken component so the next switch re-creates it
+            // from disk (e.g. after the QML error is fixed) instead of
+            // serving the cached error forever.
+            delete componentCache[name];
             return null;
         }
 
@@ -536,9 +544,17 @@ PanelWindow {
         if (currentActive === "hidden") cacheEvictTimer.restart();
         else cacheEvictTimer.stop();
         if (rawBarSettings && rawBarSettings.engine === "iris" && rawBarSettings.enabled !== false) {
+            const parts = String(Quickshell.shellPath("../../modes/win11/iris-bar-standalone.qml") || "").replace(/^file:\/\//, "").split("/");
+            const norm = [];
+            for (let i = 0; i < parts.length; i++) {
+                const seg = parts[i];
+                if (!seg || seg === ".") continue;
+                if (seg === "..") { if (norm.length > 0) norm.pop(); }
+                else norm.push(seg);
+            }
             Quickshell.execDetached([
                 "quickshell", "-p",
-                Quickshell.env("HOME") + "/.config/quickshell/serpantinum/modes/win11/iris-bar-standalone.qml",
+                "/" + norm.join("/"),
                 "ipc", "call", "serpPill", "setMusicOpen", currentActive === "music" ? "true" : "false"
             ]);
         }
@@ -557,11 +573,16 @@ PanelWindow {
     property string activeArg: ""
     property bool disableMorph: true
     property int switchGeneration: 0
+    // Bounded retries for executeSwitch() deferred layout/item loads.
+    // Without a cap, a widget component that fails to load (e.g. a QML
+    // syntax error) spins a callLater retry loop forever at full CPU.
+    property int switchRetryCount: 0
+    property var warnedComponents: ({})
     property bool userMoved: false
 
-    property int morphDuration:       360
-    property int morphDurationSwitch: 340
-    property int exitDuration:        220
+    property int morphDuration:       300
+    property int morphDurationSwitch: 300
+    property int exitDuration:        180
 
     property real _animW: 1
     property real _animH: 1
@@ -621,7 +642,7 @@ PanelWindow {
 
     Loader {
         id: osdPopupsLoader
-        active: NotificationManager.activePopupsModel.count > 0
+        active: !masterWindow.suppressNotificationPopups && NotificationManager.activePopupsModel.count > 0
         sourceComponent: Notifs.NotificationPopups {}
     }
 
@@ -849,7 +870,7 @@ PanelWindow {
         y: masterWindow._animY
         width: masterWindow._animW
         height: masterWindow._animH
-        clip: !masterWindow.allowTestOverflow
+        clip: !masterWindow.allowTestOverflow && !(widgetStack.currentItem && widgetStack.currentItem.editMode === true)
 
         DragHandler {
             id: windowDragHandler
@@ -891,8 +912,8 @@ PanelWindow {
             scale: (masterWindow.isVisible || isSideEdgePanel) ? masterWindow._stageK : 0.96 * masterWindow._stageK
             Behavior on scale {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 190 : 150
-                    easing.type: masterWindow.isVisible ? Easing.OutCubic : Easing.InOutCubic
+                    duration: masterWindow.isVisible ? 280 : 160
+                    easing.type: masterWindow.isVisible ? Easing.OutCubic : Easing.InCubic
                 }
             }
 
@@ -900,7 +921,7 @@ PanelWindow {
             visible: masterWindow.isVisible || opacity > 0
             Behavior on opacity {
                 NumberAnimation {
-                    duration: masterWindow.isVisible ? 130 : 130
+                    duration: masterWindow.isVisible ? 200 : 140
                     easing.type: Easing.OutCubic
                 }
             }
@@ -957,6 +978,7 @@ PanelWindow {
         if (newWidget === "hidden" && masterWindow.isClosing) return;
 
         masterWindow.switchGeneration++;
+        masterWindow.switchRetryCount = 0;
         let gen = masterWindow.switchGeneration;
         masterWindow.targetActive = newWidget;
 
@@ -1013,6 +1035,24 @@ PanelWindow {
         }
     }
 
+    // Deferred retry for executeSwitch when layout/item is not ready yet.
+    // Returns false (and unwinds to hidden) once retries are exhausted, so
+    // a permanently broken widget component cannot spin callLater forever.
+    function scheduleSwitchRetry(newWidget, arg, gen) {
+        if (gen !== masterWindow.switchGeneration) return false;
+        if (++masterWindow.switchRetryCount > 120) {
+            masterWindow.switchRetryCount = 0;
+            switchWidget("hidden", "");
+            return false;
+        }
+        Qt.callLater(function() {
+            if (gen === masterWindow.switchGeneration) {
+                executeSwitch(newWidget, arg, gen);
+            }
+        });
+        return true;
+    }
+
     function executeSwitch(newWidget, arg, gen) {
         if (gen !== masterWindow.switchGeneration || newWidget === "hidden") return;
 
@@ -1023,23 +1063,16 @@ PanelWindow {
 
         let t = getLayout(newWidget);
         if (!t || !t.w || !t.h || t.w < 10 || t.h < 10) {
-            Qt.callLater(function() {
-                if (gen === masterWindow.switchGeneration) {
-                    executeSwitch(newWidget, arg, gen);
-                }
-            });
+            scheduleSwitchRetry(newWidget, arg, gen);
             return;
         }
 
         let cachedItem = ensureWidgetItem(newWidget, t);
         if (!cachedItem) {
-            Qt.callLater(function() {
-                if (gen === masterWindow.switchGeneration) {
-                    executeSwitch(newWidget, arg, gen);
-                }
-            });
+            scheduleSwitchRetry(newWidget, arg, gen);
             return;
         }
+        masterWindow.switchRetryCount = 0;
 
         if (gen !== masterWindow.switchGeneration) return;
 

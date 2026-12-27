@@ -36,9 +36,9 @@ Item {
         rootObj: section.rootObj
         settingId: "desktop_menu_style"
         searchKeywords: "desktop right click context popup menu glass soft solid appearance style"
-        baseColor: section.isBrutal ? section.brutalCream : Qt.alpha(ThemeBackend.surface1, 0.35)
+        baseColor: section.isBrutal ? section.brutalCream : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : Qt.alpha(ThemeBackend.surface1, 0.35))
         borderWidth: section.isBrutal ? section.brutalBorder : 1
-        borderColor: section.isBrutal ? section.brutalInk : ThemeBackend.subtleBorder(0.06)
+        borderColor: section.isBrutal ? section.brutalInk : (ThemeBackend.macosBlur ? ThemeBackend.macosChipBorderColor : ThemeBackend.subtleBorder(0.06))
         icon: "󰍜"
         onLightBackground: section.isBrutal
         title: "Desktop menu style"
@@ -69,7 +69,9 @@ Item {
                         ? (option.selected
                             ? section.brutalYellow
                             : (optMa.containsMouse ? "#ffffff" : section.brutalCreamAlt))
-                        : Qt.alpha(ThemeBackend.surface0, selected ? 0.72 : 0.46)
+                        : (ThemeBackend.macosBlur
+                            ? (selected ? Qt.rgba(ThemeBackend.mauve.r, ThemeBackend.mauve.g, ThemeBackend.mauve.b, 0.14) : ThemeBackend.macosChipColor)
+                            : Qt.alpha(ThemeBackend.surface0, selected ? 0.72 : 0.46))
                     border.width: section.isBrutal
                         ? section.brutalBorder
                         : (selected ? rootObj.s(2) : rootObj.s(1))

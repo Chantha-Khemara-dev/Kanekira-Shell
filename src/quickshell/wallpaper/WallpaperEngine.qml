@@ -639,7 +639,7 @@ ShellRoot {
                         " && ( HIST=\"$8\"; if [ -f \"$HIST\" ]; then grep -v -F -x -- \"$4\" \"$HIST\" > \"$HIST.tmp\" 2>/dev/null || true; printf '%s\\n' \"$4\" | cat - \"$HIST.tmp\" > \"$HIST\"; rm -f \"$HIST.tmp\"; else printf '%s\\n' \"$4\" > \"$HIST\"; fi )" +
                         " && if [ -n \"${NIRI_SOCKET:-}\" ] && pgrep -x awww-daemon >/dev/null 2>&1 && command -v awww >/dev/null 2>&1; then if [ \"$9\" != 1 ]; then awww img --transition-type none \"$2\" >/dev/null 2>&1 || true; fi; fi" +
                         " && python3 -c 'import json,os,sys; p=os.path.expanduser(\"~/.config/serpantinum/win11-config.json\"); wp=sys.argv[1]; d=json.load(open(p)); d.setdefault(\"background\",{})[\"wallpaperPath\"]=wp; wb=d.setdefault(\"waffles\",{}).setdefault(\"background\",{}); wb[\"useMainWallpaper\"]=True; wb[\"wallpaperPath\"]=wp; open(p,\"w\").write(json.dumps(d,indent=2,ensure_ascii=False))' \"$2\" 2>/dev/null || true" +
-                        " && (\"$HOME/.local/bin/sync-lockscreen-wallpaper.py\" --once >/dev/null 2>&1 || true)",
+                        " && (\"$HOME/.local/bin/sync-lockscreen-wallpaper\" --once >/dev/null 2>&1 || \"$HOME/.local/bin/sync-lockscreen-wallpaper.py\" --once >/dev/null 2>&1 || true)",
                         "_", job.wpCopyDir, job.cleanPath, job.wpStatePath, job.origName, job.dest, job.snapshotPath, job.monSnapshotPath, job.histFile, job.vid ? "1" : "0"
                     ]);
                     if (job.vid) {
@@ -1331,6 +1331,19 @@ ShellRoot {
                     }
                 }
 
+                readonly property string _glyphSubjectKey: {
+                    const src = String(Wallpaper.glyphSettings.source ?? "wallpaper");
+                    const wd = String(Wallpaper.glyphSettings.word ?? "");
+                    return src + "|" + barWindow.currentWallpaperPath + "|" + wd;
+                }
+                property string _lastGlyphSubjectKey: ""
+                on_GlyphSubjectKeyChanged: {
+                    if (Wallpaper.glyphsMode && glyphsLoader.item && _glyphSubjectKey !== _lastGlyphSubjectKey) {
+                        _lastGlyphSubjectKey = _glyphSubjectKey;
+                        glyphsLoader.item.appear();
+                    }
+                }
+
                 Loader {
                     id: glyphsLoader
                     anchors.fill: parent
@@ -1343,20 +1356,39 @@ ShellRoot {
                         item.hidePicture = true;
                         item.cached = true;
                         item.fontFamily = Qt.binding(() => ThemeBackend.fontFamily || "monospace");
-                        item.live = Qt.binding(() => !(barWindow.playbackPaused || barWindow.autoPausedByFullscreen || barWindow.pausedByGameMode));
-                        item.animated = Qt.binding(() => Boolean(barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB));
+                        item.animated = Qt.binding(() => Boolean(barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB || /\.(gif|apng)$/i.test(barWindow.currentWallpaperPath)));
+                        item.live = Qt.binding(() => {
+                            if (barWindow.playbackPaused || barWindow.pausedByGameMode || barWindow.niriHasFullscreen)
+                                return false;
+                            if (barWindow.autoPausedByFullscreen && Boolean(barWindow.liveVideoPlayingA || barWindow.liveVideoPlayingB))
+                                return false;
+                            return true;
+                        });
                         item.source = Qt.binding(() => {
                             let chosen = String(Wallpaper.glyphSettings.source ?? "wallpaper");
                             return chosen === "wallpaper" ? "picture" : chosen;
                         });
                         item.word = Qt.binding(() => String(Wallpaper.glyphSettings.word ?? ""));
-                        item.settings = Qt.binding(() => Glyphs.settings(key => Wallpaper.glyphSettings[key]));
+                        item.settings = Qt.binding(() => Glyphs.settings(key => {
+                            const stored = Wallpaper.glyphSettings[key];
+                            if (stored !== undefined && stored !== null) return stored;
+                            if (key === "intro") return "type";
+                            if (key === "speed") return 50;
+                            if (key === "sway") return false;
+                            return undefined;
+                        }));
                         item.theme = Qt.binding(() => [
                             Qt.darker(ThemeBackend.mauve, 2.2),
                             ThemeBackend.mauve,
                             Qt.lighter(ThemeBackend.mauve, 1.7),
                             ThemeBackend.text
                         ]);
+                        barWindow._lastGlyphSubjectKey = barWindow._glyphSubjectKey;
+                        Qt.callLater(() => {
+                            if (glyphsLoader.item && typeof glyphsLoader.item.appear === "function") {
+                                glyphsLoader.item.appear();
+                            }
+                        });
                     }
                 }
 

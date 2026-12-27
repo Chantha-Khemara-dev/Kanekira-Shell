@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs
 import qs.modules.ii.barM3
 import qs.modules.common
 import qs.modules.common.widgets
@@ -7,7 +8,6 @@ import qs.modules.common.functions
 import qs.modules.shared.mediaControls
 import qs.services
 import qs.modules.common.models
-import qs
 import qs.modules.common.m3
 import Qt5Compat.GraphicalEffects
 import QtQuick

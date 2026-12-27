@@ -65,14 +65,8 @@ Scope {
         property string buf: ""
         property int pendingStep: 1
         command: [
-            "bash", "-c",
-            "if [ -n \"$NIRI_SOCKET\" ]; then " +
-            "python3 -c 'import json,subprocess; " +
-            "ws={w[\"id\"]:w.get(\"idx\",w[\"id\"]) for w in json.loads(subprocess.check_output([\"niri\",\"msg\",\"-j\",\"workspaces\"]))}; " +
-            "wins=json.loads(subprocess.check_output([\"niri\",\"msg\",\"-j\",\"windows\"])); " +
-            "print(json.dumps([{**c,\"ws_idx\":ws.get(c.get(\"workspace_id\"),c.get(\"workspace_id\",\"\"))} for c in wins]))' 2>/dev/null || echo '[]'; " +
-            "else export HYPRLAND_INSTANCE_SIGNATURE=\"${HYPRLAND_INSTANCE_SIGNATURE:-$(ls -1t /run/user/$(id -u)/hypr/ 2>/dev/null | head -n1)}\"; " +
-            "hyprctl clients -j 2>/dev/null || echo '[]'; fi"
+            (Quickshell.env("HOME") || "") + "/.config/quickshell/serpantinum/scripts/winlist",
+            "alt"
         ]
         stdout: SplitParser {
             splitMarker: ""

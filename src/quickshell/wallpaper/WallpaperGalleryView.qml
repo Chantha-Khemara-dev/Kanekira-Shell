@@ -137,12 +137,17 @@ Item {
         videoOutput: liveHeroOutput
     }
 
-    // Background wheel to browse (do not close on misclick)
+    // Background wheel browses; a click above the full-width guard band
+    // closes the picker (see WallpaperPicker.backdropReleased).
     MouseArea {
         anchors.fill: parent
         z: -1
-        acceptedButtons: Qt.NoButton
+        acceptedButtons: Qt.LeftButton
         onWheel: (wheel) => root.handleWheel(wheel)
+        onPressed: (mouse) => { if (pickerRoot) pickerRoot.backdropPressed(mouse.x, mouse.y); }
+        onClicked: (mouse) => {
+            if (pickerRoot) pickerRoot.backdropReleased(mouse.x, mouse.y);
+        }
     }
 
     // Main Gallery Layout
@@ -294,6 +299,7 @@ Item {
 
             // Filename, count & Apply button below heroFrame (no background)
             Item {
+                id: heroMetaRow
                 anchors.top: heroFrame.bottom
                 anchors.topMargin: root.s(12)
                 anchors.left: heroFrame.left
@@ -377,6 +383,7 @@ Item {
 
         // Bottom Thumbnail Strip
         Item {
+            id: thumbStrip
             Layout.fillWidth: true
             Layout.preferredHeight: root.s(148)
 

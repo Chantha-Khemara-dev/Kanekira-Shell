@@ -15,10 +15,11 @@ PAUSE_TIMEOUT=600
 
 mkdir -p "$SEARCH_DIR"
 
-if command -v serpantinum-rs >/dev/null 2>&1; then
-    LINKS_CMD=(serpantinum-rs ddg-links "$QUERY")
+WH_FETCH="$SCRIPT_DIR/../../../scripts/wallhaven_fetch"
+if [ -x "$WH_FETCH" ]; then
+    LINKS_CMD=("$WH_FETCH" ddg-links "$QUERY")
 else
-    LINKS_CMD=(python3 -u "$SCRIPT_DIR/get_ddg_links.py" "$QUERY")
+    LINKS_CMD=(python3 -u "$SCRIPT_DIR/get_ddg_links.py.bak" "$QUERY")
 fi
 
 "${LINKS_CMD[@]}" | while IFS='|' read -r thumb_url full_url; do

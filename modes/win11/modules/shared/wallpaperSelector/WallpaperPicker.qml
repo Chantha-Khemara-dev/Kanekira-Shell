@@ -1246,8 +1246,7 @@ Item {
         id: thumbGenProcess
         running: false
         command: [
-            "python3",
-            Caching.serpantinumDir + "/scripts/wallpaper/gen_thumbs.py",
+            Caching.serpantinumDir + "/scripts/wallpaper/gen_thumbs",
             window.srcDir,
             Caching.getCacheDir("wallpaper")
         ]

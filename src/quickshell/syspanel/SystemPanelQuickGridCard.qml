@@ -27,6 +27,37 @@ Item {
     Layout.maximumHeight: computedHeight
     visible: itemCount > 0
 
+    Component.onCompleted: {
+        if (card.controller && card.controller.registerGridCard) card.controller.registerGridCard(card);
+    }
+    Component.onDestruction: {
+        if (card.controller && card.controller.unregisterGridCard) card.controller.unregisterGridCard(card);
+    }
+
+    // Returns the layout index of the tile under (or nearest to) a point in
+    // this card's local coordinates. Gaps/padding snap to the closest tile so
+    // dropping never fails just because the pointer is between buttons.
+    function dropIndexAt(lx, ly) {
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        for (let i = 0; i < innerGrid.children.length; i++) {
+            let child = innerGrid.children[i];
+            if (!child || child.modelData === undefined || child.modelData === null) continue;
+            if (lx >= child.x && lx <= child.x + child.width
+                    && ly >= child.y && ly <= child.y + child.height) {
+                return child.modelData.layoutIdx;
+            }
+            let cx = child.x + child.width / 2;
+            let cy = child.y + child.height / 2;
+            let d = (lx - cx) * (lx - cx) + (ly - cy) * (ly - cy);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = child.modelData.layoutIdx;
+            }
+        }
+        return bestIdx;
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: card.panel.boxRadius
@@ -80,7 +111,7 @@ Item {
                 z: isDragSource ? 100 : (qaMa.containsMouse ? 50 : 1)
                 opacity: isHiddenItem ? 0.35 : (isDragSource ? 0.85 : 1.0)
                 border.width: card.panel.isBrutal ? ThemeBackend.brutalBorderWidth : ((isSelectedForSwap || isDragTarget) ? 2 : (card.panel.editMode ? 1 : 0))
-                border.color: card.panel.isBrutal ? ThemeBackend.brutalInk : ((isSelectedForSwap || isDragTarget) ? ThemeBackend.text : (card.panel.editMode ? Qt.alpha(ThemeBackend.blue, 0.45) : "transparent"))
+                border.color: card.panel.isBrutal ? ThemeBackend.brutalInk : (isDragTarget ? ThemeBackend.blue : (isSelectedForSwap ? ThemeBackend.text : (card.panel.editMode ? Qt.alpha(ThemeBackend.blue, 0.45) : "transparent")))
 
                 property real dragX: 0
                 property real dragY: 0
@@ -103,8 +134,9 @@ Item {
                 color: card.panel.isBrutal
                     ? (isActive ? meta.accent : (qaMa.containsMouse ? ThemeBackend.brutalYellow : "#ffffff"))
                     : (qaGlass.active ? "transparent"
+                        : (isDragTarget ? Qt.alpha(ThemeBackend.blue, 0.28)
                         : (isActive ? meta.accent
-                        : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : (ThemeBackend.isLight ? ThemeBackend.base : Qt.darker(ThemeBackend.surface0, 1.04)))))
+                        : ThemeBackend.faded(qaMa.containsMouse ? ThemeBackend.stepSurface(ThemeBackend.surface0, 1.12) : (ThemeBackend.isLight ? ThemeBackend.base : Qt.darker(ThemeBackend.surface0, 1.04))))))
 
                 GlassFill {
                     id: qaGlass
@@ -124,7 +156,7 @@ Item {
                     ColorAnimation { duration: 150 }
                 }
 
-                scale: qaBtn.isDragSource ? 1.12 : (qaMa.pressed ? 0.92 : (qaMa.containsMouse ? 1.03 : 1.0))
+                scale: qaBtn.isDragSource ? 1.12 : (qaBtn.isDragTarget ? 1.06 : (qaMa.pressed ? 0.92 : (qaMa.containsMouse ? 1.03 : 1.0)))
                 Behavior on scale {
                     enabled: card.panel.visible
                     NumberAnimation { duration: 200; easing.type: Easing.OutQuart }
@@ -194,47 +226,47 @@ Item {
                     id: qaMa
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: card.panel.editMode ? Qt.OpenHandCursor : Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
 
-                    property real pressStartX: 0
-                    property real pressStartY: 0
+                    property real pressCardX: 0
+                    property real pressCardY: 0
                     property bool isDraggingThis: false
+                    cursorShape: card.panel.editMode
+                        ? (isDraggingThis ? Qt.ClosedHandCursor : Qt.OpenHandCursor)
+                        : Qt.PointingHandCursor
+
+                    // Map pointer coordinates to the static card (the delegate
+                    // itself translates while dragging, so mouse.x/y in local
+                    // coords would feed back and jitter — mapping fixes that).
+                    function pointerInCard(mx, my) {
+                        return qaMa.mapToItem(card, mx, my);
+                    }
 
                     onPressed: (mouse) => {
                         if (card.panel.editMode && mouse.button === Qt.LeftButton) {
-                            pressStartX = mouse.x;
-                            pressStartY = mouse.y;
+                            let p = pointerInCard(mouse.x, mouse.y);
+                            pressCardX = p.x;
+                            pressCardY = p.y;
                             isDraggingThis = false;
                         }
                     }
 
                     onPositionChanged: (mouse) => {
                         if (!card.panel.editMode || !(mouse.buttons & Qt.LeftButton)) return;
-                        let dx = mouse.x - pressStartX;
-                        let dy = mouse.y - pressStartY;
+                        let p = pointerInCard(mouse.x, mouse.y);
+                        let dx = p.x - pressCardX;
+                        let dy = p.y - pressCardY;
                         let dist = Math.sqrt(dx * dx + dy * dy);
-                        if (!isDraggingThis && dist > 6) {
+                        if (!isDraggingThis && dist > 4) {
                             isDraggingThis = true;
                             card.controller.dragSourceIndex = qaBtn.modelData.layoutIdx;
-                            cursorShape = Qt.ClosedHandCursor;
+                            card.controller.selectedEditIndex = -1;
                         }
                         if (isDraggingThis) {
                             qaBtn.dragX = dx;
                             qaBtn.dragY = dy;
-
-                            let ptInGrid = qaBtn.mapToItem(innerGrid, mouse.x, mouse.y);
-                            let foundIdx = -1;
-                            for (let ci = 0; ci < innerGrid.children.length; ci++) {
-                                let child = innerGrid.children[ci];
-                                if (!child || child === qaBtn || child.modelData === undefined) continue;
-                                if (ptInGrid.x >= child.x && ptInGrid.x <= child.x + child.width
-                                        && ptInGrid.y >= child.y && ptInGrid.y <= child.y + child.height) {
-                                    foundIdx = child.modelData.layoutIdx;
-                                    break;
-                                }
-                            }
-                            card.controller.dragTargetIndex = foundIdx;
+                            let controllerPt = card.mapToItem(card.controller, p.x, p.y);
+                            card.controller.dragTargetIndex = card.controller.findDropTarget(controllerPt);
                         }
                     }
 
@@ -243,7 +275,6 @@ Item {
                             qaBtn.dragX = 0;
                             qaBtn.dragY = 0;
                             isDraggingThis = false;
-                            cursorShape = Qt.OpenHandCursor;
                             let src = card.controller.dragSourceIndex;
                             let tgt = card.controller.dragTargetIndex;
                             card.controller.dragSourceIndex = -1;
@@ -278,7 +309,6 @@ Item {
                             qaBtn.dragX = 0;
                             qaBtn.dragY = 0;
                             isDraggingThis = false;
-                            cursorShape = Qt.OpenHandCursor;
                             card.controller.dragSourceIndex = -1;
                             card.controller.dragTargetIndex = -1;
                         }

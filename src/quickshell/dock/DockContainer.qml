@@ -39,6 +39,12 @@ Item {
 
     readonly property int placeholderCount: 6
     readonly property bool showLauncherBtn: dockWindow.showLauncherButton && !dockWindow.editMode
+    // Running (open, unpinned) apps sit before the pinned group when the
+    // "runningAppsSide" setting is "left" (left/top), otherwise after it.
+    readonly property bool runningAtStart: dockWindow.runningAppsSide === "left"
+    // Running apps after the launcher button at the far end (pinned untouched).
+    readonly property bool runningAtEnd: dockWindow.runningAppsSide === "end"
+    readonly property int runningDockCount: (dockWindow.showRunningApps && !dockWindow.editMode) ? dockWindow.runningAppsModel.count : 0
     property int totalItemCount: {
         if (dockWindow.editMode) {
             return dockWindow.dockAppsModel.count > 0 ? dockWindow.dockAppsModel.count : placeholderCount;
@@ -441,6 +447,8 @@ Item {
                     delegate: DockAppButton {
                         dockWindow: containerRoot.dockWindow
                         dockContainer: containerRoot
+                        Layout.column: containerRoot.dockWindow.isVertical ? 0 : (containerRoot.runningAtStart ? containerRoot.runningDockCount + index : index)
+                        Layout.row: containerRoot.dockWindow.isVertical ? (containerRoot.runningAtStart ? containerRoot.runningDockCount + index : index) : 0
                     }
                 }
 
@@ -451,6 +459,8 @@ Item {
                     delegate: DockRunningButton {
                         dockWindow: containerRoot.dockWindow
                         dockContainer: containerRoot
+                        Layout.column: containerRoot.dockWindow.isVertical ? 0 : (containerRoot.runningAtStart ? index : (containerRoot.runningAtEnd ? containerRoot.dockWindow.dockAppsModel.count + 1 + index : containerRoot.dockWindow.dockAppsModel.count + index))
+                        Layout.row: containerRoot.dockWindow.isVertical ? (containerRoot.runningAtStart ? index : (containerRoot.runningAtEnd ? containerRoot.dockWindow.dockAppsModel.count + 1 + index : containerRoot.dockWindow.dockAppsModel.count + index)) : 0
                     }
                 }
 
@@ -462,9 +472,15 @@ Item {
                     Layout.preferredWidth: visible ? containerRoot.itemSize : 0
                     Layout.preferredHeight: visible ? containerRoot.itemSize : 0
                     Layout.alignment: Qt.AlignCenter
+                    Layout.column: dockWindow.isVertical ? 0 : (containerRoot.runningAtEnd ? dockWindow.dockAppsModel.count : (dockWindow.dockAppsModel.count + containerRoot.runningDockCount))
+                    Layout.row: dockWindow.isVertical ? (containerRoot.runningAtEnd ? dockWindow.dockAppsModel.count : (dockWindow.dockAppsModel.count + containerRoot.runningDockCount)) : 0
 
                     readonly property int runningCount: dockWindow.showRunningApps ? dockWindow.runningAppsModel.count : 0
-                    readonly property int itemIndex: dockWindow.dockAppsModel.count + (runningCount > 0 ? runningCount + 1 : 0)
+                    readonly property int itemIndex: containerRoot.runningAtStart
+                        ? (containerRoot.runningDockCount + dockWindow.dockAppsModel.count + (containerRoot.runningDockCount > 0 ? 1 : 0))
+                        : (containerRoot.runningAtEnd
+                            ? dockWindow.dockAppsModel.count
+                            : (dockWindow.dockAppsModel.count + (runningCount > 0 ? runningCount + 1 : 0)))
                     readonly property bool canHoverScale: !dockWindow.editMode && dockWindow.dragSourceIndex === -1
                     readonly property real maxHoverScale: dockWindow.dockHoverScaleMultiplier
                     readonly property real hoverScaleDelta: Math.max(0.0, maxHoverScale - 1.0)
@@ -605,7 +621,11 @@ Item {
                 z: 2
                 visible: dockWindow.showRunningApps && dockWindow.runningAppsModel.count > 0 &&
                          dockWindow.dockAppsModel.count > 0 && !dockWindow.editMode
-                readonly property real center: (dockWindow.dockAppsModel.count - 0.5) * containerRoot.itemStep +
+                readonly property real center: (containerRoot.runningAtStart
+                    ? (containerRoot.runningDockCount - 0.5)
+                    : (containerRoot.runningAtEnd
+                        ? (dockWindow.dockAppsModel.count + 0.5)
+                        : (dockWindow.dockAppsModel.count - 0.5))) * containerRoot.itemStep +
                                                containerRoot.itemSize / 2
                 width: dockWindow.isVertical ? Math.round(containerRoot.itemSize * 0.5) : 1
                 height: dockWindow.isVertical ? 1 : Math.round(containerRoot.itemSize * 0.5)

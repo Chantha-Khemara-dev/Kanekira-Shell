@@ -268,9 +268,11 @@ Singleton {
     Process {
         id: overviewHotCornersProcess
         command: [
+            "bash", "-c",
+            "for p in \"$1\" \"$2\"; do [ -x \"$p\" ] && exec \"$p\" niri-config get-hot-corners; done; exit 0",
+            "_",
             Quickshell.shellPath("scripts/lib/accel-run"),
-            "niri-config",
-            "get-hot-corners"
+            Quickshell.shellPath("../../scripts/lib/accel-run")
         ]
 
         stdout: StdioCollector { id: overviewHotCornersCollector }

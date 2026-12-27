@@ -2,9 +2,9 @@ pragma Singleton
 pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
+import "root:"
 import qs.modules.common
 import qs.services
-import "root:"
 
 /**
  * NewsService - Google News RSS (no auth/API key required)

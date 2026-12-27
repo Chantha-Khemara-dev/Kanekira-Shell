@@ -357,7 +357,7 @@ WSettingsPage {
                                 Wallpapers.setDirectory(mainWpThumb.filePath)
                                 return
                             }
-                            Wallpapers.select(mainWpThumb.filePath, Appearance.m3colors.darkmode, "", "waffle")
+                            Wallpapers.select(mainWpThumb.filePath, Appearance.m3colors.darkmode, "", root.waffleUseMainWallpaper ? "main" : "waffle")
                         }
                     }
 

@@ -17,7 +17,14 @@ ColumnLayout {
     }
 
     readonly property var held: Wallpaper.glyphSettings
-    readonly property var values: Glyphs.settings(key => held[key])
+    readonly property var values: Glyphs.settings(key => {
+        const stored = held[key];
+        if (stored !== undefined && stored !== null) return stored;
+        if (key === "intro") return "type";
+        if (key === "speed") return 50;
+        if (key === "sway") return false;
+        return undefined;
+    })
     readonly property string sourceVal: String(held.source ?? "wallpaper")
     property bool adjusting: false
 

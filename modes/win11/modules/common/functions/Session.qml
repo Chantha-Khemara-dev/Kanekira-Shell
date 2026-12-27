@@ -87,6 +87,18 @@ Singleton {
     }
 
     function lock() {
+        if (Quickshell.env("SERP_IRIS_STANDALONE") === "1") {
+            const parts = String(Quickshell.shellPath("../../src/quickshell/Shell.qml") || "").replace(/^file:\/\//, "").split("/");
+            const out = [];
+            for (let i = 0; i < parts.length; i++) {
+                const seg = parts[i];
+                if (!seg || seg === ".") continue;
+                if (seg === "..") { if (out.length > 0) out.pop(); }
+                else out.push(seg);
+            }
+            Quickshell.execDetached(["quickshell", "-p", "/" + out.join("/"), "ipc", "call", "lock", "activate"]);
+            return;
+        }
         Quickshell.execDetached([Quickshell.shellPath("scripts/inir"), "lock", "activate"]);
     }
 

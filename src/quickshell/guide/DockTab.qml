@@ -43,7 +43,8 @@ GuideTab {
         "showRunningIndicators": true,
         "showRunningApps": true,
         "showLauncherButton": true,
-        "runningScope": "auto"
+        "runningScope": "auto",
+        "runningAppsSide": "right"
     })
 
     property var dockSettings: {
@@ -85,6 +86,7 @@ GuideTab {
     property bool currentShowRunningApps: dockSettings && dockSettings.showRunningApps !== undefined ? Boolean(dockSettings.showRunningApps) : false
     property bool currentShowLauncherButton: dockSettings && dockSettings.showLauncherButton !== undefined ? Boolean(dockSettings.showLauncherButton) : true
     property string currentRunningScope: (dockSettings && dockSettings.runningScope) ? dockSettings.runningScope : "auto"
+    property string currentRunningAppsSide: (dockSettings && (dockSettings.runningAppsSide === "left" || dockSettings.runningAppsSide === "end")) ? dockSettings.runningAppsSide : "right"
 
     // ── Global icon theme (theme.iconTheme; "" = system) ──────────────
     // One picker here re-skins app icons shell-wide (dock, launcher,
@@ -232,6 +234,7 @@ GuideTab {
         dockTabRoot.currentShowRunningApps = s.showRunningApps !== undefined ? Boolean(s.showRunningApps) : false;
         dockTabRoot.currentShowLauncherButton = s.showLauncherButton !== undefined ? Boolean(s.showLauncherButton) : true;
         dockTabRoot.currentRunningScope = s.runningScope ? s.runningScope : "auto";
+        dockTabRoot.currentRunningAppsSide = (s.runningAppsSide === "left" || s.runningAppsSide === "end") ? s.runningAppsSide : "right";
     }
 
     function updateDockSetting(key, value) {
@@ -1816,6 +1819,51 @@ GuideTab {
                                     else if (index === 3) sc = "workspace";
                                     dockTabRoot.currentRunningScope = sc;
                                     dockTabRoot.updateDockSetting("runningScope", sc);
+                                }
+                            }
+                        }
+                    }
+
+                    CollapsibleSection {
+                        open: dockTabRoot.currentEnabled || runningAppsSideRow.tempVisible
+                        row: runningAppsSideRow
+
+                        SettingsRow {
+                            id: runningAppsSideRow
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            settingId: "dock_running_apps_side"
+                            rootObj: dockTabRoot.rootObj
+                            icon: "󰓒"
+                            title: I18n.t("guide.dock.running_apps_side.title", "Open apps side")
+                            description: I18n.t("guide.dock.running_apps_side.desc", "Side of the pinned apps where running (open) apps are shown")
+
+                            property bool tempVisible: false
+
+                            Dropdown {
+                                id: runningSideDropdown
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                implicitWidth: dockTabRoot.rootObj.s(220)
+                                implicitHeight: dockTabRoot.rootObj.s(32)
+                                options: [
+                                    I18n.t("guide.dock.running_apps_side.left", "Left"),
+                                    I18n.t("guide.dock.running_apps_side.right", "Right"),
+                                    I18n.t("guide.dock.running_apps_side.end", "Far right")
+                                ]
+                                currentIndex: dockTabRoot.currentRunningAppsSide === "left" ? 0 : (dockTabRoot.currentRunningAppsSide === "end" ? 2 : 1)
+                                accentColor: ThemeBackend.mauve
+                                baseColor: ThemeBackend.surface0
+                                hoverColor: ThemeBackend.surface1
+                                dropdownColor: ThemeBackend.surface0
+                                borderColor: Qt.alpha(ThemeBackend.surface2, 0.6)
+                                textColor: ThemeBackend.text
+                                activeTextColor: ThemeBackend.crust
+                                fontPixelSize: dockTabRoot.rootObj.s(11)
+                                onValueChanged: function(index, value) {
+                                    let side = index === 0 ? "left" : (index === 2 ? "end" : "right");
+                                    dockTabRoot.currentRunningAppsSide = side;
+                                    dockTabRoot.updateDockSetting("runningAppsSide", side);
                                 }
                             }
                         }

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import "root:"
 import qs
 import qs.services
 import qs.modules.common
@@ -13,7 +14,6 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
-import "root:"
 
 Item {
     id: root

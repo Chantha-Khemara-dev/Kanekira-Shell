@@ -181,7 +181,7 @@ PanelWindow {
                 ? ThemeBackend.base
                 : (airpodsWindow.airpodsPopupStyle === "minimal"
                     ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                    : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                    : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
         rects: [{
             x: cardContainer.x,
             y: cardContainer.y + cardSlide.y,

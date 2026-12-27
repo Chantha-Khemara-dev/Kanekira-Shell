@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import qs
 import qs.modules.common
 import qs.services
 import qs.modules.iris.style
@@ -13,7 +14,6 @@ import qs.modules.iris.control
 import qs.modules.iris.state
 import qs.modules.iris.background
 import qs.modules.iris.widgets
-import qs
 import qs.modules.shared.background.widgets
 import "root:modules/common/widgets/GlyphArt.js" as Glyphs
 

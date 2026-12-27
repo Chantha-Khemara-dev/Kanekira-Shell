@@ -650,6 +650,30 @@ Singleton {
         } catch (e) { root._writeInFlight = false; }
     }
 
+    function reloadFromDisk(): void {
+        if (!root._slotsReady || root._writeInFlight || customInjectTimer.running) {
+            root._pendingReload = true;
+            return;
+        }
+        // Re-arm FileView watcher across atomic renames (inode replacements) and reload disk JSON
+        configFileView.watchChanges = false;
+        configFileView.watchChanges = true;
+        configFileView.reload();
+        root._syncVarProperties();
+        root.configChanged();
+    }
+
+    Timer {
+        id: settingsSyncNotifyTimer
+        interval: 80
+        repeat: false
+        onTriggered: {
+            if (root.isSettingsProcess) {
+                Quickshell.execDetached([Quickshell.shellPath("scripts/inir"), "ipc", "call", "config", "reload"]);
+            }
+        }
+    }
+
     Timer {
         id: fileReloadTimer
         interval: root.readWriteDelay
@@ -917,7 +941,11 @@ Singleton {
             }
             fileReloadTimer.restart();
         }
-        onSaved: root._endWriteFlight("")
+        onSaved: {
+            root._endWriteFlight("");
+            if (root.isSettingsProcess)
+                settingsSyncNotifyTimer.restart();
+        }
         onSaveFailed: error => root._endWriteFlight(`save failed (${error})`)
         onLoaded: {
             // Initialize the in-memory JSON mirror from disk

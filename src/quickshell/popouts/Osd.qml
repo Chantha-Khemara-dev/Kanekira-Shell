@@ -73,7 +73,21 @@ PanelWindow {
         return true;
     }
 
-    readonly property bool pillHandlesOsd: typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.engine === "iris" && Config.rawSettings.bar.enabled !== false
+    property bool pillOsdEnabled: true
+    FileView {
+        id: osdPillConfigFile
+        path: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/serpantinum/win11-config.json"
+        watchChanges: true
+        onLoaded: {
+            try {
+                const d = JSON.parse(osdPillConfigFile.text() || "{}");
+                osdWindow.pillOsdEnabled = d?.material?.bar?.pill?.osd !== false;
+            } catch (e) {}
+        }
+        onFileChanged: osdPillConfigFile.reload()
+    }
+
+    readonly property bool pillHandlesOsd: typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings.bar && Config.rawSettings.bar.engine === "iris" && Config.rawSettings.bar.enabled !== false && osdWindow.pillOsdEnabled
     property bool isVisible: OsdController.isVisible && isToggleAllowed && !pillHandlesOsd
 
     readonly property color toggleActiveColor: {

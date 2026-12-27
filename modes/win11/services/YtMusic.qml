@@ -1836,7 +1836,7 @@ echo ""
 
     Process {
         id: _exportCookiesProc
-        command: ["python3", Directories.scriptPath + "/ytmusic_auth.py", root.googleBrowser]
+        command: [Directories.scriptPath + "/ytmusic_auth", root.googleBrowser]
         stdout: SplitParser {
             onRead: line => {
                 try {

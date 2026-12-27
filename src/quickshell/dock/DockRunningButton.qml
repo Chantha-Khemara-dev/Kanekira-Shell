@@ -19,7 +19,8 @@ Item {
     Layout.preferredHeight: dockWindow.s(dockWindow.dockElementSize)
     Layout.alignment: Qt.AlignCenter
 
-    property int itemIndex: dockWindow.dockAppsModel.count + 1 + index
+    property int itemIndex: dockContainer.runningAtStart ? index
+        : (dockContainer.runningAtEnd ? (dockWindow.dockAppsModel.count + 2 + index) : (dockWindow.dockAppsModel.count + 1 + index))
     property real popScale: 1.0
     property real flashOpacity: 0.0
     property color btnColor: ThemeBackend.surface0

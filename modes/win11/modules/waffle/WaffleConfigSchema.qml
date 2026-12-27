@@ -125,6 +125,10 @@ JsonObject {
         property int iconSize: 26
         property int searchIconSize: 24
         property list<string> screenList: [] // Waffle taskbar output filter. Empty = all screens.
+        // 3D taskbar look: a mirrored, fading copy of each icon below it, as if
+        // the icons stand on a glossy shelf.
+        property bool reflection: false
+        property int reflectionOpacity: 35 // Opacity of the mirrored reflection (%)
         property JsonObject activationWatermark: JsonObject {
             property bool enable: false
         }

@@ -11,10 +11,45 @@ Rectangle {
     id: card
     required property var panel
 
-    readonly property real bannerHeight: panel.s(74)
     readonly property real footerHeight: panel.s(52)
     readonly property real avatarSize: panel.s(50)
     readonly property real avatarOverlap: avatarSize * 0.42
+
+    // Wallpaper cover: drag the image up/down to pan it; drag the bottom
+    // handle to resize the cover height. Both positions are persisted.
+    readonly property real minBannerHeight: panel.s(56)
+    readonly property real maxBannerHeight: Math.max(minBannerHeight, Math.min(panel.s(360), (panel.height > 0 ? panel.height : panel.s(760)) * 0.45))
+    readonly property real configuredBannerHeight: {
+        let px = panel.s(Number(panel.bannerBaseHeight) || 74);
+        return Math.max(minBannerHeight, Math.min(maxBannerHeight, px));
+    }
+    property bool resizingBanner: false
+    property real dragBannerHeight: 0
+    readonly property real bannerHeight: resizingBanner
+        ? Math.max(minBannerHeight, Math.min(maxBannerHeight, dragBannerHeight))
+        : configuredBannerHeight
+
+    readonly property real configuredPanY: {
+        let v = Number(panel.bannerBasePan);
+        if (isNaN(v)) return 0.5;
+        return Math.max(0, Math.min(1, v));
+    }
+    property bool panningBanner: false
+    property real dragPanY: 0.5
+    readonly property real effectivePanY: panningBanner ? dragPanY : configuredPanY
+
+    function clampBannerHeight(v) {
+        return Math.max(minBannerHeight, Math.min(maxBannerHeight, v));
+    }
+
+    function clampPanY(v) {
+        return Math.max(0, Math.min(1, v));
+    }
+
+    function bannerScaleFactor() {
+        let ref = panel.s(100) / 100.0;
+        return ref > 0.01 ? ref : 1.0;
+    }
 
     readonly property string displayName: {
         let u = SystemInfo.username || "User";
@@ -55,6 +90,7 @@ Rectangle {
 
     Layout.fillWidth: true
     Layout.preferredHeight: bannerHeight + footerHeight
+    Layout.minimumHeight: bannerHeight + footerHeight
     Layout.maximumHeight: bannerHeight + footerHeight
     radius: panel.boxRadius
     color: panel.isBrutal ? ThemeBackend.brutalCreamAlt : (headerGlass.active ? "transparent" : ThemeBackend.faded(Qt.darker(ThemeBackend.surface0, 1.06)))
@@ -119,18 +155,31 @@ Rectangle {
                 }
             }
 
-            Image {
-                id: bannerImg
+            Item {
+                id: bannerViewport
                 anchors.fill: parent
-                source: card.bannerFilePath !== "" ? ("file://" + card.bannerFilePath + "?rev=" + card.bannerRevision) : ""
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: false
-                smooth: true
-                sourceSize.width: 640
-                sourceSize.height: 200
-                opacity: status === Image.Ready ? 1.0 : 0.0
-                Behavior on opacity { NumberAnimation { duration: 250 } }
+                clip: true
+
+                Image {
+                    id: bannerImg
+                    readonly property real naturalW: implicitWidth > 0 ? implicitWidth : 1920
+                    readonly property real naturalH: implicitHeight > 0 ? implicitHeight : 1080
+                    readonly property real coverScale: Math.max(bannerViewport.width / naturalW, bannerViewport.height / naturalH)
+                    width: naturalW * coverScale
+                    height: naturalH * coverScale
+                    x: (bannerViewport.width - width) / 2
+                    y: {
+                        let overflow = Math.max(0, height - bannerViewport.height);
+                        return -overflow * card.effectivePanY;
+                    }
+                    source: card.bannerFilePath !== "" ? ("file://" + card.bannerFilePath + "?rev=" + card.bannerRevision) : ""
+                    fillMode: Image.Stretch
+                    asynchronous: true
+                    cache: false
+                    smooth: true
+                    opacity: status === Image.Ready ? 1.0 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: 250 } }
+                }
             }
 
             // Soft bottom scrim fade into header footer
@@ -144,6 +193,111 @@ Rectangle {
                     GradientStop { position: 1.0; color: Qt.alpha(ThemeBackend.mantle, 0.55) }
                 }
             }
+        }
+
+        // Resize handle pill at the bottom edge of the wallpaper cover
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: panel.s(5)
+            width: panel.s(48) + ((bannerResizeMa.containsMouse || card.resizingBanner) ? panel.s(24) : 0)
+            height: panel.s(4) + ((bannerResizeMa.containsMouse || card.resizingBanner) ? panel.s(1) : 0)
+            radius: height / 2
+            color: (bannerResizeMa.containsMouse || card.resizingBanner)
+                ? (panel.isBrutal ? ThemeBackend.brutalInk : ThemeBackend.blue)
+                : Qt.rgba(1, 1, 1, 0.72)
+            z: 10
+            Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+            opacity: panel.editMode ? 1.0 : 0.0
+            Behavior on opacity { NumberAnimation { duration: 140 } }
+        }
+
+        // Drag the image up/down to pan the wallpaper inside the cover (edit mode only)
+        MouseArea {
+            id: bannerPanMa
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: bannerResizeMa.top
+            enabled: panel.editMode
+            hoverEnabled: panel.editMode
+            acceptedButtons: Qt.LeftButton
+            cursorShape: panel.editMode ? (pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor) : Qt.ArrowCursor
+            z: 6
+
+            property real startY: 0
+            property real startPan: 0.5
+
+            onPressed: (mouse) => {
+                let p = mapToItem(card, mouse.x, mouse.y);
+                startY = p.y;
+                startPan = card.effectivePanY;
+                card.dragPanY = startPan;
+                card.panningBanner = true;
+            }
+            onPositionChanged: (mouse) => {
+                if (!pressed || !card.panningBanner) return;
+                let overflow = Math.max(0, bannerImg.height - bannerViewport.height);
+                if (overflow < 0.5) return;
+                let p = mapToItem(card, mouse.x, mouse.y);
+                let dy = p.y - startY;
+                // Image y = -overflow * pan; dragging downward (dy > 0)
+                // reveals more of the top, i.e. decreases pan.
+                card.dragPanY = card.clampPanY(startPan - dy / overflow);
+            }
+            onReleased: {
+                if (!card.panningBanner) return;
+                let finalPan = card.clampPanY(card.dragPanY);
+                card.panningBanner = false;
+                if (Math.abs(finalPan - card.configuredPanY) >= 0.002) {
+                    panel.updateSyspanelSetting("bannerPanY", Math.round(finalPan * 1000) / 1000);
+                }
+            }
+            onCanceled: card.panningBanner = false
+            onDoubleClicked: panel.updateSyspanelSetting("bannerPanY", 0.5)
+            onEnabledChanged: if (!enabled) card.panningBanner = false
+        }
+
+        // Drag the bottom strip to resize the cover height (edit mode only)
+        MouseArea {
+            id: bannerResizeMa
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: panel.s(18)
+            enabled: panel.editMode
+            hoverEnabled: panel.editMode
+            acceptedButtons: Qt.LeftButton
+            cursorShape: panel.editMode ? Qt.SizeVerCursor : Qt.ArrowCursor
+            z: 7
+
+            property real startY: 0
+            property real startHeight: 0
+
+            onPressed: (mouse) => {
+                let p = mapToItem(card, mouse.x, mouse.y);
+                startY = p.y;
+                startHeight = card.bannerHeight;
+                card.dragBannerHeight = startHeight;
+                card.resizingBanner = true;
+            }
+            onPositionChanged: (mouse) => {
+                if (!pressed || !card.resizingBanner) return;
+                let p = mapToItem(card, mouse.x, mouse.y);
+                card.dragBannerHeight = card.clampBannerHeight(startHeight + (p.y - startY));
+            }
+            onReleased: {
+                if (!card.resizingBanner) return;
+                let finalH = card.clampBannerHeight(card.dragBannerHeight);
+                card.resizingBanner = false;
+                if (Math.abs(finalH - card.configuredBannerHeight) >= 1) {
+                    let base = Math.round(finalH / card.bannerScaleFactor());
+                    panel.updateSyspanelSetting("bannerHeight", Math.max(56, Math.min(360, base)));
+                }
+            }
+            onCanceled: card.resizingBanner = false
+            onDoubleClicked: panel.updateSyspanelSetting("bannerHeight", 74)
+            onEnabledChanged: if (!enabled) card.resizingBanner = false
         }
     }
 

@@ -104,7 +104,7 @@ Item {
                 id: trackGlass
                 anchors.fill: parent
                 radius: parent.radius
-                allowed: !root.brutalUi
+                allowed: !root.brutalUi && !ThemeBackend.macosBlur
                 tintColor: root.checked ? root.accentColor : root.baseColor
                 tintAmount: root.checked ? 0.7 : (root.isHoveredOrHighlighted ? 0.4 : 0.3)
                 Behavior on tintAmount { NumberAnimation { duration: 250 } }
@@ -129,7 +129,7 @@ Item {
                     id: handleGlass
                     anchors.fill: parent
                     radius: parent.radius
-                    allowed: !root.brutalUi
+                    allowed: !root.brutalUi && !ThemeBackend.macosBlur
                     tintColor: root.checked ? root.handleColor : root.handleOffColor
                     tintAmount: 0.45
                     shadow: 1

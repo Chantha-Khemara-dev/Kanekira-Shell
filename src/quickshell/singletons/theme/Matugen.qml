@@ -240,11 +240,13 @@ Item {
         matugenProcess.reqType = "image";
         matugenProcess.command = [
             "bash", "-c",
-            "mkdir -p \"$(dirname \"$5\")\" || exit 1; " +
+            "mkdir -p \"$(dirname \"$5\")\" \"$6\" || exit 1; " +
             "tmp=\"$5.tmp.$$\"; " +
             "if nice -n 15 matugen image \"$1\" -c \"$4\" -m \"$2\" -t \"$3\" --source-color-index 0 -j hex > \"$tmp\"; " +
-            "then mv -f \"$tmp\" \"$5\"; else rm -f \"$tmp\"; exit 1; fi",
-            "_", cleanPath, selectedMode, selectedType, root.configPath, root.palettePath
+            "then mv -f \"$tmp\" \"$5\"; " +
+            "if [ -f \"$6/qs_colors.json\" ]; then cp -f \"$6/qs_colors.json\" \"$6/qs_matugen_colors.json.tmp.$$\" && mv -f \"$6/qs_matugen_colors.json.tmp.$$\" \"$6/qs_matugen_colors.json\"; fi; " +
+            "else rm -f \"$tmp\"; exit 1; fi",
+            "_", cleanPath, selectedMode, selectedType, root.configPath, root.palettePath, root.stateDir
         ];
         root.generationStarted();
         matugenProcess.running = true;
@@ -326,9 +328,6 @@ Item {
                 root._lastGeneratedSchemeType = root._currentSchemeType;
                 root._lastGeneratedStaticJson = root._currentStaticJson;
 
-                if (matugenProcess.reqType === "image") {
-                    Quickshell.execDetached(["bash", "-c", "cp -f \"$1/qs_colors.json\" \"$1/qs_matugen_colors.json\" 2>/dev/null || true", "_", root.stateDir]);
-                }
                 AppTheming.apply();
             }
 

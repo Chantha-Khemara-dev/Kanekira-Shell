@@ -322,12 +322,37 @@ Item {
             WheelHandler {
                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                 onWheel: event => {
+                    console.log("[ws-wheel]", event.angleDelta.y, event.pixelDelta.y)
                     strip.wheel += event.angleDelta.y !== 0 ? event.angleDelta.y : event.pixelDelta.y * 4
                     const steps = Math.trunc(strip.wheel / 120)
                     if (steps === 0) return
                     strip.wheel -= steps * 120
                     strip.step(-steps)
                 }
+            }
+            // Drag to scrub: slide the pointer along the strip and the workspace under it becomes active.
+            property var scrubId: null
+            function scrubAt(p: point): void {
+                const local = strip.mapToItem(dots, p.x, p.y)
+                const cx = zones.vertical ? dots.width / 2 : Math.max(0, Math.min(dots.width - 1, local.x))
+                const cy = zones.vertical ? Math.max(0, Math.min(dots.height - 1, local.y)) : dots.height / 2
+                const item = dots.childAt(cx, cy)
+                if (!item || item.modelData === undefined) return
+                const ws = item.modelData
+                if (ws.id === strip.scrubId) return
+                strip.scrubId = ws.id
+                if (!ws.active) NiriService.switchToWorkspaceById(ws.id)
+            }
+            DragHandler {
+                id: scrub
+                target: null
+                xAxis.enabled: !zones.vertical
+                yAxis.enabled: zones.vertical
+                dragThreshold: 2
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
+                cursorShape: active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+                onActiveChanged: { console.log("[ws-drag] active", active); strip.scrubId = null }
+                onCentroidChanged: if (active) strip.scrubAt(centroid.position)
             }
             Grid {
                 id: dots

@@ -186,9 +186,9 @@ GuideTab {
     readonly property bool isGifPreview: /\.gif$/i.test(activePreviewPath)
 
     readonly property string serpBaseDir: (typeof Caching !== "undefined" && Caching.serpantinumDir) ? Caching.serpantinumDir : ""
-    readonly property string shellRel1: Quickshell.shellPath("../scripts/bin/sync-wallpaper.py")
-    readonly property string shellRel2: Quickshell.shellPath("../../scripts/bin/sync-wallpaper.py")
-    readonly property string shellRel3: Quickshell.shellPath("../../../scripts/bin/sync-wallpaper.py")
+    readonly property string shellRel1: Quickshell.shellPath("../scripts/bin/sync-wallpaper")
+    readonly property string shellRel2: Quickshell.shellPath("../../scripts/bin/sync-wallpaper")
+    readonly property string shellRel3: Quickshell.shellPath("../../../scripts/bin/sync-wallpaper")
     readonly property string helperRel1: Quickshell.shellPath("../scripts/bin/sddm-apply-theme.sh")
     readonly property string helperRel2: Quickshell.shellPath("../../scripts/bin/sddm-apply-theme.sh")
     readonly property string helperRel3: Quickshell.shellPath("../../../scripts/bin/sddm-apply-theme.sh")
@@ -203,7 +203,8 @@ GuideTab {
         "candidates = [p for p in sys.argv[1:] if p]\n" +
         "for p in candidates:\n" +
         "    if os.path.isfile(p):\n" +
-        "        r = subprocess.run([sys.executable, p, '--sddm-info'], capture_output=True, text=True)\n" +
+        "        cmd = [p, '--sddm-info'] if not p.endswith('.py') else [sys.executable, p, '--sddm-info']\n" +
+        "        r = subprocess.run(cmd, capture_output=True, text=True)\n" +
         "        if r.returncode == 0 and r.stdout.strip().startswith('{'):\n" +
         "            data = json.loads(r.stdout.strip())\n" +
         "            th = data.get('themes') or []\n" +
@@ -347,16 +348,16 @@ GuideTab {
         styleProc.targetStyle = style;
         styleProc.command = [
             "sh", "-c",
-            "t=\"$1\"; s=\"$2\"; shift 2; for p in \"$@\"; do [ -f \"$p\" ] && exec python3 \"$p\" --sddm-style \"$t\" \"$s\"; done; exit 1",
+            "t=\"$1\"; s=\"$2\"; shift 2; for p in \"$@\"; do [ -x \"$p\" ] && exec \"$p\" --sddm-style \"$t\" \"$s\"; done; exit 1",
             "sh", t, style,
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper.py") : "",
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper") : "",
             sddmTabRoot.shellRel1,
             sddmTabRoot.shellRel2,
             sddmTabRoot.shellRel3,
-            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py",
-            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper.py",
-            "/usr/local/bin/sync-wallpaper.py"
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper",
+            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper",
+            "/usr/local/bin/sync-wallpaper"
         ];
         styleProc.running = true;
         sddmTabRoot.statusIsError = false;
@@ -367,16 +368,16 @@ GuideTab {
         if (applySddmProc.running) return;
         applySddmProc.command = [
             "sh", "-c",
-            "for p in \"$@\"; do [ -f \"$p\" ] && exec python3 \"$p\" --apply-sddm; done; exit 1",
+            "for p in \"$@\"; do [ -x \"$p\" ] && exec \"$p\" --apply-sddm; done; exit 1",
             "sh",
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper.py") : "",
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper") : "",
             sddmTabRoot.shellRel1,
             sddmTabRoot.shellRel2,
             sddmTabRoot.shellRel3,
-            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py",
-            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper.py",
-            "/usr/local/bin/sync-wallpaper.py"
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper",
+            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper",
+            "/usr/local/bin/sync-wallpaper"
         ];
         applySddmProc.running = true;
     }
@@ -425,15 +426,15 @@ GuideTab {
         id: infoProc
         command: [
             "python3", "-c", sddmTabRoot.pyResolverScript,
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper.py") : "",
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper.py") : "",
-            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../../scripts/bin/sync-wallpaper.py") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/scripts/bin/sync-wallpaper") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../scripts/bin/sync-wallpaper") : "",
+            sddmTabRoot.serpBaseDir ? (sddmTabRoot.serpBaseDir + "/../../scripts/bin/sync-wallpaper") : "",
             sddmTabRoot.shellRel1,
             sddmTabRoot.shellRel2,
             sddmTabRoot.shellRel3,
-            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py",
-            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper.py",
-            "/usr/local/bin/sync-wallpaper.py"
+            Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper",
+            Quickshell.env("HOME") + "/.local/bin/sync-wallpaper",
+            "/usr/local/bin/sync-wallpaper"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -468,7 +469,7 @@ GuideTab {
                 } catch (e) {
                     if (!sddmTabRoot.statusText) {
                         sddmTabRoot.statusIsError = true;
-                        sddmTabRoot.statusText = "Could not read SDDM info (sync-wallpaper.py not found?)";
+                        sddmTabRoot.statusText = "Could not read SDDM info (sync-wallpaper not found?)";
                     }
                 }
             }

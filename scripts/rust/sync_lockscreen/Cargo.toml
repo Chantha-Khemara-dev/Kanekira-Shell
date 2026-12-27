@@ -1,0 +1,15 @@
+[package]
+name = "sync_lockscreen"
+version = "1.0.0"
+edition = "2021"
+description = "Serpantinum lockscreen wallpaper sync (Rust core; replaces sync-lockscreen-wallpaper.py)"
+
+[[bin]]
+name = "sync-lockscreen-wallpaper"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[profile.release]
+opt-level = 3

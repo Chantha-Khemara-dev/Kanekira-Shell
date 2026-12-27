@@ -136,6 +136,30 @@ ContentPage {
             }
 
             SettingsSwitch {
+                buttonIcon: "flip_to_front"
+                text: Translation.tr("3D reflection")
+                checked: Config.options?.material?.dock?.reflection ?? false
+                onCheckedChanged: Config.setNestedValue("material.dock.reflection", checked)
+                StyledToolTip {
+                    text: Translation.tr("Mirror a fading reflection under each dock icon, as if the icons stand on a glossy shelf")
+                }
+            }
+
+            ConfigSpinBox {
+                icon: "opacity"
+                text: Translation.tr("Reflection opacity (%)")
+                value: Config.options?.material?.dock?.reflectionOpacity ?? 35
+                from: 5
+                to: 100
+                stepSize: 5
+                enabled: Config.options?.material?.dock?.reflection ?? false
+                onValueModified: Config.setNestedValue("material.dock.reflectionOpacity", value)
+                StyledToolTip {
+                    text: Translation.tr("How strong the mirrored reflection under the icons appears")
+                }
+            }
+
+            SettingsSwitch {
                 buttonIcon: "splitscreen"
                 text: Translation.tr("Separate pinned from running")
                 checked: Config.options?.material?.dock?.separatePinnedFromRunning ?? true

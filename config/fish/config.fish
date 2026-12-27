@@ -19,7 +19,6 @@ if status is-interactive
     if command -v eza &>/dev/null
         alias ls 'eza --icons=auto'
     end
-    alias q 'inir run'
 
     # Serpantinum (Quickshell) — edit / reload shortcuts
     set -gx SERP_DIR ~/.config/quickshell/serpantinum

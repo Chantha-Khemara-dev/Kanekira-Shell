@@ -112,8 +112,8 @@ Item {
 
     Process {
         id: avatarSyncProc
-        command: ["python3", (Quickshell.env("HOME") || "")
-            + "/.config/quickshell/serpantinum/scripts/sync-avatar.py"]
+        command: [(Quickshell.env("HOME") || "")
+            + "/.config/quickshell/serpantinum/scripts/winlist", "avatar"]
     }
 
     FileView {

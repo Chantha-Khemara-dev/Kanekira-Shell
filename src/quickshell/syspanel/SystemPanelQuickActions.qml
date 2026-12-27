@@ -39,6 +39,48 @@ Item {
     property int selectedEditIndex: -1
     property int dragSourceIndex: -1
     property int dragTargetIndex: -1
+    property var gridCards: []
+
+    function registerGridCard(cardItem) {
+        let arr = gridCards.slice();
+        if (arr.indexOf(cardItem) === -1) arr.push(cardItem);
+        gridCards = arr;
+    }
+
+    function unregisterGridCard(cardItem) {
+        let idx = gridCards.indexOf(cardItem);
+        if (idx === -1) return;
+        let arr = gridCards.slice();
+        arr.splice(idx, 1);
+        gridCards = arr;
+    }
+
+    // Find the nearest toggle slot across *both* grids so dragging works
+    // seamlessly between the primary box and the extra box.
+    function findDropTarget(controllerPt) {
+        let bestIdx = -1;
+        let bestDist = Infinity;
+        let margin = panel.s(18);
+        for (let i = 0; i < gridCards.length; i++) {
+            let c = gridCards[i];
+            if (!c || !c.visible) continue;
+            let p = c.mapFromItem(view, controllerPt.x, controllerPt.y);
+            if (p.x < -margin || p.y < -margin || p.x > c.width + margin || p.y > c.height + margin) continue;
+            let idx = c.dropIndexAt(p.x, p.y);
+            if (idx < 0) continue;
+            if (p.x >= 0 && p.y >= 0 && p.x <= c.width && p.y <= c.height) {
+                return idx; // pointer is inside this card — prefer it
+            }
+            let cx = c.width / 2;
+            let cy = c.height / 2;
+            let d = (p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy);
+            if (d < bestDist) {
+                bestDist = d;
+                bestIdx = idx;
+            }
+        }
+        return bestIdx;
+    }
 
     readonly property var activeDisplayList: {
         let dummy = layoutRevision;
@@ -124,6 +166,7 @@ Item {
         next[idxA] = next[idxB];
         next[idxB] = tmp;
         toggleLayout = next;
+        selectedEditIndex = -1;
         layoutRevision++;
         saveToggleLayout();
     }
@@ -134,6 +177,7 @@ Item {
         let item = next.splice(fromIdx, 1)[0];
         next.splice(toIdx, 0, item);
         toggleLayout = next;
+        selectedEditIndex = -1;
         layoutRevision++;
         saveToggleLayout();
     }

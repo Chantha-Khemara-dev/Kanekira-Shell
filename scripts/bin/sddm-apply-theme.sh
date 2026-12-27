@@ -85,10 +85,10 @@ printf '[Theme]\nCurrent=%s\n' "$theme" > /etc/sddm.conf.d/99-serpantinum-sddm.c
 # (as the calling user, so file ownership stays correct).
 sync_py=""
 for cand in \
-    "$repo/scripts/bin/sync-wallpaper.py" \
-    "${user_home:+$user_home/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper.py}" \
-    "${user_home:+$user_home/.local/bin/sync-wallpaper.py}" \
-    "/usr/local/bin/sync-wallpaper.py"; do
+    "$repo/scripts/bin/sync-wallpaper" \
+    "${user_home:+$user_home/.config/quickshell/serpantinum/scripts/bin/sync-wallpaper}" \
+    "${user_home:+$user_home/.local/bin/sync-wallpaper}" \
+    "/usr/local/bin/sync-wallpaper"; do
     if [[ -n "$cand" && -f "$cand" ]]; then
         sync_py="$cand"
         break
@@ -97,10 +97,10 @@ done
 if [[ -n "$sync_py" && -n "$call_user" && -n "$user_home" ]]; then
     if command -v runuser >/dev/null 2>&1; then
         runuser -u "$call_user" -- env HOME="$user_home" \
-            python3 "$sync_py" --apply-sddm --theme "$theme" >/dev/null 2>&1 || true
+            "$sync_py" --apply-sddm --theme "$theme" >/dev/null 2>&1 || true
     elif command -v sudo >/dev/null 2>&1; then
         sudo -u "$call_user" env HOME="$user_home" \
-            python3 "$sync_py" --apply-sddm --theme "$theme" >/dev/null 2>&1 || true
+            "$sync_py" --apply-sddm --theme "$theme" >/dev/null 2>&1 || true
     fi
 fi
 exit 0

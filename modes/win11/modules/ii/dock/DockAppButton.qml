@@ -741,6 +741,59 @@ DockButton {
                 }
             }
 
+            // 3D taskbar look: a mirrored, fading copy of the icon below it, as if
+            // the icons stand on a glossy shelf. Horizontal docks only — a vertical
+            // dock has no shelf edge to reflect off.
+            Loader {
+                id: reflectionLoader
+                readonly property bool reflectionOn: (Config.options?.material?.dock?.reflection ?? false)
+                    && !root.vertical && !root.isSeparator
+                active: reflectionOn
+                anchors {
+                    left: iconImageLoader.left
+                    right: iconImageLoader.right
+                    top: iconImageLoader.bottom
+                    topMargin: 1
+                }
+                // The dock window surface clips anything past its edge, so cap the
+                // reflection at the gap between the icon bottom and the dock edge.
+                readonly property real dockHeight: Config.options?.material?.dock?.height ?? 60
+                height: reflectionOn
+                    ? Math.max(0, Math.min(iconImageLoader.height * 0.45, (dockHeight - iconImageLoader.height) / 2 - 1))
+                    : 0
+                opacity: (Config.options?.material?.dock?.reflectionOpacity ?? 35) / 100
+                sourceComponent: Item {
+                    IconImage {
+                        id: reflectionIcon
+                        visible: false // painted through the fade mask below
+                        anchors.fill: parent
+                        implicitSize: root.iconSize
+                        // dockIcon lives in a sibling inline component, so reach the
+                        // live icon through the loader's item instead of its id.
+                        source: iconImageLoader.item?.source ?? ""
+                        transform: Scale {
+                            yScale: -1
+                            origin.y: reflectionIcon.height / 2
+                        }
+                    }
+                    OpacityMask {
+                        anchors.fill: parent
+                        source: reflectionIcon
+                        maskSource: Rectangle {
+                            width: reflectionLoader.width
+                            height: reflectionLoader.height
+                            // Full alpha at the icon edge down to nothing: the
+                            // loader's opacity (reflectionOpacity) is the only
+                            // strength control, so the mask must not cap it.
+                            gradient: Gradient {
+                                GradientStop { position: 0; color: "#ffffffff" }
+                                GradientStop { position: 1; color: "#00ffffff" }
+                            }
+                        }
+                    }
+                }
+            }
+
               // Unread notification badge, anchored to the icon's top-right corner
               Loader {
                   active: root.notificationCount > 0

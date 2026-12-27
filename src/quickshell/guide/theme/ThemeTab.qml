@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import "../../"
 
 ThemeTabState {
     id: themeTabRoot
@@ -77,11 +78,11 @@ ThemeTabState {
                     radius: themeTabRoot.brutalUi ? Math.round(rootObj.s(8)) : ThemeBackend.borderRadius
                     color: themeTabRoot.brutalUi
                         ? themeTabRoot.brutalCream
-                        : Qt.alpha(ThemeBackend.surface0, 0.55)
+                        : (ThemeBackend.macosBlur ? ThemeBackend.macosChipColor : Qt.alpha(ThemeBackend.surface0, 0.55))
                     border.width: themeTabRoot.brutalUi ? themeTabRoot.brutalBorder : 1
                     border.color: themeTabRoot.brutalUi
                         ? themeTabRoot.brutalInk
-                        : Qt.alpha(ThemeBackend.surface2, 0.35)
+                        : (ThemeBackend.macosBlur ? ThemeBackend.macosChipBorderColor : Qt.alpha(ThemeBackend.surface2, 0.35))
 
                     RowLayout {
                         anchors.fill: parent

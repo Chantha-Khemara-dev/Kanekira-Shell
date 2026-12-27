@@ -745,6 +745,13 @@ ShellRoot {
         function current(): int { return GlobalStates.settingsOverlayCurrentPage }
     }
 
+    IpcHandler {
+        target: "config"
+        function reload(): void {
+            Config.reloadFromDisk()
+        }
+    }
+
     // The Settings in use may keep a host in the shell (its plugin.json part `settingsHost`): page names, overlay.
     FamilyPartLoader { family: Plugins.settingsFamily; part: "settingsHost"; when: Config.ready }
 

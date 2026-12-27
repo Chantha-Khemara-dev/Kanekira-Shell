@@ -160,6 +160,20 @@ Icon=preferences-desktop-wallpaper
 Terminal=false
 Categories=System;Settings;
 DESKEOF
+    cat > "$apps_dir/hypr-win11-settings.desktop" <<DESKEOF
+[Desktop Entry]
+Name=Settings
+GenericName=Shell Settings
+Comment=Settings for Serpantinum & Windows 11 UI
+Exec=$HOME/.local/bin/hypr-ui-cmd.sh settings
+Icon=preferences-system
+Terminal=false
+Type=Application
+Categories=Settings;System;
+Keywords=settings;preferences;win11;serpantinum;theme;bar;wallpaper;
+NoDisplay=false
+StartupWMClass=hypr-win11-settings
+DESKEOF
 
     # 9. Pre-generate 360px JPEG thumbnails for video wallpapers (prevents freeze in Wallpapers grid)
     local wp_dir="$HOME/Pictures/Wallpapers"

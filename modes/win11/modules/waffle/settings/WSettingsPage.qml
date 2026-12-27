@@ -31,10 +31,10 @@ Flickable {
     
     ColumnLayout {
         id: contentColumn
-        // Windows' Settings keeps a page to 1000 px, left-aligned under its title
+        // Full-width content column spanning available page width cleanly
         x: root.sidePadding
         y: root.showHeader ? 24 : 0
-        width: Math.min(root.width - root.sidePadding * 2, Looks.dp(1000))
+        width: Math.max(0, root.width - root.sidePadding * 2)
         spacing: Looks.settings.cardSpacing
 
         opacity: 0

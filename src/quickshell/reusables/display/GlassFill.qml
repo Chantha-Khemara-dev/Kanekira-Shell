@@ -140,20 +140,20 @@ Item {
                 GradientStop {
                     position: 0.0
                     color: root.macosOn
-                        ? Qt.rgba(1, 1, 1, Math.min(0.45, ThemeBackend.macosTopSheenColor.a * 0.65 + root.energy * 0.10))
+                        ? Qt.rgba(1, 1, 1, Math.min(ThemeBackend.isLight ? 0.34 : 0.22, ThemeBackend.macosTopSheenColor.a * 0.55 + root.energy * 0.08))
                         : Qt.rgba(1, 1, 1, Math.min(0.32, 0.13 + root.rim * 0.10 + root.energy * 0.10))
                 }
                 GradientStop {
                     position: 0.38
                     color: root.macosOn
-                        ? Qt.rgba(1, 1, 1, Math.min(0.18, ThemeBackend.macosMidSheenColor.a * 0.6 + root.energy * 0.04))
+                        ? Qt.rgba(1, 1, 1, Math.min(ThemeBackend.isLight ? 0.14 : 0.10, ThemeBackend.macosMidSheenColor.a * 0.5 + root.energy * 0.04))
                         : Qt.rgba(1, 1, 1, Math.min(0.12, 0.03 + root.energy * 0.04))
                 }
-                GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, root.macosOn ? 0.01 : 0.03) }
+                GradientStop { position: 0.85; color: Qt.rgba(15/255, 20/255, 35/255, root.macosOn ? (ThemeBackend.isLight ? 0.03 : 0.02) : 0.03) }
                 GradientStop {
                     position: 1.0
                     color: root.macosOn
-                        ? Qt.rgba(1, 1, 1, Math.min(0.20, ThemeBackend.macosBottomSheenColor.a * 0.7))
+                        ? Qt.rgba(1, 1, 1, Math.min(ThemeBackend.isLight ? 0.14 : 0.12, ThemeBackend.macosBottomSheenColor.a * 0.6))
                         : Qt.rgba(1, 1, 1, Math.min(0.16, 0.06 + root.rim * 0.06))
                 }
             }

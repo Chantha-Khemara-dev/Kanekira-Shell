@@ -122,6 +122,19 @@ Item {
     property string clickSound: "reusables/iconbutton/click.wav"
     property int acceptedButtons: Qt.LeftButton
 
+    // Opt-in misclick guard: when > 0, a press->release travel beyond
+    // this many px counts as a drag slip, not a click, and is swallowed.
+    // Keyboard activation (no recorded press) always passes.
+    // Default 0 = plain MouseArea click behavior.
+    property real clickSlop: 0
+    property real _clickPressX: 0
+    property real _clickPressY: 0
+    property bool _clickPressSeen: false
+    function _clickSlopExceeded(mouse) {
+        if (root.clickSlop <= 0 || !root._clickPressSeen) return false;
+        return Math.hypot(mouse.x - root._clickPressX, mouse.y - root._clickPressY) > root.clickSlop;
+    }
+
     signal clicked()
     signal rightClicked()
     signal triggered()
@@ -220,8 +233,16 @@ Item {
             acceptedButtons: root.acceptedButtons
             cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
+            onPressed: (mouse) => {
+                root._clickPressSeen = true;
+                root._clickPressX = mouse.x;
+                root._clickPressY = mouse.y;
+            }
+
             onClicked: (mouse) => {
                 if (!root.enabled) return;
+                if (root._clickSlopExceeded(mouse)) { root._clickPressSeen = false; return; }
+                root._clickPressSeen = false;
                 if (mouse.button === Qt.RightButton) {
                     root.rightClicked();
                     return;

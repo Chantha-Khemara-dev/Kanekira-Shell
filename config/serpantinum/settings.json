@@ -365,7 +365,7 @@
     "mediaShowIcon": true,
     "mediaShowControls": true,
     "mediaWidth": 133,
-    "engine": "serpantinum",
+    "engine": "iris",
     "waybarTheme": "default",
     "autoWorkspaceCount": true,
     "btShowIcon": true,
@@ -378,7 +378,8 @@
     "weatherStyle": "christmas",
     "kbStyle": "christmas",
     "wifiStyle": "christmas",
-    "volStyle": "christmas"
+    "volStyle": "christmas",
+    "enabled": true
   },
   "wallpaperTransition": {
     "mode": "random",
@@ -641,7 +642,12 @@
     "curve": 0,
     "glitch": 0,
     "paper": false,
-    "mirror": "off"
+    "mirror": "off",
+    "motion": true,
+    "intro": "type",
+    "speed": 50,
+    "sway": false,
+    "pulse": true
   },
   "uiStyle": {
     "style": "glass",

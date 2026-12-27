@@ -62,7 +62,7 @@ StyledFlickable {
                     horizontalAlignment: Text.AlignHCenter
                     text: InnerTube.available
                         ? I18n.t("Tap to load home")
-                        : I18n.t("YT Music runtime unavailable. Run inir doctor, then tap to retry.")
+                        : I18n.t("YT Music runtime unavailable. Tap to retry.")
                     color: Appearance.colMetadataText
                 }
             }

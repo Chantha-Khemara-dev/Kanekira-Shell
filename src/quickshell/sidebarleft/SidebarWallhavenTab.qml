@@ -33,7 +33,7 @@ Item {
         || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallhaven"
     readonly property string whThumbDir: whCacheDir + "/thumbs"
     readonly property string whScript: (Quickshell.env("QS_WALLHAVEN_SCRIPT")
-        || (Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/wallhaven_fetch.py"))
+        || (Quickshell.env("HOME") + "/.config/quickshell/serpantinum/scripts/wallhaven_fetch"))
 
     // Insert results a few at a time: appending ~32 rows in one go makes the
     // grid build every delegate in the same frame, which is the real stutter.
@@ -494,7 +494,7 @@ Item {
         // in the QML engine (that allocation could crash Qt's JS garbage
         // collector while the tab was opening).
         whProc.command = [
-            "python3", root.whScript,
+            root.whScript,
             "--provider", provider,
             "--page", String(currentPage),
             "--query", query,

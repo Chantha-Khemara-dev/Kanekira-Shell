@@ -27,6 +27,9 @@ layout(std140, binding = 0) uniform buf {
     vec4 k1;
     vec4 o0;
     vec4 o1;
+    vec4 rimColor;
+    vec4 topSheen;
+    vec4 bottomSheen;
 };
 
 float sdShape(vec2 p, vec4 s, vec4 radii) {
@@ -92,5 +95,23 @@ void main() {
     }
 
     float c = max(clamp(0.5 - mine * dpr, 0.0, 1.0) - clamp(0.5 - up * dpr, 0.0, 1.0), 0.0);
-    fragColor = color * (c * qt_Opacity);
+    // Optional macOS specular rim & vertical sheen (zero cost when alphas are 0).
+    // Because `mine` is the smooth-min SDF of the entire union (including screen-edge
+    // concave fillets), the 1px rim flows smoothly along convex AND concave curves
+    // and naturally disappears along attached screen/bar edges where mine << 0.
+    vec4 outCol = color;
+    if (topSheen.a > 0.001 || bottomSheen.a > 0.001) {
+        float v = clamp(qt_TexCoord0.y, 0.0, 1.0);
+        float topW = pow(max(0.0, 1.0 - v * 2.8), 1.6);
+        float botW = pow(max(0.0, (v - 0.65) / 0.35), 1.5);
+        vec4 sheen = topSheen * topW + bottomSheen * botW;
+        outCol = sheen + outCol * (1.0 - sheen.a);
+    }
+    if (rimColor.a > 0.001) {
+        float rimDist = abs(mine + 0.5 / max(dpr, 1.0)) * dpr;
+        float rimMask = clamp(1.0 - rimDist, 0.0, 1.0);
+        vec4 rim = rimColor * rimMask;
+        outCol = rim + outCol * (1.0 - rim.a);
+    }
+    fragColor = outCol * (c * qt_Opacity);
 }

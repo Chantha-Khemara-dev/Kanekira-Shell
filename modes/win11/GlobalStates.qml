@@ -14,6 +14,8 @@ Singleton {
     property bool shellEntryReady: false
     // Deferred panel loading gate — non-critical panels wait for this before activating
     property bool deferredPanelsReady: false
+    // Standalone Pill OSD bridge signal (brightness, kb, capslock, numlock, airplane, volume, mic)
+    signal pillOsdTrigger(string kind, string value)
     // Startup lifecycle — singleton preserves one-shot state across hot reloads.
     property bool bootGreetingOpen: false
     property bool bootGreetingDone: false
@@ -152,11 +154,23 @@ Singleton {
         if (key.length > 0) Config.setNestedValue(key, on)
     }
 
+    function _serpShellPath(): string {
+        const parts = String(Quickshell.shellPath("../../src/quickshell/Shell.qml") || "").replace(/^file:\/\//, "").split("/");
+        const out = [];
+        for (let i = 0; i < parts.length; i++) {
+            const seg = parts[i];
+            if (!seg || seg === ".") continue;
+            if (seg === "..") { if (out.length > 0) out.pop(); }
+            else out.push(seg);
+        }
+        return "/" + out.join("/");
+    }
+
     function _openSettings(index: int, key: string, section): void {
         if (Quickshell.env("SERP_IRIS_STANDALONE") === "1") {
-            const tabMap = ({ bar: "ricelin", themes: "theme", theme: "theme", appearance: "theme", modules: "bar_modules", orbit: "orbit", dock: "dock", launcher: "launcher", notifications: "notifications" })
+            const tabMap = ({ quick: "home", themes: "theme", theme: "theme", appearance: "theme", wallpaper: "theme_wallpapers", bar: "ricelin", compositor: "hyprland", "workspace-strip": "orbit", shortcuts: "shortcuts", system: "general", ricelin: "ricelin", modules: "bar_modules", orbit: "orbit", dock: "dock", launcher: "launcher", notifications: "notifications" })
             const targetTab = tabMap[key] || "ricelin"
-            Quickshell.execDetached(["quickshell", "-p", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src/quickshell/Shell.qml", "ipc", "call", "main", "embeddedSettings", "open", targetTab])
+            Quickshell.execDetached(["quickshell", "-p", root._serpShellPath(), "ipc", "call", "main", "embeddedSettings", "open", targetTab])
             return
         }
         const requestedSection = String(section ?? "")
@@ -179,7 +193,7 @@ Singleton {
 
     function openSettings(): void {
         if (Quickshell.env("SERP_IRIS_STANDALONE") === "1") {
-            Quickshell.execDetached(["quickshell", "-p", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/src/quickshell/Shell.qml", "ipc", "call", "main", "embeddedSettings", "open", "ricelin"])
+            Quickshell.execDetached(["quickshell", "-p", root._serpShellPath(), "ipc", "call", "main", "embeddedSettings", "open", "ricelin"])
             return
         }
         if (root._settingsInShell()) {

@@ -434,11 +434,11 @@ MusicEqualizerState {
                         ? ThemeBackend.base
                         : (popupRoot.musicPopupStyle === "minimal"
                             ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                            : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity))))
+                            : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
             radius: popupRoot.musicPopupStyle === "minimal" ? popupRoot.s(8) : ThemeBackend.borderRadius
             border.width: popupRoot.useBrutalShell
                 ? ThemeBackend.brutalBorderWidth
-                : (popupRoot.musicPopupStyle === "glass" || popupRoot.musicPopupStyle === "minimal" ? 1 : 0)
+                : ((popupRoot.musicPopupStyle === "glass" || popupRoot.musicPopupStyle === "minimal") && !ThemeBackend.macosBlur ? 1 : 0)
             border.color: popupRoot.useBrutalShell
                 ? ThemeBackend.brutalInk
                 : (popupRoot.musicPopupStyle === "glass"

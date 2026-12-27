@@ -181,10 +181,10 @@ Item {
                         ? ThemeBackend.base
                         : (window.brightnessPopupStyle === "minimal"
                             ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                            : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
+                            : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
             border.width: window.useBrutalShell
                 ? ThemeBackend.brutalBorderWidth
-                : (window.brightnessPopupStyle === "glass" || window.brightnessPopupStyle === "minimal" ? 1 : 0)
+                : ((window.brightnessPopupStyle === "glass" || window.brightnessPopupStyle === "minimal") && !ThemeBackend.macosBlur ? 1 : 0)
             border.color: window.useBrutalShell
                 ? ThemeBackend.brutalInk
                 : (window.brightnessPopupStyle === "glass"

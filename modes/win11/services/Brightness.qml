@@ -20,7 +20,9 @@ import "brightnessPolicy.js" as BrightnessPolicy
 Singleton {
     id: root
     signal brightnessChanged()
+    signal externalBrightnessChanged(real level)
     property real lastUserChange: 0
+    property int _lastExtBriPct: -1
 
     property var ddcMonitors: []
     property list<BrightnessMonitor> monitors: []
@@ -372,6 +374,51 @@ Singleton {
 
     Process {
         id: setProc
+    }
+
+    // Watch external hardware brightness changes (laptop Fn keys, serpantinum brightness, brightnessctl)
+    // so both the Pill OSD and Brightness sliders stay live-synced without fighting writes.
+    Process {
+        id: externalBriWatcher
+        running: true
+        command: ["serpantinum-core", "watch", "brightness"]
+        stdout: SplitParser {
+            onRead: data => {
+                let state;
+                try {
+                    state = JSON.parse(data);
+                } catch (e) {
+                    return;
+                }
+                const pct = Number(state?.percent);
+                if (!Number.isFinite(pct) || pct < 0 || pct > 100)
+                    return;
+                const frac = Math.max(0, Math.min(1, pct / 100));
+                const first = root._lastExtBriPct < 0;
+                if (!first && pct === root._lastExtBriPct)
+                    return;
+                root._lastExtBriPct = pct;
+                // Sync internal (non-DDC) monitor state silently without looping writes back to hardware
+                for (let i = 0; i < root.monitors.length; i++) {
+                    const m = root.monitors[i];
+                    if (!m || m.isDdc || m.writePending || m.writeProc.running)
+                        continue;
+                    const raw = BrightnessPolicy.rawLevel(frac, m.rawMaxBrightness, false);
+                    if (raw >= 0) {
+                        m._writtenRaw = raw;
+                        m._wantedRaw = raw;
+                    }
+                    const wasReady = m.ready;
+                    m.ready = false;
+                    m.brightness = frac;
+                    m.ready = wasReady;
+                }
+                if (!first) {
+                    root.brightnessChanged();
+                    root.externalBrightnessChanged(frac);
+                }
+            }
+        }
     }
 
     component BrightnessMonitor: QtObject {

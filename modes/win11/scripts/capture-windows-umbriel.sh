@@ -4,7 +4,7 @@
 # never touches the clipboard. A failed capture leaves the previous preview in place.
 set -uo pipefail
 
-preview_dir="$HOME/.cache/inir/window-previews"
+preview_dir="$HOME/.cache/serpantinum/window-previews"
 mkdir -p "$preview_dir"
 command -v grim >/dev/null 2>&1 || { echo "[capture-windows] missing binary: grim" >&2; exit 127; }
 rm -f "$preview_dir"/.window-*.part.png 2>/dev/null || true

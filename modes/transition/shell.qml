@@ -16,25 +16,19 @@ ShellRoot {
     readonly property string bgImagePath: Quickshell.env("HYPR_TRANSITION_BG") || ""
     readonly property bool isWin11: targetMode === "win11"
     readonly property bool isCaelestia: targetMode === "caelestia"
-    readonly property bool isInir: targetMode === "inir"
-    readonly property bool isIris: targetMode === "iris"
 
     readonly property color snapBg0: "#2a3040"
-    readonly property color snapAccent: isWin11 ? "#60cdff" : isCaelestia ? "#b4befe" : isInir ? "#a6e3a1" : isIris ? "#89dceb" : "#cba6f7"
+    readonly property color snapAccent: isWin11 ? "#60cdff" : isCaelestia ? "#b4befe" : "#cba6f7"
 
     readonly property string iconSource: isWin11
         ? Quickshell.shellPath("../win11/modules/waffle/assets/icons/fluent/start-here.svg")
         : (isCaelestia
             ? Quickshell.shellPath("../mode-switcher/assets/caelestia-logo.svg")
-            : (isInir
-                ? Quickshell.shellPath("../mode-switcher/assets/inir-logo.svg")
-                : (isIris
-                    ? Quickshell.shellPath("../mode-switcher/assets/iris-logo.svg")
-                    : Quickshell.shellPath("../../src/assets/logo.svg"))))
-    readonly property string modeTitle: isWin11 ? "Windows 11" : isCaelestia ? "Caelestia" : isInir ? "iNiR" : isIris ? "iRiS" : "Serpantinum"
+            : Quickshell.shellPath("../../src/assets/logo.svg"))
+    readonly property string modeTitle: isWin11 ? "Windows 11" : isCaelestia ? "Caelestia" : "Serpantinum"
 
     // The Serpantinum logo has more padding inside its SVG, so it gets a bigger box
-    readonly property int iconSize: isWin11 ? 88 : (isCaelestia ? 92 : (isInir || isIris ? 92 : 108))
+    readonly property int iconSize: isWin11 ? 88 : (isCaelestia ? 92 : 108)
 
     // ── Animated state ──
     // The curtain starts as an exact copy of the screen (the grim snapshot), so it

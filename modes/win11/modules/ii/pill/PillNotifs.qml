@@ -24,11 +24,61 @@ Singleton {
     property var expandedApps: ({})
     property var expireAt: ({})
 
-    readonly property var tracked: Notifications.list ?? []
+    /**
+     * When running inside standalone Pill Bar mode (SERP_IRIS_STANDALONE=1),
+     * Serpantinum's NotificationManager owns org.freedesktop.Notifications on D-Bus
+     * and forwards notifications here via serpPill IPC pushNotif.
+     */
+    readonly property bool standaloneBridge: Quickshell.env("SERP_IRIS_STANDALONE") === "1"
+    property var externalTracked: []
+    property var externalPopups: []
+
+    readonly property var tracked: standaloneBridge ? externalTracked : (Notifications.list ?? [])
     readonly property int count: tracked.length
 
     /** Popup-worthy notifications, newest last, capped like the upstream toast stack. */
-    readonly property var popups: (Notifications.popupList ?? []).slice(-3)
+    readonly property var popups: standaloneBridge ? externalPopups.slice(-3) : (Notifications.popupList ?? []).slice(-3)
+
+    function _normalizeUrgency(u) {
+        if (u === 2 || String(u).toLowerCase() === "critical")
+            return "Critical";
+        if (u === 0 || String(u).toLowerCase() === "low")
+            return "Low";
+        return "Normal";
+    }
+
+    function pushExternal(data) {
+        if (!data || typeof data !== "object")
+            return;
+        const id = Number(data.notificationId ?? data.uid ?? Date.now());
+        const urg = root._normalizeUrgency(data.urgency);
+        const now = Number(data.time ?? data.timestamp ?? Date.now());
+        const entry = {
+            notificationId: id,
+            appName: String(data.appName || "System"),
+            summary: String(data.summary || ""),
+            body: String(data.body || ""),
+            appIcon: String(data.appIcon || ""),
+            image: String(data.image || ""),
+            urgency: urg,
+            time: now,
+            actions: []
+        };
+
+        const exp = Object.assign({}, root.expireAt);
+        exp[id] = Date.now() + (urg === "Critical" ? 10000 : 6000);
+        root.expireAt = exp;
+
+        const nextTracked = root.externalTracked.filter(x => x.notificationId !== id);
+        nextTracked.push(entry);
+        root.externalTracked = nextTracked.length > 50 ? nextTracked.slice(nextTracked.length - 50) : nextTracked;
+
+        if (!(Config.options?.notifications?.silent ?? false)) {
+            const nextPopups = root.externalPopups.filter(x => x.notificationId !== id);
+            nextPopups.push(entry);
+            root.externalPopups = nextPopups.length > 10 ? nextPopups.slice(nextPopups.length - 10) : nextPopups;
+        }
+    }
 
     readonly property int unread: {
         void root.seenIds;
@@ -149,23 +199,54 @@ Singleton {
     }
 
     function clearAll() {
+        if (root.standaloneBridge) {
+            root.externalTracked = [];
+            root.externalPopups = [];
+            root.seenIds = ({});
+            root.expireAt = ({});
+            return;
+        }
         Notifications.discardAllNotifications();
         root.seenIds = ({});
     }
 
     function removePopup(n) {
-        if (n)
-            Notifications.timeoutNotification(n.notificationId);
+        if (!n)
+            return;
+        if (root.standaloneBridge) {
+            root.externalPopups = root.externalPopups.filter(x => x.notificationId !== n.notificationId);
+            return;
+        }
+        Notifications.timeoutNotification(n.notificationId);
     }
 
     function dismissEntry(e) {
         if (!e || !e.items)
             return;
+        if (root.standaloneBridge) {
+            const ids = {};
+            for (let i = 0; i < e.items.length; i++)
+                ids[e.items[i].notificationId] = true;
+            root.externalTracked = root.externalTracked.filter(x => !ids[x.notificationId]);
+            root.externalPopups = root.externalPopups.filter(x => !ids[x.notificationId]);
+            return;
+        }
         for (let i = 0; i < e.items.length; i++)
             Notifications.discardNotification(e.items[i].notificationId);
     }
 
     function dismissApp(app) {
+        if (root.standaloneBridge) {
+            root.externalTracked = root.externalTracked.filter(n => {
+                const name = (n.appName && n.appName.length) ? n.appName : "System";
+                return name !== app;
+            });
+            root.externalPopups = root.externalPopups.filter(n => {
+                const name = (n.appName && n.appName.length) ? n.appName : "System";
+                return name !== app;
+            });
+            return;
+        }
         for (let i = root.tracked.length - 1; i >= 0; i--) {
             const n = root.tracked[i];
             const name = (n.appName && n.appName.length) ? n.appName : "System";
@@ -178,6 +259,12 @@ Singleton {
     function activateNotif(n) {
         if (!n)
             return;
+        if (root.standaloneBridge) {
+            root.raiseWindow(n);
+            root.externalPopups = root.externalPopups.filter(x => x.notificationId !== n.notificationId);
+            root.externalTracked = root.externalTracked.filter(x => x.notificationId !== n.notificationId);
+            return;
+        }
         const actions = n.actions ?? [];
         const def = actions.find(a => a.identifier === "default") ?? actions[0];
         if (def)

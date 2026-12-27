@@ -26,7 +26,7 @@ Singleton {
         if (Quickshell.env("QS_DEBUG") === "1") console.log(...args);
     }
 
-    readonly property string previewDir: FileUtils.trimFileProtocol(Directories.genericCache) + "/inir/window-previews"
+    readonly property string previewDir: FileUtils.trimFileProtocol(Directories.genericCache) + "/serpantinum/window-previews"
     readonly property string sessionMarkerPath: previewDir + "/.niri-session"
     // Niri's window ids live as long as its session; Umbriel's are strings NiriService numbers per shell run, so there
     // a preview file belongs to this run only.

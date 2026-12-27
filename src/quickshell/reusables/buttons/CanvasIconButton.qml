@@ -87,6 +87,18 @@ Item {
     property bool action_highlight: false
     property string clickSound: "reusables/iconbutton/click.wav"
 
+    // Opt-in misclick guard: when > 0, a press->release travel beyond
+    // this many px counts as a drag slip, not a click, and is swallowed.
+    // Default 0 = plain MouseArea click behavior.
+    property real clickSlop: 0
+    property real _clickPressX: 0
+    property real _clickPressY: 0
+    property bool _clickPressSeen: false
+    function _clickSlopExceeded(mouse) {
+        if (root.clickSlop <= 0 || !root._clickPressSeen) return false;
+        return Math.hypot(mouse.x - root._clickPressX, mouse.y - root._clickPressY) > root.clickSlop;
+    }
+
     property var paintCanvas: function(ctx, canvas) {}
 
     signal clicked()
@@ -193,8 +205,16 @@ Item {
             enabled: root.enabled
             cursorShape: root.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
 
-            onClicked: {
+            onPressed: (mouse) => {
+                root._clickPressSeen = true;
+                root._clickPressX = mouse.x;
+                root._clickPressY = mouse.y;
+            }
+
+            onClicked: (mouse) => {
                 if (!root.enabled) return;
+                if (root._clickSlopExceeded(mouse)) { root._clickPressSeen = false; return; }
+                root._clickPressSeen = false;
                 btnPopAnim.start();
                 root.flashOpacity = 0.4;
                 btnFlashAnim.start();

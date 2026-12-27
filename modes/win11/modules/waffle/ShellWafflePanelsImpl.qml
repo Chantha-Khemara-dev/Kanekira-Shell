@@ -42,6 +42,7 @@ Item {
 
     // On-demand panels — compiled & created only when opened, then unloaded + GC'd after close
     component OnDemandPanelLoader: LazyLoader {
+        id: onDemandLoader
         required property string identifier
         required property bool open
         property bool extraCondition: true
@@ -50,19 +51,18 @@ Item {
             && (Config.options?.enabledPanels ?? []).includes(identifier)
             && extraCondition
         property bool resident: open
-        Timer {
-            id: closeGrace
-            interval: parent.closeGraceMs
+        property Timer closeGrace: Timer {
+            interval: onDemandLoader.closeGraceMs
             onTriggered: {
-                if (!parent.open) parent.resident = false
+                if (!onDemandLoader.open) onDemandLoader.resident = false
             }
         }
         onOpenChanged: {
             if (open) {
-                closeGrace.stop()
+                onDemandLoader.closeGrace.stop()
                 resident = true
             } else {
-                closeGrace.restart()
+                onDemandLoader.closeGrace.restart()
             }
         }
         onResidentChanged: {

@@ -40,7 +40,7 @@ if (( $(stat -c %s "$avatar") > 1048576 )) || [[ $lower != *.png && $lower != *.
     printf 'ImageMagick is needed to shrink %s\n' "$avatar" >&2
     exit 1
   fi
-  out_dir="${XDG_CACHE_HOME:-$HOME/.cache}/inir"
+  out_dir="${XDG_CACHE_HOME:-$HOME/.cache}/serpantinum"
   mkdir -p "$out_dir"
   out="$out_dir/avatar.png"
   for side in 512 256; do

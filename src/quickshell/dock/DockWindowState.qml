@@ -41,19 +41,19 @@ PanelWindow {
             {"name": "Kitty", "comment": "Fast, feature-rich, GPU based terminal", "desktop_id": "kitty.desktop", "icon": "kitty"},
             {"name": "Files", "comment": "Access and organize files", "desktop_id": "nemo", "icon": "system-file-manager"},
             {"name": "Firefox", "comment": "Fast and private browser", "desktop_id": "firefox", "icon": "firefox"},
-            {"name": "Antigravity", "comment": "", "desktop_id": "Antigravity", "icon": "/home/kanekira/Antigravity-x64/Gemini-CLI-logo-2.png"},
+            {"name": "Antigravity", "comment": "", "desktop_id": "Antigravity", "icon": "antigravity"},
             {"name": "Spotify", "comment": "", "desktop_id": "spotify", "icon": "spotify-client"},
-            {"name": "Antigravity IDE", "comment": "", "desktop_id": "Antigravity_IDE", "icon": "/home/kanekira/Antigravity IDE/antigravity-icon__full-color.png"},
+            {"name": "Antigravity IDE", "comment": "", "desktop_id": "Antigravity_IDE", "icon": "antigravity"},
             {"name": "Google Gemini", "comment": "", "desktop_id": "FFPWA-01M90TKSGJZJVN965CAYP37CHN", "icon": "FFPWA-01M90TKSGJZJVN965CAYP37CHN"},
             {"name": "VSCodium", "comment": "Code Editing. Redefined.", "desktop_id": "codium", "icon": "vscodium"},
             {"name": "Cisco Packet Tracer 9.0.1", "comment": "", "desktop_id": "CiscoPacketTracer-9.0.1", "icon": "Cisco_Packet_Tracer_9.0.1"},
             {"name": "Mission Center", "comment": "", "desktop_id": "io.missioncenter.MissionCenter", "icon": "io.missioncenter.MissionCenter"},
             {"name": "Microsoft Teams for Linux", "comment": "Unofficial Microsoft Teams client for Linux.", "desktop_id": "teams-for-linux", "icon": "teams-for-linux"},
-            {"name": "OpenCode", "comment": "", "desktop_id": "brave-iiopbckmdfgkiaponnnnlblldimmkbld-Default", "icon": "/home/kanekira/.local/share/icons/hicolor/512x512/apps/brave-iiopbckmdfgkiaponnnnlblldimmkbld-Default.png"},
+            {"name": "OpenCode", "comment": "", "desktop_id": "brave-iiopbckmdfgkiaponnnnlblldimmkbld-Default", "icon": "brave-iiopbckmdfgkiaponnnnlblldimmkbld-Default"},
             {"name": "Obsidian", "comment": "Obsidian", "desktop_id": "obsidian", "icon": "obsidian"},
-            {"name": "YouTube", "comment": "", "desktop_id": "chrome-agimnkijcaahngcdmfeangaknmldooml-Default", "icon": "/home/kanekira/.local/share/icons/hicolor/256x256/apps/chrome-agimnkijcaahngcdmfeangaknmldooml-Default.png"},
+            {"name": "YouTube", "comment": "", "desktop_id": "chrome-agimnkijcaahngcdmfeangaknmldooml-Default", "icon": "chrome-agimnkijcaahngcdmfeangaknmldooml-Default"},
             {"name": "Zed", "comment": "A high-performance, multiplayer code editor.", "desktop_id": "dev.zed.Zed", "icon": "zed"},
-            {"name": "Facebook", "comment": "", "desktop_id": "chrome-gelmehpcmiomoockkmdlfadoankpigol-default.desktop", "icon": "/home/kanekira/.local/share/icons/hicolor/512x512/apps/chrome-gelmehpcmiomoockkmdlfadoankpigol-Default.png"}
+            {"name": "Facebook", "comment": "", "desktop_id": "chrome-gelmehpcmiomoockkmdlfadoankpigol-default.desktop", "icon": "chrome-gelmehpcmiomoockkmdlfadoankpigol-Default"}
         ],
         "overrideBoundsCorrection": false,
         "enableScrolling": false,
@@ -69,7 +69,8 @@ PanelWindow {
         "showRunningIndicators": true,
         "showRunningApps": false,
         "showLauncherButton": true,
-        "runningScope": "auto"
+        "runningScope": "auto",
+        "runningAppsSide": "right"
     })
 
     property var rawDockSettings: {
@@ -377,6 +378,19 @@ PanelWindow {
             return "all";
         }
         return runningScopeSetting;
+    }
+
+    // Where the running (open, unpinned) apps appear relative to the pinned
+    // group and launcher button: "left" = before pinned (left on horizontal
+    // docks, top on vertical), "right" = after pinned but before the launcher
+    // (legacy behaviour), "end" = after the launcher at the far end, which
+    // leaves the pinned group at its original place untouched.
+    property string runningAppsSide: {
+        let val = undefined;
+        if (rawDockSettings && rawDockSettings.runningAppsSide !== undefined) val = rawDockSettings.runningAppsSide;
+        else if (typeof Config !== "undefined" && Config.rawSettings && Config.rawSettings["dock.runningAppsSide"] !== undefined) val = Config.rawSettings["dock.runningAppsSide"];
+        if (val === "left" || val === "end") return val;
+        return "right";
     }
 
     property bool enableScrolling: {

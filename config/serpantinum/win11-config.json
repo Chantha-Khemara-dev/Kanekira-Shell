@@ -423,7 +423,7 @@
         "speed": 50,
         "strokes": 0,
         "subject": "auto",
-        "sway": true,
+        "sway": false,
         "turn": true,
         "word": ""
       },
@@ -3472,7 +3472,7 @@
       "activeWindow": {
         "showTitle": true
       },
-      "appearanceStyle": "classic",
+      "appearanceStyle": "pill",
       "autoHide": {
         "enable": false,
         "hoverRegionWidth": 2,
@@ -3699,10 +3699,10 @@
       "opacity": 1,
       "pill": {
         "appGap": 1,
-        "barMode": true,
-        "batteryDisplay": "both",
-        "clockSeconds": false,
-        "compactAnnounces": false,
+        "barMode": false,
+        "batteryDisplay": "percentage",
+        "clockSeconds": true,
+        "compactAnnounces": true,
         "expandedHeight": 66,
         "floatOverWindows": false,
         "glyphs": {
@@ -3741,17 +3741,17 @@
           "wifi": true,
           "workspaces": true
         },
-        "musicViz": false,
+        "musicViz": true,
         "osd": true,
         "restHeight": 44,
         "restWidth": 176,
         "rowSpacing": 24,
-        "scale": 1,
+        "scale": 0.8,
         "showGlyphs": true,
         "soul": {
           "enable": true,
           "size": 1,
-          "style": "orb"
+          "style": "ring"
         },
         "superSpaceLauncher": "overview",
         "surfaces": {

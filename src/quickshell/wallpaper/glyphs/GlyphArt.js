@@ -266,7 +266,7 @@ var OPTIONS = [
       choices: [["off", "Is simply there"], ["grow", "Grows from its base"], ["scan", "Scans from the top"],
                 ["type", "Types out, row by row"], ["centre", "Spreads from the centre"], ["dissolve", "Fades in at random"]] },
     { key: "speed",    kind: "range", fallback: 100, min: 25, max: 200, step: 5, unit: "%", group: "Motion", label: "Speed" },
-    { key: "sway",     kind: "switch", fallback: true, group: "Motion", label: "Gentle sway", when: ["motion", true] },
+    { key: "sway",     kind: "switch", fallback: false, group: "Motion", label: "Gentle sway", when: ["motion", true] },
     { key: "camera",   kind: "switch", fallback: false, group: "Motion", label: "Slow camera moves", when: ["motion", true] },
     { key: "pulse",    kind: "switch", fallback: true, group: "Motion", label: "Rings of light", when: ["motion", true] },
     { key: "turn",     kind: "switch", fallback: true, group: "Motion", label: "Objects turn by themselves", when: ["motion", true] }

@@ -11,19 +11,32 @@ BIN_HELPER_DIR="$HOME/.local/bin"
 cmd="${1:-}"
 shift || true
 
+focus_settings_window() {
+    if [[ -n "${NIRI_SOCKET:-}" ]] && command -v niri >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+        local wid
+        wid="$(niri msg -j windows 2>/dev/null | jq -r '.[] | select(.app_id == "hypr-win11-settings") | .id' | head -n 1)"
+        if [[ -n "$wid" && "$wid" != "null" ]]; then
+            niri msg action focus-window --id "$wid" >/dev/null 2>&1 || true
+            return 0
+        fi
+    fi
+    if command -v hyprctl >/dev/null 2>&1; then
+        hyprctl dispatch "hl.dsp.focus({ window = 'class:hypr-win11-settings' })" >/dev/null 2>&1 || true
+    fi
+}
+
 open_or_toggle_settings() {
     local mode="${1:-toggle}"
-    if pgrep -f "[s]erpantinum/modes/win11/settings\.qml" >/dev/null 2>&1; then
+    if pgrep -f "[m]odes/win11/settings\.qml" >/dev/null 2>&1; then
         if [[ "$mode" == "toggle" ]]; then
-            pkill -f "[s]erpantinum/modes/win11/settings\.qml" >/dev/null 2>&1 || true
+            pkill -f "[m]odes/win11/settings\.qml" >/dev/null 2>&1 || true
         else
-            hyprctl dispatch "hl.dsp.focus({ window = 'class:hypr-win11-settings' })" >/dev/null 2>&1 || true
+            focus_settings_window
         fi
     else
-        export QT_SCALE_FACTOR=1
-        export QT_SCALE_FACTOR_ROUNDING_POLICY=RoundPreferFloor
-        nohup "$QS_BIN" -n -p "$SETTINGS_QML" >/tmp/hypr-win11-settings.log 2>&1 &
-        disown
+        setsid -f env -u LD_LIBRARY_PATH -u QML_IMPORT_PATH -u CAELESTIA_LIB_DIR \
+            QT_SCALE_FACTOR=1 QT_SCALE_FACTOR_ROUNDING_POLICY=RoundPreferFloor \
+            "$QS_BIN" -n -p "$SETTINGS_QML" </dev/null >/tmp/hypr-win11-settings.log 2>&1
     fi
 }
 
@@ -32,7 +45,11 @@ case "$cmd" in
         open_or_toggle_settings "toggle"
         ;;
     settings-window)
-        open_or_toggle_settings "open"
+        if [[ "${1:-}" == "--toggle" ]]; then
+            open_or_toggle_settings "toggle"
+        else
+            open_or_toggle_settings "open"
+        fi
         ;;
     panelFamily|panel-family)
         exec "$BIN_HELPER_DIR/hypr-mode-toggle.sh"

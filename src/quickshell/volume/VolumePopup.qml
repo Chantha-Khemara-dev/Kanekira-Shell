@@ -264,10 +264,10 @@ HostedPanel {
                             ? ThemeBackend.base
                             : (window.volumePopupStyle === "minimal"
                                 ? Qt.alpha(ThemeBackend.mantle, 0.94)
-                                : (ThemeBackend.liquidGlass ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
+                                : ((ThemeBackend.liquidGlass || ThemeBackend.macosBlur) ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)))))
                 border.width: window.useBrutalShell
                     ? ThemeBackend.brutalBorderWidth
-                    : (window.volumePopupStyle === "glass" || window.volumePopupStyle === "minimal" ? 1 : 0)
+                    : ((window.volumePopupStyle === "glass" || window.volumePopupStyle === "minimal") && !ThemeBackend.macosBlur ? 1 : 0)
                 border.color: window.useBrutalShell
                     ? ThemeBackend.brutalInk
                     : (window.volumePopupStyle === "glass"

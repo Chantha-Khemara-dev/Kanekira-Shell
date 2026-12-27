@@ -55,7 +55,7 @@ Item {
         || root.settings.camera || root.settings.sway || root.settings.pulse || root.turning
     readonly property bool seen: root.live && root.visible && root.shown
     readonly property bool moving: root.seen && root.settings.motion && (root.smoothMotion || root.settings.shimmer > 0)
-    readonly property real sway: root.moving && root.settings.sway
+    readonly property real sway: !growing.running && root.moving && root.settings.sway
         ? (0.7 * Math.sin(root.clock * 0.7) + 0.3 * Math.sin(root.clock * 1.9 + 1)) * Math.PI / 180 : 0
     property real clock: 0
     property real grow: 1
@@ -122,7 +122,7 @@ Item {
 
     Timer {
         id: ticker
-        interval: root.smoothMotion || root.animated ? 66 : Math.max(66, Math.round(1000 / (7 * Math.max(1, root.settings.shimmer / 100))))
+        interval: root.smoothMotion || root.animated ? 33 : Math.max(66, Math.round(1000 / (7 * Math.max(1, root.settings.shimmer / 100))))
         repeat: true
         running: root.moving || (root.animated && root.seen) || growing.running
         onTriggered: {

@@ -96,6 +96,69 @@ Item {
         Quickshell.execDetached(["serpantinum", "msg", "close", "wallpaper"]);
     }
 
+    // --- Click-outside close guard -------------------------------------
+    // The guarded area is the full-width band from just above the lowest
+    // picker layout down to the bottom edge (orange region in the layout
+    // sketch). A press or release inside that band never closes the
+    // picker — it covers empty gaps, side margins, the toolbar row and
+    // the space below the cards. Only a clean click that begins AND ends
+    // above the band, with press->release travel within s(40), closes it.
+    readonly property real backdropGuardTopPad: window.s(26)
+    readonly property real _pickerContentTop: window.barPosition === "bottom"
+        ? Math.max(window.s(42), window.height - Math.min(window.height - window.s(160), window.s(640)) - window.s(92))
+        : window.s(118)
+    readonly property real backdropGuardTop: Math.max(0, window._pickerContentTop - window.backdropGuardTopPad)
+    property real _backdropPressX: 0
+    property real _backdropPressY: 0
+    property bool _backdropPressSeen: false
+
+    function inBackdropGuard(x, y) {
+        return x >= 0 && x <= window.width && y >= window.backdropGuardTop;
+    }
+
+    function backdropPressed(x, y) {
+        _backdropPressSeen = true;
+        _backdropPressX = x;
+        _backdropPressY = y;
+    }
+
+    function backdropReleased(x, y) {
+        const seen = _backdropPressSeen;
+        const px = _backdropPressX;
+        const py = _backdropPressY;
+        _backdropPressSeen = false;
+        if (!seen) return;
+        if (window.inBackdropGuard(x, y) || window.inBackdropGuard(px, py)) return;
+        if (Math.hypot(x - px, y - py) > window.s(40)) return;
+        window.closePicker();
+    }
+
+    // --- Toolbar click-slop guard --------------------------------------
+    // Bar buttons only count as clicks when the release lands within
+    // barClickSlop of the press point, so a press-drag slip across the
+    // dense skewed bar can't trigger the wrong filter/view/toggle.
+    // Reusable buttons (IconButton/CanvasIconButton/ClickButton) get
+    // this via their clickSlop property; the bar's raw MouseAreas use
+    // barButtonPressed/barButtonAccepts (single pointer => one shared
+    // press record is safe: only the pressed area ever receives clicked).
+    readonly property real barClickSlop: window.s(12)
+    property real _barPressX: 0
+    property real _barPressY: 0
+    property bool _barPressSeen: false
+
+    function barButtonPressed(x, y) {
+        _barPressSeen = true;
+        _barPressX = x;
+        _barPressY = y;
+    }
+
+    function barButtonAccepts(x, y) {
+        const seen = _barPressSeen;
+        _barPressSeen = false;
+        if (!seen) return true;
+        return Math.hypot(x - _barPressX, y - _barPressY) <= window.barClickSlop;
+    }
+
     FileView {
         id: barPositionStore
         path: Caching.getCacheDir("wallpaper") + "/bar_position.txt"
@@ -508,6 +571,38 @@ Item {
         let match = window.thumbLookup[base] || window.thumbLookup[s];
         if (match && match.isVideo) return true;
         return false;
+    }
+
+    // Derive a color bucket from a dominant-color hex. The indexer labels
+    // every video bucket "Video" while still computing a real dominant
+    // hex, so videos get their color bucket here. Thresholds were fitted
+    // against current_index.json: HSV saturation < 0.05 or value < 0.08
+    // => Monochrome, and the hue bands below reproduce the indexer's
+    // image labels 70/70 exactly (Red <15/>=340, Orange <45, Yellow <70,
+    // Green <160, Blue <265, Purple <315, else Pink).
+    function colorBucketFromHex(hex) {
+        let s = String(hex || "").replace("#", "");
+        if (s.length !== 6) return "Monochrome";
+        let r = parseInt(s.substring(0, 2), 16) / 255;
+        let g = parseInt(s.substring(2, 4), 16) / 255;
+        let b = parseInt(s.substring(4, 6), 16) / 255;
+        if (isNaN(r) || isNaN(g) || isNaN(b)) return "Monochrome";
+        let mx = Math.max(r, g, b);
+        let mn = Math.min(r, g, b);
+        let d = mx - mn;
+        let sat = mx > 0 ? d / mx : 0;
+        if (sat < 0.05 || mx < 0.08) return "Monochrome";
+        let h;
+        if (mx === r) h = (60 * ((g - b) / d) + 360) % 360;
+        else if (mx === g) h = 60 * ((b - r) / d) + 120;
+        else h = 60 * ((r - g) / d) + 240;
+        if (h < 15 || h >= 340) return "Red";
+        if (h < 45) return "Orange";
+        if (h < 70) return "Yellow";
+        if (h < 160) return "Green";
+        if (h < 265) return "Blue";
+        if (h < 315) return "Purple";
+        return "Pink";
     }
 
     function isDownloaded(safeFileName) {
@@ -1115,7 +1210,7 @@ Item {
                 "posterPath": "",
                 "posterUrl": thumbUrl,
                 "hex": "#808080",
-                "bucket": isVid ? "Video" : "Monochrome"
+                "bucket": "Monochrome"
             };
             if (!item.isVideo && !item.posterUrl && thumbUrl) {
                 item.posterUrl = thumbUrl;
@@ -1248,8 +1343,7 @@ Item {
         id: thumbGenProcess
         running: false
         command: [
-            "python3",
-            window.scriptDir + "/gen_thumbs.py",
+            window.scriptDir + "/gen_thumbs",
             window.srcDir,
             Caching.getCacheDir("wallpaper")
         ]
@@ -1384,7 +1478,13 @@ Item {
 
             if (isVid) {
                 item.isVideo = true;
-                item.bucket = "Video";
+                // Indexer labels every video bucket "Video" but computes a
+                // real dominant hex — derive the color bucket from it so
+                // videos join the color filters (and All) like images.
+                // The Video tab is unaffected: its display copies get
+                // bucket=currentFilter in applyFilters.
+                item.bucket = window.colorBucketFromHex(item.hex);
+                newBucketMap[fname] = item.bucket;
                 videoItems.push(item);
             } else {
                 item.isVideo = false;
@@ -1619,37 +1719,60 @@ Item {
         let anchorIndex = -1;
 
         if (isLocalMode) {
-            for (let i = 0; i < localProxyModel.count; i++) {
-                let it = localProxyModel.get(i);
-                if (!it || !it.fileName) continue;
+            // Images and videos share the color-sorted display: videos
+            // carry their derived color bucket (see loadIndexData), so
+            // they sort into the same color groups, clickable/applicable
+            // like images. The Video tab keeps its own model branch below.
+            const pushItem = (it, isVid) => {
                 let fname = it.fileName;
-                if (seenNames[fname]) continue;
+                if (!fname || seenNames[fname]) return;
                 seenNames[fname] = true;
-
-                let bucket = it.bucket || "Monochrome";
                 newItems.push({
                     "fileName": fname,
                     "filePath": it.filePath || "",
                     "fileUrl": String(it.fileUrl),
                     "posterPath": it.posterPath || "",
                     "posterUrl": String(it.posterUrl || ""),
-                    "isVideo": false,
+                    "isVideo": isVid,
                     "hex": it.hex || "#808080",
-                    "bucket": bucket
+                    "bucket": isVid ? window.colorBucketFromHex(it.hex) : (it.bucket || "Monochrome")
                 });
+            };
+            for (let i = 0; i < localProxyModel.count; i++) {
+                let it = localProxyModel.get(i);
+                if (it && it.fileName) pushItem(it, false);
+            }
+            // Videos join the same list as images (sorted by color), so a
+            // color filter anchors on its group and a video can be
+            // clicked/applied there like an image. All shows everything;
+            // the Video tab still lists videos only.
+            for (let i = 0; i < videoProxyModel.count; i++) {
+                let it = videoProxyModel.get(i);
+                if (it && it.fileName) pushItem(it, true);
+            }
 
-                let currentIndex = newItems.length - 1;
-                if (firstValidIndex === -1) firstValidIndex = currentIndex;
-                lastValidIndex = currentIndex;
+            const bucketOrder = { "Red": 1, "Orange": 2, "Yellow": 3, "Green": 4, "Blue": 5, "Purple": 6, "Pink": 7, "Monochrome": 8 };
+            newItems.sort((a, b) => {
+                let oA = bucketOrder[a.bucket] || 10;
+                let oB = bucketOrder[b.bucket] || 10;
+                if (oA !== oB) return oA - oB;
+                return String(a.fileName).localeCompare(String(b.fileName));
+            });
+
+            for (let i = 0; i < newItems.length; i++) {
+                let fname = newItems[i].fileName;
+                let bucket = newItems[i].bucket;
+                if (firstValidIndex === -1) firstValidIndex = i;
+                lastValidIndex = i;
 
                 if (targetIndex === -1 && cleanTarget !== "") {
                     if (fname === focusName || fname === fullTarget || window.getCleanName(fname) === fullTarget || window.getCleanBaseName(fname) === cleanTarget) {
-                        targetIndex = currentIndex;
+                        targetIndex = i;
                     }
                 }
 
                 if (anchorIndex === -1 && bucket === window.currentFilter) {
-                    anchorIndex = currentIndex;
+                    anchorIndex = i;
                 }
             }
         } else if (window.currentFilter === "History" || window.currentFilter === "Favorites") {
@@ -1940,7 +2063,8 @@ Item {
         visible: window.pickerView === "ribbon"
         anchors.fill: parent
         z: -5
-        onClicked: window.closePicker()
+        onPressed: (mouse) => window.backdropPressed(mouse.x, mouse.y)
+        onClicked: (mouse) => window.backdropReleased(mouse.x, mouse.y)
     }
 
     Loader {
@@ -2536,7 +2660,8 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: window.folderDrawerOpen = !window.folderDrawerOpen
+                        onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                        onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.folderDrawerOpen = !window.folderDrawerOpen; }
                     }
                 }
 
@@ -2572,7 +2697,8 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: window.setWallpaperFolder(window._defaultWallpapersDir)
+                            onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                            onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.setWallpaperFolder(window._defaultWallpapersDir); }
                         }
                     }
 
@@ -2624,7 +2750,8 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: if (!crumbChip.isCurrent) window.setWallpaperFolder(crumbChip.modelData.path)
+                                onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                                onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y) && !crumbChip.isCurrent) window.setWallpaperFolder(crumbChip.modelData.path); }
                             }
                         }
                     }
@@ -2684,7 +2811,8 @@ Item {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: window.setWallpaperFolder(window.srcDir + "/" + fileName)
+                                onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                                onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.setWallpaperFolder(window.srcDir + "/" + fileName); }
                             }
                         }
                     }
@@ -2739,6 +2867,7 @@ Item {
                 CanvasIconButton {
                     glassShadow: 0
                     id: monitorToggleBtn
+                    clickSlop: window.barClickSlop
                     size: window.s(34)
                     cornerRadius: 0
                     iconSize: window.s(14)
@@ -2769,6 +2898,7 @@ Item {
                     Repeater {
                         model: monitorModel
                         delegate: ClickButton {
+                            clickSlop: window.barClickSlop
                             height: window.s(26)
                             cornerRadius: window.s(6)
                             horizontalPadding: window.s(8)
@@ -2802,6 +2932,7 @@ Item {
 
                     IconButton {
                         glassShadow: 0
+                        clickSlop: window.barClickSlop
                         visible: modelData.name === "All"
                         anchors.fill: parent
                         size: window.s(34)
@@ -2818,6 +2949,7 @@ Item {
 
                     IconButton {
                         glassShadow: 0
+                        clickSlop: window.barClickSlop
                         visible: modelData.name === "Favorites"
                         anchors.fill: parent
                         size: window.s(34)
@@ -2834,6 +2966,7 @@ Item {
 
                     IconButton {
                         glassShadow: 0
+                        clickSlop: window.barClickSlop
                         visible: modelData.name === "History"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
@@ -2889,6 +3022,7 @@ Item {
 
                     IconButton {
                         glassShadow: 0
+                        clickSlop: window.barClickSlop
                         visible: modelData.name === "Video"
                         anchors.fill: parent
                         size: window.s(34)
@@ -2933,7 +3067,8 @@ Item {
                             hoverEnabled: true
                             enabled: !window.isApplying
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: window.setFilter(modelData.name)
+                            onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                            onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.setFilter(modelData.name); }
                         }
                     }
 
@@ -2954,7 +3089,8 @@ Item {
                             hoverEnabled: true
                             enabled: !window.isApplying
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: window.setFilter(modelData.name)
+                            onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                            onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.setFilter(modelData.name); }
                         }
                     }
                 }
@@ -2973,6 +3109,7 @@ Item {
                 CanvasIconButton {
                     glassShadow: 0
                     id: searchControlBtn
+                    clickSlop: window.barClickSlop
                     anchors.centerIn: parent
                     size: window.s(34)
                     cornerRadius: 0
@@ -3033,7 +3170,7 @@ Item {
                 border.color: isSearchOpen ? ThemeBackend.mauve : (searchToggleMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.text, 0.14))
                 transform: Matrix4x4 { matrix: Qt.matrix4x4(1, -0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                 color: isSearchOpen
-                    ? Qt.alpha(ThemeBackend.surface1, Math.max(0.88, ThemeBackend.elementOpacity))
+                    ? Qt.alpha(ThemeBackend.surface0, Math.max(0.9, ThemeBackend.elementOpacity))
                     : Qt.alpha(searchToggleMouse.containsMouse ? ThemeBackend.surface2 : ThemeBackend.surface0, Math.max(0.82, ThemeBackend.elementOpacity))
                 Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                 Behavior on color { ColorAnimation { duration: 150 } }
@@ -3046,12 +3183,20 @@ Item {
                     anchors.left: parent.left
                     anchors.verticalCenter: parent.verticalCenter
 
+                    Rectangle {
+                        anchors.fill: parent
+                        color: searchContainer.isSearchOpen
+                            ? Qt.alpha(ThemeBackend.surface2, 0.55)
+                            : (searchToggleMouse.containsMouse ? Qt.alpha(ThemeBackend.surface1, 0.7) : "transparent")
+                        Behavior on color { ColorAnimation { duration: 150 } }
+                    }
+
                     Text {
                         anchors.centerIn: parent
                         text: "󰍉"
                         color: searchContainer.isSearchOpen ? ThemeBackend.mauve : (searchToggleMouse.containsMouse ? ThemeBackend.text : ThemeBackend.subtext0)
                         font.family: ThemeBackend.fontFamily
-                        font.pixelSize: window.s(15)
+                        font.pixelSize: window.s(16)
                         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     }
 
@@ -3060,7 +3205,9 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                        onClicked: (mouse) => {
+                            if (!window.barButtonAccepts(mouse.x, mouse.y)) return;
                             if (window.currentFilter === "Search") {
                                 window.setFilter("All");
                             } else {
@@ -3087,8 +3234,8 @@ Item {
                         readonly property bool hasFocus: activeFocus
                         function forceInputFocus() { forceActiveFocus(); }
                         anchors.fill: parent
-                        anchors.leftMargin: window.s(4)
-                        anchors.rightMargin: window.s(4)
+                        anchors.leftMargin: window.s(10)
+                        anchors.rightMargin: window.s(8)
                         verticalAlignment: TextInput.AlignVCenter
                         font.family: ThemeBackend.fontFamily
                         font.pixelSize: window.s(12)
@@ -3103,9 +3250,10 @@ Item {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
                             text: I18n.t("wallpaper.notifications.type_to_search")
-                            color: ThemeBackend.subtext0
+                            color: Qt.alpha(ThemeBackend.subtext0, 0.75)
                             font.family: ThemeBackend.fontFamily
                             font.pixelSize: window.s(12)
+                            font.italic: true
                             visible: !searchInput.text && !searchInput.inputMethodComposing
                         }
 
@@ -3148,7 +3296,9 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                        onClicked: (mouse) => {
+                            if (!window.barButtonAccepts(mouse.x, mouse.y)) return;
                             searchInput.text = "";
                             window.hasSearched = false;
                             searchState.searched = false;
@@ -3171,19 +3321,27 @@ Item {
                     height: window.s(34)
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
-                    color: submitMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.surface2, 0.7)
+                    color: submitMouse.containsMouse ? ThemeBackend.mauve : Qt.alpha(ThemeBackend.mauve, 0.18)
                     radius: 0
                     opacity: searchContainer.isSearchOpen ? 1.0 : 0.0
                     visible: opacity > 0.01
                     Behavior on opacity { NumberAnimation { duration: 200 } }
                     Behavior on color { ColorAnimation { duration: 150 } }
 
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        width: 1
+                        color: Qt.alpha(ThemeBackend.text, 0.14)
+                    }
+
                     Text {
                         anchors.centerIn: parent
                         text: "󰁔"
-                        color: submitMouse.containsMouse ? ThemeBackend.crust : ThemeBackend.text
+                        color: submitMouse.containsMouse ? ThemeBackend.crust : ThemeBackend.mauve
                         font.family: ThemeBackend.fontFamily
-                        font.pixelSize: window.s(15)
+                        font.pixelSize: window.s(16)
                         font.bold: true
                         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, 0.22, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     }
@@ -3193,7 +3351,9 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                        onClicked: (mouse) => {
+                            if (!window.barButtonAccepts(mouse.x, mouse.y)) return;
                             if (!window.isApplying) {
                                 searchInput.focus = false;
                                 window.triggerOnlineSearch();
@@ -3276,7 +3436,8 @@ Item {
                                 hoverEnabled: true
                                 enabled: !window.isApplying
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: window.setPickerView(viewBtn.modelData.id)
+                                onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                                onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.setPickerView(viewBtn.modelData.id); }
                             }
                         }
                     }
@@ -3311,7 +3472,8 @@ Item {
                     hoverEnabled: true
                     enabled: !window.isApplying
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: window.toggleBarPosition()
+                    onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
+                    onClicked: (mouse) => { if (window.barButtonAccepts(mouse.x, mouse.y)) window.toggleBarPosition(); }
                 }
             }
 
@@ -3346,7 +3508,9 @@ Item {
                     enabled: !window.isApplying
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
+                    onPressed: (mouse) => window.barButtonPressed(mouse.x, mouse.y)
                     onClicked: (mouse) => {
+                        if (!window.barButtonAccepts(mouse.x, mouse.y)) return;
                         if (mouse.button === Qt.RightButton) {
                             window.glyphPanelOpen = !window.glyphPanelOpen;
                         } else {

@@ -1561,7 +1561,7 @@ JsonAdapter {
                 property bool motion: true // off, the picture is drawn once and nothing runs
                 property string intro: "type" // off, grow, scan, type, centre, dissolve
                 property int speed: 50
-                property bool sway: true
+                property bool sway: false
                 property bool camera: false
                 property bool pulse: true
                 property bool turn: true

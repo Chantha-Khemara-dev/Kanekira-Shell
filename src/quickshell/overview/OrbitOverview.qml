@@ -360,51 +360,8 @@ PanelWindow {
     Process {
         id: instantProc
         command: [
-            "python3", "-c",
-            "import json, os, glob, subprocess\n" +
-            "pdir = os.path.expanduser('~/.cache/inir/window-previews')\n" +
-            "ws = json.loads(subprocess.check_output(['niri', 'msg', '-j', 'workspaces'], text=True))\n" +
-            "wins = json.loads(subprocess.check_output(['niri', 'msg', '-j', 'windows'], text=True))\n" +
-            "ws.sort(key=lambda w: w.get('idx', 0))\n" +
-            "wp = ''\n" +
-            "for f in sorted(glob.glob(os.path.expanduser('~/.cache/serpantinum/wallpaper/current_*'))):\n" +
-            "    if f.endswith(('_name', '.png', '.jpg', '.json')) or 'search_session' in f:\n" +
-            "        continue\n" +
-            "    try:\n" +
-            "        val = open(f, 'r', errors='ignore').read().strip()\n" +
-            "        if val and os.path.isfile(val) and not val.lower().endswith(('.mp4', '.webm', '.mkv', '.mov')):\n" +
-            "            wp = val\n" +
-            "            break\n" +
-            "    except Exception:\n" +
-            "        pass\n" +
-            "if not wp:\n" +
-            "    for f in sorted(glob.glob(os.path.expanduser('~/.cache/serpantinum/wallpaper/*'))):\n" +
-            "        if f.lower().endswith(('.jpg', '.jpeg', '.png')) and os.path.isfile(f):\n" +
-            "            wp = f\n" +
-            "            break\n" +
-            "by_ws = {w['id']: [] for w in ws}\n" +
-            "for w in wins:\n" +
-            "    wid_ws = w.get('workspace_id')\n" +
-            "    pfile = os.path.join(pdir, f\"window-{w['id']}.png\")\n" +
-            "    if wid_ws in by_ws:\n" +
-            "        by_ws[wid_ws].append({\n" +
-            "            'id': w['id'],\n" +
-            "            'title': w.get('title') or w.get('app_id') or 'Window',\n" +
-            "            'app_id': w.get('app_id') or '',\n" +
-            "            'is_focused': bool(w.get('is_focused', False)),\n" +
-            "            'preview': pfile if os.path.exists(pfile) else ''\n" +
-            "        })\n" +
-            "out_ws = []\n" +
-            "for w in ws:\n" +
-            "    wlist = by_ws.get(w['id'], [])\n" +
-            "    out_ws.append({\n" +
-            "        'id': w['id'],\n" +
-            "        'idx': w.get('idx', 1),\n" +
-            "        'name': w.get('name') or '',\n" +
-            "        'is_active': bool(w.get('is_active') or w.get('is_focused')),\n" +
-            "        'windows': wlist\n" +
-            "    })\n" +
-            "print(json.dumps({'wallpaper': wp, 'workspaces': out_ws}))"
+            (Quickshell.env("HOME") || "") + "/.config/quickshell/serpantinum/scripts/winlist",
+            "orbit"
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -429,7 +386,7 @@ PanelWindow {
     // Phase 2: Async background refresh of window PNG previews (zero open delay)
     Process {
         id: refreshProc
-        command: ["bash", Quickshell.env("HOME") + "/.config/quickshell/inir/scripts/capture-windows.sh", "--all"]
+        command: ["bash", Quickshell.env("HOME") + "/.config/quickshell/serpantinum/modes/win11/scripts/capture-windows.sh", "--all"]
         onExited: {
             NotificationManager.suppressScreenshots = false;
             NotificationManager.suppressScreenshotsUntilMs = Date.now() + 2500;

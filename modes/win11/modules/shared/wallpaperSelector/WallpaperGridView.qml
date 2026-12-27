@@ -31,7 +31,7 @@ Item {
         || (Quickshell.env("HOME") + "/.cache")) + "/serpantinum/wallhaven"
     readonly property string whThumbDir: whCacheDir + "/thumbs"
     readonly property string whScript: (Quickshell.env("QS_WALLHAVEN_SCRIPT")
-        || (Caching.serpantinumDir + "/../scripts/wallhaven_fetch.py"))
+        || (Caching.serpantinumDir + "/../scripts/wallhaven_fetch"))
 
     property var filteredItems: []
     readonly property var activeItems: sourceTab === "online" ? onlineItems : filteredItems
@@ -351,7 +351,7 @@ Item {
         root._fetchSeq += 1;
         const seq = root._fetchSeq;
         const cmd = [
-            "python3", root.whScript,
+            root.whScript,
             "--provider", prov,
             "--page", String(pg),
             "--query", q,

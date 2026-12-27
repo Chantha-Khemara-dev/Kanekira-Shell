@@ -41,6 +41,11 @@ inir_config_dir() {
 }
 
 inir_config_file() {
+    local win11_cfg="${XDG_CONFIG_HOME}/serpantinum/win11-config.json"
+    if [[ -f "$win11_cfg" ]]; then
+        printf '%s\n' "$win11_cfg"
+        return
+    fi
     printf '%s/config.json\n' "$(inir_config_dir)"
 }
 

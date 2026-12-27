@@ -184,6 +184,21 @@ Item {
     readonly property bool showNotifs: syspanelCfg.showNotifs !== false
     readonly property bool showBottomWidgets: syspanelCfg.showBottomWidgets !== false
     readonly property int leftButtonCount: Math.max(4, Math.min(16, Number(syspanelCfg.leftButtonCount) || 8))
+    readonly property real bannerBaseHeight: {
+        let v = Number(syspanelCfg.bannerHeight);
+        if (isNaN(v) || v <= 0) return 74;
+        return Math.max(56, Math.min(360, v));
+    }
+    readonly property real bannerBasePan: {
+        let v = Number(syspanelCfg.bannerPanY);
+        if (isNaN(v)) return 0.5;
+        return Math.max(0, Math.min(1, v));
+    }
+    readonly property real editPopupOffsetY: {
+        let v = Number(syspanelCfg.editPopupOffsetY);
+        return isNaN(v) ? 0 : v;
+    }
+    readonly property var backdropBlur: panelBlur
 
     function updateSyspanelSetting(key, val) {
         if (typeof Config === "undefined") return;
@@ -205,6 +220,9 @@ Item {
         delete sp.showNotifs;
         delete sp.showBottomWidgets;
         delete sp.leftButtonCount;
+        delete sp.bannerHeight;
+        delete sp.bannerPanY;
+        delete sp.editPopupOffsetY;
         Config.setSetting("syspanel", sp);
     }
 
@@ -478,7 +496,7 @@ Item {
         bottomLeftRadius: radius
         topRightRadius: radius
         bottomRightRadius: radius
-        clip: true
+        clip: !root.editMode
         border.width: root.isBrutal ? ThemeBackend.brutalBorderWidth : 0
         border.color: ThemeBackend.brutalInk
 
@@ -535,13 +553,6 @@ Item {
                 SystemPanelProfileHeader {
                     id: profileHeader
                     panel: root
-                }
-
-                // Editable Layout Controls (shown when Pencil button is clicked)
-                SystemPanelEditBar {
-                    id: editBar
-                    panel: root
-                    quickController: quickActionsBox
                 }
 
                 // 2. Top Controls Grid: 2-Column Bento (Left: Sliders + Buttons, Right: Song + Buttons) or Stacked
@@ -635,6 +646,14 @@ Item {
                     visible: root.showBottomWidgets
                     panel: root
                 }
+            }
+
+            // Floating Edit Mode Popup pinned to the inner edge (toward screen center)
+            SystemPanelEditBar {
+                id: editBar
+                panel: root
+                quickController: quickActionsBox
+                z: 90
             }
 
             // Inline Overlay Dialogs (Wi-Fi, Bluetooth, Audio Mixer, Night Light, Power)

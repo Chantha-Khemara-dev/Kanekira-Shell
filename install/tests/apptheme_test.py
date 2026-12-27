@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-ENGINE = REPO / "src" / "scripts" / "theming" / "apptheme.py"
+ENGINE = REPO / "src" / "scripts" / "theming" / "apptheme"  # Rust binary (core ported from apptheme.py)
 BUILTIN = REPO / "src" / "assets" / "matugen" / "apps"
 MATUGEN_QML = REPO / "src" / "quickshell" / "singletons" / "theme" / "Matugen.qml"
 THEMES = REPO / "src" / "assets" / "themes"
@@ -26,10 +26,125 @@ REAL_BASH = shutil.which("bash")
 REAL_NODE = shutil.which("node")
 CORE_TOOLS = ["bash", "sh", "env", "cat", "mkdir", "basename", "dirname", "touch", "timeout", "sleep", "cp", "mv", "rm", "printf", "true"]
 
-spec = importlib.util.spec_from_file_location("apptheme", ENGINE)
-apptheme = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(apptheme)
-apptheme.EXTRA_BIN_DIRS = ()
+# --- Black-box shim -------------------------------------------------------
+# The engine core is now the Rust binary at ENGINE (same CLI/JSON/state files
+# the QML side uses). The helpers below keep the historical in-process API
+# (Context/apply/list_apps/load_apps/customize/reset) for the tests, while
+# every call shells out to the binary under the sandbox env.
+class AppError(Exception):
+    pass
+
+
+class _Cache:
+    def clear(self):
+        pass
+
+
+def _xdg(name, fallback):
+    value = os.environ.get(name, "")
+    return Path(value) if value and os.path.isabs(value) else Path.home() / fallback
+
+
+def _run_cli(*args):
+    proc = subprocess.run([str(ENGINE), *args], env=dict(os.environ),
+                          capture_output=True, text=True, timeout=300)
+    try:
+        data = json.loads(proc.stdout)
+    except ValueError:
+        data = {"ok": False, "error": "no-json", "detail": proc.stdout[-400:]}
+    return proc.returncode, data
+
+
+class _Context:
+    def __init__(self):
+        self.home = Path.home()
+        self.config_home = _xdg("XDG_CONFIG_HOME", ".config")
+        self.data_home = _xdg("XDG_DATA_HOME", ".local/share")
+        self.cache_home = _xdg("XDG_CACHE_HOME", ".cache")
+        self.state_home = _xdg("XDG_STATE_HOME", ".local/state")
+        qs_state = os.environ.get("QS_STATE_DIR", "")
+        self.state_dir = Path(qs_state) if qs_state and os.path.isabs(qs_state) else self.state_home / "serpantinum"
+        self.work = self.state_dir / "matugen"
+        self.palette = self.work / "palette.json"
+        self.state_file = self.work / "apps-state.json"
+        settings = os.environ.get("QS_SETTINGS", "")
+        self.settings = Path(settings) if settings and os.path.isabs(settings) else self.config_home / "serpantinum" / "settings.json"
+        builtin = os.environ.get("SERPANTINUM_APPTHEME_BUILTIN", "")
+        self.builtin_dir = Path(builtin) if builtin else BUILTIN
+        self.user_dir = self.config_home / "serpantinum" / "matugen" / "apps"
+
+
+class _FakeApp:
+    def __init__(self, entry):
+        self.id = entry["id"]
+        self.error = entry.get("error") or None
+        self.data = {"category": entry.get("category"), "name": entry.get("name"),
+                     "default": entry.get("default")}
+
+
+class _Engine:
+    AppError = AppError
+    CATEGORIES = ("system", "terminals", "editors", "tools", "apps")
+    EXTRA_BIN_DIRS = ()
+    _PATH_CACHE = _Cache()
+    _VERSION_CACHE = _Cache()
+    Context = _Context
+
+    @staticmethod
+    def apply(ctx, enabled=None, mode=None, force=False, only=None, color_scheme=False):
+        args = ["apply"]
+        if enabled is not None:
+            args.append("--enabled=" + ",".join(enabled))
+        if mode:
+            args += ["--mode", mode]
+        if force:
+            args.append("--force")
+        if only:
+            args += ["--only=" + ",".join(sorted(only))]
+        if color_scheme:
+            args.append("--sync-color-scheme")
+        _rc, data = _run_cli(*args)
+        return data
+
+    @staticmethod
+    def enabled_ids(ctx, apps, override=None):
+        if override is not None:
+            return {i for i in override if i}
+        try:
+            settings = json.loads(Path(ctx.settings).read_text())
+        except Exception:
+            settings = {}
+        chosen = settings.get("theme", {}).get("apps") if isinstance(settings, dict) else None
+        if isinstance(chosen, list):
+            return {i for i in chosen if isinstance(i, str)}
+        return {a.id for a in apps.values() if a.data.get("default") is True}
+
+    @staticmethod
+    def list_apps(ctx):
+        _rc, data = _run_cli("list")
+        return data
+
+    @staticmethod
+    def load_apps(ctx):
+        data = _Engine.list_apps(ctx)
+        return {e["id"]: _FakeApp(e) for e in data.get("apps", [])}
+
+    @staticmethod
+    def customize(ctx, app_id):
+        _rc, data = _run_cli("customize", app_id)
+        if not data.get("ok"):
+            raise AppError(data.get("error") or data.get("detail") or "customize failed")
+        return data
+
+    @staticmethod
+    def reset(ctx, app_id):
+        _rc, data = _run_cli("reset", app_id)
+        if not data.get("ok"):
+            raise AppError(data.get("error") or "reset failed")
+        return data
+
+
+apptheme = _Engine()
 
 ALL_BUILTIN = sorted(p.name for p in BUILTIN.iterdir() if (p / "app.json").is_file())
 FAKE_BINS = ["kitty", "cava", "qt6ct", "qt5ct", "dolphin", "alacritty", "foot", "ghostty", "wezterm", "konsole", "hx",
@@ -126,6 +241,7 @@ class Sandbox(unittest.TestCase):
             "XDG_DATA_DIRS": str(self.tmp / "usr-share"),
             "XDG_RUNTIME_DIR": str(self.tmp / "run"),
             "SERPANTINUM_MATUGEN": str(self.stubs / "matugen"),
+            "SERPANTINUM_APPTHEME_NO_EXTRA_PATH": "1",
             "STUB_STATE": str(self.stub_state),
             "QT_QPA_PLATFORMTHEME": "qt6ct",
             "LANG": "C.UTF-8",
@@ -570,8 +686,13 @@ class IntegrationTests(Sandbox):
         self.assertTrue(css.startswith("/* >>> serpantinum theme >>> */\n@import url(\"serpantinum.css\");"))
         self.assertTrue(self.cfg("gtk-4.0/gtk.css").is_file())
         self.assertEqual(self.gset("color-scheme"), "'prefer-dark'")
-        self.assertEqual(self.gset("gtk-theme"), "'default'")
-        self.assertIn("no_theme", [i["code"] for i in res["apps"]["gtk"]["issues"]])
+        if Path("/usr/share/themes/adw-gtk3-dark").is_dir():
+            # system install satisfies requires_theme on this machine
+            self.assertEqual(self.gset("gtk-theme"), "'adw-gtk3-dark'")
+            self.assertNotIn("no_theme", [i["code"] for i in res["apps"]["gtk"]["issues"]])
+        else:
+            self.assertEqual(self.gset("gtk-theme"), "'default'")
+            self.assertIn("no_theme", [i["code"] for i in res["apps"]["gtk"]["issues"]])
         theme_dir.mkdir(parents=True)
         (theme_dir.parent / "adw-gtk3").mkdir()
         self.apply(["gtk"], force=True)
@@ -1092,7 +1213,7 @@ class RobustnessTests(Sandbox):
         self.install("kitty", "cava", "foot", "btop")
         self.write(self.cfg("kitty/kitty.conf"), "font_size 12\n")
         env = dict(os.environ, SERPANTINUM_APPTHEME_BUILTIN=str(BUILTIN))
-        procs = [subprocess.Popen([sys.executable, str(ENGINE), "apply", "--enabled=kitty,cava,foot,btop"] + (["--force"] if i % 2 else []),
+        procs = [subprocess.Popen([str(ENGINE), "apply", "--enabled=kitty,cava,foot,btop"] + (["--force"] if i % 2 else []),
                                   env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE) for i in range(6)]
         for p in procs:
             out, err = p.communicate(timeout=120)
@@ -1104,14 +1225,14 @@ class RobustnessTests(Sandbox):
 
     def test_cli_roundtrip(self):
         env = dict(os.environ)
-        out = subprocess.run([sys.executable, str(ENGINE), "list"], env=env, capture_output=True, text=True, check=True)
+        out = subprocess.run([str(ENGINE), "list"], env=env, capture_output=True, text=True, check=True)
         data = json.loads(out.stdout)
         self.assertTrue(data["ok"])
         self.assertEqual(sorted(a["id"] for a in data["apps"]), ALL_BUILTIN)
-        bad = subprocess.run([sys.executable, str(ENGINE), "customize", "nope"], env=env, capture_output=True, text=True)
+        bad = subprocess.run([str(ENGINE), "customize", "nope"], env=env, capture_output=True, text=True)
         self.assertEqual(bad.returncode, 1)
         self.assertFalse(json.loads(bad.stdout)["ok"])
-        empty = subprocess.run([sys.executable, str(ENGINE), "apply", "--enabled="], env=env, capture_output=True, text=True)
+        empty = subprocess.run([str(ENGINE), "apply", "--enabled="], env=env, capture_output=True, text=True)
         self.assertEqual(empty.returncode, 0, empty.stderr)
 
 

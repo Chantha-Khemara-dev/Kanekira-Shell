@@ -126,6 +126,14 @@ Scope {
             return enabled ? `on, every ${every} min, from ${Wallpapers.shuffleFolder} (${Wallpapers.shuffleCount} wallpapers)` : "off"
         }
         function set(path: string): void { Wallpapers.select(path) }
+        function applyFromSettings(path: string, target: string, monitorName: string, colorsOnly: string): void {
+            const dark = Appearance.m3colors.darkmode
+            if (colorsOnly === "true") {
+                Wallpapers.applyColorsOnly(path, dark)
+                return
+            }
+            Wallpapers.applySelectionTarget(path, target || "main", dark, monitorName || "")
+        }
         function preview(path: string): void { Wallpapers.previewWallpaper(path, "") }
         function cancelPreview(): void { Wallpapers.cancelWallpaperPreview() }
         function browse(source: string, query: string): void {

@@ -40,7 +40,6 @@ resolve_caelestia_qml() {
 }
 CAELESTIA_QML="$(resolve_caelestia_qml)"
 CAELESTIA_PFX="$HOME/.local/opt/caelestia-niri"
-INIR_QML="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/inir/shell.qml"
 QS_BIN="$(command -v quickshell || echo /usr/bin/quickshell)"
 SERPANTINUMD_BIN="$(command -v serpantinumd || echo "$HOME/.local/bin/serpantinumd")"
 
@@ -54,7 +53,7 @@ if [[ -f "$ACTIVE_MODE_FILE" ]]; then
 fi
 
 # Fall back to Serpantinum when the saved mode cannot launch on this machine
-# (missing Caelestia prefix / iNiR install / QML): logging into a nonexistent
+# (missing Caelestia prefix / QML): logging into a nonexistent
 # shell config is a permanent black screen with no way back.
 _orig_mode="$MODE"
 case "$MODE" in
@@ -65,9 +64,6 @@ case "$MODE" in
         if [[ ! -f "$CAELESTIA_QML" ]] || { [[ "$CAELESTIA_QML" == "$SHELL_ROOT/modes/caelestia/shell.qml" ]] && [[ ! -d "$CAELESTIA_PFX/lib/caelestia" ]]; }; then
             MODE="serpantinum"
         fi
-        ;;
-    inir|iris)
-        [[ -f "$INIR_QML" ]] || MODE="serpantinum"
         ;;
     serpantinum|"")
         MODE="serpantinum"
@@ -80,16 +76,9 @@ if [[ "$MODE" != "$_orig_mode" && -f "$ACTIVE_MODE_FILE" ]]; then
     printf '%s\n' "$MODE" > "$ACTIVE_MODE_FILE" 2>/dev/null || true
 fi
 
-# iNiR's systemd unit is (in stock iNiR) Type=dbus on the tray watcher name.
-# Never let it linger under another shell after login: iRiS would draw over
-# the mode the person picked. The mode switcher launches iNiR directly.
-if [[ "$MODE" != "inir" && "$MODE" != "iris" ]]; then
-    systemctl --user stop inir.service >/dev/null 2>&1 || true
-fi
-
 # Realtime single-wallpaper sync across every shell + SDDM (single instance).
-if ! pgrep -f "[s]ync-wallpaper.py --watch" >/dev/null 2>&1; then
-    setsid -f python3 "$SHELL_ROOT/scripts/bin/sync-wallpaper.py" --watch </dev/null >>/tmp/sync-wallpaper.log 2>&1
+if ! pgrep -f "[s]ync-wallpaper --watch" >/dev/null 2>&1; then
+    setsid -f "$SHELL_ROOT/scripts/bin/sync-wallpaper" --watch </dev/null >>/tmp/sync-wallpaper.log 2>&1
 fi
 
 if [[ "$MODE" == "win11" ]]; then
@@ -132,25 +121,6 @@ elif [[ "$MODE" == "caelestia" ]]; then
     export QS_DISABLE_CRASH_HANDLER=1
     export LC_TIME="${LC_TIME:-en_GB.UTF-8}"
     exec "$QS_BIN" -p "$CAELESTIA_QML" >/tmp/hypr-caelestia.log 2>&1
-elif [[ "$MODE" == "inir" || "$MODE" == "iris" ]]; then
-    (pgrep -f "[q]uickshell/inir" >/dev/null 2>&1 || pgrep -f "[i]nir-shell" >/dev/null 2>&1) && exit 0
-    _fam="ii"
-    [[ "$MODE" == "iris" ]] && _fam="iris"
-    python3 -c '
-import json, os, sys
-p = os.path.expanduser("~/.config/illogical-impulse/config.json")
-try:
-    d = json.load(open(p, "r", encoding="utf-8")) if os.path.isfile(p) else {}
-    d["panelFamily"] = sys.argv[1]
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(d, f, indent=2, ensure_ascii=False)
-except Exception:
-    pass
-' "$_fam" 2>/dev/null || true
-    export MALLOC_ARENA_MAX="2"
-    export QT_IMAGEIO_MAXALLOC="128"
-    # Let iNiR's own RHI pragmas apply (strip any parent opengl/basic override).
-    exec env -u QSG_RHI_BACKEND -u QSG_RENDER_LOOP "$QS_BIN" -p "$INIR_QML" >/tmp/hypr-inir.log 2>&1
 else
     pgrep -f "[s]erpantinum/src/quickshell/Shell\.qml" >/dev/null 2>&1 && exit 0
     export QT_QPA_PLATFORMTHEME="${QT_QPA_PLATFORMTHEME:-qt6ct}"

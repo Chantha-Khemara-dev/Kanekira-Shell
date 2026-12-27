@@ -6,6 +6,7 @@ import Qt5Compat.GraphicalEffects as GE
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
+import "root:"
 import qs.modules.common
 import qs.modules.common.widgets
 import qs.modules.common.functions
@@ -13,7 +14,6 @@ import qs.modules.common.models
 import qs.modules.shared.mediaControls.components
 import qs.services
 import qs.services.deferred
-import "root:"
 
 Item {
     id: root

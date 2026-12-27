@@ -31,21 +31,85 @@ Variants {
 
             Item {
                 id: drawerBlurTarget
+                readonly property real cr: floatingWidget.containerRadius
                 readonly property real rawX: floatingWidget._drawerRect ? floatingWidget._drawerRect.x : 0
                 readonly property real rawY: floatingWidget._drawerRect ? floatingWidget._drawerRect.y : 0
                 readonly property real rawW: floatingWidget._drawerRect ? floatingWidget._drawerRect.w : 0
                 readonly property real rawH: floatingWidget._drawerRect ? floatingWidget._drawerRect.h : 0
-                x: Math.max(0, Math.round(rawX))
-                y: Math.max(0, Math.round(rawY))
-                width: Math.max(0, Math.round(Math.min(floatingWidget.width, rawX + rawW) - x))
-                height: Math.max(0, Math.round(Math.min(floatingWidget.height, rawY + rawH) - y))
+                // Extend flush past the attached screen edge by `cr` so Region's
+                // uniform corner radius never notches the flush screen-edge corners.
+                x: Math.round(floatingWidget.activeEdge === "left" ? (rawX - cr) : Math.max(0, rawX))
+                y: Math.round(floatingWidget.activeEdge === "top" ? (rawY - cr) : Math.max(0, rawY))
+                width: Math.max(0, Math.round(
+                    (floatingWidget.activeEdge === "left" || floatingWidget.activeEdge === "right")
+                        ? (rawW + cr)
+                        : (Math.min(floatingWidget.width, rawX + rawW) - x)
+                ))
+                height: Math.max(0, Math.round(
+                    (floatingWidget.activeEdge === "top" || floatingWidget.activeEdge === "bottom")
+                        ? (rawH + cr)
+                        : (Math.min(floatingWidget.height, rawY + rawH) - y)
+                ))
                 enabled: false
             }
+
+            readonly property int _filletR: (floatingWidget.drawerBlurActive && floatingWidget.outerCornerRadius > 0.5)
+                ? Math.round(floatingWidget.outerCornerRadius) : 0
+            readonly property int _drX: floatingWidget._drawerRect ? Math.max(0, Math.round(floatingWidget._drawerRect.x)) : 0
+            readonly property int _drY: floatingWidget._drawerRect ? Math.max(0, Math.round(floatingWidget._drawerRect.y)) : 0
+            readonly property int _drW: floatingWidget._drawerRect ? Math.max(0, Math.round(Math.min(floatingWidget.width, floatingWidget._drawerRect.x + floatingWidget._drawerRect.w) - _drX)) : 0
+            readonly property int _drH: floatingWidget._drawerRect ? Math.max(0, Math.round(Math.min(floatingWidget.height, floatingWidget._drawerRect.y + floatingWidget._drawerRect.h) - _drY)) : 0
 
             property Region nativeBlurRegion: Region {
                 Region {
                     item: floatingWidget.drawerBlurActive ? drawerBlurTarget : emptyBlurMask
                     radius: floatingWidget.containerRadius
+                }
+                // Concave screen-edge fillet #1 (top-left / top-right / left-top / left-bottom)
+                Region {
+                    x: floatingWidget.activeEdge === "left" ? 0
+                        : (floatingWidget.activeEdge === "right" ? Math.round(floatingWidget.width - floatingWidget._filletR)
+                        : (floatingWidget._drX - floatingWidget._filletR))
+                    y: floatingWidget.activeEdge === "top" ? 0
+                        : (floatingWidget.activeEdge === "bottom" ? Math.round(floatingWidget.height - floatingWidget._filletR)
+                        : (floatingWidget._drY - floatingWidget._filletR))
+                    width: floatingWidget._filletR
+                    height: floatingWidget._filletR
+                    Region {
+                        shape: RegionShape.Ellipse
+                        intersection: Intersection.Subtract
+                        x: floatingWidget.activeEdge === "left" ? 0
+                            : (floatingWidget.activeEdge === "right" ? Math.round(floatingWidget.width - floatingWidget._filletR * 2)
+                            : (floatingWidget._drX - floatingWidget._filletR * 2))
+                        y: floatingWidget.activeEdge === "top" ? 0
+                            : (floatingWidget.activeEdge === "bottom" ? Math.round(floatingWidget.height - floatingWidget._filletR * 2)
+                            : (floatingWidget._drY - floatingWidget._filletR * 2))
+                        width: floatingWidget._filletR * 2
+                        height: floatingWidget._filletR * 2
+                    }
+                }
+                // Concave screen-edge fillet #2 (bottom-left / bottom-right / right-top / right-bottom)
+                Region {
+                    x: floatingWidget.activeEdge === "left" ? 0
+                        : (floatingWidget.activeEdge === "right" ? Math.round(floatingWidget.width - floatingWidget._filletR)
+                        : (floatingWidget._drX + floatingWidget._drW))
+                    y: floatingWidget.activeEdge === "top" ? 0
+                        : (floatingWidget.activeEdge === "bottom" ? Math.round(floatingWidget.height - floatingWidget._filletR)
+                        : (floatingWidget._drY + floatingWidget._drH))
+                    width: floatingWidget._filletR
+                    height: floatingWidget._filletR
+                    Region {
+                        shape: RegionShape.Ellipse
+                        intersection: Intersection.Subtract
+                        x: floatingWidget.activeEdge === "left" ? 0
+                            : (floatingWidget.activeEdge === "right" ? Math.round(floatingWidget.width - floatingWidget._filletR * 2)
+                            : (floatingWidget._drX + floatingWidget._drW))
+                        y: floatingWidget.activeEdge === "top" ? 0
+                            : (floatingWidget.activeEdge === "bottom" ? Math.round(floatingWidget.height - floatingWidget._filletR * 2)
+                            : (floatingWidget._drY + floatingWidget._drH))
+                        width: floatingWidget._filletR * 2
+                        height: floatingWidget._filletR * 2
+                    }
                 }
                 Region {
                     item: floatingWidget.peekBlurActive ? peekBar : emptyBlurMask
@@ -1335,7 +1399,7 @@ Variants {
                 height: (floatingWidget.activeEdge === "bottom" || floatingWidget.activeEdge === "top") ? floatingWidget.s(11) : peekBarLength
                 radius: Math.min(floatingWidget.containerRadius, Math.min(width, height) / 2)
 
-                color: Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
+                color: ThemeBackend.macosBlur ? "transparent" : Qt.alpha(ThemeBackend.base, ThemeBackend.elementOpacity)
 
                 WallpaperBlur {
                     z: -1

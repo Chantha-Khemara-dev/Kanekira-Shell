@@ -1,6 +1,10 @@
 pragma Singleton
 pragma ComponentBehavior: Bound
 
+// "root:" must come FIRST: in the embedded serpantinum process root: is
+// serpantinum's config root, whose Config/Directories would otherwise
+// shadow the win11 ones (qs.modules.common) used below.
+import "root:"
 import qs.modules.common
 import qs.modules.common.models
 import qs.modules.common.functions
@@ -9,7 +13,6 @@ import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
-import "root:"
 import "root:modules/common/functions/md5.js" as MD5
 
 Singleton {
@@ -952,6 +955,19 @@ Singleton {
         applyProc.exec([Directories.wallpaperSwitchScriptPath, "--mode", (darkMode ? "dark" : "light")])
     }
 
+    function _forwardToLiveShell(path: string, target: string, monitorName: string, colorsOnly: bool): void {
+        if (!Config.isSettingsProcess)
+            return
+        Quickshell.execDetached([
+            Quickshell.shellPath("scripts/inir"),
+            "ipc", "call", "wallpaperSelector", "applyFromSettings",
+            String(path ?? ""),
+            String(target || "main"),
+            String(monitorName || ""),
+            colorsOnly ? "true" : "false"
+        ])
+    }
+
     function applySelectionTarget(path, target = "main", darkMode = Appearance.m3colors.darkmode, monitorName = "") {
         const normalizedPath = FileUtils.trimFileProtocol(String(path ?? ""))
         if (!normalizedPath || normalizedPath.length === 0) return
@@ -969,6 +985,11 @@ Singleton {
             Config.setNestedValue("background.backdrop.useMainWallpaper", false)
             Config.setNestedValue("background.backdrop.wallpaperPath", normalizedPath)
             Config.setNestedValue("background.backdrop.thumbnailPath", thumbnailPath)
+            if (Config.isSettingsProcess) {
+                root._forwardToLiveShell(normalizedPath, "backdrop", monitorName, false)
+                root.changed()
+                return
+            }
             if (needsThumbnail)
                 root.ensureThumbnailForPath(normalizedPath, "large")
             if (Config.options?.appearance?.wallpaperTheming?.useBackdropForColors)
@@ -992,6 +1013,11 @@ Singleton {
             Config.setNestedValue(prefix + ".useMainWallpaper", false)
             Config.setNestedValue(prefix + ".wallpaperPath", normalizedPath)
             Config.setNestedValue(prefix + ".thumbnailPath", thumbnailPath)
+            if (Config.isSettingsProcess) {
+                root._forwardToLiveShell(normalizedPath, normalizedTarget, monitorName, false)
+                root.changed()
+                return
+            }
             if (needsThumbnail)
                 root.ensureThumbnailForPath(normalizedPath, "large")
             // Colours follow the family's own picture while it is the one on screen.
@@ -1032,6 +1058,8 @@ Singleton {
             }
             if (adoptedPreview)
                 root._clearInternalPreview()
+            if (Config.isSettingsProcess)
+                root._forwardToLiveShell(normalizedPath, "main", monitorName, false)
             root.changed()
             return
         }
@@ -1040,6 +1068,14 @@ Singleton {
             const targetMon = WallpaperListener.getFocusedMonitor() || (Quickshell.screens?.[0]?.name ?? "")
             if (targetMon)
                 updatePerMonitorConfig(normalizedPath, targetMon)
+        }
+
+        if (Config.isSettingsProcess) {
+            Config.setNestedValue("background.wallpaperPath", normalizedPath)
+            Config.setNestedValue("background.thumbnailPath", "")
+            root._forwardToLiveShell(normalizedPath, "main", monitorName, false)
+            root.changed()
+            return
         }
 
         // Suppress ThemeService duplicate regeneration while switchwall.sh runs
@@ -1071,6 +1107,11 @@ Singleton {
         if (!normalizedPath || normalizedPath.length === 0) return
 
         Config.setNestedValue("appearance.wallpaperTheming.previewSourcePath", normalizedPath)
+
+        if (Config.isSettingsProcess) {
+            root._forwardToLiveShell(normalizedPath, "main", "", true)
+            return
+        }
 
         root._applyInProgress = true
         _applySuppressTimer.restart()

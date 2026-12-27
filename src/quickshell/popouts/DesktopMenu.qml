@@ -21,6 +21,7 @@ PanelWindow {
 
     onIsVisibleChanged: {
         if (isVisible) {
+            shownAt = Date.now();
             menuContainer.dragUiOpacity = 1.0;
             rootContainer.forceActiveFocus();
             if (!desktopMenuWindow.isWidgetMode) updateNightLightState();
@@ -37,7 +38,7 @@ PanelWindow {
     }
 
     mask: Region {
-        item: (desktopMenuWindow.isVisible || menuContainer.animProgress > 0.001) ? maskTarget : null
+        item: (desktopMenuWindow.isVisible || menuContainer.animProgress > 0.001) ? fullMaskTarget : null
     }
 
     Item { id: emptyBlurMask; width: 0; height: 0; visible: false }
@@ -61,6 +62,10 @@ PanelWindow {
     function s(val) { return (typeof Scaler !== "undefined") ? Scaler.s(val) : val; }
 
     property bool isVisible: DesktopMenuController.isVisible
+    // Wall-clock time the menu was last (re)shown; the outside-click catcher
+    // ignores clicks this soon after showing so the release of the opening
+    // right-click can never instantly dismiss the menu.
+    property double shownAt: 0
     property bool isWidgetMode: DesktopMenuController.mode === "widget"
     property real targetX: DesktopMenuController.targetX
     property real targetY: DesktopMenuController.targetY
@@ -120,6 +125,7 @@ PanelWindow {
         target: DesktopMenuController
 
         function onMenuTriggered() {
+            desktopMenuWindow.shownAt = Date.now();
             rootContainer.forceActiveFocus();
             closeAnim.stop();
             openAnim.restart();
@@ -354,18 +360,34 @@ PanelWindow {
         focus: desktopMenuWindow.isVisible
         Keys.onEscapePressed: DesktopMenuController.hide()
 
-        onActiveFocusChanged: {
-            if (!activeFocus && desktopMenuWindow.isVisible && menuContainer.animProgress > 0.5) {
-                DesktopMenuController.hide();
-            }
-        }
+        // NOTE: closing on focus loss was removed on purpose. With Hyprland
+        // follow_mouse=1, merely moving the pointer out of the menu onto
+        // another window steals keyboard focus and used to dismiss the menu
+        // without any click. The menu now stays open on hover-out and is
+        // dismissed only by a real click outside it (outsideClickArea below),
+        // Esc, or choosing an item. Trade-off: on this Bottom-layer surface a
+        // click landing on a normal app window (above us) reaches that app
+        // and cannot be observed here, so the menu may linger behind it until
+        // the next desktop click/right-click toggles it closed.
 
         Item {
-            id: maskTarget
-            x: desktopMenuWindow.clampedX
-            y: desktopMenuWindow.clampedY
-            width: desktopMenuWindow.menuWidth
-            height: desktopMenuWindow.menuHeight
+            id: fullMaskTarget
+            anchors.fill: parent
+        }
+
+        // Outside-click catcher: full-screen, stacked BELOW menuContainer so
+        // menu buttons keep receiving their clicks. The window mask covers
+        // the full screen while visible (fullMaskTarget), so clicks on the
+        // wallpaper/desktop land here and dismiss the menu.
+        MouseArea {
+            id: outsideClickArea
+            anchors.fill: parent
+            enabled: desktopMenuWindow.visible
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: {
+                if (Date.now() - desktopMenuWindow.shownAt < 200) return;
+                DesktopMenuController.hide();
+            }
         }
 
         Item {

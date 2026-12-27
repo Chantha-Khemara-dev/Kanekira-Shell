@@ -624,6 +624,10 @@ JsonObject {
         property bool keepPreviewOnClick: false // Keep preview open when clicking a window thumbnail
         // Drag & drop reordering
         property bool enableDragReorder: true // Allow drag to reorder pinned apps
+        // 3D taskbar look: a mirrored, fading copy of each icon below it, as if the
+        // icons stand on a glossy shelf.
+        property bool reflection: false
+        property int reflectionOpacity: 35 // Opacity of the mirrored reflection (%)
     }
     property JsonObject controlPanel: JsonObject {
         // "panel" (stock per-style card) | "island" (Ricelin card)

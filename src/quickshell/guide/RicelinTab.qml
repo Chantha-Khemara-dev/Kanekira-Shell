@@ -212,7 +212,7 @@ GuideTab {
                         Repeater {
                             model: [
                                 { id: "serpantinum", label: "Serpantinum Bar" },
-                                { id: "iris",        label: "Pill Bar (inir)" }
+                                { id: "iris",        label: "Pill Bar" }
                             ]
                             Rectangle {
                                 id: engBtn
@@ -225,7 +225,16 @@ GuideTab {
                                 border.width: ricelinTab.isBrutal ? ricelinTab.brutalBorder : 0
                                 border.color: ricelinTab.brutalInk
                                 Text { anchors.centerIn: parent; text: engBtn.modelData.label; color: engBtn.active ? (ThemeBackend.brutalUi ? ThemeBackend.brutalInk : ThemeBackend.crust) : (ThemeBackend.brutalUi ? ThemeBackend.brutalInkSub : ThemeBackend.text); font.family: ThemeBackend.fontFamily; font.pixelSize: s(11); font.bold: engBtn.active }
-                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: ricelinTab.setBar("engine", engBtn.modelData.id) }
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (engBtn.modelData.id === "iris") {
+                                            ricelinTab.setPill("bar.appearanceStyle", "pill");
+                                        }
+                                        ricelinTab.setBar("engine", engBtn.modelData.id);
+                                    }
+                                }
                             }
                         }
                     }

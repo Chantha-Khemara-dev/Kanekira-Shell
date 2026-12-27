@@ -46,30 +46,12 @@ ShellRoot {
             logoSize: 76,
             tintLogo: true,
             logo: Quickshell.shellPath("assets/caelestia-logo.svg")
-        },
-        {
-            id: "inir",
-            name: "iNiR",
-            accent: "#a6e3a1",
-            logoSize: 76,
-            tintLogo: true,
-            logo: Quickshell.shellPath("assets/inir-logo.svg")
-        },
-        {
-            id: "iris",
-            name: "iRiS",
-            accent: "#89dceb",
-            logoSize: 76,
-            tintLogo: true,
-            logo: Quickshell.shellPath("assets/iris-logo.svg")
         }
     ]
 
     function modeIndex(m) {
         if (m === "win11") return 1
         if (m === "caelestia") return 2
-        if (m === "inir") return 3
-        if (m === "iris") return 4
         return 0
     }
 
@@ -117,7 +99,7 @@ ShellRoot {
         onLoaded: {
             if (Quickshell.env("HYPR_CURRENT_MODE")) return
             const m = text().trim()
-            if (m === "serpantinum" || m === "win11" || m === "caelestia" || m === "inir" || m === "iris") {
+            if (m === "serpantinum" || m === "win11" || m === "caelestia") {
                 root.currentMode = m
                 root.selectedIndex = root.modeIndex(m)
             }
@@ -166,12 +148,6 @@ ShellRoot {
                 } else if (event.key === Qt.Key_3) {
                     root.pickMode("caelestia")
                     event.accepted = true
-                } else if (event.key === Qt.Key_4) {
-                    root.pickMode("inir")
-                    event.accepted = true
-                } else if (event.key === Qt.Key_5) {
-                    root.pickMode("iris")
-                    event.accepted = true
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
                     root.pickMode(root.modesModel[root.selectedIndex].id)
                     event.accepted = true
@@ -193,7 +169,7 @@ ShellRoot {
                 }
             }
 
-            // Centered 6 pure floating Icon + Name items (no card boxes/backgrounds)
+            // Centered 3 pure floating Icon + Name items (no card boxes/backgrounds)
             Row {
                 anchors.centerIn: parent
                 spacing: 18

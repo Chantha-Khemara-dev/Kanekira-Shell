@@ -1,0 +1,16 @@
+[package]
+name = "winlist"
+version = "1.0.0"
+edition = "2021"
+description = "Serpantinum window-list snapshot for Alt-Tab switcher + Orbit overview (Rust core)"
+
+[[bin]]
+name = "winlist"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+sha1 = "0.10"
+
+[profile.release]
+opt-level = 3

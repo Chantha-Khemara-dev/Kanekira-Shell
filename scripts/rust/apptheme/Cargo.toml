@@ -1,0 +1,18 @@
+[package]
+name = "apptheme"
+version = "1.0.0"
+edition = "2021"
+description = "Serpantinum app theming engine (Rust core; replaces apptheme.py)"
+
+[[bin]]
+name = "apptheme"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = { version = "1", features = ["preserve_order"] }
+regex = "1"
+sha2 = "0.10"
+libc = "0.2"
+
+[profile.release]
+opt-level = 3

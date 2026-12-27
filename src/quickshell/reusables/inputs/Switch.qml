@@ -24,7 +24,9 @@ Item {
     // fill glares against the dark smoked panel, especially in Settings.
     readonly property bool macosMode: !brutalUi && ThemeBackend.macosBlur
     readonly property color highlightColor: macosMode
-        ? Qt.alpha(ThemeBackend.text, ThemeBackend.isLight ? 0.14 : 0.20)
+        ? (ThemeBackend.isLight
+            ? Qt.rgba(1, 1, 1, 0.84)
+            : Qt.rgba(1, 1, 1, 0.16))
         : accentColor
 
     property int cornerRadius: 8
