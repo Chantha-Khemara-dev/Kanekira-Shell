@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Keep Niri 1 (official iNiR at ~/.config/niri/) and Niri 2 (Kanekira-Shell / Serpantinum
+# at ~/.config/niri-2/) strictly isolated across session switches and updates.
+#
+# Invoked automatically by:
+#   - ~/.config/systemd/user/niri.service.d/10-profile-isolation.conf (pre-start / post-stop)
+#   - ~/.config/systemd/user/inir.service.d/10-niri1-only.conf (check-inir-allowed)
+set -u
+
+ACTION="${1:-}"
+RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+kill_pattern() {
+    local pat="$1"
+    pkill -TERM -f "$pat" 2>/dev/null || true
+}
+
+wait_and_force_kill() {
+    local pat="$1" i
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        pgrep -f "$pat" >/dev/null 2>&1 || return 0
+        sleep 0.05
+    done
+    pkill -KILL -f "$pat" 2>/dev/null || true
+}
+
+stop_serpantinum() {
+    # 1. Stop serpantinumd supervisor FIRST so its crash-restart loop cannot respawn quickshell.
+    if [[ -f /tmp/serpantinumd.pid ]]; then
+        local spid
+        spid="$(cat /tmp/serpantinumd.pid 2>/dev/null || true)"
+        if [[ "$spid" =~ ^[0-9]+$ ]]; then
+            kill -TERM "$spid" 2>/dev/null || true
+        fi
+    fi
+    kill_pattern '/serpantinumd([[:space:]]|$)'
+    kill_pattern '/hypr-shell-start\.sh([[:space:]]|$)'
+    kill_pattern '/hypr-mode-toggle\.sh([[:space:]]|$)'
+
+    wait_and_force_kill '/serpantinumd([[:space:]]|$)'
+
+    # 2. Stop all Serpantinum / Win11 / Caelestia Quickshell surfaces and helper daemons.
+    local pats=(
+        '(^|/)quickshell[[:space:]]+-p[[:space:]]+.*(serpantinum|caelestia-niri)/'
+        '/serpantinum-core(\.real)?([[:space:]]|$)'
+        '/serpantinum-audio([[:space:]]|$)'
+        '/sync-wallpaper --watch'
+        'wl-paste.*cliphist'
+    )
+    local p
+    for p in "${pats[@]}"; do
+        kill_pattern "$p"
+    done
+    pkill -TERM -x niri-focused-booster 2>/dev/null || true
+
+    for p in "${pats[@]}"; do
+        wait_and_force_kill "$p"
+    done
+    pkill -KILL -x niri-focused-booster 2>/dev/null || true
+
+    rm -f /tmp/serpantinumd.pid /tmp/serpantinumd.lock /tmp/hypr-mode-switch.lock 2>/dev/null || true
+}
+
+stop_inir() {
+    systemctl --user stop inir.service 2>/dev/null || true
+    local pats=(
+        '/niri-2-inir-start([[:space:]]|$)'
+        '/inir-shell([[:space:]]|$)'
+        '(^|/)quickshell[[:space:]]+.*(/quickshell/inir)([[:space:]/]|$)'
+        '/inir-accel(-niri2)?([[:space:]]|$)'
+        'wl-paste.*(inir-accel|accel-run|__clipboard-image-store)'
+    )
+    local p
+    for p in "${pats[@]}"; do
+        kill_pattern "$p"
+    done
+    for p in "${pats[@]}"; do
+        wait_and_force_kill "$p"
+    done
+}
+
+stop_shared() {
+    pkill -TERM -x awww-daemon 2>/dev/null || true
+    local i
+    for i in 1 2 3 4 5 6; do
+        pgrep -x awww-daemon >/dev/null 2>&1 || break
+        sleep 0.05
+    done
+    pkill -KILL -x awww-daemon 2>/dev/null || true
+    rm -f "$RUNTIME_DIR"/*awww*.sock 2>/dev/null || true
+}
+
+is_niri2_env() {
+    [[ "${NIRI_PROFILE:-}" == "niri-2" ]] && return 0
+    [[ "${DESKTOP_SESSION:-}" == "niri-2" ]] && return 0
+    [[ "${NIRI_CONFIG:-}" == */niri-2/* ]] && return 0
+    return 1
+}
+
+is_niri2_systemd_env() {
+    local senv
+    senv="$(systemctl --user show-environment 2>/dev/null || true)"
+    grep -qx 'NIRI_PROFILE=niri-2' <<< "$senv" && return 0
+    grep -qx 'DESKTOP_SESSION=niri-2' <<< "$senv" && return 0
+    grep -qE '^NIRI_CONFIG=.*/niri-2/' <<< "$senv" && return 0
+    return 1
+}
+
+case "$ACTION" in
+    check-inir-allowed)
+        # Used by inir.service.d/10-niri1-only.conf ExecCondition.
+        # Returns 0 ONLY when Niri 1 is active (skips cleanly on Niri 2 and Hyprland).
+        is_niri2_env && exit 1
+        is_niri2_systemd_env && exit 1
+        systemctl --user is-active --quiet niri.service || exit 1
+        exit 0
+        ;;
+    stop-inir|stop-niri1)
+        stop_inir
+        ;;
+    stop-serpantinum|stop-niri2)
+        stop_serpantinum
+        ;;
+    stop-all)
+        stop_serpantinum
+        stop_inir
+        stop_shared
+        ;;
+    pre-start)
+        # Clear any lingering daemons from previous Niri 1 or Niri 2 sessions
+        # before the new compositor opens wayland-1.
+        stop_serpantinum
+        stop_inir
+        stop_shared
+        if ! is_niri2_env; then
+            systemctl --user unset-environment NIRI_CONFIG NIRI_PROFILE INIR_ACCEL 2>/dev/null || true
+        fi
+        ;;
+    post-stop)
+        # Ensure no shell supervisor or helper survives session logout.
+        stop_serpantinum
+        stop_inir
+        stop_shared
+        systemctl --user unset-environment NIRI_CONFIG NIRI_PROFILE INIR_ACCEL 2>/dev/null || true
+        ;;
+    *)
+        echo "Usage: $0 {check-inir-allowed|pre-start|post-stop|stop-inir|stop-serpantinum|stop-all}" >&2
+        exit 2
+        ;;
+esac

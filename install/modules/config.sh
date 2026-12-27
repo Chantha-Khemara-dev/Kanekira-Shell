@@ -119,8 +119,14 @@ init_serpantinum_config() {
         elif [ -f "$HOME/.local/share/serpantinum/src/scripts/niri_settings.py" ]; then
             niri_helper="$HOME/.local/share/serpantinum/src/scripts/niri_settings.py"
         fi
-        if [ -n "$niri_helper" ] && [ -f "$HOME/.config/niri/config.kdl" ] && command -v python3 >/dev/null 2>&1; then
-            python3 "$niri_helper" set '{"animEnabled":true,"winOpenStyle":"popin 90%","winCloseStyle":"popin 90%","winMoveStyle":"slide","wsStyle":"slidefade 20%","curveId":"quint","animSpeed":6}' >/dev/null 2>&1 || true
+        local serp_niri_cfg="$HOME/.config/${SERPANTINUM_NIRI_CONFIG_NAME:-niri}/config.kdl"
+        if [ -n "${NIRI_CONFIG:-}" ]; then
+            serp_niri_cfg="$NIRI_CONFIG"
+        elif [ -f "$HOME/.config/niri-2/config.d/50-startup.kdl" ] && grep -Fq 'hypr-shell-start' "$HOME/.config/niri-2/config.d/50-startup.kdl" 2>/dev/null; then
+            serp_niri_cfg="$HOME/.config/niri-2/config.kdl"
+        fi
+        if [ -n "$niri_helper" ] && [ -f "$serp_niri_cfg" ] && command -v python3 >/dev/null 2>&1; then
+            NIRI_CONFIG="$serp_niri_cfg" python3 "$niri_helper" set '{"animEnabled":true,"winOpenStyle":"popin 90%","winCloseStyle":"popin 90%","winMoveStyle":"slide","wsStyle":"slidefade 20%","curveId":"quint","animSpeed":6}' >/dev/null 2>&1 || true
         fi
 
         if [ -f "$script_path" ]; then

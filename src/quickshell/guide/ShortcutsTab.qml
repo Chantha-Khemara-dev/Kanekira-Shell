@@ -41,9 +41,18 @@ GuideTab {
     property string selectedCategory: "all"
     property string searchQuery: ""
 
+    readonly property string niriConfigDir: {
+        const envCfg = Quickshell.env("NIRI_CONFIG") || "";
+        if (envCfg.length > 0) {
+            const slash = envCfg.lastIndexOf("/");
+            if (slash > 0) return envCfg.slice(0, slash);
+        }
+        return Quickshell.env("HOME") + "/.config/niri";
+    }
+
     FileView {
         id: bindsFile
-        path: Quickshell.env("HOME") + "/.config/niri/config.d/70-binds.kdl"
+        path: shortcutsTab.niriConfigDir + "/config.d/70-binds.kdl"
         watchChanges: true
         onLoaded: shortcutsTab.parseBinds()
         onFileChanged: bindsFile.reload()
@@ -51,7 +60,7 @@ GuideTab {
 
     FileView {
         id: extraBindsFile
-        path: Quickshell.env("HOME") + "/.config/niri/config.d/90-user-extra.kdl"
+        path: shortcutsTab.niriConfigDir + "/config.d/90-user-extra.kdl"
         watchChanges: true
         onLoaded: shortcutsTab.parseBinds()
         onFileChanged: extraBindsFile.reload()

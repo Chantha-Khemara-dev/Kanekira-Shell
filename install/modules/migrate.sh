@@ -4,7 +4,7 @@ get_compositor_config_dir_name() {
     local comp="$1"
     case "$comp" in
         hyprland) echo "hypr" ;;
-        niri) echo "niri" ;;
+        niri) echo "${SERPANTINUM_NIRI_CONFIG_NAME:-niri}" ;;
         sway) echo "sway" ;;
         *) echo "$comp" ;;
     esac

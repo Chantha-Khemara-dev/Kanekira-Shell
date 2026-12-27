@@ -654,10 +654,17 @@ run_installer_ui() {
                 COMP_STATUS="$(pill_on "${comps_csv//,/, }")"
             fi
 
-            local S_SDDM S_TEL S_WP
+            local S_SDDM S_TEL S_WP S_DUAL
             if [ "$OPT_SDDM" = true ]; then S_SDDM=$(pill_on "$(t "installer.ui.status_enabled")"); else S_SDDM=$(pill_off "$(t "installer.ui.status_disabled")"); fi
             if [ "$ENABLE_TELEMETRY" = true ]; then S_TEL=$(pill_on "$(t "installer.ui.status_enabled")"); else S_TEL=$(pill_off "$(t "installer.ui.status_disabled")"); fi
             if [ "$INSTALL_FULL_WALLPAPERS" = true ]; then S_WP=$(pill_on "$(t "installer.ui.status_full_pack")"); else S_WP=$(pill_off "$(t "installer.ui.status_random_pack")"); fi
+            if [[ "${CLI_DUAL_NIRI:-false}" == "true" ]]; then
+                S_DUAL=$(pill_on "Niri 1 (iNiR) + Niri 2")
+            elif declare -F is_dual_niri_mode >/dev/null 2>&1 && is_dual_niri_mode; then
+                S_DUAL=$(pill_on "Auto (iNiR detected)")
+            else
+                S_DUAL=$(pill_off "Single Niri")
+            fi
 
             local comp_label
             comp_label="$(t "installer.ui.target_compositor_label" "comps=")"
@@ -669,20 +676,21 @@ run_installer_ui() {
             items+=("3. $(t "installer.ui.menu_sddm")"$'\t'"$S_SDDM")
             items+=("4. $(t "installer.ui.menu_wallpapers")"$'\t'"$S_WP")
             items+=("5. $(t "installer.ui.menu_telemetry")"$'\t'"$S_TEL")
+            items+=("6. Dual Niri (iNiR + Serpantinum)"$'\t'"$S_DUAL")
 
             if [[ "$INSTALL_STATE" == "current" ]]; then
-                items+=("6. ${U_OK}${G_OK} $(t "installer.ui.menu_update")${RESET}")
-                items+=("7. ${U_WARN}${G_RE} $(t "installer.ui.menu_reinstall")${RESET}")
-                items+=("8. ${U_MUTED}$(t "installer.ui.menu_exit")${RESET}")
+                items+=("7. ${U_OK}${G_OK} $(t "installer.ui.menu_update")${RESET}")
+                items+=("8. ${U_WARN}${G_RE} $(t "installer.ui.menu_reinstall")${RESET}")
+                items+=("9. ${U_MUTED}$(t "installer.ui.menu_exit")${RESET}")
             else
-                items+=("6. ${U_OK}${G_OK} $(t "installer.ui.menu_install")${RESET}")
-                items+=("7. ${U_MUTED}$(t "installer.ui.menu_exit")${RESET}")
+                items+=("7. ${U_OK}${G_OK} $(t "installer.ui.menu_install")${RESET}")
+                items+=("8. ${U_MUTED}$(t "installer.ui.menu_exit")${RESET}")
             fi
 
             if [ "$rendered_lines" -gt 0 ]; then
                 printf "\033[%dA" "$rendered_lines"
             fi
-            render_menu "$cursor" 5 "${items[@]}"
+            render_menu "$cursor" 6 "${items[@]}"
             rendered_lines=$RENDERED_LINES
 
             local key
@@ -719,12 +727,15 @@ run_installer_ui() {
                     ENABLE_TELEMETRY=$([ "$ENABLE_TELEMETRY" = true ] && echo false || echo true)
                     ;;
                 "6")
+                    CLI_DUAL_NIRI=$([ "${CLI_DUAL_NIRI:-false}" = true ] && echo false || echo true)
+                    ;;
+                "7")
                     ui_require_compositor || break
                     IS_REINSTALL=false
                     cleanup_terminal
                     return 0
                     ;;
-                "7")
+                "8")
                     if [[ "$INSTALL_STATE" == "current" ]]; then
                         ui_require_compositor || break
                         IS_REINSTALL=true
@@ -734,7 +745,7 @@ run_installer_ui() {
                         ui_exit
                     fi
                     ;;
-                "8")
+                "9")
                     [[ "$INSTALL_STATE" == "current" ]] && ui_exit
                     ;;
                 ESC|[qQ])

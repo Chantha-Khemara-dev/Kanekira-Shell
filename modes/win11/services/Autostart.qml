@@ -55,8 +55,12 @@ Singleton {
     readonly property string _comment: toml ? "#" : "//"
 
     readonly property string startupDir: {
+        if (!root.toml) {
+            const niriDir = Directories.niriConfigDir ?? ""
+            return niriDir.length === 0 ? "" : `${niriDir}/config.d`
+        }
         const home = Directories.homePath ?? ""
-        return home.length === 0 ? "" : `${home}/.config/${root.toml ? "umbriel" : "niri"}/config.d`
+        return home.length === 0 ? "" : `${home}/.config/umbriel/config.d`
     }
     readonly property string startupFilePath: startupDir.length === 0 ? ""
         : `${startupDir}/50-startup.${root.toml ? "toml" : "kdl"}`

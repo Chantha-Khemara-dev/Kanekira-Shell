@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 export PATH="$HOME/.local/bin:/usr/local/bin:$PATH"
+# When dual-Niri is configured (Serpantinum on Niri 2, another shell like iNiR on Niri 1),
+# never switch/launch Serpantinum modes inside Niri 1; normal single-Niri and Hyprland setups run unchanged.
+_n2_startup="${XDG_CONFIG_HOME:-$HOME/.config}/niri-2/config.d/50-startup.kdl"
+if [[ -n "${NIRI_SOCKET:-}" && "${NIRI_PROFILE:-}" != "niri-2" && "${NIRI_CONFIG:-}" != */niri-2/* ]] \
+    && [[ -f "$_n2_startup" ]] && grep -Fq 'hypr-shell-start' "$_n2_startup" 2>/dev/null; then
+    exit 0
+fi
 echo "[toggle] $(date '+%H:%M:%S') args=[$*] HOME=${HOME:-} PPID=$PPID" >>/tmp/hypr-mode-toggle-debug.log 2>/dev/null || true
 # Unified 3-Mode UI Switcher for Hyprland / Niri
 # Mode 1: Serpantinum UI  ($SHELL_ROOT/src/quickshell/Shell.qml)

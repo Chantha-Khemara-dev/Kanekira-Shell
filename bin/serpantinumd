@@ -237,6 +237,13 @@ configure_vulkan() {
     fi
 }
 if [ "$COMMAND" == "start" ]; then
+    # When this machine uses dual Niri (Niri 1 = another shell like iNiR, Niri 2 = Serpantinum),
+    # never run Serpantinum inside Niri 1; normal single-Niri and Hyprland setups run unchanged.
+    _n2_startup="${XDG_CONFIG_HOME:-$HOME/.config}/niri-2/config.d/50-startup.kdl"
+    if [ -n "${NIRI_SOCKET:-}" ] && [ "${NIRI_PROFILE:-}" != "niri-2" ] && [[ "${NIRI_CONFIG:-}" != */niri-2/* ]] \
+        && [ -f "$_n2_startup" ] && grep -Fq 'hypr-shell-start' "$_n2_startup" 2>/dev/null; then
+        exit 0
+    fi
     ACTIVE_MODE="$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/serpantinum/active-mode" 2>/dev/null | tr -d '[:space:]')"
     if [ "$ACTIVE_MODE" = "win11" ] || [ "$ACTIVE_MODE" = "caelestia" ]; then
         exit 0
@@ -456,9 +463,31 @@ if [ "$COMMAND" == "start" ]; then
         return 0
     }
 
+    compositor_session_ended() {
+        local rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+        if [ -n "${NIRI_SOCKET:-}" ] && [ ! -S "$NIRI_SOCKET" ]; then
+            return 0
+        fi
+        if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && [ ! -d "$rt/hypr/$HYPRLAND_INSTANCE_SIGNATURE" ]; then
+            return 0
+        fi
+        if [ -n "${WAYLAND_DISPLAY:-}" ] && [ ! -S "$rt/$WAYLAND_DISPLAY" ]; then
+            return 0
+        fi
+        if [ -n "${NIRI_SOCKET:-}" ] && [ -f "$_n2_startup" ] && grep -Fq 'hypr-shell-start' "$_n2_startup" 2>/dev/null \
+            && command -v systemctl >/dev/null 2>&1 \
+            && ! systemctl --user show-environment 2>/dev/null | grep -qx 'NIRI_PROFILE=niri-2'; then
+            return 0
+        fi
+        return 1
+    }
+
     _crash_count=0
     _crash_notified=false
     while [ "$CLEANUP_DONE" != true ]; do
+        if compositor_session_ended; then
+            break
+        fi
         _start_ts="$(date +%s)"
         setsid quickshell -p "$MAIN_QML" 9>&- &
         QS_PID=$!
@@ -472,6 +501,9 @@ if [ "$COMMAND" == "start" ]; then
 
         [ "$CLEANUP_DONE" = true ] && break
         if [ "$_qs_rc" -eq 0 ]; then
+            break
+        fi
+        if compositor_session_ended; then
             break
         fi
 

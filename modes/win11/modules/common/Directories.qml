@@ -24,6 +24,14 @@ Singleton {
     readonly property string videos: StandardPaths.standardLocations(StandardPaths.MoviesLocation)[0]
     readonly property string homePath: FileUtils.trimFileProtocol(home)
     readonly property string configPath: FileUtils.trimFileProtocol(config)
+    readonly property string niriConfigDir: {
+        const envCfg = Quickshell.env("NIRI_CONFIG") || ""
+        if (envCfg.length > 0) {
+            const slash = envCfg.lastIndexOf("/")
+            if (slash > 0) return envCfg.slice(0, slash)
+        }
+        return `${configPath}/niri`
+    }
     readonly property string statePath: FileUtils.trimFileProtocol(state)
     readonly property string cachePath: FileUtils.trimFileProtocol(cache)
     readonly property string genericCachePath: FileUtils.trimFileProtocol(genericCache)

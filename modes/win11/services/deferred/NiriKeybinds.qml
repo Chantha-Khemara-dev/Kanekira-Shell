@@ -342,7 +342,7 @@ Singleton {
     // ── File watchers ─────────────────────────────────────────────────────
     FileView {
         id: configWatcher
-        path: CompositorService.niriNative ? Quickshell.env("HOME") + "/.config/niri/config.kdl" : ""
+        path: CompositorService.niriNative ? `${Directories.niriConfigDir}/config.kdl` : ""
         watchChanges: true
 
         onFileChanged: {
@@ -352,7 +352,7 @@ Singleton {
 
     FileView {
         id: bindsWatcher
-        path: CompositorService.niriNative ? Quickshell.env("HOME") + "/.config/niri/config.d/70-binds.kdl" : ""
+        path: CompositorService.niriNative ? `${Directories.niriConfigDir}/config.d/70-binds.kdl` : ""
         watchChanges: true
 
         onFileChanged: reloadDebounce.restart()

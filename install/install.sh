@@ -13,6 +13,7 @@ export SERPANTINUM_INSTALLER=1
 
 AUTO_YES=false
 CLI_REINSTALL=false
+CLI_DUAL_NIRI=false
 CLI_COMPOSITORS=()
 CLI_OPT_SDDM=""
 CLI_FULL_WALLPAPERS=""
@@ -25,6 +26,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --reinstall)
             CLI_REINSTALL=true
+            shift
+            ;;
+        --dual-niri)
+            CLI_DUAL_NIRI=true
             shift
             ;;
         --no-sddm)
@@ -57,6 +62,7 @@ Usage:
 Options:
   -y, --yes                  Non-interactive install using detected compositor & defaults
   -c, --compositor <name>    Select compositor (hyprland, niri, sway, mango); repeatable
+  --dual-niri                Set up Dual Niri (Niri 1 = Official iNiR, Niri 2 = Serpantinum 3-Mode)
   --sddm / --no-sddm         Enable or skip SDDM theme setup
   --minimal-wallpapers       Install 3 sample wallpapers instead of the full pack
   -h, --help                 Show this help message
@@ -122,6 +128,7 @@ source "$MODULES_DIR/audio.sh"
 source "$MODULES_DIR/gamma.sh"
 source "$MODULES_DIR/core.sh"
 source "$MODULES_DIR/state.sh"
+source "$MODULES_DIR/dual_niri.sh"
 source "$MODULES_DIR/migrate.sh"
 source "$MODULES_DIR/deploy.sh"
 source "$MODULES_DIR/caelestia.sh"
@@ -168,6 +175,8 @@ if [ "$ENABLE_TELEMETRY" = true ] && [ -f "$MODULES_DIR/telemetry.sh" ]; then
     bash "$MODULES_DIR/telemetry.sh" --mode init --version "$TARGET_VERSION" --id "$TELEMETRY_ID" --enabled "$ENABLE_TELEMETRY"
 fi
 
+export SERPANTINUM_NIRI_CONFIG_NAME="$(resolve_serpantinum_niri_config_name)"
+
 if [[ "$INSTALL_STATE" == "legacy" ]]; then
     migrate_legacy "${SELECTED_COMPOSITORS[@]}"
 elif [[ "$INSTALL_STATE" == "fresh" || "$IS_REINSTALL" == true ]]; then
@@ -190,6 +199,7 @@ init_serpantinum_config "$PROJECT_ROOT" "$WALLPAPER_DIR" "$INSTALL_STATE" "$IS_R
 configure_ski_defaults
 
 setup_services
+sync_dual_niri_after_install "$PROJECT_ROOT" "$CLI_DUAL_NIRI" "$OPT_SDDM" "$AUTO_YES"
 hand_over_from_easyeffects
 write_version_state "$TARGET_VERSION" "$TARGET_COMMIT" "$TELEMETRY_ID" "$ENABLE_TELEMETRY" "${SELECTED_COMPOSITORS[*]}" "$OPT_SDDM" "$SDDM_WAYLAND" "$INSTALL_FULL_WALLPAPERS"
 

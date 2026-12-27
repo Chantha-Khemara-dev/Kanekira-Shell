@@ -479,7 +479,7 @@ deploy_package() {
                 local target_config_name
                 case "$comp" in
                     hyprland) target_config_name="hypr" ;;
-                    niri) target_config_name="niri" ;;
+                    niri) target_config_name="${SERPANTINUM_NIRI_CONFIG_NAME:-niri}" ;;
                     sway) target_config_name="sway" ;;
                     *) target_config_name="$comp" ;;
                 esac
@@ -557,7 +557,7 @@ deploy_package() {
                                 local target_config_name
                                 case "$comp" in
                                     hyprland) target_config_name="hypr" ;;
-                                    niri) target_config_name="niri" ;;
+                                    niri) target_config_name="${SERPANTINUM_NIRI_CONFIG_NAME:-niri}" ;;
                                     sway) target_config_name="sway" ;;
                                     *) target_config_name="$comp" ;;
                                 esac
@@ -613,7 +613,7 @@ deploy_package() {
                                 local target_config_name
                                 case "$comp" in
                                     hyprland) target_config_name="hypr" ;;
-                                    niri) target_config_name="niri" ;;
+                                    niri) target_config_name="${SERPANTINUM_NIRI_CONFIG_NAME:-niri}" ;;
                                     sway) target_config_name="sway" ;;
                                     *) target_config_name="$comp" ;;
                                 esac
@@ -700,7 +700,14 @@ deploy_package() {
                 sed -i 's|eDP-1,1920x1080@144|eDP-1,preferred|g' "$hypr_conf_file"
             fi
 
-            local niri_kdl="$HOME/.config/niri/config.kdl"
+            local serp_niri_dir="$HOME/.config/${SERPANTINUM_NIRI_CONFIG_NAME:-niri}"
+            if [ -n "${NIRI_CONFIG:-}" ]; then
+                serp_niri_dir="$(dirname "$NIRI_CONFIG")"
+            elif [ -f "$HOME/.config/niri-2/config.d/50-startup.kdl" ] && grep -Fq 'hypr-shell-start' "$HOME/.config/niri-2/config.d/50-startup.kdl" 2>/dev/null; then
+                serp_niri_dir="$HOME/.config/niri-2"
+            fi
+
+            local niri_kdl="$serp_niri_dir/config.kdl"
             if [ -f "$niri_kdl" ]; then
                 sed -i \
                     -e 's|^\([[:space:]]*\)mode "1920x1080@144\.001"|\1// mode "1920x1080@144.001"|' \
@@ -709,7 +716,14 @@ deploy_package() {
             fi
         fi
 
-        local niri_binds="$HOME/.config/niri/config.d/70-binds.kdl"
+        local serp_niri_dir="$HOME/.config/${SERPANTINUM_NIRI_CONFIG_NAME:-niri}"
+        if [ -n "${NIRI_CONFIG:-}" ]; then
+            serp_niri_dir="$(dirname "$NIRI_CONFIG")"
+        elif [ -f "$HOME/.config/niri-2/config.d/50-startup.kdl" ] && grep -Fq 'hypr-shell-start' "$HOME/.config/niri-2/config.d/50-startup.kdl" 2>/dev/null; then
+            serp_niri_dir="$HOME/.config/niri-2"
+        fi
+
+        local niri_binds="$serp_niri_dir/config.d/70-binds.kdl"
         if [ -f "$niri_binds" ] && grep -Fq '/home/kanekira/.config/quickshell/serpantinum/src/quickshell/Shell.qml' "$niri_binds"; then
             sed -i \
                 -e 's|spawn "qs" "-p" "/home/kanekira/\.config/quickshell/serpantinum/src/quickshell/Shell\.qml" "ipc" "call" "altSwitcher" "next"|spawn "sh" "-c" "qs -p \\"$HOME/.config/quickshell/serpantinum/src/quickshell/Shell.qml\\" ipc call altSwitcher next"|g' \
@@ -719,10 +733,17 @@ deploy_package() {
     }
     sanitize_compositor_blackscreen_configs
 
+    local serp_niri_dir="$HOME/.config/${SERPANTINUM_NIRI_CONFIG_NAME:-niri}"
+    if [ -n "${NIRI_CONFIG:-}" ]; then
+        serp_niri_dir="$(dirname "$NIRI_CONFIG")"
+    elif [ -f "$HOME/.config/niri-2/config.d/50-startup.kdl" ] && grep -Fq 'hypr-shell-start' "$HOME/.config/niri-2/config.d/50-startup.kdl" 2>/dev/null; then
+        serp_niri_dir="$HOME/.config/niri-2"
+    fi
+
     # Keep wallpaper placement and the mode switcher effect. Do not add native
     # blur to the shell's fullscreen overlay surface: Niri blurs the whole
     # output behind that surface, including areas outside the visible panel.
-    local niri_rules="$HOME/.config/niri/config.d/80-layer-rules.kdl"
+    local niri_rules="$serp_niri_dir/config.d/80-layer-rules.kdl"
     if [ -f "$niri_rules" ]; then
         # Remove the previous fullscreen-overlay blur rule if this is an upgrade.
         sed -i '/^\/\/ Native live glass for Serpantinum layer-shell surfaces\./,/^$/d' "$niri_rules"
@@ -783,7 +804,7 @@ KDL_BLUR_GLOBAL
 
     # Allow Serpantinum Settings FloatingWindow to receive per-region macOS blur
     # when macOS Blur is enabled (replacing old hardcoded `blur false` overrides).
-    for wr in "$HOME/.config/niri/config.d/30-window-rules.kdl" "$HOME/.config/niri/config.d/95-serpantinum-live.kdl"; do
+    for wr in "$serp_niri_dir/config.d/30-window-rules.kdl" "$serp_niri_dir/config.d/95-serpantinum-live.kdl"; do
         if [ -f "$wr" ]; then
             python3 - "$wr" <<'PY_WR'
 import re, sys, pathlib

@@ -77,13 +77,38 @@ kanekira-update
 
 ## Running & Keybinds
 
-The installer symlinks helpers into `~/.local/bin/`: `serpantinum`, `serpantinumd`, `hypr-shell-start.sh`, `hypr-mode-toggle.sh`, `hypr-ui-cmd.sh`, `caelestia`, `display-switcher`, and `sync-lockscreen-wallpaper`.
+The installer symlinks helpers into `~/.local/bin/`: `serpantinum`, `serpantinumd`, `hypr-shell-start.sh`, `hypr-mode-toggle.sh`, `hypr-ui-cmd.sh`, `caelestia`, `display-switcher`, `niri-session-guard`, `setup-dual-niri-inir.sh`, and `sync-lockscreen-wallpaper`.
 
 - **Start shell (mode-aware, Niri & Hyprland):** `hypr-shell-start.sh`
 - **Open 3-Mode UI Switcher:** `hypr-mode-toggle.sh` (default bind: `Mod + Shift + W`)
 - **Direct mode switch:** `hypr-mode-toggle.sh [serpantinum|win11|caelestia|cycle]`
 - **Display switcher:** `display-switcher` (default bind: `Mod + P`)
 - **Reload shell:** `hypr-ui-cmd.sh reload` (or `serpantinum reload`)
+
+---
+
+## Optional: Dual Niri Sessions (Official iNiR + Kanekira-Shell)
+
+Want to run **Official iNiR** (with native `Update Now` support) alongside **Kanekira-Shell 3-Mode UI** on the same machine without their shells or configs ever overlapping?
+
+### One-Line Automated Setup (Works whether you already have iNiR or not!)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Chantha-Khemara-dev/Kanekira-Shell/main/dual-niri-setup.sh | bash
+```
+
+Or if you already installed Kanekira-Shell:
+
+```bash
+kanekira-update --dual-niri
+```
+*(or run `setup-dual-niri-inir.sh` directly)*
+
+### What happens automatically
+- **If you already have Official iNiR:** leaves `~/.config/niri/` untouched on **Niri 1**, places Kanekira-Shell on **Niri 2** (`~/.config/niri-2/`), and isolates both sessions.
+- **If you do not have iNiR yet:** safely moves/prepares Kanekira-Shell in **Niri 2** (`~/.config/niri-2/`) first, automatically installs Official iNiR into **Niri 1** (`~/.config/niri/`), and creates both SDDM sessions (`Niri 1 (iNiR)` & `Niri 2 (Serpantinum)`).
+- **Automatic protection during updates:** Whenever `iNiR` or `Niri 2` is detected, `kanekira-update` automatically targets `~/.config/niri-2/` and keeps `niri-session-guard` + systemd user drop-ins (`niri.service.d/10-profile-isolation.conf`, `inir.service.d/10-niri1-only.conf`) in sync — single-Niri users without iNiR remain on `~/.config/niri/` unchanged.
+- Check Dual Niri status anytime with `kanekira-update --status`.
 
 ---
 

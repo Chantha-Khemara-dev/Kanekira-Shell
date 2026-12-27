@@ -1,8 +1,49 @@
 #!/usr/bin/env bash
-set -e
+# Kanekira-Shell updater (auto-preserves Dual Niri + iNiR isolation if present).
+set -euo pipefail
 
 SLUG="${REPO_SLUG:-Chantha-Khemara-dev/Kanekira-Shell}"
 BRANCH="${SERPANTINUM_BRANCH:-main}"
+
+show_help() {
+    cat <<'EOF'
+Usage: kanekira-update [OPTIONS]
+
+Update Kanekira-Shell in-place. Automatically detects and preserves Dual Niri
+(Niri 1 = Official iNiR, Niri 2 = Serpantinum 3-Mode) whenever iNiR or Niri 2 is present.
+
+Options:
+  -y, --yes       Non-interactive update
+  --dual-niri     Also set up Dual Niri (auto-installs Official iNiR into Niri 1 if missing,
+                  moves/configures Serpantinum in Niri 2, and installs SDDM sessions)
+  --status        Show current Dual Niri isolation status
+  --no-sddm       Skip SDDM setup
+  --reinstall     Force full reinstall
+  -h, --help      Show this help message
+EOF
+}
+
+case "${1:-}" in
+    -h|--help)
+        show_help
+        exit 0
+        ;;
+    --status|--dual-niri-status)
+        if [[ -x "$HOME/.local/bin/setup-dual-niri-inir.sh" ]]; then
+            exec "$HOME/.local/bin/setup-dual-niri-inir.sh" --status
+        fi
+        for cand in \
+            "$HOME/.config/quickshell/serpantinum/scripts/bin/setup-dual-niri-inir.sh" \
+            "$HOME/.local/share/serpantinum/scripts/bin/setup-dual-niri-inir.sh"; do
+            if [[ -x "$cand" ]]; then
+                exec "$cand" --status
+            fi
+        done
+        echo "setup-dual-niri-inir.sh not found yet. Run: kanekira-update" >&2
+        exit 1
+        ;;
+esac
+
 DIR="$(mktemp -d)"
 trap 'rm -rf "$DIR"' EXIT
 

@@ -12,7 +12,12 @@ import re
 import subprocess
 import sys
 
-NIRI_DIR = os.path.expanduser("~/.config/niri")
+_ENV_NIRI_CFG = os.environ.get("NIRI_CONFIG", "").strip()
+NIRI_DIR = (
+    os.path.dirname(os.path.expanduser(_ENV_NIRI_CFG))
+    if _ENV_NIRI_CFG
+    else os.path.expanduser("~/.config/niri")
+)
 CONFIG_KDL = os.path.join(NIRI_DIR, "config.kdl")
 INPUT_KDL = os.path.join(NIRI_DIR, "config.d", "10-input-and-cursor.kdl")
 LIVE_KDL = os.path.join(NIRI_DIR, "config.d", "95-serpantinum-live.kdl")

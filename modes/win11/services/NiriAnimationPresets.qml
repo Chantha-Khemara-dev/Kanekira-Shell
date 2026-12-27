@@ -19,7 +19,7 @@ Singleton {
     id: root
 
     readonly property string accelRun: Quickshell.shellPath("scripts/lib/accel-run")
-    readonly property string animationsFile: FileUtils.trimFileProtocol(`${Directories.config}/niri/config.d/60-animations.kdl`)
+    readonly property string animationsFile: `${Directories.niriConfigDir}/config.d/60-animations.kdl`
     readonly property string userPresetsFile: FileUtils.trimFileProtocol(`${Directories.shellConfig}/niri-animation-presets.json`)
 
     property bool wanted: false

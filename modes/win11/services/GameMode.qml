@@ -315,12 +315,16 @@ Singleton {
     }
 
     // Niri animations control — targets the modular animations file
-    readonly property string niriAnimationsPath: {
-        const configDir = (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config"))
-        const modularPath = configDir + "/niri/config.d/60-animations.kdl"
-        return modularPath
+    readonly property string niriConfigDir: {
+        const envCfg = Quickshell.env("NIRI_CONFIG") || ""
+        if (envCfg.length > 0) {
+            const slash = envCfg.lastIndexOf("/")
+            if (slash > 0) return envCfg.slice(0, slash)
+        }
+        return (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/niri"
     }
-    readonly property string niriConfigPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/niri/config.kdl"
+    readonly property string niriAnimationsPath: niriConfigDir + "/config.d/60-animations.kdl"
+    readonly property string niriConfigPath: niriConfigDir + "/config.kdl"
 
     function setNiriAnimations(enabled) {
         if (!controlNiriAnimations) return

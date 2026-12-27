@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-set -e
+# One-line Kanekira-Shell updater (auto-preserves Dual Niri + iNiR if present):
+#   curl -fsSL https://raw.githubusercontent.com/Chantha-Khemara-dev/Kanekira-Shell/main/update.sh | bash
+# Pass --dual-niri to also auto-configure Dual Niri (Niri 1 = Official iNiR, Niri 2 = Serpantinum).
+set -euo pipefail
 
 main() {
     local slug="${REPO_SLUG:-Chantha-Khemara-dev/Kanekira-Shell}"
